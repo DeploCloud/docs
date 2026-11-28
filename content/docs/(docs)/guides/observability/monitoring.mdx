@@ -17,24 +17,31 @@ A server with an old agent falls back to polling, with fewer samples.
 
 ## Where to look
 
-<Image
-  src={`${basePath}/screenshots/monitoring/01-fleet.png`}
-  alt="Fleet monitoring: every server with live CPU, memory, disk and network"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
 | Page | Shows |
 | --- | --- |
-| **Monitoring** in the sidebar (on a phone, under **More**) | Every server: CPU, memory, disk, network, load |
+| **Monitoring** in the sidebar (on a phone, under **More**) | Whether every server is fine, then one server's CPU, memory, disk and network |
 | An app's **Monitoring** tab | That app's containers, plus disk I/O, against the limits that apply |
 | A database's **Monitoring** tab | The same for the engine |
 
-With more than one server, the **Monitoring** page lists one row per server:
+The **Monitoring** page, top to bottom:
 
-- ordered **worst first** by CPU, memory or disk, whichever is fullest; past six rows it scrolls;
-- **click a row**, or use the searchable picker, to show that server in the panels below;
+- **The status card** says **All servers are fine**, or how many need attention and why:
+  `eu-2 is offline`, `eu-3 is almost out of disk`, `eu-4 is low on memory`, `eu-5 is very busy`.
+  Click a name to open that server.
+- **The server picker** switches server. It has a search box, so it works with hundreds of them.
+- **Four tabs: CPU, Memory, Disk, Network.** Each shows the value now and its recent trend. The
+  chart below is the tab you pick, with three numbers under it, such as **Used**, **Free** and
+  **Highest**.
+- **Clean up**, under the Disk chart, frees space on that server right away. Deplo already does it
+  on a schedule. Instance admins only.
+- **Using the most CPU** or **memory** lists the five apps and databases on that server using the
+  most. Instance admins only, since a server holds every team's apps. **All apps** opens the
+  server's **Apps** tab.
+
+**See all servers** opens the whole list:
+
+- ordered **worst first** by CPU, memory or disk, whichever is fullest, with a search box;
+- **click a row** to open that server;
 - **Agent outdated** marks a server behind the current agent, and an info marker one that samples
   through `docker stats`, which costs more CPU;
 - **Manage** opens the server's page, for instance admins only. An app's or database's tab names
@@ -50,16 +57,15 @@ like `df`, `free`, `htop` and `docker`.
 | Reading | What it means |
 | --- | --- |
 | **CPU** | Share of the whole machine. Time waiting on a disk counts as idle, as in `htop`. |
-| **Memory** | Total minus available, the `used` column of `free`. The tile's info marker splits it into `processes` and `cache`. |
+| **Memory** | Total minus available, the `used` column of `free`. |
 | **Disk** | The filesystem holding the agent's data directory, as `df` reports it. |
 | **Network** | Real interfaces only. Docker bridges are left out so bytes are not counted twice. |
-| **Load average** | The kernel's 1, 5 and 15 minute averages. |
 
 **Memory reads higher than in `htop`, and both are right.** `free` and Deplo count cache that
 cannot be reclaimed as used; `htop` counts all cache as free.
 
-CPU, memory and disk are arcs against the whole machine, with what it has in the caption. An arc
-turns amber past 80%.
+A server **needs attention** when it is offline, or when its CPU, memory or disk reach **90%**. A
+busy moment at 85% is normal work and stays quiet.
 
 ### An app or a database
 
