@@ -17,24 +17,33 @@ A server with an old agent falls back to polling, with fewer samples.
 
 ## Where to look
 
-<Image
-  src={`${basePath}/screenshots/monitoring/01-fleet.png`}
-  alt="Fleet monitoring: every server with live CPU, memory, disk and network"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
 | Page | Shows |
 | --- | --- |
-| **Monitoring** in the sidebar (on a phone, under **More**) | Every server: CPU, memory, disk, network, load |
-| An app's **Monitoring** tab | That app's containers, plus disk I/O, against the limits that apply |
-| A database's **Monitoring** tab | The same for the engine |
+| **Monitoring** in the sidebar (on a phone, under **More**) | Whether every server is fine, then one server's CPU, memory, disk and network |
+| An app's **Monitoring** tab | That app's CPU, memory, disk and network, and which of its services uses the most |
+| A database's **Monitoring** tab | The same for the database |
 
-With more than one server, the **Monitoring** page lists one row per server:
+The **Monitoring** page, top to bottom:
 
-- ordered **worst first** by CPU, memory or disk, whichever is fullest; past six rows it scrolls;
-- **click a row**, or use the searchable picker, to show that server in the panels below;
+- **The status card** says **All servers are fine**, or how many need attention and why:
+  `eu-2 is offline`, `eu-3 is almost out of disk`, `eu-4 is low on memory`, `eu-5 is very busy`.
+  Click a name to open that server.
+- **The server picker** switches server. It has a search box, so it works with hundreds of them.
+- **Four tabs: CPU, Memory, Disk, Network.** Each shows the value now and its recent trend. The
+  chart below is the tab you pick, with three numbers under it, such as **Used**, **Free** and
+  **Highest**.
+- **On the Disk tab**, instance admins see a ring of what takes the disk: the biggest apps and
+  databases by the data they keep, what a cleanup would free, the system, and what is free. Sizes
+  are measured every few minutes. **Clean up** frees that space right away; Deplo already does it
+  on a schedule.
+- **Using the most CPU** or **memory** lists the six apps and databases on that server using the
+  most. Instance admins only, since a server holds every team's apps. **All apps** opens the
+  server's **Apps** tab.
+
+**See all servers** opens the whole list:
+
+- ordered **worst first** by CPU, memory or disk, whichever is fullest, with a search box;
+- **click a row** to open that server;
 - **Agent outdated** marks a server behind the current agent, and an info marker one that samples
   through `docker stats`, which costs more CPU;
 - **Manage** opens the server's page, for instance admins only. An app's or database's tab names
@@ -50,16 +59,15 @@ like `df`, `free`, `htop` and `docker`.
 | Reading | What it means |
 | --- | --- |
 | **CPU** | Share of the whole machine. Time waiting on a disk counts as idle, as in `htop`. |
-| **Memory** | Total minus available, the `used` column of `free`. The tile's info marker splits it into `processes` and `cache`. |
+| **Memory** | Total minus available, the `used` column of `free`. |
 | **Disk** | The filesystem holding the agent's data directory, as `df` reports it. |
 | **Network** | Real interfaces only. Docker bridges are left out so bytes are not counted twice. |
-| **Load average** | The kernel's 1, 5 and 15 minute averages. |
 
 **Memory reads higher than in `htop`, and both are right.** `free` and Deplo count cache that
 cannot be reclaimed as used; `htop` counts all cache as free.
 
-CPU, memory and disk are arcs against the whole machine, with what it has in the caption. An arc
-turns amber past 80%.
+A server **needs attention** when it is offline, or when its CPU, memory or disk reach **90%**. A
+busy moment at 85% is normal work and stays quiet.
 
 ### An app or a database
 
@@ -79,14 +87,24 @@ turns amber past 80%.
   className="w-full rounded-lg"
 />
 
+The tab has the same shape as the **Monitoring** page: four tabs (**CPU**, **Memory**, **Disk**,
+**Network**), one chart for the tab you pick, and three numbers under it.
+
 | Reading | What it means |
 | --- | --- |
-| **CPU** | The arc fills against the [resource limit](/advanced/resource-limits) when set, otherwise the machine (`2.99 of 8 cores`). The **chart** is a percentage of **one** core, like `docker stats`: three busy cores read 300%. |
-| **Memory** | Against the machine's RAM, or the resource limit when set. |
-| **Network** | Once per network namespace. A sidecar sharing another container's network reads `network shared with <container>`. With `network_mode: host` it reads `host network` and counts on the server's chart instead. |
-| **Disk I/O** | Bytes the stack's containers read and write. |
-| **Status** | Per container: the healthcheck result when there is one, otherwise the Docker state (`running`, `restarting`, `exited`, `paused`, `dead`). |
-| **Restarts** | How many times Docker restarted that container. Amber above zero. |
+| **CPU** | Share of what the app may use: its [resource limit](/advanced/resource-limits) when set, otherwise the whole server. `0.6% of the server, 0.05 of 8 cores`. It never goes past 100%. |
+| **Memory** | Used, against the resource limit when set, otherwise the server's RAM. |
+| **Disk** | Bytes read and written per second. **Clean up** sits here for instance admins. |
+| **Network** | Bytes received and sent per second. With `network_mode: host` the traffic counts on the server's chart instead. |
+| **Limit** | The limit that applies, or **None**. **Change** opens the resource limits. |
+
+Under the chart:
+
+- **Moves between servers** are listed with their time, and marked on the chart.
+- **Services using the most CPU** (or **memory**) lists every service of the app, busiest first,
+  when it has more than one. A dot gives its state; a word appears only when it is not simply up
+  (`starting`, `restarting`, `unhealthy`, `stopped`), and `restarted 3 times` in amber after a
+  restart.
 
 ## Save metrics on server
 
@@ -109,7 +127,7 @@ The same stream raises these [alerts](/guides/observability/notifications-and-al
   access**.
 - **A gap in a chart means no data arrived**, usually a reconnect. It never means zero.
 - **An app with [replicas](/advanced/replicas)** shows one total, with every replica in the
-  container breakdown. On a cluster the charts add a line per server and mark each failover. See
+  services list. On a cluster the charts add a line per server and mark each failover. See
   [Monitoring on a cluster](/operations/clusters/logs-metrics-and-previews#monitoring).
 - **`view_metrics`** (**View monitoring**) is its own capability, grantable per folder.
 
@@ -118,11 +136,11 @@ The same stream raises these [alerts](/guides/observability/notifications-and-al
 | Symptom | What to check |
 | --- | --- |
 | Dashes, or a fleet row reading **No data** | The stream is not connected. Check that server's health. |
-| A container's status is blank | Its agent is too old to report one. Blank never means healthy. |
-| A running container shows no healthcheck result | Neither the image nor the app defines one. [Add a health check](/guides/observability/health-checks). |
+| A service's dot is grey with no word | Its agent is too old to report a state. Grey never means healthy. |
+| A running service never shows `unhealthy` or `starting` | Neither the image nor the app defines a health check. [Add a health check](/guides/observability/health-checks). |
 | An app shows nothing | It is stopped, or its server's agent is not reporting. |
 | Charts empty after a panel restart | The history is in memory and starts again. |
-| A number does not match a shell | Check the unit: binary sizes, and an app's CPU **chart** is a share of one core. |
+| A number does not match a shell | Check the unit: binary sizes, and an app's CPU is a share of the server or of its limit, while `docker stats` counts one core as 100%. |
 
 More in [Servers and agents](/troubleshooting/servers-and-agents).
 

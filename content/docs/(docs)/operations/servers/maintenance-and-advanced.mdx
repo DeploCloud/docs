@@ -98,25 +98,37 @@ Each address shows its state, and updates by itself:
 An address the machine no longer has (a new IPv6 prefix from the ISP) leaves at its first failed check,
 and the new one takes its place everywhere: no step for you.
 
-**Use** is the one choice: **Automatic** (every address in use), **IPv6 only** or **IPv4 only**.
-Changing it asks first, because the generated names move.
+Two badges sit next to an address:
+
+- **Primary**: the one the server's generated addresses use.
+- **Private**: on a private network or a VPN: `10.x`, `172.16.x` to `172.31.x`, `192.168.x`,
+  `100.64.x` (Tailscale, NetBird) and IPv6 starting with `fc` or `fd`.
 
 ### Generated addresses
 
-Every app gets a free address that needs no DNS, built from its server's address:
+Every app gets a free address that needs no DNS, built from its server's address. **Generated
+addresses** picks which one:
 
-| Choice    | App address                                   | Points at       |
-| --------- | --------------------------------------------- | --------------- |
-| IPv4      | `web-calm-fox-cb00710a.deplo.site`            | `203.0.113.10`  |
-| IPv6      | `web-calm-fox-v6-2001-db8--10.deplo.site`     | `2001:db8::10`  |
-| Automatic | IPv4 when one is in use, IPv6 otherwise        |                 |
+| Choice         | App address                               | Points at      |
+| -------------- | ----------------------------------------- | -------------- |
+| Automatic      | IPv4 when one is in use, IPv6 otherwise    |                |
+| `203.0.113.10` | `web-calm-fox-cb00710a.deplo.site`        | `203.0.113.10` |
+| `2001:db8::10` | `web-calm-fox-v6-2001-db8--10.deplo.site` | `2001:db8::10` |
 
-On the machine Deplo runs on, **Automatic** follows the installer's `--ipv4` or `--ipv6`.
+- **Automatic** never picks a private address. On the machine Deplo runs on it keeps the address the
+  installer's `--ipv4` or `--ipv6` chose while that one is in use, and moves to an IPv6 in use when no
+  IPv4 reaches the server.
+- **A specific address** can be any IPv4 in use, a private one included, or a public IPv6. A private
+  IPv6 cannot carry a generated address, so it is not offered.
+- **A private address answers only inside its network**: a team that reaches its apps over a VPN can
+  use it, a visitor on the internet cannot.
+- **If the chosen address stops reaching the server**, the generated addresses go back to
+  **Automatic** until it reaches it again.
 
-Changing **Use** renames every generated address on the server, keeping its words:
+Changing it asks first, then renames every generated address on the server, keeping its words:
 `web-calm-fox-cb00710a.deplo.site` becomes `web-calm-fox-v6-2001-db8--10.deplo.site`. Each app answers
-on its new name after its next deploy. Your own domains are not touched. A family with no address in
-use is greyed out.
+on its new name after its next deploy. Your own domains are not touched, and a cluster's DNS records
+keep using public addresses.
 
 ## Removing a server
 
