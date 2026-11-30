@@ -115,6 +115,7 @@ query {
     status
     appId
     neverDeployed
+    restartsPaused
   }
 }
 ```
@@ -160,6 +161,7 @@ Create an app from a repository, an uploaded archive, a Docker image or a compos
 | `input.autoDomainPath` | `String` |  |
 | `input.build` | [`BuildConfigInput`](/api-reference/types/inputs#buildconfiginput) |  |
 | `input.buildServerId` | `String` | Where the app COMPILES, when that is not where it runs. Omitted is Automatic - a build-only server if the fleet has one. |
+| `input.clusterId` | `String` | Place the app on a cluster instead of a server: the cluster's leader picks the member. Not together with serverId. |
 | `input.compose` | `String` |  |
 | `input.composePort` | `Int` |  |
 | `input.composeService` | `String` |  |
@@ -211,6 +213,7 @@ Create an app from the public template catalog. `deploy: true` builds it right a
 | Argument | Type | Description |
 | --- | --- | --- |
 | `input` | [`CreateAppFromTemplateInput!`](/api-reference/types/inputs#createappfromtemplateinput) |  |
+| `input.clusterId` | `String` | Place the App on a cluster instead of a server: its leader picks the server. Not together with serverId. |
 | `input.deploy` | `Boolean` | Request the first deployment. Defaults to false; a token also needs deploy_apps. |
 | `input.environmentId` | `String` |  |
 | `input.folderId` | `String` |  |
@@ -253,18 +256,6 @@ query {
     name
     category
   }
-}
-```
-
-### `refreshTemplates`
-
-Any signed-in principal. Returns `Boolean`.
-
-Drop the cached template catalog so the next read hits the catalog service.
-
-```graphql
-mutation {
-  refreshTemplates
 }
 ```
 
@@ -318,6 +309,69 @@ query {
     buildCommand
     startCommand
     defaultPort
+  }
+}
+```
+
+## Deploy buttons
+
+A Deploy button can copy a public repository into one of the team's git accounts first, so the new App deploys from a repository the team owns. `cloneRepository` never changes or deletes an existing repository.
+
+### `cloneDestinations`
+
+Needs `create_apps`. Returns [`CloneDestinations`](/api-reference/types/objects#clonedestinations).
+
+Where Deplo can create a repository for a Deploy button's project.
+
+```graphql
+query {
+  cloneDestinations {
+    unreachable
+  }
+}
+```
+
+### `githubSignInUrl`
+
+Needs `create_apps`. Returns `String`.
+
+Where to send a person to sign in to GitHub, so Deplo can create a repository in their personal account.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `installationId` | `String!` |  |
+| `returnTo` | `String` |  |
+
+```graphql
+query {
+  githubSignInUrl(installationId: "ghi_9f1c2ab7d3e4f5a6")
+}
+```
+
+### `cloneRepository`
+
+Needs `create_apps`. Returns [`ClonedRepository`](/api-reference/types/objects#clonedrepository).
+
+Copy a public repository into a new repository on one of the team's git accounts. It never deletes or changes an existing repository.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `input` | [`CloneRepositoryInput!`](/api-reference/types/inputs#clonerepositoryinput) |  |
+| `input.compose` | `String` | A link to a compose file in that repository. Alone, it names the repository too. |
+| `input.connectionId` | `String` | Create it through this git connection. |
+| `input.installationId` | `String` | Create it on this GitHub account. |
+| `input.name` | `String!` |  |
+| `input.owner` | `String!` | The CloneDestination's ownerId. |
+| `input.private` | `Boolean!` |  |
+| `input.repo` | `String` | A public GitHub or GitLab repository link. |
+
+```graphql
+mutation {
+  cloneRepository(input: { name: "shop", owner: "owner", private: true }) {
+    url
+    branch
+    composeFile
+    connectionId
   }
 }
 ```

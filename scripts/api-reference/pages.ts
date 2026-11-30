@@ -857,7 +857,7 @@ The scope is four optional lists on the same input (\`teamIds\`, \`projectIds\`,
       {
         title: "Lifecycle",
         intro: `The raw secret comes back **once**, in \`createToken\`'s payload. A token that names no capabilities is view-only.`,
-        ops: [m("createToken"), m("updateToken"), m("revokeToken")],
+        ops: [m("createToken"), m("updateToken"), m("rotateToken"), m("revokeToken")],
       },
       {
         title: "OAuth clients",
@@ -996,7 +996,12 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
       {
         title: "Creating",
         intro: `\`createApp\` takes the whole first configuration in one input. The new-app wizard runs \`detectRepoFramework\` while you pick a repository and \`composeNameClashes\` before it submits a stack.`,
-        ops: [m("createApp"), m("createAppFromTemplate"), q("templateVariants"), m("refreshTemplates"), q("composeNameClashes"), q("detectRepoFramework")],
+        ops: [m("createApp"), m("createAppFromTemplate"), q("templateVariants"), q("composeNameClashes"), q("detectRepoFramework")],
+      },
+      {
+        title: "Deploy buttons",
+        intro: `A Deploy button can copy a public repository into one of the team's git accounts first, so the new App deploys from a repository the team owns. \`cloneRepository\` never changes or deletes an existing repository.`,
+        ops: [q("cloneDestinations"), q("githubSignInUrl"), m("cloneRepository")],
       },
       {
         title: "Running and stopping",
@@ -1029,7 +1034,12 @@ Every write here changes what the **next** deploy renders. None of them starts a
       },
       {
         title: "Runtime",
-        ops: [m("updateAppResources"), m("updateAppHealthCheck"), m("setAppRestartLoopGuard"), m("setAppScreenshots"), q("hostPortsInUse"), m("setAppPorts"), m("setAppVolumes"), m("setAppTraefikLabels")],
+        ops: [m("updateAppResources"), m("updateAppHealthCheck"), m("setAppRestartLoopGuard"), m("setAppRestartWhenUnresponsive"), m("setAppScreenshots"), q("hostPortsInUse"), m("setAppPorts"), m("setAppVolumes"), m("setAppTraefikLabels")],
+      },
+      {
+        title: "Replicas and zero-downtime deploys",
+        intro: `All three apply from the next deploy. Replicas are refused with a Volume, a Bind or a published host port, and sticky sessions need more than one replica.`,
+        ops: [m("setAppReplicas"), m("setAppStickySessions"), m("setAppZeroDowntimeDeploys")],
       },
       {
         title: "Config files",
@@ -1067,7 +1077,7 @@ A rollback re-runs the image an earlier build already produced, no rebuild. Only
         intro: `The hook URL carries its own token. Calling it still needs an API token with \`deploy_apps\`; see [REST endpoints](/api-reference/rest#deploy-hook) for the request.`,
         ops: [m("revealAppDeployHook"), m("rotateAppDeployHook"), m("setAppDeployHookEnabled")],
       },
-      { title: "Subscription", ops: [s("activeDeployments")] },
+      { title: "Subscriptions", ops: [s("activeDeployments"), s("shellPulse")] },
     ],
     seeAlso: [
       { title: "REST endpoints", description: "The deploy hook, upload and log stream", href: "/api-reference/rest" },
@@ -1109,10 +1119,10 @@ A variable is \`plain\` or \`secret\` and applies to one or more \`targets\` (\`
 </Callout>
 `,
     sections: [
-      { title: "App variables", ops: [q("env"), q("allAppEnv"), m("upsertEnv"), m("renameEnv"), m("deleteEnv"), m("setAppEnv"), m("importEnv"), m("makeEnvSecret")] },
+      { title: "App variables", ops: [q("env"), q("allAppEnv"), m("upsertEnv"), m("addEnv"), m("renameEnv"), m("deleteEnv"), m("setAppEnv"), m("importEnv"), m("makeEnvSecret"), m("setEnvNote"), m("dismissEnvExampleKey")] },
       {
         title: "Shared variables",
-        ops: [q("sharedVars"), q("sharedVarsForApp"), m("saveSharedVar"), m("setSharedVarAppLink"), m("deleteSharedVar"), m("makeSharedVarSecret")],
+        ops: [q("sharedVars"), q("sharedVarsForApp"), m("saveSharedVar"), m("setSharedVarAppLink"), m("deleteSharedVar"), m("makeSharedVarSecret"), m("setSharedVarNote")],
       },
     ],
     seeAlso: [
@@ -1126,7 +1136,7 @@ A variable is \`plain\` or \`secret\` and applies to one or more \`targets\` (\`
     title: "Domains and basic auth",
     description: "Hostnames on an app, their routing and certificate settings, and the edge password gate.",
     intro: `
-A domain is a hostname routed to one app, or to one service and path of it. \`certProvider\` picks how it gets HTTPS: \`letsencrypt\`, \`cloudflare\` (proxied, a self-signed certificate that Cloudflare's Full mode accepts), \`custom\` (a certificate installed on the host, see [Servers](/api-reference/servers#certificates)) or \`none\`.
+A domain is a hostname routed to one app, or to one service and path of it. \`certProvider\` picks how it gets HTTPS: \`letsencrypt\`, \`cloudflare\` (proxied, a self-signed certificate that Cloudflare's Full mode accepts), \`custom\` (an uploaded certificate that covers the name, see [Custom certificates](#custom-certificates)) or \`none\`.
 
 Basic auth is a separate grant, \`manage_basic_auth\`. A login applies to every domain of the app within seconds, no redeploy.
 `,
@@ -1140,6 +1150,11 @@ Basic auth is a separate grant, \`manage_basic_auth\`. A login applies to every 
         ops: [q("dnsProviders"), q("dnsProviderTeamChoices"), q("autoDnsZones"), m("checkDnsProvider"), m("saveDnsProvider"), m("updateDnsProvider"), m("removeDnsProvider")],
       },
       {
+        title: "Custom certificates",
+        intro: `An instance admin uploads a certificate once; Deplo installs it on every server that serves a name it covers over HTTPS. Each one is shared with all teams or some, and a team without it cannot add a name it covers. The private key is write-only. \`certificateForHostname\` is the one read a team member has: names and dates of the certificate its domain would be served with.`,
+        ops: [q("certificates"), q("certificateForHostname"), m("addCertificate"), m("setCertificateTeams"), m("removeCertificate")],
+      },
+      {
         title: "Basic auth",
         ops: [q("basicAuthUsers"), m("addBasicAuthUser"), m("updateBasicAuthUserPassword"), m("revealBasicAuthPassword"), m("removeBasicAuthUser")],
       },
@@ -1147,7 +1162,7 @@ Basic auth is a separate grant, \`manage_basic_auth\`. A login applies to every 
     seeAlso: [
       { title: "Domains and HTTPS", description: "DNS states, routing, redirects", href: "/guides/networking/domains-and-https" },
       { title: "Automatic DNS", description: "Connecting a domain from the dashboard", href: "/guides/networking/automatic-dns" },
-      { title: "Custom certificates", description: "Installing one on a host", href: "/advanced/custom-certificates" },
+      { title: "Custom certificates", description: "Uploading one and sharing it with teams", href: "/advanced/custom-certificates" },
     ],
   },
   {
@@ -1183,7 +1198,7 @@ A managed database is provisioned and versioned the same way an app is, and reac
       },
       {
         title: "Connected apps",
-        ops: [q("databaseAppLinks"), q("appDatabaseOptions"), m("connectDatabase"), m("disconnectDatabase"), m("unlinkEnv")],
+        ops: [q("databaseAppLinks"), q("appDatabaseOptions"), q("appNewDatabase"), m("createDatabaseForApp"), m("connectDatabase"), m("disconnectDatabase"), m("disconnectDatabaseFromAllApps"), m("unlinkEnv")],
       },
       { title: "Subscription", ops: [s("databaseStatus"), s("databasesStatus")] },
     ],
@@ -1310,7 +1325,7 @@ A registry credential lets a server pull a private image for an app deployed fro
   {
     slug: "servers",
     title: "Servers",
-    description: "The fleet: enrolling and removing machines, their role, teams and settings, health checks, maintenance and host certificates.",
+    description: "The fleet: enrolling and removing machines, their role, teams and settings, health checks, maintenance and the Let's Encrypt account.",
     intro: `
 A server is a machine running the Deplo agent. Servers are the one resource shared across teams, so most writes here are **instance admin**.
 
@@ -1319,14 +1334,14 @@ Enrolling an ordinary server is a two-step flow: \`addServer\` returns an instal
 A server's \`role\` is \`everything\`, \`build\`, \`storage\` or \`import\`. The install command is the only way into or out of \`import\`.
 `,
     sections: [
-      { title: "Reading", ops: [q("servers"), q("server"), q("primaryServer"), q("serverWorkloads")] },
+      { title: "Reading", ops: [q("servers"), q("server"), q("primaryServer"), q("serverWorkloads"), q("serverDiskUsage")] },
       {
         title: "Enrolling and removing",
-        ops: [m("addServer"), m("reissueServerBootstrap"), m("removeServer"), m("uninstallServerAgent"), q("agentUninstallCommand")],
+        ops: [m("addServer"), m("reissueServerBootstrap"), q("serverRemovalBlockers"), m("moveOffServer"), m("removeDestinationOffServer"), m("removeServer"), m("uninstallServerAgent"), q("agentUninstallCommand")],
       },
       {
         title: "Settings",
-        ops: [m("renameServer"), m("setServerRole"), m("setServerTeams"), m("setServerBuildFallback"), m("setServerDeployConcurrency"), m("setServerTimezone"), m("updateServerAddress"), m("setServerAddressFamily")],
+        ops: [m("renameServer"), m("reorderServers"), m("setServerRole"), m("setServerTeams"), m("setServerBuildFallback"), m("setServerDeployConcurrency"), m("setServerTimezone"), m("setServerAddressFamily"), m("setServerPreferredAddress")],
       },
       {
         title: "Health and readiness",
@@ -1337,16 +1352,68 @@ A server's \`role\` is \`everything\`, \`build\`, \`storage\` or \`import\`. The
         ops: [m("retryServerAgentUpdate"), q("fleetAgents"), m("restartServerTraefik"), m("restartServerWorkloads"), m("restartDeploPanel"), m("retryNetworkIsolation"), m("dismissNetworkIsolationNotice")],
       },
       {
-        title: "Certificates",
-        intro: `A host's own TLS certificates, installed by hand outside Let's Encrypt. They live in that host's proxy, Deplo keeps no copy, and the private key is write-only. A domain uses one by setting \`certProvider: custom\`. The Let's Encrypt account email is per host too. All of these are mutations even where they only read, because they contact a server.`,
-        ops: [m("serverCertificates"), m("addServerCertificate"), m("removeServerCertificate"), m("serverCertificateAccounts"), m("setCertificateEmail")],
+        title: "Let's Encrypt account",
+        intro: `The email each server's proxy registers its Let's Encrypt account with, read from and written to every host, so both are mutations. Your own certificates are not per server: see [Custom certificates](/api-reference/domains#custom-certificates).`,
+        ops: [m("serverCertificateAccounts"), m("setCertificateEmail")],
       },
     ],
     seeAlso: [
       { title: "Add a server", description: "The dashboard flow", href: "/guides/server/add-a-server" },
       { title: "Server roles", description: "everything, build, storage", href: "/advanced/server-roles" },
       { title: "Maintenance and advanced", description: "The dashboard view", href: "/guides/server/maintenance-and-advanced" },
-      { title: "Custom certificates", description: "Installing one from the dashboard", href: "/advanced/custom-certificates" },
+      { title: "Clusters", description: "Several servers acting as one", href: "/api-reference/clusters" },
+    ],
+  },
+  {
+    slug: "clusters",
+    title: "Clusters",
+    description: "Several servers acting as one: members, the leader, failover, replication, load balancing, the cluster's DNS zones and its private network.",
+    intro: `
+A cluster is several servers acting as one: when one stops, its Apps and databases come back on another. Like a server it is shared across teams, so creating and changing one is **instance admin**; \`setClusterTeams\` decides which teams may place work on it. Clusters are an [experiment](/api-reference/instance#experiments): \`setExperiment\` turns them on.
+
+Failover needs a copy of the data elsewhere, which is what replication keeps. Every write that changes how a cluster answers reaches its servers through their own agents; nothing here dials a machine directly.
+`,
+    sections: [
+      { title: "Reading", ops: [q("clusters"), q("cluster"), q("placementChoices"), q("clusterDeletion")] },
+      {
+        title: "Creating and members",
+        intro: `Adding a server brings its Apps and databases along where they run, without a restart. Removing one first moves its work to the other servers, one at a time in the background.`,
+        ops: [m("createCluster"), m("renameCluster"), m("reorderClusters"), m("setClusterTeams"), m("addClusterMember"), m("cancelClusterJoin"), m("removeClusterMember"), m("cancelClusterMemberRemoval"), m("deleteCluster")],
+      },
+      {
+        title: "The leader",
+        intro: `The leader decides where work restarts when a server stops. Run it on a member with \`moveClusterLeader\` so failover keeps working while Deplo's own machine is down.`,
+        ops: [m("startClusterLeader"), m("moveClusterLeader")],
+      },
+      {
+        title: "Placing Apps and databases",
+        ops: [m("moveAppToCluster"), m("moveDatabaseToCluster")],
+      },
+      {
+        title: "Failover, replication and load balancing",
+        intro: `\`bringAppBack\` restores an App that waits for its stopped server from its latest backup: anything written after it is lost. A server that comes back after its App moved sets its own copy of the data aside instead of deleting it.`,
+        ops: [m("setClusterFailover"), m("setClusterReplication"), m("setClusterLoadBalancing"), m("setClusterAnswerLimits"), m("setDatabaseStandby"), m("bringAppBack"), q("appSetAsideCopies"), m("removeAppSetAsideCopy")],
+      },
+      {
+        title: "DNS zones",
+        intro: `A cluster can answer for a DNS zone delegated to its servers, so a domain inside it resolves to whichever servers are up. \`setServerPlace\` tells the zone where each server is, so a visitor gets the nearest servers first.`,
+        ops: [q("clusterDns"), q("checkClusterDnsZone"), m("addClusterDnsZone"), m("renameClusterDnsZone"), m("removeClusterDnsZone"), m("setClusterDnsTimes"), m("setClusterDnsWildcard"), m("setServerPlace"), q("searchCities")],
+      },
+      {
+        title: "Domains on a cluster",
+        intro: `A domain that answers on every server is served by each of them, which pass its encrypted traffic to the one running the App.`,
+        ops: [q("appDnsZones"), m("setDomainAnswersEverywhere"), m("setDomainDnsZone"), m("moveDomainToCluster"), m("checkDomainAcmeCname")],
+      },
+      {
+        title: "Private network",
+        intro: `A cluster's servers reach each other over a private network of their own. A server's key on it rotates while every tunnel stays up.`,
+        ops: [m("rotateClusterNetworkKey")],
+      },
+    ],
+    seeAlso: [
+      { title: "Clusters", description: "The dashboard guide", href: "/operations/clusters" },
+      { title: "Servers", description: "The machines a cluster is made of", href: "/api-reference/servers" },
+      { title: "Experiments", description: "Turning clusters on", href: "/operations/experiments" },
     ],
   },
   {
@@ -1358,7 +1425,7 @@ A \`*Metrics\` query returns a fresh live sample; its \`*MetricsHistory\` counte
 `,
     sections: [
       { title: "Servers", ops: [q("serverMetrics"), q("serverMetricsHistory"), q("fleetMetrics")] },
-      { title: "Apps and databases", ops: [q("appMetrics"), q("appMetricsHistory"), q("databaseMetrics"), q("databaseMetricsHistory")] },
+      { title: "Apps and databases", ops: [q("appMetrics"), q("appMetricsHistory"), q("appMetricsMarkers"), q("databaseMetrics"), q("databaseMetricsHistory"), q("databaseMetricsMarkers")] },
       { title: "Settings", ops: [q("monitoringSettings"), m("setSaveMetrics")] },
     ],
     seeAlso: [{ title: "Monitoring", description: "The dashboard guide", href: "/guides/observability/monitoring" }],
@@ -1411,10 +1478,15 @@ The panel publishes itself through its host's proxy, so the address it answers o
 </Callout>
 `,
     sections: [
-      { title: "Settings", ops: [q("instanceSettings"), m("setGravatarEnabled"), m("setLogMaxDays"), m("welcomeSeen"), m("finishSetup")] },
+      { title: "Settings", ops: [q("instanceSettings"), m("setLogMaxDays"), m("welcomeSeen"), m("finishSetup")] },
+      {
+        title: "Experiments",
+        intro: `A feature still in beta is turned on for every team at once. Off pauses it and keeps every App's own setting; a cluster or a tunnel that still exists refuses it.`,
+        ops: [q("experiments"), q("instanceExperiments"), m("setExperiment")],
+      },
       { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelHttps"), m("setPanelFallback")] },
-      { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("disablePanelTunnel")] },
-      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind"), m("setCanaryReleases")] },
+      { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("replacePanelTunnelToken"), m("disablePanelTunnel")] },
+      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind")] },
       {
         title: "Automatic updates",
         intro: `On by default for stable releases: three checks an hour apart, from \`hour\` in \`timezone\`. \`updateInfo.automatic\` says when \`next\` installs itself, or why it waits.`,

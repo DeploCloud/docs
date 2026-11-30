@@ -78,6 +78,8 @@ A deployable application owned by a team.
 | `autoDeploy` | `Boolean` |  |
 | `buildFallback` | `Boolean` | Build somewhere else when this app's build server cannot be reached, saying so in the deploy log: the servers marked as a build fallback (the Deplo host by default), then the app's own server. True by default. False fails the deploy instead, for whoever chose a small deploy server on purpose. |
 | `buildServerId` | `ID` | The server that BUILDS this app's image, when that is not `serverId`. Null is Automatic: a build-only server if the fleet has one this team can reach and its architecture matches, otherwise build where the app runs. Setting it to `serverId` means 'always build on this app's own server'. Ignored by a compose stack and a docker-image source, neither of which Deplo builds. |
+| `clusterId` | `ID` | The cluster the app is placed on; null for an app on one server. |
+| `clusterName` | `String` | The name of that cluster, for the line "Runs on eu, now on server-b". |
 | `compose` | `String` | The authored compose file. Its inline values are masked unless you can configure the app. |
 | `composeUpArgs` | `String` | Extra flags this app appends to the `docker compose up` that brings it up, or null for the untouched command. Additive only - the flags that choose the project, stack file or env-file are refused. |
 | `createdAt` | `String` |  |
@@ -86,6 +88,8 @@ A deployable application owned by a team.
 | `deployments` | [`[Deployment!]`](/api-reference/types/objects#deployment) | The app's most recent deployments, newest first (capped so a nested query can't fan out over the whole history + per-deployment logs). |
 | `dockerImage` | `String` |  |
 | `domainCount` | `Int` |  |
+| `failover` | [`AppFailover`](/api-reference/types/objects#appfailover) | How this app fails over when it keeps data on a cluster member; null for an app that keeps none or runs on one server. |
+| `failoverReach` | [`FailoverReach`](/api-reference/types/objects#failoverreach) | On a cluster of ARM and x86 servers, which ones this app can fail over to; null when every server can take it or it runs on one server. |
 | `folderId` | `ID` |  |
 | `framework` | `String` | The JavaScript framework backing this app ("nextjs", "astro", "nestjs", ...), or null when none was found or the app doesn't build with Railpack. Detected on every deploy, unless setAppFramework has corrected it - in which case that choice is what this returns. |
 | `frameworkDetected` | `String` | What the LAST DEPLOY actually read from the source, ignoring any correction. Equals `framework` unless the user overrode it. |
@@ -95,21 +99,34 @@ A deployable application owned by a team.
 | `logo` | `String` |  |
 | `logoTone` | `String` | The plate this app's icon needs to stay visible: "dark" for a mark drawn only in black, "light" for one drawn only in white. Set only when the logo came from a template - an uploaded or detected one is drawn exactly as it is. |
 | `name` | `String` |  |
+| `placementNote` | `String` | Set to "Waiting for room in eu" while the leader of its cluster has nowhere to run this app, or "2 of 3 replicas running · waiting for room" while only some replicas found a server; null otherwise. |
 | `ports` | [`[PublishedPort!]`](/api-reference/types/objects#publishedport) | Host ports this app publishes. Empty for a compose stack, which publishes its own in its compose file. |
 | `productionUrl` | `String` |  |
 | `projectId` | `ID` | The Project container this app belongs to, if any. |
+| `replicas` | `Int` | How many replicas of this single-image app run on its server (1 to 10). |
 | `resources` | [`ResourceLimits`](/api-reference/types/objects#resourcelimits) | Per-app resource caps applied at deploy time, or null when the app has no limits set. |
 | `restartLoopGuard` | `Boolean` | Whether Deplo stops this app's container once it has restarted 10 times in half an hour. On by default; off lets it keep crashing. |
 | `restartLoopStoppedAt` | `String` | When restart loop protection last stopped this app, or null. Cleared by a start or a successful deploy. |
+| `restartWhenUnresponsive` | `Boolean` | Whether the server agent restarts this app when it stops answering. On by default. |
+| `restartsPausedAt` | `String` | When the server agent paused those restarts because the app kept failing; null while they are on. |
 | `rollbackKeep` | `Int` | How many previous deployments this app can be rolled back to (0-20, default 3). Retention: its server keeps this many of the app's images behind the running one. 0 means there is nothing to go back to. |
 | `screenshotsEnabled` | `Boolean` | Whether Deplo takes a light and a dark picture of the site after each deploy. On by default; off deletes the saved pictures. |
-| `serverId` | `ID` |  |
+| `serverId` | `ID` | The server the app runs on now. For an app on a cluster, the member the leader placed it on. |
 | `slug` | `String` |  |
 | `source` | [`DeploySource`](/api-reference/types/enums#deploysource) |  |
 | `status` | [`AppStatus`](/api-reference/types/enums#appstatus) |  |
+| `stickySessions` | `Boolean` | Whether a cookie keeps each visitor on the same replica. Only applies with more than one. |
 | `teamId` | `ID` |  |
 | `updatedAt` | `String` |  |
 | `volumes` | [`[Volume!]`](/api-reference/types/objects#volume) | Persistent volumes mounted into this app. |
+| `zeroDowntimeDeploys` | `Boolean` | Beta. Whether a redeploy keeps the old version online until the new one is ready. Off by default. |
+
+### AppDnsZone
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `ID` |  |
+| `name` | `String` |  |
 
 ### AppEnvGroup
 
@@ -128,18 +145,54 @@ One app together with all of its env vars.
 | `name` | `String` |  |
 | `slug` | `String` |  |
 
+### AppFailover
+
+How an app that keeps data on a cluster member fails over: a Volume moves with its newest copy while its cluster replicates it and waits for its server otherwise, a Bind never moves.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `automatic` | `Boolean` | Whether it moves on its own: its cluster replicates its data (Cluster.replicationEnabled). |
+| `bringBack` | `String` | The one click bringAppBack offers, naming the backup it restores; null when it is not waiting or no other server can read a backup. |
+| `cluster` | `String` |  |
+| `copies` | `String` | "Copies: 2 of 2 up to date", "Copying to eu-2 and eu-3" or "Not copied yet: ..."; null without replication. |
+| `copyRows` | `[String!]` | Each other server's copy as its page lists it under Advanced: server, state, last copy, seconds behind, bytes on disk, direct or relayed. |
+| `disk` | `String` | `volume` or `bind`: what ties it to that server. |
+| `heldBy` | `Int` | How many other servers hold a whole copy, following now or not: a failover can start it on any of them. |
+| `outOfReach` | `String` | While no server of its cluster answers Deplo: the sentence that says so, since when; the rest is how it stood then. |
+| `replicatedTo` | `Int` | How many other servers of its cluster keep a copy that follows it now. |
+| `sentence` | `String` | What its page says about how it fails over. |
+| `serverName` | `String` | The member it runs on now. |
+| `upToDateAt` | `String` | When its newest change reached a copy that follows; null while none does. |
+| `waiting` | `Boolean` | Its server stopped answering and it waits for it. |
+| `why` | `String` | Why nothing can bring it back, while it waits. |
+
 ### AppLinkOption
 
 An app the viewer may connect a database to.
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `hint` | `String` | Why it cannot be connected, naming both places and the fix. Null when reachable. |
 | `id` | `ID` |  |
 | `logo` | `String` |  |
 | `name` | `String` |  |
 | `place` | `String` |  |
 | `reach` | [`DatabaseReach`](/api-reference/types/enums#databasereach) |  |
 | `slug` | `String` |  |
+
+### AppNewDatabase
+
+Where a database created from an app's variables goes: always the app's own server (or cluster) and Environment, so the app reaches it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `appLogo` | `String` |  |
+| `appName` | `String` |  |
+| `canExposePorts` | `Boolean` |  |
+| `environment` | `String` | "Project / Environment", null outside any. |
+| `onCluster` | `Boolean` |  |
+| `place` | `String` | The app's server, or its cluster, by name. |
+| `serverId` | `ID` |  |
 
 ### AppPreview
 
@@ -160,9 +213,10 @@ An ephemeral deploy of one App for one open pull request, running as its own sta
 | `id` | `ID` |  |
 | `isFork` | `Boolean` | The head lives in a repository the operator does not control, so its code is untrusted and it never receives secret-typed variables. |
 | `latestDeploymentId` | `ID` |  |
+| `offlineReason` | `String` | Why an `offline` preview is not running: server_stopped \| server_emptied (no other server of the cluster could take it). Null in every other status. |
 | `prNumber` | `Int` |  |
 | `pullRequestUrl` | `String` |  |
-| `status` | `String` | blocked \| queued \| building \| active \| error \| idle. |
+| `status` | `String` | blocked \| queued \| building \| active \| error \| idle \| evicted \| offline. `offline`: its server, a member of the App's cluster, stopped or was emptied; the next push or a redeploy places it again. |
 | `title` | `String` |  |
 | `updatedAt` | `String` |  |
 | `url` | `String` |  |
@@ -178,6 +232,8 @@ Everything the Pull requests page renders in one read: whether previews can work
 | `baseDomain` | `String` |  |
 | `branch` | `String` | Pull requests must target this branch to get a preview. |
 | `buildDrafts` | `Boolean` |  |
+| `clusterId` | `String` | The App's cluster, where previews are placed while `serverId` is null: its leader picks a server for each. Null off a cluster, or on one this team cannot see. |
+| `clusterName` | `String` |  |
 | `comment` | `Boolean` |  |
 | `enabled` | `Boolean` |  |
 | `forkPolicy` | `String` |  |
@@ -199,11 +255,28 @@ What an app's containers are ACTUALLY doing on the host, read live from the owni
 | --- | --- | --- |
 | `containers` | [`[RuntimeContainer!]`](/api-reference/types/objects#runtimecontainer) |  |
 | `missing` | `[String!]` | Declared services with NO container on the host - the failure the running/total counts cannot see, because a container that was never created is not there to be counted as stopped. |
+| `moveSince` | `String` | When the cluster decided that move. |
+| `moveTo` | `String` | The server a cluster is moving the app to, until it answers there with a valid certificate. |
+| `offlineWhy` | `String` | Why an offline cluster app cannot move: "Offline: no up-to-date copy" or "Offline: waiting for a majority of servers". |
 | `restarting` | `Int` |  |
 | `running` | `Int` |  |
 | `total` | `Int` |  |
 | `unhealthy` | `Int` | Containers that are running and failing their own healthcheck - up, listening, and broken. |
 | `unreachable` | `Boolean` | The agent did not answer: the counts are unknown, not zero. |
+| `unreachableServers` | `[String!]` | For an app on several servers: the ones that did not answer, by name. The counts cover the others. |
+
+### AppSetAsideCopy
+
+A dated copy of one of the App's volumes, kept on the cluster server that held it when the App moved away: any writes its copy had not sent yet are in it. It stays until removed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `at` | `String` | When its server came back and set it aside. |
+| `bytes` | `Float` |  |
+| `of` | `String` | The volume it is a copy of. |
+| `serverId` | `ID` |  |
+| `serverName` | `String` |  |
+| `volumeName` | `String` |  |
 
 ### AppSharedVar
 
@@ -217,6 +290,7 @@ A shared variable as seen from one app. `linked` is the explicit opt-in (the onl
 | `key` | `String` |  |
 | `linked` | `Boolean` | The app opted in - the var injects on its next deploy. |
 | `masked` | `Boolean` |  |
+| `note` | `String` | What the variable is for. Plain text, readable by anyone who can see the variable. |
 | `ownerTeamName` | `String` | The team behind an auto-injected variable. |
 | `scope` | `String` | The most specific covering scope: teamWide \| environment \| project. |
 | `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) |  |
@@ -381,8 +455,13 @@ One executed backup - a single dump+upload artifact, and the source for an in-pl
 | `destinationId` | `ID` |  |
 | `error` | `String` |  |
 | `finishedAt` | `String` |  |
+| `heldMs` | `Float` | How long the App was paused so its data could be copied consistently, in milliseconds. Null when it was not paused. |
 | `id` | `ID` |  |
+| `leftAt` | `String` | Set on data a server of a cluster still held when it came back after a failover: when that failover happened. Such a run is never pruned and never restored by Deplo on its own; restoring it loses everything written since. |
+| `leftOnServer` | `String` | The name of the server that data was left on. Null for an ordinary backup, or once that server is gone. |
 | `objectKey` | `String` | Object key of the stored artifact. |
+| `path` | `String` | "direct" when it went from the App's server straight to the server that keeps it, "relay" when it went through Deplo; null for a bucket or the App's own server. |
+| `queued` | `String` | While a running backup waits its turn: its place in line and what it waits for, like `2nd in line: eu-1 is busy with a copy of web`. Null once it copies. |
 | `sizeBytes` | `Float` |  |
 | `startedAt` | `String` |  |
 | `status` | [`BackupRunStatus`](/api-reference/types/enums#backuprunstatus) |  |
@@ -427,18 +506,359 @@ The outcome of a bulk action: how many apps it ran on, how many refused or faile
 | `failed` | `Int` |  |
 | `ok` | `Int` |  |
 
+### Certificate
+
+A TLS certificate an instance admin uploaded. Deplo installs it on every server that serves a domain it covers, for the teams it is shared with. Its private key has no read path at all.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `allTeams` | `Boolean` | Shared with every team; otherwise only with `teamIds`. |
+| `domains` | `[String!]` | Every hostname it is valid for, read from the certificate itself. |
+| `expired` | `Boolean` |  |
+| `expiresInDays` | `Int` | Whole days left, negative once expired. Nothing renews it. |
+| `fingerprint` | `String` | Its SHA-256 fingerprint. |
+| `id` | `String` |  |
+| `issuer` | `String` | Who signed it. |
+| `keptOn` | `[String!]` | Servers whose proxy held it before this list existed. It stays on them until it is deleted, serving whatever it served there. |
+| `notAfter` | `String` | Expires at (ISO-8601). |
+| `notBefore` | `String` | Valid from (ISO-8601). |
+| `subject` | `String` | Its common name, or its first domain when it carries none. |
+| `teamIds` | `[String!]` |  |
+| `usedBy` | [`[CertificateUse!]`](/api-reference/types/objects#certificateuse) | The domains set to their own certificate that this one serves. |
+
 ### CertificateAccount
 
 One server's Let's Encrypt account, read from that host's own proxy configuration. `email` is null when Deplo cannot manage certificates there; `unavailable` says why, in the host's own words.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `customCertificates` | `Int` | How many certificates the operator installed on this host themselves (see `serverCertificates`). |
+| `customCertificates` | `Int` | How many of the uploaded certificates (see `certificates`) this host's proxy holds. |
 | `email` | `String` |  |
-| `expiresInDays` | `Int` | Whole days until the first of those expires, negative once one has, null when there are none. Nothing renews a certificate installed by hand, so this is the only warning there is. |
+| `expiresInDays` | `Int` | Whole days until the first of those expires, negative once one has, null when there are none. Nothing renews an uploaded certificate. |
 | `serverId` | `String` |  |
 | `serverName` | `String` |  |
 | `unavailable` | `String` |  |
+
+### CertificateUse
+
+A domain served with this certificate.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `appId` | `String` |  |
+| `appName` | `String` |  |
+| `domain` | `String` |  |
+| `teamName` | `String` |  |
+
+### City
+
+A city of the release's location table, to place a server in.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `country` | `String` | ISO 3166 code. |
+| `label` | `String` |  |
+| `latitude` | `Float` |  |
+| `longitude` | `Float` |  |
+| `name` | `String` |  |
+| `region` | `String` |  |
+
+### CloneDestination
+
+An account or group on one of the team's git connections where Deplo can create a repository.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `avatarUrl` | `String` |  |
+| `connectionId` | `String` |  |
+| `installationId` | `String` |  |
+| `key` | `String` |  |
+| `login` | `String` |  |
+| `needs` | `String` | github-sign-in \| github-permissions, or null when a repository can be created here now. |
+| `ownerId` | `String` | Pass it back as cloneRepository's owner. |
+| `personal` | `Boolean` |  |
+| `provider` | `String` | github \| gitlab \| bitbucket \| gitea. |
+| `providerLabel` | `String` |  |
+| `settingsUrl` | `String` | Where to grant the missing GitHub App permissions. |
+
+### CloneDestinations
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `destinations` | [`[CloneDestination!]`](/api-reference/types/objects#clonedestination) |  |
+| `unreachable` | `[String!]` | Labels of git connections that did not answer. |
+
+### ClonedRepository
+
+The new repository: create the app from it as from any other repository.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `branch` | `String` |  |
+| `composeFile` | `String` |  |
+| `connectionId` | `String` |  |
+| `fullName` | `String` |  |
+| `installationId` | `String` |  |
+| `port` | `Int` | The port the app answers on, when its framework says. |
+| `provider` | `String` |  |
+| `startCommand` | `String` | A production start command, when the project's own `start` runs a development server. |
+| `url` | `String` |  |
+
+### Cluster
+
+Several servers that act as one. A cluster is shared across teams like a server: `allTeams` or the teams in `teams`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `allTeams` | `Boolean` | True (the default) when every team may use this cluster. False restricts it to `teams`. |
+| `answerMaxConnections` | `Int` | Per server, how many visitor connections to the cluster's domains that answer on every server it carries at once, waiting or passed on; a quarter of them may wait. Past it a visitor is turned away and Activity says so. |
+| `answerMaxWaiting` | `Int` | Per server, how many visitors wait at once for one App that is not ready yet (a failover under way). Past it a visitor is turned away and Activity says so. |
+| `createdAt` | `String` |  |
+| `failoverEnabled` | `Boolean` | True (the default) when the cluster moves work off a server that stops. False keeps everything where it is. Apps with stored data move only while `replicationEnabled`. |
+| `failoverOn` | `Boolean` | Failover is on from two members while `failoverEnabled`: with one there is nowhere to move an App to. |
+| `id` | `ID` |  |
+| `imageCopies` | [`[ClusterImageProgress!]`](/api-reference/types/objects#clusterimageprogress) | Version copies: the active team's Apps on this cluster whose newest version has not reached every server yet, so failover is not ready for them. Empty when every App is everywhere. Not replication, which copies stored data. |
+| `joinCandidates` | [`[ClusterJoinCandidate!]`](/api-reference/types/objects#clusterjoincandidate) | Every server, with what stops it joining this cluster right now. Requires instanceAdmin. |
+| `leader` | [`ClusterLeader`](/api-reference/types/objects#clusterleader) | Where the leader runs and whether it answers. Live, so select it on one cluster at a time. Requires instanceAdmin. |
+| `leaderChoices` | [`[ClusterLeaderChoice!]`](/api-reference/types/objects#clusterleaderchoice) | Every server the leader can run on, Deplo's own machine first. Requires instanceAdmin. |
+| `leaderEpoch` | `Int` | The leader epoch Deplo last heard of; 0 before a leader has reported. |
+| `loadBalancingEnabled` | `Boolean` | True when the cluster's Apps that keep no data, on a Cloudflare domain or on domains every server answers and holds the certificate of, run on every server and visitors are spread over them. Only with `replicationEnabled`. |
+| `loadBalancingMode` | [`ClusterLoadBalancingMode`](/api-reference/types/enums#clusterloadbalancingmode) | Where load balancing sends each visitor. |
+| `members` | [`[ClusterMember!]`](/api-reference/types/objects#clustermember) | The servers in this cluster, in the order they joined. Anyone the cluster is shared with sees them. |
+| `name` | `String` |  |
+| `replication` | [`[ClusterReplicationProgress!]`](/api-reference/types/objects#clusterreplicationprogress) | The active team's Apps with stored data on this cluster and how far their copies are. Empty while replication is off. |
+| `replicationEnabled` | `Boolean` | True when the stored data of the cluster's Apps (Volumes and Files) is copied to its other servers about every minute, so failover moves those Apps too. Off (the default), they wait for their server. |
+| `teams` | [`[Team!]`](/api-reference/types/objects#team) | Teams granted access when `allTeams` is false. Only an instance admin sees every team; anyone else sees the active team at most. |
+| `waiting` | `[String!]` | The names of the active team's Apps on this cluster that found no room after a server stopped. They are tried again every 30 seconds; empty when everything runs. |
+
+### ClusterDeletion
+
+What deleting a cluster does, for the confirmation: the active team's Apps and databases by name, every other team's as a count.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `failoverOn` | `Boolean` | True when the cluster fails work over today, so deleting it takes that away. |
+| `otherTeams` | [`[ClusterDeletionTeam!]`](/api-reference/types/objects#clusterdeletionteam) |  |
+| `workloads` | [`[ClusterReleasedWorkload!]`](/api-reference/types/objects#clusterreleasedworkload) |  |
+
+### ClusterDeletionTeam
+
+How much of another team's work a cluster holds: a count, never the names.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `apps` | `Int` |  |
+| `databases` | `Int` |  |
+| `teamName` | `String` |  |
+
+### ClusterDns
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `answerTtl` | `Int` | Seconds a resolver keeps an answer (10 to 300). |
+| `dropAfter` | `Int` | Seconds a server unheard on the private network stays in the answers (5 to 60). |
+| `geo` | [`ClusterGeoTable`](/api-reference/types/objects#clustergeotable) |  |
+| `nameServers` | [`[ClusterNameServer!]`](/api-reference/types/objects#clusternameserver) |  |
+| `places` | [`[ClusterServerPlace!]`](/api-reference/types/objects#clusterserverplace) | Where each server of the cluster is. |
+| `servers` | [`[ClusterZoneServer!]`](/api-reference/types/objects#clusterzoneserver) |  |
+| `wildcard` | `Boolean` | Each zone has one certificate for every name one label below it; off, each name gets its own over DNS. |
+| `zones` | [`[ClusterDnsZone!]`](/api-reference/types/objects#clusterdnszone) |  |
+
+### ClusterDnsZone
+
+A DNS zone delegated to a cluster: its servers answer for it, naming the healthy ones.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `certificate` | [`ZoneCertificate`](/api-reference/types/objects#zonecertificate) |  |
+| `id` | `ID` |  |
+| `keptIn` | `String` | The domain connected for automatic DNS where Deplo keeps these records itself, in Cloudflare; null when a person adds them where the domain was bought. |
+| `name` | `String` |  |
+| `names` | `[String!]` | The names it answers: each domain answered by it, as its name in the zone. |
+| `records` | [`[DnsDelegationRecord!]`](/api-reference/types/objects#dnsdelegationrecord) | The NS records and their addresses (the glue) to add where the domain was bought. |
+
+### ClusterEmptying
+
+How far removing a server has got. Its Apps and databases move to the other servers of the cluster, one at a time, then it leaves.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `error` | `String` | Why it stopped, in one sentence, until removeClusterMember is called again; empty while it runs. |
+| `left` | `Int` | How many it still holds; 0 means it is empty. |
+| `moving` | `String` | The App or database moving now; empty between two moves. |
+| `since` | `String` |  |
+| `total` | `Int` | How many Apps and databases it held at the start. |
+
+### ClusterGeoTable
+
+The location table this release of Deplo carries: IP geolocation by DB-IP (https://db-ip.com), CC BY 4.0.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `problem` | `String` |  |
+| `release` | `String` | DB-IP's release it was built from, as 2026-11. |
+| `reusedFrom` | `String` | The Deplo release whose copy this one carries, when DB-IP's download failed as it was built. |
+| `stale` | `Boolean` | Older than three months: updating Deplo brings a newer one. |
+| `state` | `String` | ready, missing (this build carries none) or damaged. |
+
+### ClusterImageProgress
+
+An App whose newest release is still being copied to the servers of the cluster.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `appId` | `ID` |  |
+| `appName` | `String` |  |
+| `held` | `Int` | Servers that hold the release now. |
+| `total` | `Int` | Servers that will hold it when the copies finish. |
+
+### ClusterJoin
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `apps` | `Int` | Apps that came along, where they run. |
+| `databases` | `Int` |  |
+| `member` | [`ClusterMember`](/api-reference/types/objects#clustermember) |  |
+| `note` | `String` | One plain line while the cluster has a single member. |
+
+### ClusterJoinCandidate
+
+A server the join picker offers; an empty `reasons` means it can join.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `apps` | `Int` | The Apps on it now: they join the cluster with it. |
+| `databases` | `Int` | The databases on it now: they join the cluster with it. |
+| `reasons` | [`[ClusterJoinReason!]`](/api-reference/types/objects#clusterjoinreason) |  |
+| `serverId` | `ID` |  |
+| `serverName` | `String` |  |
+
+### ClusterJoinReason
+
+One thing that stops a server joining a cluster.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `code` | [`ClusterJoinReasonCode`](/api-reference/types/enums#clusterjoinreasoncode) |  |
+| `message` | `String` |  |
+
+### ClusterLeader
+
+Where a cluster's leader runs and whether it answers, asked live of the server that runs it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `failoverReady` | `Boolean` | Whether a failover would work right now: the leader answers and enough servers answer it. Null with fewer than two servers, or while Deplo's machine stands in for the leader. |
+| `message` | `String` | One plain sentence on why it is not running, or that it hears too few servers to move anything; empty otherwise. |
+| `onDeploHost` | `Boolean` | It runs on the machine Deplo itself runs on. |
+| `ownServerWarning` | `String` | The warning while Deplo's own server is a member of the cluster and the leader runs on it; empty otherwise. moveClusterLeader fixes it. |
+| `relayMessage` | `String` | One plain sentence while servers may not reach the relay on Deplo's machine, so failover would stop with the leader's server; empty otherwise. Deplo retries on its own. |
+| `serverId` | `ID` | The server it runs on; null when Deplo's machine has no server entry. |
+| `serverName` | `String` |  |
+| `state` | [`ClusterLeaderState`](/api-reference/types/enums#clusterleaderstate) |  |
+| `takenOverAt` | `String` | Since when Deplo's own machine leads the cluster because this leader does not answer; null while this leader leads. It leads again once it answers. |
+| `updateMessage` | `String` | One plain sentence while Deplo cannot update a leader this cluster relies on; empty otherwise. Deplo retries on its own. |
+| `version` | `String` |  |
+
+### ClusterLeaderChoice
+
+A server the leader can run on; an empty `blocked` means moveClusterLeader takes it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `blocked` | `String` | Why the leader cannot run there right now; empty when it can. |
+| `current` | `Boolean` | The leader runs here now. |
+| `note` | `String` | What a leader there cannot do; empty when nothing. A server with no proxy still needs Deplo's machine up to move anything. |
+| `onDeploHost` | `Boolean` | Deplo's own machine, where the leader runs unless it is moved. |
+| `serverId` | `ID` |  |
+| `serverName` | `String` |  |
+
+### ClusterMember
+
+A server in a cluster. The cluster decides where its Apps and databases run, unless one is moved onto a server of it by hand.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `copyWarning` | `String` | One plain sentence while a copy of an App does not start on this server, because it would leave less than a tenth of its disk free: the App and the space it needs, to an instance admin; empty otherwise. |
+| `emptying` | [`ClusterEmptying`](/api-reference/types/objects#clusteremptying) | Progress while the server is being removed; null otherwise. It takes no new work in the meantime. |
+| `emptyingSince` | `String` | Set while the member is being removed. |
+| `held` | `Int` | How many Apps and databases it holds. Removing it needs 0, except for the last member, which may keep them. |
+| `joinedAt` | `String` |  |
+| `leaseState` | [`ClusterLeaseState`](/api-reference/types/enums#clusterleasestate) | What the cluster's leader last said: answering, not responding (3 seconds without an answer), or fenced (it has stopped its databases and Apps with files). |
+| `network` | [`ClusterMemberNetwork`](/api-reference/types/objects#clustermembernetwork) |  |
+| `nextInLine` | `Int` | Where it stands in the line of succession: 1 leads the cluster next if the leader's server stops, with or without Deplo; 2 after it; 0 not in the line. Deplo's machine always comes last. |
+| `provisioning` | `Boolean` | True from the moment it joins until the cluster's leader answers for it. |
+| `relayWarning` | `String` | One plain sentence while the server reaches part of its cluster only through Deplo's relay, so it stops like a power cut when Deplo's machine does; empty otherwise. |
+| `serverId` | `ID` |  |
+| `serverName` | `String` |  |
+| `status` | [`ServerStatus`](/api-reference/types/enums#serverstatus) |  |
+
+### ClusterMemberNetwork
+
+How a server reaches the other servers of its cluster over their private network. Both lists empty: it reaches every one directly.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `relayed` | `[String!]` | The servers it reaches only through Deplo's relay, because no direct path answers between them. It works, with more delay. |
+| `unreachable` | `[String!]` | The servers it cannot reach at all now, though both are online. |
+
+### ClusterNameServer
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `position` | `Int` | 1 for ns1, and so on. |
+| `serverId` | `ID` |  |
+| `serverName` | `String` |  |
+
+### ClusterReleasedWorkload
+
+An App or database a cluster lets go of when it is deleted. It stays on the server it runs on.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | [`ClusterWorkloadKind`](/api-reference/types/enums#clusterworkloadkind) |  |
+| `losesReach` | `[String!]` | For an App: the Apps and databases of its Environment on another server, which it reaches by name today and no longer will once the cluster is gone. |
+| `name` | `String` |  |
+| `serverName` | `String` | The server it stays on. |
+| `stopsOn` | `[String!]` | The other servers a spread App also runs on. Its replicas there stop. |
+| `waiting` | `Boolean` | It found no room after a server stopped, so it is not running now and stays stopped. |
+
+### ClusterReplicationProgress
+
+An App with stored data on a cluster that replicates: how many of the other servers keep a copy that follows it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `appId` | `ID` |  |
+| `appName` | `String` |  |
+| `error` | `String` | Why a copy does not follow, as its server says; empty when every one does. |
+| `following` | `Int` | Other servers whose copy is whole and up to date now. |
+| `held` | `Int` | Other servers that hold a whole copy, up to date or not: a failover can start it on any of them. |
+| `total` | `Int` | Other servers of the cluster, which all keep a copy. |
+| `upToDateAt` | `String` | When the newest change reached a copy that follows; null while none does. |
+
+### ClusterServerPlace
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `place` | [`ServerPlace`](/api-reference/types/objects#serverplace) | Null when nothing places it: no city set, and its address has no place in the table. |
+| `serverId` | `ID` |  |
+| `serverName` | `String` |  |
+
+### ClusterZoneServer
+
+How one server of a cluster answers for its zone, as its agent last said.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `checkedAt` | `String` |  |
+| `heard` | `Int` | How many servers of the cluster it hears, itself included. |
+| `nearest` | `Boolean` | It answers each visitor with the servers nearest it: it holds the release's location table and every server has a place. |
+| `problem` | `String` |  |
+| `serverId` | `ID` |  |
+| `serverName` | `String` |  |
+| `serving` | `Boolean` | Port 53 is open on at least one of its addresses. |
+| `state` | `String` | answer, stale (hears exactly half: the last agreed set), fail (hears fewer than half: SERVFAIL), warming, unsupported (agent too old) or unreachable. |
 
 ### ComposeNameClash
 
@@ -460,6 +880,7 @@ Console attach info for an app (no shell probe - fetch the shell label separatel
 | `image` | `String` |  |
 | `instances` | [`[ConsoleInstance!]`](/api-reference/types/objects#consoleinstance) |  |
 | `running` | `Boolean` |  |
+| `unavailable` | `[String!]` | The servers running this app that could not be asked for their replicas, by name. Empty unless its replicas are spread over a cluster. |
 
 ### ConsoleInstance
 
@@ -471,6 +892,7 @@ A single attachable container in an app's stack.
 | `image` | `String` |  |
 | `name` | `String` |  |
 | `openStdin` | `Boolean` |  |
+| `replica` | `String` | `web-2` when this is one of several replicas of its service; null for a lone container. Read from the container name, never stored. |
 | `running` | `Boolean` |  |
 | `service` | `String` |  |
 | `tty` | `Boolean` |  |
@@ -496,8 +918,11 @@ Live resource usage for ONE container of an app/database stack - the Monitoring 
 | `netRx` | `Float` |  |
 | `netTx` | `Float` |  |
 | `pids` | `Int` |  |
+| `replica` | `String` | `web-2` when this is one of several replicas, `web-2 · server-b` when the app runs on several servers; else null. |
 | `restartCount` | `Int` | How many times docker has restarted this container - what tells a container that is starting from one that has been dying for an hour. |
 | `running` | `Boolean` |  |
+| `server` | `String` | The server this container is on, by name, when the app runs on several; else null. |
+| `service` | `String` | The service this container runs, as named in the app (`backend`). Null for a database. |
 | `state` | `String` | Raw docker state: running \| restarting \| exited \| created \| paused \| dead \| removing. Empty from an agent too old to report it. |
 
 ### ContainerMetrics
@@ -522,6 +947,7 @@ A fresh live metrics snapshot for one app/database stack: the aggregate across i
 | `pids` | `Int` |  |
 | `running` | `Int` |  |
 | `ts` | `Float` |  |
+| `unavailable` | `[String!]` | The servers running this workload whose readings are missing from the total, by name. Empty unless it runs on several servers. |
 | `unsupported` | `Boolean` |  |
 
 ### ContainerMetricsSample
@@ -539,12 +965,24 @@ One buffered aggregate metrics sample for an app/database stack (the sum across 
 | `memLimit` | `Float` |  |
 | `memPct` | `Float` |  |
 | `memUsed` | `Float` |  |
+| `members` | [`[ContainerMetricsShare!]`](/api-reference/types/objects#containermetricsshare) | Each server's share of this sample, when the history spans several servers (replicas spread over a cluster, a move, a failover); else empty. |
 | `netRx` | `Float` |  |
 | `netTx` | `Float` |  |
 | `online` | `Boolean` |  |
 | `pids` | `Int` |  |
 | `running` | `Int` |  |
 | `ts` | `Float` |  |
+
+### ContainerMetricsShare
+
+One server's part of a sample that totals several servers.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `cpu` | `Float` |  |
+| `memUsed` | `Float` |  |
+| `running` | `Int` |  |
+| `server` | `String` | The server's name. |
 
 ### CreateTokenPayload
 
@@ -620,7 +1058,7 @@ One scheduled fire of a cron job, retries included.
 | `retrying` | `Boolean` | Running, but waiting out a retry backoff rather than executing. |
 | `scheduledFor` | `String` |  |
 | `startedAt` | `String` |  |
-| `status` | `String` | running \| succeeded \| failed \| timedout \| skipped \| lost. `skipped` never started (the container was stopped, or the previous run was still going) and `lost` means the outcome is unknown - the agent restarted mid-run. Neither is a failure. |
+| `status` | `String` | running \| succeeded \| failed \| timedout \| skipped \| lost \| server_lost. `skipped` never started (the container was stopped, or the previous run was still going), `lost` means the outcome is unknown - the agent restarted mid-run - and `server_lost` means the server running it stopped. None of the three is retried; run a lost one again with runCronJobNow. |
 | `stderr` | `String` |  |
 | `stdout` | `String` | Last 16 KiB - the tail. |
 | `trigger` | `String` | schedule \| manual. |
@@ -631,6 +1069,8 @@ A provisioned database container owned by a team. The connection string is maske
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `clusterId` | `ID` | The cluster the database is placed on; null for a database on one server. |
+| `clusterName` | `String` | The name of that cluster, for the line "Runs on eu, now on server-b". |
 | `connectionStringMasked` | `String` |  |
 | `createdAt` | `String` |  |
 | `customCommand` | `String` | Expert override: replaces the container command verbatim (redis's default command carries --requirepass - omit it and auth is off). Null unless you can configure databases: a command can carry a password. |
@@ -640,6 +1080,7 @@ A provisioned database container owned by a team. The connection string is maske
 | `environmentId` | `ID` | The Environment this database lives in, which is also the network it answers on. Null => the team's top level. |
 | `exposedPort` | `Int` |  |
 | `exposedPublicly` | `Boolean` |  |
+| `failoverReach` | [`FailoverReach`](/api-reference/types/objects#failoverreach) | On a cluster of ARM and x86 servers, which ones this database can fail over to; null when every server can take it or it runs on one server. |
 | `host` | `String` |  |
 | `id` | `ID` |  |
 | `logo` | `String` | Uploaded display logo as an image data-URI, or null to fall back to the engine's own brand mark (which is what the UI draws by default). |
@@ -649,8 +1090,10 @@ A provisioned database container owned by a team. The connection string is maske
 | `resources` | [`ResourceLimits`](/api-reference/types/objects#resourcelimits) | Per-database resource caps applied at provision/redeploy time, or null when no limits are set. |
 | `restartLoopGuard` | `Boolean` | Whether Deplo stops this database's container once it has restarted 10 times in half an hour. On by default. |
 | `restartLoopStoppedAt` | `String` | When restart loop protection last stopped this database, or null. Cleared by a start or a restart. |
-| `serverId` | `ID` |  |
+| `serverId` | `ID` | The server the database runs on now. For a database on a cluster, the member the leader placed it on. |
 | `sizeMb` | `Int` |  |
+| `standby` | `Boolean` | Whether this database keeps a standby copy on another server of its cluster. A failover promotes the copy and loses about a second of writes instead of everything since the last backup. |
+| `standbyServerName` | `String` | The server holding the standby copy; null when the switch is off or there is no copy right now. |
 | `status` | [`DatabaseStatus`](/api-reference/types/enums#databasestatus) |  |
 | `teamId` | `ID` |  |
 | `type` | [`DatabaseType`](/api-reference/types/enums#databasetype) |  |
@@ -667,6 +1110,7 @@ A variable of an app whose value comes from this database.
 | `appName` | `String` |  |
 | `appSlug` | `String` |  |
 | `canManage` | `Boolean` |  |
+| `hint` | `String` | Why it cannot be connected, naming both places and the fix. Null when reachable. |
 | `key` | `String` | Empty without manage_env on the app. |
 | `reach` | [`DatabaseReach`](/api-reference/types/enums#databasereach) |  |
 
@@ -684,6 +1128,7 @@ A team database seen from one app, with whether it can be connected.
 | Field | Type | Description |
 | --- | --- | --- |
 | `connectedKeys` | `[String!]` | This app's variables already connected to it. |
+| `hint` | `String` | Why it cannot be connected, naming both places and the fix. Null when reachable. |
 | `id` | `ID` |  |
 | `logo` | `String` |  |
 | `name` | `String` |  |
@@ -1014,6 +1459,48 @@ A completed connection test: the destination with its badge repainted, plus the 
 | `destination` | [`BackupDestination`](/api-reference/types/objects#backupdestination) |  |
 | `report` | [`S3TestReport`](/api-reference/types/objects#s3testreport) |  |
 
+### DiskWorkload
+
+An app or database and the bytes its data keeps on disk.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `bytes` | `Float` |  |
+| `engine` | `String` |  |
+| `href` | `String` |  |
+| `id` | `ID` |  |
+| `kind` | `String` | "app" or "database". |
+| `logo` | `String` |  |
+| `logoTone` | `String` |  |
+| `name` | `String` |  |
+
+### DnsDelegationCheck
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `delegated` | `Boolean` |  |
+| `nameServers` | [`[DnsDelegationNameServer!]`](/api-reference/types/objects#dnsdelegationnameserver) |  |
+| `parent` | `String` |  |
+| `problems` | `[String!]` | What to fix, one record each. |
+
+### DnsDelegationNameServer
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `address` | `String` |  |
+| `answers` | `Boolean` | It answered for the zone, asked from Deplo. |
+| `name` | `String` |  |
+
+### DnsDelegationRecord
+
+A record to add where the domain was bought, so a zone is delegated to its cluster.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `String` |  |
+| `type` | `String` | NS, A or AAAA. |
+| `value` | `String` |  |
+
 ### DnsProvider
 
 A DNS provider account the caller connected for automatic DNS. Its API token belongs to the caller and is never returned.
@@ -1092,13 +1579,16 @@ A routable hostname attached to an app (Traefik router).
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `answersEverywhere` | `Boolean` | Answers on every server of the App's cluster (ADR-0048): each server passes its encrypted traffic to the one that runs the App, and DNS lists every healthy server. |
 | `appId` | `ID` |  |
 | `appSlug` | `String` |  |
 | `autoDns` | `Boolean` | Deplo created this domain's DNS record through a connected DNS provider, and removes it with the domain. |
-| `certProvider` | [`CertProvider`](/api-reference/types/enums#certprovider) | How this domain's TLS certificate is issued. Set to `letsencrypt` automatically when a DNS check finds the host proxied through Cloudflare and it still had no certificate; once proxied, Deplo matches it to Cloudflare's SSL mode (`none` under Flexible). `custom` serves it over HTTPS from a certificate installed on the owning server (see `addServerCertificate`) and asks no ACME provider for one. Null on rows written before the field existed (they route as `letsencrypt`). |
+| `certProvider` | [`CertProvider`](/api-reference/types/enums#certprovider) | How this domain's TLS certificate is issued. Set to `letsencrypt` automatically when a DNS check finds the host proxied through Cloudflare and it still had no certificate; once proxied, Deplo matches it to Cloudflare's SSL mode (`none` under Flexible). `custom` serves it over HTTPS with an uploaded certificate that covers it (see `addCertificate`) and asks no ACME provider for one. Null on rows written before the field existed (they route as `letsencrypt`). |
+| `clusterFallback` | `String` | Why this domain of a cluster App is on its Cloudflare Tunnel instead of the cluster's own DNS zone, in plain words; null when it was not a fallback. `moveDomainToCluster` moves it once that is fixed. |
 | `corsOrigins` | `[String!]` | Browser origins allowed to call this domain (CORS). Empty means CORS is off; `*` allows any. |
 | `createdAt` | `String` |  |
 | `entrypoint` | [`DomainEntrypoint`](/api-reference/types/enums#domainentrypoint) |  |
+| `failoverWaitsForCertificate` | `Boolean` | True while the domain answers on every server but its certificate has not reached the App's failover bundle yet, so a failover would have to order a new one. False otherwise. |
 | `id` | `ID` |  |
 | `importedFrom` | `String` | The hostname this domain REPLACED on the platform the app was imported from, or null when it is the address the app always had. An import cannot keep the source's own throwaway host (it carries that server's IP) nor a name another team here already serves, so the route is re-hosted onto an address Deplo mints - this is what the app's Domains section reads to say which address became which. Cleared by `dismissImportedDomains`. |
 | `middlewares` | `[String!]` |  |
@@ -1107,6 +1597,7 @@ A routable hostname attached to an app (Traefik router).
 | `port` | `Int` |  |
 | `primary` | `Boolean` |  |
 | `proxied` | `Boolean` | The owner's declaration that a proxy (a CDN, a reverse proxy, a load balancer) answers for this hostname. Its A records then name the proxy, never this server, so the DNS check can only ever settle `misconfigured` - this is what keeps the host routed anyway, and makes its URL https (the proxy terminates TLS). The declared twin of the `cloudflare` status, which is detected from Cloudflare's published ranges. |
+| `recordSwitchedAt` | `String` | When Deplo last rewrote this domain's DNS record (a switch from the tunnel to the cluster). Resolvers may serve the old record for up to 5 minutes after: the domain row counts that wait down. |
 | `redirectTo` | `String` | Hostname this domain answers a permanent 301 to (the canonical half of its www / non-www pair), or null when it serves the app itself. |
 | `securityHeaders` | `Boolean` | Adds nosniff, same-origin framing and a strict referrer policy to every response. On for a domain added since the setting existed. |
 | `service` | `String` |  |
@@ -1132,6 +1623,7 @@ The managed database a variable's value comes from.
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `hint` | `String` | Why the app cannot reach it, with the fix. Null when it can. |
 | `id` | `ID` |  |
 | `name` | `String` |  |
 | `reachable` | `Boolean` |  |
@@ -1177,6 +1669,7 @@ A single environment variable. Secret values are masked unless revealed.
 | `id` | `ID` |  |
 | `isMasked` | `Boolean` |  |
 | `key` | `String` |  |
+| `note` | `String` | What the variable is for. Plain text, readable by anyone who can see the variable. |
 | `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) |  |
 | `type` | [`EnvVarType`](/api-reference/types/enums#envvartype) |  |
 | `updatedAt` | `String` |  |
@@ -1191,6 +1684,37 @@ Output of an exec'd console command.
 | --- | --- | --- |
 | `detach` | `Boolean` |  |
 | `output` | `String` |  |
+
+### Experiment
+
+A feature that is still new. An instance admin turns it on for every team in Settings > Deplo > Experiments.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `enabled` | `Boolean` |  |
+| `key` | [`ExperimentKey`](/api-reference/types/enums#experimentkey) |  |
+| `label` | `String` |  |
+
+### ExperimentState
+
+An experiment as its switch shows it, with what uses it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `enabled` | `Boolean` |  |
+| `key` | [`ExperimentKey`](/api-reference/types/enums#experimentkey) |  |
+| `label` | `String` |  |
+| `lockedOn` | `String` | Why it cannot be turned off right now: a cluster or a tunnel still exists. |
+| `usage` | `String` | What uses it right now, e.g. "2 apps, 5 jobs". |
+
+### FailoverReach
+
+On a cluster of ARM and x86 servers: which of them an app or database can fail over to.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `line` | `String` | "Fails over to x86 servers only (2 of 3)". |
+| `warning` | `String` | Set instead of the line when a single server can run it, so it has nowhere to go if that one stops. |
 
 ### FleetAgent
 
@@ -1452,6 +1976,17 @@ What Deplo writes into the app's compose `healthcheck:`. Docker runs it inside t
 | `timeoutS` | `Int` |  |
 | `type` | [`HealthCheckType`](/api-reference/types/enums#healthchecktype) |  |
 
+### HostnameCertificate
+
+The certificate a domain of the active team would be served with: names and dates only.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `domains` | `[String!]` |  |
+| `expiresInDays` | `Int` |  |
+| `notAfter` | `String` |  |
+| `subject` | `String` |  |
+
 ### HostPortCheck
 
 The answer to 'are these host ports free on that server?'.
@@ -1543,6 +2078,15 @@ A user's membership in the active team (no email exposed).
 | `roleName` | `String` | The assigned role's name, or null for a custom set. |
 | `userId` | `ID` |  |
 | `username` | `String` |  |
+
+### MetricsMarker
+
+A moment an app or a database changed servers (a move or a failover), read from Activity.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `label` | `String` | The Activity entry, as written. |
+| `ts` | `Float` | Epoch ms. |
 
 ### MigrationDataMoveResult
 
@@ -1800,6 +2344,7 @@ A fresh move code. This is the only time it is returned: Deplo keeps only its ha
 | --- | --- | --- |
 | `appId` | `ID!` |  |
 | `neverDeployed` | `Boolean!` |  |
+| `restartsPaused` | `Boolean!` |  |
 | `runtime` | [`OverviewRuntime`](/api-reference/types/objects#overviewruntime) |  |
 | `status` | [`AppStatus!`](/api-reference/types/enums#appstatus) |  |
 
@@ -1889,6 +2434,17 @@ A WebAuthn credential on this account. Carries no key material: the public key a
 | `kind` | [`PasskeyKind`](/api-reference/types/enums#passkeykind) |  |
 | `name` | `String` | The label shown in the list, e.g. "Chrome on macOS". |
 | `usableHere` | `Boolean` | False for a credential minted for a different address of this panel: the browser will not offer it here, so the only thing to do with it is remove it. |
+
+### PlacementChoice
+
+Somewhere an App can be placed: a server, or a cluster whose leader picks the server. A cluster's members are never listed here.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `ID` |  |
+| `isDeploHost` | `Boolean` |  |
+| `kind` | [`PlacementKind`](/api-reference/types/enums#placementkind) |  |
+| `name` | `String` |  |
 
 ### PreviewEnvVar
 
@@ -2041,10 +2597,11 @@ One container of an app, as the host actually has it now.
 | Field | Type | Description |
 | --- | --- | --- |
 | `exposed` | `Boolean` |  |
-| `health` | `String` | "healthy" \| "unhealthy" \| "starting", or "" when the image declares no healthcheck, which is not a synonym for healthy. |
+| `health` | `String` | "healthy" \| "unhealthy" \| "starting", or "" when nothing checks it, which is not a synonym for healthy. Follows the server agent's own check, the one that restarts the app, and Docker's when the image has one. |
 | `name` | `String` |  |
 | `restartCount` | `Int` | Times docker has restarted this container. |
 | `running` | `Boolean` |  |
+| `server` | `String` | The server this container is on, by name, when the app runs on several; else null. |
 | `service` | `String` |  |
 | `startedAtUnix` | `Int` | When it last started, epoch seconds. 0 when it has never started, or when the owning agent predates the field - both mean there is no uptime to show, never 1970. |
 | `state` | `String` | Raw docker state ("running" \| "restarting" \| "exited" \| ...), or "" when the owning agent is too old to report it. |
@@ -2292,6 +2849,8 @@ One known vulnerability in a package an app or database runs.
 | `imageRef` | `String` | The image it was found in. An image's update moves the image as a whole. |
 | `installedVersion` | `String` |  |
 | `level` | [`SecurityLevel`](/api-reference/types/enums#securitylevel) |  |
+| `newerTag` | `String` | The version that image would move to; null when its fix is a newer build of the same version. |
+| `newerUnreadable` | `Boolean` | True when the newer build or version could not be read, so whether it fixes this is unknown. Deplo tries again a day later. |
 | `osvUrl` | `String` |  |
 | `packageName` | `String` |  |
 | `service` | `String` | The compose service it was found in; empty for a single-container app. |
@@ -2317,6 +2876,8 @@ One security update as the dashboard lists it: a package of the app's own, or a 
 | `installedVersion` | `String` |  |
 | `key` | `ID` |  |
 | `level` | [`SecurityLevel`](/api-reference/types/enums#securitylevel) |  |
+| `newerTag` | `String` | For an image, the version it would move to; null for a newer build of the same version. |
+| `newerUnreadable` | `Boolean` | True when the image's newer build or version could not be read. |
 | `packageName` | `String` |  |
 | `service` | `String` |  |
 | `via` | `[String!]` | Who pulls the package in, parent first; empty for a direct dependency, an image, or when Deplo cannot tell. |
@@ -2332,7 +2893,7 @@ The security updates of one app or database, from the package lists of the image
 | `count` | `Int` | Critical updates and ones already used in attacks: one per package of the app's own, one per image. Important ones are listed, not counted. |
 | `exploited` | `Int` |  |
 | `groups` | [`[SecurityUpdateGroup!]`](/api-reference/types/objects#securityupdategroup) | One per package of the app's own or per image, the way the dashboard counts them; use these rather than grouping `updates`. |
-| `newerTag` | `String` | A newer version of the image on the same line, when the registry lists one. |
+| `newerTag` | `String` | The version the top counted `newer_tag` update moves its image to. Each advisory carries its own `newerTag`. |
 | `unreadable` | `[String!]` | Why some of its images could not be read: too_large, low_disk, low_memory, timed_out, unsupported or failed. |
 | `updates` | [`[SecurityUpdate!]`](/api-reference/types/objects#securityupdate) | Every advisory, one row each. |
 
@@ -2358,22 +2919,24 @@ A connected host running deployments (reached via its agent).
 | `agentVersion` | `String` | The agent binary version last reported by this server on its last Hello. Null until the server's agent has called home and been provisioned. |
 | `allTeams` | `Boolean` | True (the default) when every team may target this server. False restricts it to `teams` (Settings -> Servers -> Team access). |
 | `buildFallback` | `Boolean` | Whether this host compiles for an app whose own build server could not be reached. On by default for the Deplo host and off for every other server, until setServerBuildFallback says otherwise. An app opts out of the whole chain with setAppBuildServer's buildFallback. |
+| `connectedFrom` | `String` | Where this server's agent link last came from, as the panel's proxy saw it. Information only: a server is known by its agent's key, never by an address, and two servers may share one (several machines behind one router). |
 | `cpuCores` | `Int` |  |
 | `createdAt` | `String` |  |
 | `deployConcurrency` | `Int` | How many deployments this server runs at once (default 1 = strict per-server serialization). Deploys on other servers run in parallel; a same-app deploy never overlaps regardless. Editable via setServerDeployConcurrency (instance-admin). With a build server, the lane belongs to the BUILDER - that is where a deploy's cost is. |
 | `diskGb` | `Int` |  |
 | `dockerVersion` | `String` |  |
 | `expectedAgentVersion` | `String` | The agent version this server should be running: the one release of DeploCloud/deplo-agent this Deplo is pinned to. A newer agent is left alone, never downgraded. |
-| `generatedAddressFamily` | [`AddressFamily`](/api-reference/types/enums#addressfamily) | Which kind of address the generated (.deplo.site) names of apps on this server carry. Null is automatic: IPv4 when the host has one, IPv6 otherwise - and on the Deplo host, whichever the installer chose. setServerAddressFamily changes it. |
+| `generatedAddressFamily` | [`AddressFamily`](/api-reference/types/enums#addressfamily) | Which kind of address the generated (.deplo.site) domains of apps on this server carry: its IPv4 or IPv6, read automatically. Null is automatic: IPv4 when the host has one, IPv6 otherwise - and on the Deplo host, whichever the installer chose. preferredAddress, when set, wins. setServerAddressFamily changes it. |
 | `generatedAddresses` | [`GeneratedAddresses`](/api-reference/types/objects#generatedaddresses) | Live: asks the server's agent and DNS, so select it on one server at a time. Requires instanceAdmin. |
 | `host` | `String` |  |
 | `hostArch` | `String` | This host's CPU architecture ("amd64" \| "arm64"), observed from the agent. Empty when the agent is too old to report it. A build server can only build for a host of the SAME architecture. |
 | `id` | `ID` |  |
 | `ip` | `String` |  |
-| `isDeploHost` | `Boolean` | Whether this is the host running Deplo itself (the dashboard and API), as opposed to a remote that only runs the deploy agent. It cannot be removed, and it is the only server that can restart the Deplo panel. |
+| `isDeploHost` | `Boolean` | Whether this is the host running Deplo itself (the dashboard and API), as opposed to a remote that only runs the deploy agent: the server the installer enrolled for that machine, never one found by its address. It cannot be removed, and it is the only server that can restart the Deplo panel. |
 | `lastSeenAt` | `String` | Heartbeat cache (P5) - a hint, not the source of truth. |
 | `memoryMb` | `Int` |  |
 | `name` | `String` |  |
+| `preferredAddress` | `String` | The IPv4 or IPv6 an admin typed for this server's generated (.deplo.site) domains; null reads it automatically (generatedAddressFamily). setServerPreferredAddress changes it. |
 | `provisioned` | `Boolean` | True once the server's agent has called home and been trusted. |
 | `role` | `String` | What this server is for: "everything" (the default), "build" (Docker but no proxy; it compiles for other hosts and runs nothing), "storage" (no Docker; it only holds backups) or "import" (a MIGRATION SOURCE: another platform's host, registered by the import wizard to read its volumes, out of every deploy and build picker and swept by nothing). Only the build axis is changeable after installation; "import" is refused by setServerRole in both directions. |
 | `status` | [`ServerStatus`](/api-reference/types/enums#serverstatus) |  |
@@ -2400,20 +2963,15 @@ Where Deplo's update of one server's agent stands. Deplo retries a failed update
 | `nextRetryAt` | `String` |  |
 | `running` | `Boolean` | An attempt is in progress; a retry is refused until it ends. |
 
-### ServerCertificate
+### ServerDiskUsage
 
-A TLS certificate the operator installed on a server themselves, described from the certificate itself. It lives in that host's proxy and nowhere else (Deplo stores no copy), and its private key has no read path at all.
+What takes a server's disk, measured at most every few minutes.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `domains` | `[String!]` | Every hostname this certificate is valid for. Traefik picks a certificate by the domain the browser asked for, so these are the domains it will serve on this host. |
-| `expired` | `Boolean` | Whether it is already past its expiry. A certificate can lapse in place long after it was installed, so this is computed, not stored. |
-| `expiresInDays` | `Int` | Whole days left before it expires, negative once it has. Nothing renews these, so the only warning is this number. |
-| `id` | `String` | The certificate's SHA-256 fingerprint, which is also how it is addressed for removal. Nothing is minted: a certificate identifies itself. |
-| `issuer` | `String` | Who signed it. |
-| `notAfter` | `String` | Expires at (ISO-8601). |
-| `notBefore` | `String` | Valid from (ISO-8601). |
-| `subject` | `String` | Its common name, or its first domain when it carries none. |
+| `cleanableBytes` | `Float` | What a cleanup would free now; null when unknown. |
+| `measuredAt` | `Float` | Epoch milliseconds. |
+| `workloads` | [`[DiskWorkload!]`](/api-reference/types/objects#diskworkload) | Apps and databases keeping data, biggest first. |
 
 ### ServerHostInfo
 
@@ -2468,6 +3026,17 @@ A live resource-usage snapshot for one server (CPU, memory, disk, network, load 
 | `ts` | `Float` |  |
 | `uptimeSec` | `Int` |  |
 
+### ServerPlace
+
+Where a server is, for a cluster's DNS zone to answer each visitor with the nearest servers.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `label` | `String` | The city, or the coordinates. |
+| `latitude` | `Float` |  |
+| `longitude` | `Float` |  |
+| `source` | `String` | city or coordinates when an instance admin set it, address when Deplo placed the server by its own address. |
+
 ### ServerReadinessCheck
 
 One row of a server readiness report: a single thing Deplo could verify about the host, and what it found.
@@ -2502,6 +3071,57 @@ The result of removing a server. Removal revokes the agent's trust and forgets t
 | --- | --- | --- |
 | `uninstallCommand` | `String` | Paste-on-the-server command that removes the agent, Traefik and the Deplo network from the host. Deplo cannot do this remotely: revoking trust is precisely what ends its right to command that agent. |
 | `warning` | `String` | A non-blocking hazard the operator must know about (e.g. an App was mid-move off this host, so its data volumes are now stranded there), or null. |
+
+### ServerRemovalBlockers
+
+Everything that keeps a server from being removed, across every team. All lists empty means removeServer goes through.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `apps` | [`[ServerRemovalItem!]`](/api-reference/types/objects#serverremovalitem) |  |
+| `clusters` | [`[ServerRemovalItem!]`](/api-reference/types/objects#serverremovalitem) | Clusters whose leader runs on this server. |
+| `copying` | `[String!]` | Apps still copying their data off this server. Not a blocker: removing the server now leaves that data behind. |
+| `databases` | [`[ServerRemovalItem!]`](/api-reference/types/objects#serverremovalitem) |  |
+| `destinations` | [`[ServerRemovalDestination!]`](/api-reference/types/objects#serverremovaldestination) |  |
+| `online` | `Boolean` | False while the server does not answer: the backup files of a destination kept there cannot be deleted then. |
+
+### ServerRemovalDestination
+
+A backup destination kept on a server being removed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `artifacts` | `Int` | Backup files kept there. |
+| `id` | `ID` |  |
+| `name` | `String` |  |
+| `schedules` | `Int` | Backup schedules that go with it. |
+| `teamAvatarUrl` | `String` |  |
+| `teamName` | `String` |  |
+
+### ServerRemovalItem
+
+An App, database or cluster leader that keeps a server from being removed until it moves.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `engine` | `String` | A database's engine ("postgres"); null otherwise. |
+| `id` | `ID` |  |
+| `logo` | `String` |  |
+| `logoTone` | `String` |  |
+| `moveTo` | [`[ServerRemovalTarget!]`](/api-reference/types/objects#serverremovaltarget) | Where it can go: servers its team can use, or for a cluster the servers its leader can run on. Empty when nowhere. |
+| `name` | `String` |  |
+| `note` | `String` | Why it cannot move from here right now (being deleted, still being created); empty when it can. |
+| `teamAvatarUrl` | `String` |  |
+| `teamName` | `String` | The team it belongs to; empty for a cluster. |
+
+### ServerRemovalTarget
+
+A server something can move to.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `ID` |  |
+| `name` | `String` |  |
 
 ### ServerRestartReport
 
@@ -2565,6 +3185,7 @@ A shared environment variable (ADR-0010/0012/0027). Secret values are masked. Te
 | `id` | `ID` |  |
 | `key` | `String` |  |
 | `masked` | `Boolean` |  |
+| `note` | `String` | What the variable is for. Plain text, readable by anyone who can see the variable. |
 | `ownerTeam` | [`SharedVarTeam`](/api-reference/types/objects#sharedvarteam) | The owning team; null when the instance owns it. |
 | `projectIds` | `[ID!]` |  |
 | `projects` | [`[SharedVarProject!]`](/api-reference/types/objects#sharedvarproject) |  |
@@ -2607,6 +3228,16 @@ A shared environment variable (ADR-0010/0012/0027). Secret values are masked. Te
 | --- | --- | --- |
 | `id` | `ID` |  |
 | `name` | `String` |  |
+
+### ShellPulse
+
+What the dashboard shell follows on its one stream: the in-flight deployment count, and a note whenever something in the active team changed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `activeDeployments` | `Int` | Deployments queued or building across the active team, counting only the apps the caller can reach. |
+| `changed` | `String` | Set when the team changed: "activity" (someone's action or a finished deploy), "backup" or "cron" (a run started or ended). Null when only the count moved. |
+| `changedBy` | `String` | The user whose action it was, when a person made the change. |
 
 ### SourceMove
 
@@ -2907,6 +3538,7 @@ A persistent volume mounted into an app - a docker named volume, an app-files bi
 | `id` | `ID` |  |
 | `mountPath` | `String` |  |
 | `name` | `String` |  |
+| `origin` | `String` | Why Deplo made this Volume itself: `image` when the image declares the path, `compose` when the compose file mounts it with no name. Null for one a person added. |
 | `projectPath` | `String` |  |
 | `propagation` | [`MountPropagation`](/api-reference/types/enums#mountpropagation) |  |
 | `readOnly` | `Boolean` |  |
@@ -2925,3 +3557,28 @@ One container of an app or database, from the live stream.
 | `name` | `String` |  |
 | `restartCount` | `Int` |  |
 | `state` | `String` | Docker's state: "running", "restarting", "exited", ... |
+
+### ZoneCertificate
+
+A zone's own certificate: ordered once over DNS, renewed by one server of the cluster, held by every other.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `error` | `String` | Why the last order failed, in plain words; empty when it did not. |
+| `errorAt` | `String` |  |
+| `errorDetail` | `String` | The same failure as the certificate authority said it. |
+| `issuedAt` | `String` |  |
+| `names` | `[String!]` | The names on it: the zone and every name one label below. |
+| `ordering` | `Boolean` | The renewing server is asking for it now. |
+| `renewedAt` | `String` |  |
+| `renewer` | [`ZoneCertificateRenewer`](/api-reference/types/objects#zonecertificaterenewer) | The one server that orders and renews it. |
+| `serves` | `[String!]` | The domains it serves now. |
+| `valid` | `Boolean` | It has not expired. |
+| `validUntil` | `String` |  |
+
+### ZoneCertificateRenewer
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `serverId` | `String` |  |
+| `serverName` | `String` |  |

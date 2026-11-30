@@ -34,7 +34,8 @@ Register a remote server. Provisioned by a call-home bootstrap (no SSH-in): you 
 | --- | --- | --- |
 | `allTeams` | `Boolean` |  |
 | `buildOnly` | `Boolean` |  |
-| `host` | `String!` |  |
+| `clusterId` | `String` | Join this cluster once the server is installed and answers. The join runs as you, with every check a join has. |
+| `host` | `String` | Only a migration source takes it: the other platform's machine. Deplo finds every other server's addresses itself, and refuses one given here. |
 | `importOnly` | `Boolean` |  |
 | `name` | `String!` |  |
 | `storageOnly` | `Boolean` |  |
@@ -47,6 +48,7 @@ An initial environment variable for a new app.
 | Field | Type | Description |
 | --- | --- | --- |
 | `key` | `String!` |  |
+| `note` | `String` | What the variable is for, at most 1000 characters. Anyone who can see the variable can read it. |
 | `type` | `String` | "plain" or "secret". Omitted is plain - nothing is typed secret on your behalf; a secret is write-only from the moment it lands. |
 | `value` | `String!` |  |
 
@@ -64,7 +66,7 @@ An initial environment variable for a new app.
 | `maxActive` | `Int` |  |
 | `port` | `Int` | Container port. Empty => the app's build port. |
 | `requiredLabels` | `String` | Newline-separated labels a pull request must carry. Empty => no filter. |
-| `serverId` | `String` | Where previews run. Empty => the app's own server. |
+| `serverId` | `String` | Where previews run. Empty => the app's own server, or its cluster when it runs on one. Never a server that is a member of a cluster. |
 | `ttlDays` | `Int` |  |
 
 ### BuildConfigInput
@@ -85,6 +87,45 @@ Partial build configuration; only the provided fields are changed.
 | `settings` | `JSON` |  |
 | `skipUnchangedDeployments` | `Boolean` |  |
 | `startCommand` | `String` |  |
+
+### CertificateAccessInput
+
+Which teams may serve their domains with a certificate.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `allTeams` | `Boolean!` |  |
+| `teamIds` | `[String!]!` |  |
+
+### CertificateInput
+
+A certificate and the private key it was issued for, as PEM text.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `certificate` | `String!` | The certificate in PEM form. Paste the FULL chain: the certificate followed by any intermediates, which browsers need. |
+| `privateKey` | `String!` | The matching private key in PEM form, without a passphrase. It is stored encrypted and is never readable afterwards. |
+
+### CloneRepositoryInput
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `compose` | `String` | A link to a compose file in that repository. Alone, it names the repository too. |
+| `connectionId` | `String` | Create it through this git connection. |
+| `installationId` | `String` | Create it on this GitHub account. |
+| `name` | `String!` |  |
+| `owner` | `String!` | The CloneDestination's ownerId. |
+| `private` | `Boolean!` |  |
+| `repo` | `String` | A public GitHub or GitLab repository link. |
+
+### ClusterSharingInput
+
+Which teams may use a cluster. allTeams: true opens it to every team; false restricts it to teamIds.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `allTeams` | `Boolean!` |  |
+| `teamIds` | `[String!]` |  |
 
 ### ComposeNameClashesInput
 
@@ -111,6 +152,7 @@ Partial build configuration; only the provided fields are changed.
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `clusterId` | `String` | Place the App on a cluster instead of a server: its leader picks the server. Not together with serverId. |
 | `deploy` | `Boolean` | Request the first deployment. Defaults to false; a token also needs deploy_apps. |
 | `environmentId` | `String` |  |
 | `folderId` | `String` |  |
@@ -129,6 +171,7 @@ Partial build configuration; only the provided fields are changed.
 | `autoDomainPath` | `String` |  |
 | `build` | [`BuildConfigInput`](/api-reference/types/inputs#buildconfiginput) |  |
 | `buildServerId` | `String` | Where the app COMPILES, when that is not where it runs. Omitted is Automatic - a build-only server if the fleet has one. |
+| `clusterId` | `String` | Place the app on a cluster instead of a server: the cluster's leader picks the member. Not together with serverId. |
 | `compose` | `String` |  |
 | `composePort` | `Int` |  |
 | `composeService` | `String` |  |
@@ -163,10 +206,24 @@ Partial build configuration; only the provided fields are changed.
 | `targetKind` | [`BackupTargetKind`](/api-reference/types/enums#backuptargetkind) | One of `app`, `database`. |
 | `timezone` | `String` |  |
 
+### CreateDatabaseForAppInput
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dbName` | `String` |  |
+| `exposedPort` | `Int` |  |
+| `exposedPublicly` | `Boolean` |  |
+| `name` | `String!` |  |
+| `password` | `String` |  |
+| `type` | [`DatabaseType!`](/api-reference/types/enums#databasetype) | One of `clickhouse`, `mariadb`, `mongodb`, `mysql`, `postgres`, `redis`. |
+| `username` | `String` |  |
+| `version` | `String!` |  |
+
 ### CreateDatabaseInput
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `clusterId` | `ID` | Place the database on this cluster instead of a server: its leader picks the member, and Deplo backs it up every 15 minutes to another server. Not together with serverId. |
 | `dbName` | `String` |  |
 | `environmentId` | `ID` |  |
 | `exposedPort` | `Int` |  |
@@ -290,11 +347,11 @@ Per-domain routing config; an omitted certProvider means no certificate (plain H
 | `middlewares` | `[String!]` |  |
 | `pathPrefix` | `String` |  |
 | `port` | `Int` |  |
-| `proxied` | `Boolean` |  |
+| `proxied` | `Boolean` | Another proxy answers for it. In a domain connected for automatic DNS, Deplo makes its record with Cloudflare's proxy on; omitted, DNS only. |
 | `securityHeaders` | `Boolean` | Omitted means on. |
 | `service` | `String` |  |
 | `stripPrefix` | `Boolean` |  |
-| `tunnel` | `Boolean` | Serve it through a Cloudflare Tunnel. Needs a domain connected for automatic DNS that covers this name; certProvider, entrypoint, proxied and www are then ignored. |
+| `tunnel` | `Boolean` | Serve it through a Cloudflare Tunnel. Needs a domain connected for automatic DNS that covers this name; certProvider, entrypoint, proxied and www are then ignored. For an App on a cluster, false asks the cluster's own DNS zone to answer it instead (made first when the cluster has none, by an instance admin), and omitted picks the zone when it can and the tunnel otherwise (ADR-0049). |
 | `www` | [`DomainWwwRedirect`](/api-reference/types/enums#domainwwwredirect) | One of `none`, `toCounterpart`, `toThis`. |
 
 ### DomainPatchInput
@@ -310,10 +367,11 @@ Partial domain edit; only the provided fields are changed. Null clears an overri
 | `name` | `String` |  |
 | `pathPrefix` | `String` |  |
 | `port` | `Int` |  |
-| `proxied` | `Boolean` |  |
+| `proxied` | `Boolean` | Another proxy answers for it. When Deplo made its record in Cloudflare, that record's proxy follows: on, or DNS only straight to the server. |
 | `securityHeaders` | `Boolean` |  |
 | `service` | `String` |  |
 | `stripPrefix` | `Boolean` |  |
+| `tunnel` | `Boolean` | Serve it through the server's Cloudflare Tunnel, or point it back at the server. Only for a domain whose record Deplo made, of an App off a cluster. |
 | `www` | [`DomainWwwRedirect`](/api-reference/types/enums#domainwwwredirect) | One of `none`, `toCounterpart`, `toThis`. |
 
 ### EnvEntryInput
@@ -321,6 +379,8 @@ Partial domain edit; only the provided fields are changed. Null clears an overri
 | Field | Type | Description |
 | --- | --- | --- |
 | `key` | `String!` |  |
+| `note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
+| `secret` | `Boolean` | Store it as a secret. Left out stores it plain; a name already holding a secret is skipped either way. |
 | `value` | `String!` |  |
 
 ### ExecConsoleInput
@@ -515,20 +575,12 @@ Create (omit id) or update (provide id) one shared variable. It must be shared w
 | `environmentIds` | `[ID!]!` |  |
 | `id` | `String` |  |
 | `key` | `String!` |  |
+| `note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
 | `projectIds` | `[ID!]!` |  |
 | `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) | One of `preview`, `production`. |
 | `teamIds` | `[ID!]!` | Teams every app of which gets this variable. ONE team => it is only SUGGESTED there and the per-app link injects (ADR-0012); TWO OR MORE => it is injected into every app of every one of them, with no link, at the lowest precedence. The caller must hold `manage_env` across the whole of every team named here. |
 | `type` | [`EnvVarType!`](/api-reference/types/enums#envvartype) | One of `plain`, `secret`. |
 | `value` | `String!` |  |
-
-### ServerCertificateInput
-
-A certificate and the private key it was issued for, as PEM text.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `certificate` | `String!` | The certificate in PEM form. Paste the FULL chain: the certificate followed by any intermediates, which browsers need. |
-| `privateKey` | `String!` | The matching private key in PEM form, without a passphrase. It is sent to the server and is never readable afterwards. |
 
 ### SetMemberAccessInput
 
@@ -693,6 +745,7 @@ Save the instance-wide cleanup policy. The scopes are a whole-set replace, so a 
 | --- | --- | --- |
 | `appId` | `String!` |  |
 | `key` | `String!` |  |
+| `note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
 | `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) | One of `preview`, `production`. |
 | `type` | [`EnvVarType!`](/api-reference/types/enums#envvartype) | One of `plain`, `secret`. |
 | `value` | `String!` |  |

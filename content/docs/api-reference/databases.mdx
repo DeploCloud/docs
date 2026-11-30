@@ -93,6 +93,7 @@ Provision a managed database. `username`, `password` and `dbName` are generated 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `input` | [`CreateDatabaseInput!`](/api-reference/types/inputs#createdatabaseinput) |  |
+| `input.clusterId` | `ID` | Place the database on this cluster instead of a server: its leader picks the member, and Deplo backs it up every 15 minutes to another server. Not together with serverId. |
 | `input.dbName` | `String` |  |
 | `input.environmentId` | `ID` |  |
 | `input.exposedPort` | `Int` |  |
@@ -552,7 +553,7 @@ query {
       id
       slug
       name
-      logo
+      hint
     }
   }
 }
@@ -574,7 +575,66 @@ query {
     id
     name
     connectedKeys
-    logo
+    hint
+  }
+}
+```
+
+### `appNewDatabase`
+
+Any signed-in principal. Returns [`AppNewDatabase`](/api-reference/types/objects#appnewdatabase).
+
+Where a database created for this app would go. Null without create_databases, or manage_env and reveal_secrets on the app.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `appId` | `String!` |  |
+
+```graphql
+query {
+  appNewDatabase(appId: "prj_9f1c2ab7d3e4f5a6") {
+    appLogo
+    appName
+    canExposePorts
+    environment
+  }
+}
+```
+
+### `createDatabaseForApp`
+
+Needs `create_databases`. Returns [`Database`](/api-reference/types/objects#database).
+
+Create a database on the app's own server (or cluster) and Environment, and connect it as `key`. Needs create_databases, and manage_env and reveal_secrets on the app; refused before anything is created.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `appId` | `String!` |  |
+| `input` | [`CreateDatabaseForAppInput!`](/api-reference/types/inputs#createdatabaseforappinput) |  |
+| `input.dbName` | `String` |  |
+| `input.exposedPort` | `Int` |  |
+| `input.exposedPublicly` | `Boolean` |  |
+| `input.name` | `String!` |  |
+| `input.password` | `String` |  |
+| `input.type` | [`DatabaseType!`](/api-reference/types/enums#databasetype) | One of `clickhouse`, `mariadb`, `mongodb`, `mysql`, `postgres`, `redis`. |
+| `input.username` | `String` |  |
+| `input.version` | `String!` |  |
+| `key` | `String!` |  |
+
+```graphql
+mutation {
+  createDatabaseForApp(
+    appId: "prj_9f1c2ab7d3e4f5a6"
+    input: { name: "shop", type: clickhouse, version: "version" }
+    key: "DATABASE_URL"
+  ) {
+    id
+    name
+    type
+    version
+    status
+    host
+    port
   }
 }
 ```
@@ -618,6 +678,22 @@ mutation {
     appId: "prj_9f1c2ab7d3e4f5a6"
     databaseId: "db_9f1c2ab7d3e4f5a6"
   )
+}
+```
+
+### `disconnectDatabaseFromAllApps`
+
+Needs `manage_env`. Returns `Int`.
+
+Disconnect a database from every app connected to it, so its environment can change. Refused before any change unless you have manage_env on all of them. Their variables keep the value they resolve to now. Returns how many apps.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `databaseId` | `String!` |  |
+
+```graphql
+mutation {
+  disconnectDatabaseFromAllApps(databaseId: "db_9f1c2ab7d3e4f5a6")
 }
 ```
 

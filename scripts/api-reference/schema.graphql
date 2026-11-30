@@ -77,7 +77,16 @@ Register a remote server. Provisioned by a call-home bootstrap (no SSH-in): you 
 input AddServerInput {
   allTeams: Boolean
   buildOnly: Boolean
-  host: String!
+
+  """
+  Join this cluster once the server is installed and answers. The join runs as you, with every check a join has.
+  """
+  clusterId: String
+
+  """
+  Only a migration source takes it: the other platform's machine. Deplo finds every other server's addresses itself, and refuses one given here.
+  """
+  host: String
   importOnly: Boolean
   name: String!
   storageOnly: Boolean
@@ -192,6 +201,12 @@ type App {
   """
   buildServerId: ID
 
+  """The cluster the app is placed on; null for an app on one server."""
+  clusterId: ID
+
+  """The name of that cluster, for the line "Runs on eu, now on server-b"."""
+  clusterName: String
+
   """
   The authored compose file. Its inline values are masked unless you can configure the app.
   """
@@ -219,6 +234,16 @@ type App {
   deployments: [Deployment!]
   dockerImage: String
   domainCount: Int
+
+  """
+  How this app fails over when it keeps data on a cluster member; null for an app that keeps none or runs on one server.
+  """
+  failover: AppFailover
+
+  """
+  On a cluster of ARM and x86 servers, which ones this app can fail over to; null when every server can take it or it runs on one server.
+  """
+  failoverReach: FailoverReach
   folderId: ID
 
   """
@@ -246,6 +271,11 @@ type App {
   name: String
 
   """
+  Set to "Waiting for room in eu" while the leader of its cluster has nowhere to run this app, or "2 of 3 replicas running · waiting for room" while only some replicas found a server; null otherwise.
+  """
+  placementNote: String
+
+  """
   Host ports this app publishes. Empty for a compose stack, which publishes its own in its compose file.
   """
   ports: [PublishedPort!]
@@ -253,6 +283,11 @@ type App {
 
   """The Project container this app belongs to, if any."""
   projectId: ID
+
+  """
+  How many replicas of this single-image app run on its server (1 to 10).
+  """
+  replicas: Int
 
   """
   Per-app resource caps applied at deploy time, or null when the app has no limits set.
@@ -270,6 +305,16 @@ type App {
   restartLoopStoppedAt: String
 
   """
+  Whether the server agent restarts this app when it stops answering. On by default.
+  """
+  restartWhenUnresponsive: Boolean
+
+  """
+  When the server agent paused those restarts because the app kept failing; null while they are on.
+  """
+  restartsPausedAt: String
+
+  """
   How many previous deployments this app can be rolled back to (0-20, default 3). Retention: its server keeps this many of the app's images behind the running one. 0 means there is nothing to go back to.
   """
   rollbackKeep: Int
@@ -278,15 +323,34 @@ type App {
   Whether Deplo takes a light and a dark picture of the site after each deploy. On by default; off deletes the saved pictures.
   """
   screenshotsEnabled: Boolean
+
+  """
+  The server the app runs on now. For an app on a cluster, the member the leader placed it on.
+  """
   serverId: ID
   slug: String
   source: DeploySource
   status: AppStatus
+
+  """
+  Whether a cookie keeps each visitor on the same replica. Only applies with more than one.
+  """
+  stickySessions: Boolean
   teamId: ID
   updatedAt: String
 
   """Persistent volumes mounted into this app."""
   volumes: [Volume!]
+
+  """
+  Beta. Whether a redeploy keeps the old version online until the new one is ready. Off by default.
+  """
+  zeroDowntimeDeploys: Boolean
+}
+
+type AppDnsZone {
+  id: ID
+  name: String
 }
 
 """One app together with all of its env vars."""
@@ -306,20 +370,105 @@ input AppEnvInput {
   key: String!
 
   """
+  What the variable is for, at most 1000 characters. Anyone who can see the variable can read it.
+  """
+  note: String
+
+  """
   "plain" or "secret". Omitted is plain - nothing is typed secret on your behalf; a secret is write-only from the moment it lands.
   """
   type: String
   value: String!
 }
 
+"""
+How an app that keeps data on a cluster member fails over: a Volume moves with its newest copy while its cluster replicates it and waits for its server otherwise, a Bind never moves.
+"""
+type AppFailover {
+  """
+  Whether it moves on its own: its cluster replicates its data (Cluster.replicationEnabled).
+  """
+  automatic: Boolean
+
+  """
+  The one click bringAppBack offers, naming the backup it restores; null when it is not waiting or no other server can read a backup.
+  """
+  bringBack: String
+  cluster: String
+
+  """
+  "Copies: 2 of 2 up to date", "Copying to eu-2 and eu-3" or "Not copied yet: ..."; null without replication.
+  """
+  copies: String
+
+  """
+  Each other server's copy as its page lists it under Advanced: server, state, last copy, seconds behind, bytes on disk, direct or relayed.
+  """
+  copyRows: [String!]
+
+  """`volume` or `bind`: what ties it to that server."""
+  disk: String
+
+  """
+  How many other servers hold a whole copy, following now or not: a failover can start it on any of them.
+  """
+  heldBy: Int
+
+  """
+  While no server of its cluster answers Deplo: the sentence that says so, since when; the rest is how it stood then.
+  """
+  outOfReach: String
+
+  """How many other servers of its cluster keep a copy that follows it now."""
+  replicatedTo: Int
+
+  """What its page says about how it fails over."""
+  sentence: String
+
+  """The member it runs on now."""
+  serverName: String
+
+  """
+  When its newest change reached a copy that follows; null while none does.
+  """
+  upToDateAt: String
+
+  """Its server stopped answering and it waits for it."""
+  waiting: Boolean
+
+  """Why nothing can bring it back, while it waits."""
+  why: String
+}
+
 """An app the viewer may connect a database to."""
 type AppLinkOption {
+  """
+  Why it cannot be connected, naming both places and the fix. Null when reachable.
+  """
+  hint: String
   id: ID
   logo: String
   name: String
   place: String
   reach: DatabaseReach
   slug: String
+}
+
+"""
+Where a database created from an app's variables goes: always the app's own server (or cluster) and Environment, so the app reaches it.
+"""
+type AppNewDatabase {
+  appLogo: String
+  appName: String
+  canExposePorts: Boolean
+
+  """"Project / Environment", null outside any."""
+  environment: String
+  onCluster: Boolean
+
+  """The app's server, or its cluster, by name."""
+  place: String
+  serverId: ID
 }
 
 """
@@ -347,10 +496,17 @@ type AppPreview {
   """
   isFork: Boolean
   latestDeploymentId: ID
+
+  """
+  Why an `offline` preview is not running: server_stopped | server_emptied (no other server of the cluster could take it). Null in every other status.
+  """
+  offlineReason: String
   prNumber: Int
   pullRequestUrl: String
 
-  """blocked | queued | building | active | error | idle."""
+  """
+  blocked | queued | building | active | error | idle | evicted | offline. `offline`: its server, a member of the App's cluster, stopped or was emptied; the next push or a redeploy places it again.
+  """
   status: String
   title: String
   updatedAt: String
@@ -386,7 +542,9 @@ input AppPreviewSettingsInput {
   """Newline-separated labels a pull request must carry. Empty ⇒ no filter."""
   requiredLabels: String
 
-  """Where previews run. Empty ⇒ the app's own server."""
+  """
+  Where previews run. Empty ⇒ the app's own server, or its cluster when it runs on one. Never a server that is a member of a cluster.
+  """
   serverId: String
   ttlDays: Int
 }
@@ -402,6 +560,12 @@ type AppPreviewsView {
   """Pull requests must target this branch to get a preview."""
   branch: String
   buildDrafts: Boolean
+
+  """
+  The App's cluster, where previews are placed while `serverId` is null: its leader picks a server for each. Null off a cluster, or on one this team cannot see.
+  """
+  clusterId: String
+  clusterName: String
   comment: Boolean
   enabled: Boolean
   forkPolicy: String
@@ -430,6 +594,19 @@ type AppRuntime {
   Declared services with NO container on the host - the failure the running/total counts cannot see, because a container that was never created is not there to be counted as stopped.
   """
   missing: [String!]
+
+  """When the cluster decided that move."""
+  moveSince: String
+
+  """
+  The server a cluster is moving the app to, until it answers there with a valid certificate.
+  """
+  moveTo: String
+
+  """
+  Why an offline cluster app cannot move: "Offline: no up-to-date copy" or "Offline: waiting for a majority of servers".
+  """
+  offlineWhy: String
   restarting: Int
   running: Int
   total: Int
@@ -441,6 +618,26 @@ type AppRuntime {
 
   """The agent did not answer: the counts are unknown, not zero."""
   unreachable: Boolean
+
+  """
+  For an app on several servers: the ones that did not answer, by name. The counts cover the others.
+  """
+  unreachableServers: [String!]
+}
+
+"""
+A dated copy of one of the App's volumes, kept on the cluster server that held it when the App moved away: any writes its copy had not sent yet are in it. It stays until removed.
+"""
+type AppSetAsideCopy {
+  """When its server came back and set it aside."""
+  at: String
+  bytes: Float
+
+  """The volume it is a copy of."""
+  of: String
+  serverId: ID
+  serverName: String
+  volumeName: String
 }
 
 """
@@ -458,6 +655,11 @@ type AppSharedVar {
   """The app opted in - the var injects on its next deploy."""
   linked: Boolean
   masked: Boolean
+
+  """
+  What the variable is for. Plain text, readable by anyone who can see the variable.
+  """
+  note: String
 
   """The team behind an auto-injected variable."""
   ownerTeamName: String
@@ -736,10 +938,35 @@ type BackupRun {
   destinationId: ID
   error: String
   finishedAt: String
+
+  """
+  How long the App was paused so its data could be copied consistently, in milliseconds. Null when it was not paused.
+  """
+  heldMs: Float
   id: ID
+
+  """
+  Set on data a server of a cluster still held when it came back after a failover: when that failover happened. Such a run is never pruned and never restored by Deplo on its own; restoring it loses everything written since.
+  """
+  leftAt: String
+
+  """
+  The name of the server that data was left on. Null for an ordinary backup, or once that server is gone.
+  """
+  leftOnServer: String
 
   """Object key of the stored artifact."""
   objectKey: String
+
+  """
+  "direct" when it went from the App's server straight to the server that keeps it, "relay" when it went through Deplo; null for a bucket or the App's own server.
+  """
+  path: String
+
+  """
+  While a running backup waits its turn: its place in line and what it waits for, like `2nd in line: eu-1 is busy with a copy of web`. Null once it copies.
+  """
+  queued: String
   sizeBytes: Float
   startedAt: String
   status: BackupRunStatus
@@ -919,22 +1146,680 @@ enum CertProvider {
 }
 
 """
+A TLS certificate an instance admin uploaded. Deplo installs it on every server that serves a domain it covers, for the teams it is shared with. Its private key has no read path at all.
+"""
+type Certificate {
+  """Shared with every team; otherwise only with `teamIds`."""
+  allTeams: Boolean
+
+  """Every hostname it is valid for, read from the certificate itself."""
+  domains: [String!]
+  expired: Boolean
+
+  """Whole days left, negative once expired. Nothing renews it."""
+  expiresInDays: Int
+
+  """Its SHA-256 fingerprint."""
+  fingerprint: String
+  id: String
+
+  """Who signed it."""
+  issuer: String
+
+  """
+  Servers whose proxy held it before this list existed. It stays on them until it is deleted, serving whatever it served there.
+  """
+  keptOn: [String!]
+
+  """Expires at (ISO-8601)."""
+  notAfter: String
+
+  """Valid from (ISO-8601)."""
+  notBefore: String
+
+  """Its common name, or its first domain when it carries none."""
+  subject: String
+  teamIds: [String!]
+
+  """The domains set to their own certificate that this one serves."""
+  usedBy: [CertificateUse!]
+}
+
+"""Which teams may serve their domains with a certificate."""
+input CertificateAccessInput {
+  allTeams: Boolean!
+  teamIds: [String!]!
+}
+
+"""
 One server's Let's Encrypt account, read from that host's own proxy configuration. `email` is null when Deplo cannot manage certificates there; `unavailable` says why, in the host's own words.
 """
 type CertificateAccount {
   """
-  How many certificates the operator installed on this host themselves (see `serverCertificates`).
+  How many of the uploaded certificates (see `certificates`) this host's proxy holds.
   """
   customCertificates: Int
   email: String
 
   """
-  Whole days until the first of those expires, negative once one has, null when there are none. Nothing renews a certificate installed by hand, so this is the only warning there is.
+  Whole days until the first of those expires, negative once one has, null when there are none. Nothing renews an uploaded certificate.
   """
   expiresInDays: Int
   serverId: String
   serverName: String
   unavailable: String
+}
+
+"""A certificate and the private key it was issued for, as PEM text."""
+input CertificateInput {
+  """
+  The certificate in PEM form. Paste the FULL chain: the certificate followed by any intermediates, which browsers need.
+  """
+  certificate: String!
+
+  """
+  The matching private key in PEM form, without a passphrase. It is stored encrypted and is never readable afterwards.
+  """
+  privateKey: String!
+}
+
+"""A domain served with this certificate."""
+type CertificateUse {
+  appId: String
+  appName: String
+  domain: String
+  teamName: String
+}
+
+"""A city of the release's location table, to place a server in."""
+type City {
+  """ISO 3166 code."""
+  country: String
+  label: String
+  latitude: Float
+  longitude: Float
+  name: String
+  region: String
+}
+
+"""
+An account or group on one of the team's git connections where Deplo can create a repository.
+"""
+type CloneDestination {
+  avatarUrl: String
+  connectionId: String
+  installationId: String
+  key: String
+  login: String
+
+  """
+  github-sign-in | github-permissions, or null when a repository can be created here now.
+  """
+  needs: String
+
+  """Pass it back as cloneRepository's owner."""
+  ownerId: String
+  personal: Boolean
+
+  """github | gitlab | bitbucket | gitea."""
+  provider: String
+  providerLabel: String
+
+  """Where to grant the missing GitHub App permissions."""
+  settingsUrl: String
+}
+
+type CloneDestinations {
+  destinations: [CloneDestination!]
+
+  """Labels of git connections that did not answer."""
+  unreachable: [String!]
+}
+
+input CloneRepositoryInput {
+  """
+  A link to a compose file in that repository. Alone, it names the repository too.
+  """
+  compose: String
+
+  """Create it through this git connection."""
+  connectionId: String
+
+  """Create it on this GitHub account."""
+  installationId: String
+  name: String!
+
+  """The CloneDestination's ownerId."""
+  owner: String!
+  private: Boolean!
+
+  """A public GitHub or GitLab repository link."""
+  repo: String
+}
+
+"""
+The new repository: create the app from it as from any other repository.
+"""
+type ClonedRepository {
+  branch: String
+  composeFile: String
+  connectionId: String
+  fullName: String
+  installationId: String
+
+  """The port the app answers on, when its framework says."""
+  port: Int
+  provider: String
+
+  """
+  A production start command, when the project's own `start` runs a development server.
+  """
+  startCommand: String
+  url: String
+}
+
+"""
+Several servers that act as one. A cluster is shared across teams like a server: `allTeams` or the teams in `teams`.
+"""
+type Cluster {
+  """
+  True (the default) when every team may use this cluster. False restricts it to `teams`.
+  """
+  allTeams: Boolean
+
+  """
+  Per server, how many visitor connections to the cluster's domains that answer on every server it carries at once, waiting or passed on; a quarter of them may wait. Past it a visitor is turned away and Activity says so.
+  """
+  answerMaxConnections: Int
+
+  """
+  Per server, how many visitors wait at once for one App that is not ready yet (a failover under way). Past it a visitor is turned away and Activity says so.
+  """
+  answerMaxWaiting: Int
+  createdAt: String
+
+  """
+  True (the default) when the cluster moves work off a server that stops. False keeps everything where it is. Apps with stored data move only while `replicationEnabled`.
+  """
+  failoverEnabled: Boolean
+
+  """
+  Failover is on from two members while `failoverEnabled`: with one there is nowhere to move an App to.
+  """
+  failoverOn: Boolean
+  id: ID
+
+  """
+  Version copies: the active team's Apps on this cluster whose newest version has not reached every server yet, so failover is not ready for them. Empty when every App is everywhere. Not replication, which copies stored data.
+  """
+  imageCopies: [ClusterImageProgress!]
+
+  """
+  Every server, with what stops it joining this cluster right now. Requires instanceAdmin.
+  """
+  joinCandidates: [ClusterJoinCandidate!]
+
+  """
+  Where the leader runs and whether it answers. Live, so select it on one cluster at a time. Requires instanceAdmin.
+  """
+  leader: ClusterLeader
+
+  """
+  Every server the leader can run on, Deplo's own machine first. Requires instanceAdmin.
+  """
+  leaderChoices: [ClusterLeaderChoice!]
+
+  """The leader epoch Deplo last heard of; 0 before a leader has reported."""
+  leaderEpoch: Int
+
+  """
+  True when the cluster's Apps that keep no data, on a Cloudflare domain or on domains every server answers and holds the certificate of, run on every server and visitors are spread over them. Only with `replicationEnabled`.
+  """
+  loadBalancingEnabled: Boolean
+
+  """Where load balancing sends each visitor."""
+  loadBalancingMode: ClusterLoadBalancingMode
+
+  """
+  The servers in this cluster, in the order they joined. Anyone the cluster is shared with sees them.
+  """
+  members: [ClusterMember!]
+  name: String
+
+  """
+  The active team's Apps with stored data on this cluster and how far their copies are. Empty while replication is off.
+  """
+  replication: [ClusterReplicationProgress!]
+
+  """
+  True when the stored data of the cluster's Apps (Volumes and Files) is copied to its other servers about every minute, so failover moves those Apps too. Off (the default), they wait for their server.
+  """
+  replicationEnabled: Boolean
+
+  """
+  Teams granted access when `allTeams` is false. Only an instance admin sees every team; anyone else sees the active team at most.
+  """
+  teams: [Team!]
+
+  """
+  The names of the active team's Apps on this cluster that found no room after a server stopped. They are tried again every 30 seconds; empty when everything runs.
+  """
+  waiting: [String!]
+}
+
+"""
+What deleting a cluster does, for the confirmation: the active team's Apps and databases by name, every other team's as a count.
+"""
+type ClusterDeletion {
+  """
+  True when the cluster fails work over today, so deleting it takes that away.
+  """
+  failoverOn: Boolean
+  otherTeams: [ClusterDeletionTeam!]
+  workloads: [ClusterReleasedWorkload!]
+}
+
+"""
+How much of another team's work a cluster holds: a count, never the names.
+"""
+type ClusterDeletionTeam {
+  apps: Int
+  databases: Int
+  teamName: String
+}
+
+type ClusterDns {
+  """Seconds a resolver keeps an answer (10 to 300)."""
+  answerTtl: Int
+
+  """
+  Seconds a server unheard on the private network stays in the answers (5 to 60).
+  """
+  dropAfter: Int
+  geo: ClusterGeoTable
+  nameServers: [ClusterNameServer!]
+
+  """Where each server of the cluster is."""
+  places: [ClusterServerPlace!]
+  servers: [ClusterZoneServer!]
+
+  """
+  Each zone has one certificate for every name one label below it; off, each name gets its own over DNS.
+  """
+  wildcard: Boolean
+  zones: [ClusterDnsZone!]
+}
+
+"""
+A DNS zone delegated to a cluster: its servers answer for it, naming the healthy ones.
+"""
+type ClusterDnsZone {
+  certificate: ZoneCertificate
+  id: ID
+
+  """
+  The domain connected for automatic DNS where Deplo keeps these records itself, in Cloudflare; null when a person adds them where the domain was bought.
+  """
+  keptIn: String
+  name: String
+
+  """
+  The names it answers: each domain answered by it, as its name in the zone.
+  """
+  names: [String!]
+
+  """
+  The NS records and their addresses (the glue) to add where the domain was bought.
+  """
+  records: [DnsDelegationRecord!]
+}
+
+"""
+How far removing a server has got. Its Apps and databases move to the other servers of the cluster, one at a time, then it leaves.
+"""
+type ClusterEmptying {
+  """
+  Why it stopped, in one sentence, until removeClusterMember is called again; empty while it runs.
+  """
+  error: String
+
+  """How many it still holds; 0 means it is empty."""
+  left: Int
+
+  """The App or database moving now; empty between two moves."""
+  moving: String
+  since: String
+
+  """How many Apps and databases it held at the start."""
+  total: Int
+}
+
+"""
+The location table this release of Deplo carries: IP geolocation by DB-IP (https://db-ip.com), CC BY 4.0.
+"""
+type ClusterGeoTable {
+  problem: String
+
+  """DB-IP's release it was built from, as 2026-11."""
+  release: String
+
+  """
+  The Deplo release whose copy this one carries, when DB-IP's download failed as it was built.
+  """
+  reusedFrom: String
+
+  """Older than three months: updating Deplo brings a newer one."""
+  stale: Boolean
+
+  """ready, missing (this build carries none) or damaged."""
+  state: String
+}
+
+"""
+An App whose newest release is still being copied to the servers of the cluster.
+"""
+type ClusterImageProgress {
+  appId: ID
+  appName: String
+
+  """Servers that hold the release now."""
+  held: Int
+
+  """Servers that will hold it when the copies finish."""
+  total: Int
+}
+
+type ClusterJoin {
+  """Apps that came along, where they run."""
+  apps: Int
+  databases: Int
+  member: ClusterMember
+
+  """One plain line while the cluster has a single member."""
+  note: String
+}
+
+"""A server the join picker offers; an empty `reasons` means it can join."""
+type ClusterJoinCandidate {
+  """The Apps on it now: they join the cluster with it."""
+  apps: Int
+
+  """The databases on it now: they join the cluster with it."""
+  databases: Int
+  reasons: [ClusterJoinReason!]
+  serverId: ID
+  serverName: String
+}
+
+"""One thing that stops a server joining a cluster."""
+type ClusterJoinReason {
+  code: ClusterJoinReasonCode
+  message: String
+}
+
+enum ClusterJoinReasonCode {
+  agent_too_old
+  cannot_host
+  in_cluster
+  offline
+  other_teams
+}
+
+"""
+Where a cluster's leader runs and whether it answers, asked live of the server that runs it.
+"""
+type ClusterLeader {
+  """
+  Whether a failover would work right now: the leader answers and enough servers answer it. Null with fewer than two servers, or while Deplo's machine stands in for the leader.
+  """
+  failoverReady: Boolean
+
+  """
+  One plain sentence on why it is not running, or that it hears too few servers to move anything; empty otherwise.
+  """
+  message: String
+
+  """It runs on the machine Deplo itself runs on."""
+  onDeploHost: Boolean
+
+  """
+  The warning while Deplo's own server is a member of the cluster and the leader runs on it; empty otherwise. moveClusterLeader fixes it.
+  """
+  ownServerWarning: String
+
+  """
+  One plain sentence while servers may not reach the relay on Deplo's machine, so failover would stop with the leader's server; empty otherwise. Deplo retries on its own.
+  """
+  relayMessage: String
+
+  """The server it runs on; null when Deplo's machine has no server entry."""
+  serverId: ID
+  serverName: String
+  state: ClusterLeaderState
+
+  """
+  Since when Deplo's own machine leads the cluster because this leader does not answer; null while this leader leads. It leads again once it answers.
+  """
+  takenOverAt: String
+
+  """
+  One plain sentence while Deplo cannot update a leader this cluster relies on; empty otherwise. Deplo retries on its own.
+  """
+  updateMessage: String
+  version: String
+}
+
+"""
+A server the leader can run on; an empty `blocked` means moveClusterLeader takes it.
+"""
+type ClusterLeaderChoice {
+  """Why the leader cannot run there right now; empty when it can."""
+  blocked: String
+
+  """The leader runs here now."""
+  current: Boolean
+
+  """
+  What a leader there cannot do; empty when nothing. A server with no proxy still needs Deplo's machine up to move anything.
+  """
+  note: String
+
+  """Deplo's own machine, where the leader runs unless it is moved."""
+  onDeploHost: Boolean
+  serverId: ID
+  serverName: String
+}
+
+enum ClusterLeaderState {
+  not_installed
+  outdated
+  running
+  stopped
+  unavailable
+  unreachable
+}
+
+enum ClusterLeaseState {
+  fenced
+  not_responding
+  ok
+}
+
+"""
+Where load balancing sends each visitor: `nearest`, the server closest to them, or `most_available`, the one with the most room.
+"""
+enum ClusterLoadBalancingMode {
+  most_available
+  nearest
+}
+
+"""
+A server in a cluster. The cluster decides where its Apps and databases run, unless one is moved onto a server of it by hand.
+"""
+type ClusterMember {
+  """
+  One plain sentence while a copy of an App does not start on this server, because it would leave less than a tenth of its disk free: the App and the space it needs, to an instance admin; empty otherwise.
+  """
+  copyWarning: String
+
+  """
+  Progress while the server is being removed; null otherwise. It takes no new work in the meantime.
+  """
+  emptying: ClusterEmptying
+
+  """Set while the member is being removed."""
+  emptyingSince: String
+
+  """
+  How many Apps and databases it holds. Removing it needs 0, except for the last member, which may keep them.
+  """
+  held: Int
+  joinedAt: String
+
+  """
+  What the cluster's leader last said: answering, not responding (3 seconds without an answer), or fenced (it has stopped its databases and Apps with files).
+  """
+  leaseState: ClusterLeaseState
+  network: ClusterMemberNetwork
+
+  """
+  Where it stands in the line of succession: 1 leads the cluster next if the leader's server stops, with or without Deplo; 2 after it; 0 not in the line. Deplo's machine always comes last.
+  """
+  nextInLine: Int
+
+  """
+  True from the moment it joins until the cluster's leader answers for it.
+  """
+  provisioning: Boolean
+
+  """
+  One plain sentence while the server reaches part of its cluster only through Deplo's relay, so it stops like a power cut when Deplo's machine does; empty otherwise.
+  """
+  relayWarning: String
+  serverId: ID
+  serverName: String
+  status: ServerStatus
+}
+
+"""
+How a server reaches the other servers of its cluster over their private network. Both lists empty: it reaches every one directly.
+"""
+type ClusterMemberNetwork {
+  """
+  The servers it reaches only through Deplo's relay, because no direct path answers between them. It works, with more delay.
+  """
+  relayed: [String!]
+
+  """The servers it cannot reach at all now, though both are online."""
+  unreachable: [String!]
+}
+
+type ClusterNameServer {
+  """1 for ns1, and so on."""
+  position: Int
+  serverId: ID
+  serverName: String
+}
+
+"""
+An App or database a cluster lets go of when it is deleted. It stays on the server it runs on.
+"""
+type ClusterReleasedWorkload {
+  kind: ClusterWorkloadKind
+
+  """
+  For an App: the Apps and databases of its Environment on another server, which it reaches by name today and no longer will once the cluster is gone.
+  """
+  losesReach: [String!]
+  name: String
+
+  """The server it stays on."""
+  serverName: String
+
+  """The other servers a spread App also runs on. Its replicas there stop."""
+  stopsOn: [String!]
+
+  """
+  It found no room after a server stopped, so it is not running now and stays stopped.
+  """
+  waiting: Boolean
+}
+
+"""
+An App with stored data on a cluster that replicates: how many of the other servers keep a copy that follows it.
+"""
+type ClusterReplicationProgress {
+  appId: ID
+  appName: String
+
+  """
+  Why a copy does not follow, as its server says; empty when every one does.
+  """
+  error: String
+
+  """Other servers whose copy is whole and up to date now."""
+  following: Int
+
+  """
+  Other servers that hold a whole copy, up to date or not: a failover can start it on any of them.
+  """
+  held: Int
+
+  """Other servers of the cluster, which all keep a copy."""
+  total: Int
+
+  """
+  When the newest change reached a copy that follows; null while none does.
+  """
+  upToDateAt: String
+}
+
+type ClusterServerPlace {
+  """
+  Null when nothing places it: no city set, and its address has no place in the table.
+  """
+  place: ServerPlace
+  serverId: ID
+  serverName: String
+}
+
+"""
+Which teams may use a cluster. allTeams: true opens it to every team; false restricts it to teamIds.
+"""
+input ClusterSharingInput {
+  allTeams: Boolean!
+  teamIds: [String!]
+}
+
+enum ClusterWorkloadKind {
+  app
+  database
+}
+
+"""
+How one server of a cluster answers for its zone, as its agent last said.
+"""
+type ClusterZoneServer {
+  checkedAt: String
+
+  """How many servers of the cluster it hears, itself included."""
+  heard: Int
+
+  """
+  It answers each visitor with the servers nearest it: it holds the release's location table and every server has a place.
+  """
+  nearest: Boolean
+  problem: String
+  serverId: ID
+  serverName: String
+
+  """Port 53 is open on at least one of its addresses."""
+  serving: Boolean
+
+  """
+  answer, stale (hears exactly half: the last agreed set), fail (hears fewer than half: SERVFAIL), warming, unsupported (agent too old) or unreachable.
+  """
+  state: String
 }
 
 enum CommitSignature {
@@ -993,6 +1878,11 @@ type ConsoleInfo {
   image: String
   instances: [ConsoleInstance!]
   running: Boolean
+
+  """
+  The servers running this app that could not be asked for their replicas, by name. Empty unless its replicas are spread over a cluster.
+  """
+  unavailable: [String!]
 }
 
 """A single attachable container in an app's stack."""
@@ -1001,6 +1891,11 @@ type ConsoleInstance {
   image: String
   name: String
   openStdin: Boolean
+
+  """
+  `web-2` when this is one of several replicas of its service; null for a lone container. Read from the container name, never stored.
+  """
+  replica: String
   running: Boolean
   service: String
   tty: Boolean
@@ -1039,10 +1934,25 @@ type ContainerInstanceMetrics {
   pids: Int
 
   """
+  `web-2` when this is one of several replicas, `web-2 · server-b` when the app runs on several servers; else null.
+  """
+  replica: String
+
+  """
   How many times docker has restarted this container - what tells a container that is starting from one that has been dying for an hour.
   """
   restartCount: Int
   running: Boolean
+
+  """
+  The server this container is on, by name, when the app runs on several; else null.
+  """
+  server: String
+
+  """
+  The service this container runs, as named in the app (`backend`). Null for a database.
+  """
+  service: String
 
   """
   Raw docker state: running | restarting | exited | created | paused | dead | removing. Empty from an agent too old to report it.
@@ -1074,6 +1984,11 @@ type ContainerMetrics {
   pids: Int
   running: Int
   ts: Float
+
+  """
+  The servers running this workload whose readings are missing from the total, by name. Empty unless it runs on several servers.
+  """
+  unavailable: [String!]
   unsupported: Boolean
 }
 
@@ -1094,6 +2009,11 @@ type ContainerMetricsSample {
   memLimit: Float
   memPct: Float
   memUsed: Float
+
+  """
+  Each server's share of this sample, when the history spans several servers (replicas spread over a cluster, a move, a failover); else empty.
+  """
+  members: [ContainerMetricsShare!]
   netRx: Float
   netTx: Float
   online: Boolean
@@ -1102,7 +2022,22 @@ type ContainerMetricsSample {
   ts: Float
 }
 
+"""One server's part of a sample that totals several servers."""
+type ContainerMetricsShare {
+  cpu: Float
+  memUsed: Float
+  running: Int
+
+  """The server's name."""
+  server: String
+}
+
 input CreateAppFromTemplateInput {
+  """
+  Place the App on a cluster instead of a server: its leader picks the server. Not together with serverId.
+  """
+  clusterId: String
+
   """
   Request the first deployment. Defaults to false; a token also needs deploy_apps.
   """
@@ -1136,6 +2071,11 @@ input CreateAppInput {
   Where the app COMPILES, when that is not where it runs. Omitted is Automatic - a build-only server if the fleet has one.
   """
   buildServerId: String
+
+  """
+  Place the app on a cluster instead of a server: the cluster's leader picks the member. Not together with serverId.
+  """
+  clusterId: String
   compose: String
   composePort: Int
   composeService: String
@@ -1187,7 +2127,22 @@ input CreateBackupInput {
   timezone: String
 }
 
+input CreateDatabaseForAppInput {
+  dbName: String
+  exposedPort: Int
+  exposedPublicly: Boolean
+  name: String!
+  password: String
+  type: DatabaseType!
+  username: String
+  version: String!
+}
+
 input CreateDatabaseInput {
+  """
+  Place the database on this cluster instead of a server: its leader picks the member, and Deplo backs it up every 15 minutes to another server. Not together with serverId.
+  """
+  clusterId: ID
   dbName: String
   environmentId: ID
   exposedPort: Int
@@ -1409,7 +2364,7 @@ type CronRun {
   startedAt: String
 
   """
-  running | succeeded | failed | timedout | skipped | lost. `skipped` never started (the container was stopped, or the previous run was still going) and `lost` means the outcome is unknown - the agent restarted mid-run. Neither is a failure.
+  running | succeeded | failed | timedout | skipped | lost | server_lost. `skipped` never started (the container was stopped, or the previous run was still going), `lost` means the outcome is unknown - the agent restarted mid-run - and `server_lost` means the server running it stopped. None of the three is retried; run a lost one again with runCronJobNow.
   """
   status: String
   stderr: String
@@ -1425,6 +2380,13 @@ type CronRun {
 A provisioned database container owned by a team. The connection string is masked; reveal it with the revealConnection mutation.
 """
 type Database {
+  """
+  The cluster the database is placed on; null for a database on one server.
+  """
+  clusterId: ID
+
+  """The name of that cluster, for the line "Runs on eu, now on server-b"."""
+  clusterName: String
   connectionStringMasked: String
   createdAt: String
 
@@ -1450,6 +2412,11 @@ type Database {
   environmentId: ID
   exposedPort: Int
   exposedPublicly: Boolean
+
+  """
+  On a cluster of ARM and x86 servers, which ones this database can fail over to; null when every server can take it or it runs on one server.
+  """
+  failoverReach: FailoverReach
   host: String
   id: ID
 
@@ -1483,8 +2450,22 @@ type Database {
   When restart loop protection last stopped this database, or null. Cleared by a start or a restart.
   """
   restartLoopStoppedAt: String
+
+  """
+  The server the database runs on now. For a database on a cluster, the member the leader placed it on.
+  """
   serverId: ID
   sizeMb: Int
+
+  """
+  Whether this database keeps a standby copy on another server of its cluster. A failover promotes the copy and loses about a second of writes instead of everything since the last backup.
+  """
+  standby: Boolean
+
+  """
+  The server holding the standby copy; null when the switch is off or there is no copy right now.
+  """
+  standbyServerName: String
   status: DatabaseStatus
   teamId: ID
   type: DatabaseType
@@ -1498,6 +2479,11 @@ type DatabaseAppLink {
   appName: String
   appSlug: String
   canManage: Boolean
+
+  """
+  Why it cannot be connected, naming both places and the fix. Null when reachable.
+  """
+  hint: String
 
   """Empty without manage_env on the app."""
   key: String
@@ -1514,6 +2500,11 @@ type DatabaseAppLinks {
 type DatabaseLinkOption {
   """This app's variables already connected to it."""
   connectedKeys: [String!]
+
+  """
+  Why it cannot be connected, naming both places and the fix. Null when reachable.
+  """
+  hint: String
   id: ID
   logo: String
   name: String
@@ -2177,6 +3168,48 @@ enum DeviceKind {
   unknown
 }
 
+"""An app or database and the bytes its data keeps on disk."""
+type DiskWorkload {
+  bytes: Float
+  engine: String
+  href: String
+  id: ID
+
+  """"app" or "database"."""
+  kind: String
+  logo: String
+  logoTone: String
+  name: String
+}
+
+type DnsDelegationCheck {
+  delegated: Boolean
+  nameServers: [DnsDelegationNameServer!]
+  parent: String
+
+  """What to fix, one record each."""
+  problems: [String!]
+}
+
+type DnsDelegationNameServer {
+  address: String
+
+  """It answered for the zone, asked from Deplo."""
+  answers: Boolean
+  name: String
+}
+
+"""
+A record to add where the domain was bought, so a zone is delegated to its cluster.
+"""
+type DnsDelegationRecord {
+  name: String
+
+  """NS, A or AAAA."""
+  type: String
+  value: String
+}
+
 """
 A DNS provider account the caller connected for automatic DNS. Its API token belongs to the caller and is never returned.
 """
@@ -2303,6 +3336,10 @@ enum DockerCleanupTrigger {
 
 """A routable hostname attached to an app (Traefik router)."""
 type Domain {
+  """
+  Answers on every server of the App's cluster (ADR-0048): each server passes its encrypted traffic to the one that runs the App, and DNS lists every healthy server.
+  """
+  answersEverywhere: Boolean
   appId: ID
   appSlug: String
 
@@ -2312,9 +3349,14 @@ type Domain {
   autoDns: Boolean
 
   """
-  How this domain's TLS certificate is issued. Set to `letsencrypt` automatically when a DNS check finds the host proxied through Cloudflare and it still had no certificate; once proxied, Deplo matches it to Cloudflare's SSL mode (`none` under Flexible). `custom` serves it over HTTPS from a certificate installed on the owning server (see `addServerCertificate`) and asks no ACME provider for one. Null on rows written before the field existed (they route as `letsencrypt`).
+  How this domain's TLS certificate is issued. Set to `letsencrypt` automatically when a DNS check finds the host proxied through Cloudflare and it still had no certificate; once proxied, Deplo matches it to Cloudflare's SSL mode (`none` under Flexible). `custom` serves it over HTTPS with an uploaded certificate that covers it (see `addCertificate`) and asks no ACME provider for one. Null on rows written before the field existed (they route as `letsencrypt`).
   """
   certProvider: CertProvider
+
+  """
+  Why this domain of a cluster App is on its Cloudflare Tunnel instead of the cluster's own DNS zone, in plain words; null when it was not a fallback. `moveDomainToCluster` moves it once that is fixed.
+  """
+  clusterFallback: String
 
   """
   Browser origins allowed to call this domain (CORS). Empty means CORS is off; `*` allows any.
@@ -2322,6 +3364,11 @@ type Domain {
   corsOrigins: [String!]
   createdAt: String
   entrypoint: DomainEntrypoint
+
+  """
+  True while the domain answers on every server but its certificate has not reached the App's failover bundle yet, so a failover would have to order a new one. False otherwise.
+  """
+  failoverWaitsForCertificate: Boolean
   id: ID
 
   """
@@ -2338,6 +3385,11 @@ type Domain {
   The owner's declaration that a proxy (a CDN, a reverse proxy, a load balancer) answers for this hostname. Its A records then name the proxy, never this server, so the DNS check can only ever settle `misconfigured` - this is what keeps the host routed anyway, and makes its URL https (the proxy terminates TLS). The declared twin of the `cloudflare` status, which is detected from Cloudflare's published ranges.
   """
   proxied: Boolean
+
+  """
+  When Deplo last rewrote this domain's DNS record (a switch from the tunnel to the cluster). Resolvers may serve the old record for up to 5 minutes after: the domain row counts that wait down.
+  """
+  recordSwitchedAt: String
 
   """
   Hostname this domain answers a permanent 301 to (the canonical half of its www / non-www pair), or null when it serves the app itself.
@@ -2375,6 +3427,10 @@ input DomainConfigInput {
   middlewares: [String!]
   pathPrefix: String
   port: Int
+
+  """
+  Another proxy answers for it. In a domain connected for automatic DNS, Deplo makes its record with Cloudflare's proxy on; omitted, DNS only.
+  """
   proxied: Boolean
 
   """Omitted means on."""
@@ -2383,7 +3439,7 @@ input DomainConfigInput {
   stripPrefix: Boolean
 
   """
-  Serve it through a Cloudflare Tunnel. Needs a domain connected for automatic DNS that covers this name; certProvider, entrypoint, proxied and www are then ignored.
+  Serve it through a Cloudflare Tunnel. Needs a domain connected for automatic DNS that covers this name; certProvider, entrypoint, proxied and www are then ignored. For an App on a cluster, false asks the cluster's own DNS zone to answer it instead (made first when the cluster has none, by an instance admin), and omitted picks the zone when it can and the tunnel otherwise (ADR-0049).
   """
   tunnel: Boolean
   www: DomainWwwRedirect
@@ -2405,10 +3461,19 @@ input DomainPatchInput {
   name: String
   pathPrefix: String
   port: Int
+
+  """
+  Another proxy answers for it. When Deplo made its record in Cloudflare, that record's proxy follows: on, or DNS only straight to the server.
+  """
   proxied: Boolean
   securityHeaders: Boolean
   service: String
   stripPrefix: Boolean
+
+  """
+  Serve it through the server's Cloudflare Tunnel, or point it back at the server. Only for a domain whose record Deplo made, of an App off a cluster.
+  """
+  tunnel: Boolean
   www: DomainWwwRedirect
 }
 
@@ -2457,6 +3522,8 @@ type EnvAutoLink {
 
 """The managed database a variable's value comes from."""
 type EnvDatabaseRef {
+  """Why the app cannot reach it, with the fix. Null when it can."""
+  hint: String
   id: ID
   name: String
   reachable: Boolean
@@ -2465,6 +3532,16 @@ type EnvDatabaseRef {
 
 input EnvEntryInput {
   key: String!
+
+  """
+  At most 1000 characters. Left out keeps the stored note; an empty string removes it.
+  """
+  note: String
+
+  """
+  Store it as a secret. Left out stores it plain; a name already holding a secret is skipped either way.
+  """
+  secret: Boolean
   value: String!
 }
 
@@ -2507,6 +3584,11 @@ type EnvVar {
   id: ID
   isMasked: Boolean
   key: String
+
+  """
+  What the variable is for. Plain text, readable by anyone who can see the variable.
+  """
+  note: String
   targets: [EnvTarget!]
   type: EnvVarType
   updatedAt: String
@@ -2553,6 +3635,39 @@ type ExecResult {
 }
 
 """
+A feature that is still new. An instance admin turns it on for every team in Settings > Deplo > Experiments.
+"""
+type Experiment {
+  enabled: Boolean
+  key: ExperimentKey
+  label: String
+}
+
+enum ExperimentKey {
+  canary
+  clusters
+  crons
+  pullRequests
+  tunnels
+  zeroDowntime
+}
+
+"""An experiment as its switch shows it, with what uses it."""
+type ExperimentState {
+  enabled: Boolean
+  key: ExperimentKey
+  label: String
+
+  """
+  Why it cannot be turned off right now: a cluster or a tunnel still exists.
+  """
+  lockedOn: String
+
+  """What uses it right now, e.g. "2 apps, 5 jobs"."""
+  usage: String
+}
+
+"""
 An extra (non-primary) routed host: the compose service + port it targets, its hostname and the path it answers on. No hostname ⇒ one is generated. Registered as an auto Domain row at creation; the `domains` table is the sole routing source after.
 """
 input ExtraDomainInput {
@@ -2560,6 +3675,19 @@ input ExtraDomainInput {
   path: String
   port: Int!
   service: String!
+}
+
+"""
+On a cluster of ARM and x86 servers: which of them an app or database can fail over to.
+"""
+type FailoverReach {
+  """"Fails over to x86 servers only (2 of 3)"."""
+  line: String
+
+  """
+  Set instead of the line when a single server can run it, so it has nowhere to go if that one stops.
+  """
+  warning: String
 }
 
 """One server whose agent is older than the fleet version."""
@@ -2853,7 +3981,7 @@ type GlobalUser {
   avatarColor: String
 
   """
-  Resolved profile picture: uploaded image, else Gravatar, else null for the monogram.
+  Resolved profile picture: a chosen face or an uploaded image, else null for the monogram.
   """
   avatarUrl: String
   canConfigureTraefik: Boolean
@@ -2924,6 +4052,16 @@ type HostPortCheck {
 }
 
 """
+The certificate a domain of the active team would be served with: names and dates only.
+"""
+type HostnameCertificate {
+  domains: [String!]
+  expiresInDays: Int
+  notAfter: String
+  subject: String
+}
+
+"""
 Settings that belong to this Deplo instance rather than to a team or a host: the address the panel answers on, and what version it runs.
 """
 type InstanceSettings {
@@ -2932,11 +4070,6 @@ type InstanceSettings {
   """The IPv4 an A record for the panel's domain should point at."""
   deploHostIp: String
   deploHostName: String
-
-  """
-  Whether a person with no uploaded picture falls back to their Gravatar. The panel never dials gravatar.com itself - it only computes the address, and each viewer's browser fetches it.
-  """
-  gravatarEnabled: Boolean
 
   """
   How far back the log viewer's time range may reach, in days. Instance-wide because the logs live on the host, which several teams share. It bounds what may be ASKED for and nothing else: docker rotates its json-file logs by size, so no setting here makes the host actually hold that much.
@@ -3045,7 +4178,7 @@ type Member {
   avatarColor: String
 
   """
-  Resolved profile picture: uploaded image, else Gravatar, else null for the monogram.
+  Resolved profile picture: a chosen face or an uploaded image, else null for the monogram.
   """
   avatarUrl: String
   capabilities: [Capability!]
@@ -3069,6 +4202,17 @@ type Member {
   roleName: String
   userId: ID
   username: String
+}
+
+"""
+A moment an app or a database changed servers (a move or a failover), read from Activity.
+"""
+type MetricsMarker {
+  """The Activity entry, as written."""
+  label: String
+
+  """Epoch ms."""
+  ts: Float
 }
 
 type MigrationDataMoveResult {
@@ -3583,7 +4727,27 @@ type Mutation {
   Add a basic-auth user to an app. The login is required on every one of its domains within seconds - the routing is re-applied to the running container, no redeploy needed.
   """
   addBasicAuthUser(appId: String!, password: String!, username: String!): BasicAuthUser
+
+  """
+  Upload a TLS certificate. The pair is checked first: a key that does not match, or a certificate already expired, is refused. One whose every name it covers is replaced, and keeps its teams unless `access` says otherwise. Deplo then installs it on the servers that need it, which restarts their proxy for a moment. Returns the whole list.
+  """
+  addCertificate(access: CertificateAccessInput, input: CertificateInput!): [Certificate!]
+
+  """
+  Lets a cluster's servers answer for a DNS zone (go.example.com), once it is delegated to them where the domain was bought. Returns the zone's id.
+  """
+  addClusterDnsZone(clusterId: String!, name: String!): String
+
+  """
+  Add an existing server to a cluster. Its Apps and databases come along where they run: nothing restarts and no address changes. Refused with every blocking reason listed.
+  """
+  addClusterMember(clusterId: String!, serverId: String!): ClusterJoin
   addDomain(appId: String!, config: DomainConfigInput, name: String!): Domain
+
+  """
+  Add or update several variables at once, leaving the others alone. Every entry lands as plain, so a key that already exists as a secret is skipped rather than downgraded.
+  """
+  addEnv(appId: String!, entries: [EnvEntryInput!]!, targets: [EnvTarget!]): EnvImportResult
 
   """Add an already-registered user to the active team."""
   addExistingMember(input: AddMemberInput!): Member
@@ -3591,11 +4755,6 @@ type Mutation {
   """Add a registry credential to the active team. Returns true."""
   addRegistry(input: AddRegistryInput!): Boolean
   addServer(input: AddServerInput!): AddServerPayload
-
-  """
-  Install a TLS certificate on this server. The certificate and its key are checked as a pair before the host is touched: a key that does not match, or a certificate that has already expired, is refused. The proxy then serves it for every domain named in it, taking precedence over Let's Encrypt, which stops issuing for domains a certificate already covers. Uploading one for the same domains replaces it. Applying recreates the proxy, so routing on this host is interrupted for a few seconds. Returns the certificates installed afterwards.
-  """
-  addServerCertificate(id: String!, input: ServerCertificateInput!): [ServerCertificate!]
 
   """Put this person in a team with a role."""
   addUserToTeam(input: UserTeamInput!): [UserTeamAccess!]
@@ -3611,7 +4770,7 @@ type Mutation {
   approvePreview(id: ID!): AppPreview
 
   """
-  Approve an AI client: mint a personal API token with the chosen capabilities and scope, and link it to the client. It cannot grant more than the approver holds. The OAuth handshake itself is then finished by the browser posting to `/api/auth/oauth2/consent` - that endpoint refuses a server-side call, so it cannot be done here. `teamIds` names the teams the connection may work in, each gated on `manage_mcp` there; naming nothing means every team the approver may connect agents to, live.
+  Approve an AI client: mint a personal API token with the chosen capabilities and scope, and link it to the client. It cannot grant more than the approver holds. The OAuth handshake itself is finished by the browser posting to `/api/auth/oauth2/consent`. `teamIds` names the teams the connection may work in, each gated on `manage_mcp` there; naming nothing means every team the approver may connect agents to, live.
   """
   authorizeMcpClient(
     appIds: [String!]
@@ -3633,6 +4792,11 @@ type Mutation {
   beginMigration(kind: MigrationPlatform, orgName: String, url: String!): String
 
   """
+  Bring a cluster app that waits for its stopped server back on another server, from its latest backup. Anything written after that backup is lost. Refused while its own server may still be running it.
+  """
+  bringAppBack(id: String!): App
+
+  """
   Start, stop or restart EVERY app in one folder (its whole subtree) or one project (every environment). Gated again per app, so it only touches the ones the caller may control; one failure never stops the rest. Give exactly one of folderId / projectId.
   """
   bulkAppAction(action: BulkAppAction!, folderId: ID, projectId: ID): BulkAppActionResult
@@ -3651,6 +4815,16 @@ type Mutation {
   Stop a backup that is running: the record settles as canceled and the dump is aborted on the host it runs on. Returns false when it had already finished.
   """
   cancelBackupRun(runId: String!): Boolean
+
+  """
+  A server added from inside a cluster stops waiting to join it, and stays one of your servers.
+  """
+  cancelClusterJoin(serverId: String!): Boolean
+
+  """
+  Cancel removing a server: it stays in the cluster and takes work again. What is moving right now finishes its move, and what already moved stays where it is.
+  """
+  cancelClusterMemberRemoval(clusterId: String!, serverId: String!): Cluster
 
   """Stop a run that is in flight."""
   cancelCronRun(id: ID!): Boolean
@@ -3690,6 +4864,11 @@ type Mutation {
   checkDnsProvider(apiToken: String!, provider: DnsProviderKind!, zone: String!): DnsProviderCheck
 
   """
+  Looks up the domain's _acme-challenge CNAME into its cluster's zone now. Once it is seen, the domain's certificate is checked over DNS from the zone. Returns whether it was seen.
+  """
+  checkDomainAcmeCname(id: String!): Boolean
+
+  """
   Re-run the upstream release check ignoring the cache, and expire the changelog beside it.
   """
   checkForUpdates: UpdateInfo
@@ -3719,6 +4898,11 @@ type Mutation {
   Clear this app's build cache: the next deployment builds from scratch instead of reusing cached layers, then caches again. Nothing is pruned on the server - the build cache is shared by every app on it.
   """
   clearAppBuildCache(id: String!): App
+
+  """
+  Copy a public repository into a new repository on one of the team's git accounts. It never deletes or changes an existing repository.
+  """
+  cloneRepository(input: CloneRepositoryInput!): ClonedRepository
 
   """First-run setup: create the first account + team. Signs in."""
   completeSetup(email: String!, image: String, key: String, name: String!, password: String!, teamImage: String, teamName: String!, username: String): AuthPayload
@@ -3752,6 +4936,11 @@ type Mutation {
 
   """Create a backup schedule. Returns true."""
   createBackup(input: CreateBackupInput!): Boolean
+
+  """
+  Create a cluster and ask the machine that leads it to start its leader. A leader that cannot start does not undo the cluster: read `leader` for why.
+  """
+  createCluster(name: String!, sharing: ClusterSharingInput!): Cluster
   createCronJob(
     input: CronJobInput!
     targetId: ID!
@@ -3760,6 +4949,11 @@ type Mutation {
     targetKind: String!
   ): CronJob
   createDatabase(input: CreateDatabaseInput!): Database
+
+  """
+  Create a database on the app's own server (or cluster) and Environment, and connect it as `key`. Needs create_databases, and manage_env and reveal_secrets on the app; refused before anything is created.
+  """
+  createDatabaseForApp(appId: String!, input: CreateDatabaseForAppInput!, key: String!): Database
   createDestination(input: CreateDestinationInput!): BackupDestination
 
   """Add a custom environment to a Project container."""
@@ -3818,6 +5012,11 @@ type Mutation {
   Permanently delete ONE backup: the artifact at its destination and the run record together. Not the schedule (see deleteBackup) and not the target's whole history (see deleteBackupArtifacts). Returns true.
   """
   deleteBackupRun(runId: String!): Boolean
+
+  """
+  Delete a cluster. Every App and database stays on the server it runs on, as an ordinary one that nothing fails over; its servers stay connected. Read `clusterDeletion` first for what that covers. Refused while a server that still runs work does not answer.
+  """
+  deleteCluster(id: String!): Boolean
 
   """Delete a job and its run history."""
   deleteCronJob(id: ID!): Boolean
@@ -3893,7 +5092,7 @@ type Mutation {
   deployPullRequest(appId: ID!, prNumber: Int!): AppPreview
 
   """
-  Accept that the data a migration could not copy is not coming, and let this app deploy again: clears `dataCopyError`. The way out for an app whose source machine has since been turned off, which is how a migration normally ends. Recorded in Activity.
+  Accept that the data a migration or a move could not copy is not coming, and deploy this app now: clears `dataCopyError` and starts a deploy, once a move's old copy is stopped. The way out for an app whose source machine has since been turned off, which is how a migration normally ends. Recorded in Activity, with "Deployed" once that deploy is ready.
   """
   deployWithoutMigratedData(id: String!): App
 
@@ -3926,6 +5125,16 @@ type Mutation {
   Stop every variable of the app that comes from this database following it. They keep the value they resolve to now.
   """
   disconnectDatabase(appId: String!, databaseId: String!): Boolean
+
+  """
+  Disconnect a database from every app connected to it, so its environment can change. Refused before any change unless you have manage_env on all of them. Their variables keep the value they resolve to now. Returns how many apps.
+  """
+  disconnectDatabaseFromAllApps(databaseId: String!): Int
+
+  """
+  Hide a name the app's .env.example asks for. It comes back when the file drops the name and lists it again. Returns true.
+  """
+  dismissEnvExampleKey(id: String!): Boolean
 
   """
   Stop telling this app that its addresses changed when it was imported: clears `importedFrom` on every one of its domains. Per app on purpose - a migration brings over many, and one blanket dismissal would hide the fact on every app nobody has looked at yet.
@@ -4062,6 +5271,11 @@ type Mutation {
   mintRegistrationLink(input: MintRegistrationLinkInput!): String
 
   """
+  Place an app on a cluster and redeploy it on serverId of it when one is named, else on the member its leader picks, copying its data. On its cluster already, serverId moves it between members. A server or cluster that cannot take it answers with the sentence that says why, and nothing stops. To take it off a cluster again use moveAppToServer, which also needs move_apps.
+  """
+  moveAppToCluster(clusterId: String!, id: String!, serverId: String): App
+
+  """
   Move an app into a specific environment of a Project (ADR-0009: each environment holds its own apps). The app's project follows the environment.
   """
   moveAppToEnvironment(appId: ID!, environmentId: ID!): Boolean
@@ -4077,7 +5291,7 @@ type Mutation {
   moveAppToProject(appId: ID!, projectId: ID): Boolean
 
   """
-  Move an app to another server and redeploy it there, copying its data. Its source is unchanged.
+  Move an app to another server and redeploy it there, copying its data. Its source is unchanged. An app on a cluster leaves it this way and also needs move_apps.
   """
   moveAppToServer(id: String!, serverId: String!): App
 
@@ -4087,9 +5301,24 @@ type Mutation {
   moveAppsToFolder(appIds: [ID!]!, folderId: ID): Int
 
   """
-  Move a database into an Environment, or out to the team's top level (null). The placement is also the network it answers on, so the container is brought up again on the new one before this returns - an app reaches `db-<slug>` only from the same Environment.
+  Run the cluster's leader on another server, so failover keeps working while Deplo's own machine is down. That server installs the leader and leads from the next epoch; while it does not answer, Deplo's machine leads in its place. Pass the server of Deplo's own machine to move it back.
+  """
+  moveClusterLeader(id: String!, serverId: String!): Cluster
+
+  """
+  Place a database on a cluster: it restarts on serverId of it when one is named, else on the member the leader picks, and its data is copied there. On its cluster already, serverId moves it between members. A server or cluster that cannot take it answers with the sentence that says why, and nothing stops. Deplo then backs it up every 15 minutes to another server, unless it has a schedule already. To take it off a cluster again use updateDatabase with a serverId.
+  """
+  moveDatabaseToCluster(clusterId: String!, id: String!, serverId: String): Database
+
+  """
+  Move a database into an Environment, or out to the team's top level (null). The placement is also the network it answers on, so the container is brought up again on the new one before this returns - an app reaches `db-<slug>` only from the same Environment. Refused while any app is connected to it: disconnectDatabaseFromAllApps first.
   """
   moveDatabaseToEnvironment(environmentId: ID, id: String!): Boolean
+
+  """
+  Moves a cluster App's domain from its Cloudflare Tunnel to the cluster's own DNS zone (ADR-0049): Deplo points its record in Cloudflare at the zone, DNS only, and every server of the cluster answers it. The zone is made first when the cluster has none, which takes an instance admin. Refused, with the reason, while the zone cannot answer.
+  """
+  moveDomainToCluster(id: String!): Domain
 
   """
   Move a folder under a new parent folder, or to the top level when parentId is omitted/null. Rejects moving a folder into itself or a descendant.
@@ -4100,6 +5329,11 @@ type Mutation {
   Cut ONE service's data over: STOP it on the panel (and leave it stopped - a volume read while its container writes cannot be trusted), then copy every paired volume into the app or database imported from it. A database is started again afterwards and checked, so the report says the engine reads the copied data rather than only that bytes moved. Additionally gated on `restore_backups` on the target, which is what overwriting a resource's data already requires. NEITHER side is taken from the caller: the volumes are derived from the service and the app, and the host the data is read from is derived from that machine's address - naming either would be an instruction to copy any volume on any host over any other one.
   """
   moveMigrationServiceData(input: MigrationSourceInput!, runId: String!, sourceId: String!, sourceKind: String!): MigrationDataMoveResult
+
+  """
+  Move one App or database (`kind`: "app" or "database") off a server being removed, to a server its team can use. It stays its team's, and the move is recorded in that team's Activity. Returns true.
+  """
+  moveOffServer(id: String!, kind: String!, serverId: String!, toServerId: String!): Boolean
 
   """
   Resolve the panel's own hostname and classify it the way a custom domain is classified: `valid` when its A or AAAA records point at this host and none points elsewhere, `cloudflare` when they are Cloudflare's anycast addresses and the origin cannot be read from DNS, `misconfigured` when it answers with something else, `pending` when it does not resolve, and `unknown` when there is nothing to check (a bare IP, or no host address on record). A mutation despite writing nothing, for the same reason panelHttps is one: it leaves the process.
@@ -4155,11 +5389,6 @@ type Mutation {
   redeployPreview(id: ID!): AppPreview
 
   """
-  Drop the cached template catalog so the next read hits the catalog service.
-  """
-  refreshTemplates: Boolean
-
-  """
   Replace every recovery code with a fresh set, returned once. Requires the password AND a current code.
   """
   regenerateRecoveryCodes(code: String!, password: String!): [String!]
@@ -4179,10 +5408,31 @@ type Mutation {
   """
   reloadApp(id: String!): String
 
+  """Remove one set-aside copy of the App's data, for good."""
+  removeAppSetAsideCopy(appId: String!, serverId: String!, volumeName: String!): Boolean
+
   """
   Remove a basic-auth user, so its login stops working within seconds. Removing the last one drops the login prompt entirely. Returns true.
   """
   removeBasicAuthUser(id: String!): Boolean
+
+  """
+  Delete an uploaded certificate. Refused, naming them, while domains still use it. Returns the whole list.
+  """
+  removeCertificate(id: String!): [Certificate!]
+
+  """Stops a cluster answering for a DNS zone. Returns the cluster's id."""
+  removeClusterDnsZone(id: String!): String
+
+  """
+  Remove a server from a cluster; it stays a server of this Deplo. Its Apps and databases first move to the other servers, one at a time in the background (read `members.emptying` for progress), and it leaves once nothing is left; refused before anything moves when the others lack the room. Call it again to continue a removal that stopped. With keepWorkloads it leaves at once and its Apps and databases stay on it as ordinary ones that no cluster moves; the last server must pass it. The backups it keeps for the cluster's other Apps and databases move to the other servers before it leaves; with leaveBackups, one with nothing left to move leaves at once and they stay on it.
+  """
+  removeClusterMember(clusterId: String!, keepWorkloads: Boolean, leaveBackups: Boolean, serverId: String!): Cluster
+
+  """
+  Remove a backup destination kept on a server being removed, with its schedules and restore points, for whichever team owns it. With `deleteArtifacts` the backup files go too. Returns true.
+  """
+  removeDestinationOffServer(deleteArtifacts: Boolean, id: String!, serverId: String!): Boolean
 
   """
   Disconnect a domain from automatic DNS. Its Cloudflare Tunnels are torn down; returns what Deplo could not clean up, or null.
@@ -4214,15 +5464,16 @@ type Mutation {
   removeServer(id: String!): ServerRemoval
 
   """
-  Remove a certificate from this server by its fingerprint. Its domains fall back to whatever else covers them, usually Let's Encrypt, which issues for them again once the proxy comes back. Recreates the proxy, so routing on this host blips.
-  """
-  removeServerCertificate(certificateId: String!, id: String!): [ServerCertificate!]
-
-  """
   Take this person out of a team. Since node grants are scoped to a team, this is the one action that revokes all of them at once.
   """
   removeUserFromTeam(input: UserTeamInput!): [UserTeamAccess!]
   renameApp(id: String!, name: String!): App
+  renameCluster(id: String!, name: String!): Cluster
+
+  """
+  Gives a cluster's DNS zone another name. The domains pointed into it follow: Deplo rewrites the records it keeps in Cloudflare, and says which ones a person must change. Refused while a name inside the old zone is in use. Returns the cluster's id.
+  """
+  renameClusterDnsZone(id: String!, name: String!): String
 
   """
   Rename a database - its DISPLAY name only. The container's identity (compose project, data volume, DNS name and therefore the connection string) is fixed at creation and is untouched, so nothing restarts. The name must be unique within the team.
@@ -4256,6 +5507,11 @@ type Mutation {
   reorderApps(appIds: [ID!]!): Boolean
 
   """
+  Set the order of clusters on the Servers page, the same for every admin. Clusters left out keep their order after these.
+  """
+  reorderClusters(clusterIds: [String!]!): Boolean
+
+  """
   Persist the team-wide order of databases in the Storage grid. Ids are sanitised to the team's own databases; omitted ones are appended. Returns true.
   """
   reorderDatabases(databaseIds: [ID!]!): Boolean
@@ -4270,6 +5526,16 @@ type Mutation {
 
   """Set the team-wide display order of Project containers."""
   reorderProjects(projectIds: [ID!]!): Boolean
+
+  """
+  Set the order of servers on the Servers page, the same for every admin. Servers left out keep their order after these.
+  """
+  reorderServers(serverIds: [String!]!): Boolean
+
+  """
+  Give the panel's Cloudflare Tunnel a new API token, for when Cloudflare refuses the saved one. Kept only once Cloudflare accepts it for the tunnel's account and zone and the cluster relay's route goes in with it; otherwise the saved token stays. The old token is not deleted in Cloudflare: that is for the admin to do.
+  """
+  replacePanelTunnelToken(apiToken: String!): PanelTunnel
 
   """
   Hand the machine to Deplo. The installer is waiting for this: it stops the other platform, inherits its certificates, moves Traefik onto 80/443 and the dashboard onto 3000, and then takes the other platform off the disk for good.
@@ -4416,9 +5682,19 @@ type Mutation {
   rotateAppDeployHook(id: String!): String
 
   """
+  Give a server a new key on its clusters' private network while every tunnel stays up: it makes the next key, the other servers learn it, then it switches. Refused while any of their agents is too old.
+  """
+  rotateClusterNetworkKey(serverId: String!): Boolean
+
+  """
   Rotate the database's engine password (auto-generated when none is given) and return the NEW connection string - shown once, like revealConnection. Engines that persist users in the data volume are told first via an exec in the running container; the compose is then re-rendered so env/command/healthcheck agree. Requires the database to be running.
   """
   rotateDatabasePassword(id: String!, password: String): String
+
+  """
+  Reroll one of your tokens: issue a new secret for the same token and restart its expiry. The old secret stops working on its next call, on the API, MCP and deploy hooks alike. Name, permissions and scope stay. `expiresAt` works as in `createToken`: omitted is 90 days, null is never. A bearer token can reroll only itself, never past its own expiry, and a connected AI client's token can't be rerolled. The new raw secret is returned once in the payload.
+  """
+  rotateToken(expiresAt: String, id: String!): CreateTokenPayload
 
   """Run an ad-hoc backup of an app now (no owning schedule). Returns true."""
   runAppBackup(appId: String!, destinationId: String!): Boolean
@@ -4468,11 +5744,6 @@ type Mutation {
   Read the Let's Encrypt account email off every server's proxy, live. Per host, because the address is a flag in each host's own stack file and a fleet installed over time can genuinely disagree with itself. A host Deplo cannot manage reports why instead of an address.
   """
   serverCertificateAccounts: [CertificateAccount!]
-
-  """
-  List the TLS certificates installed on this server by hand, read live from its proxy. Deplo keeps no copy of them, so this is what the host is actually serving. Errors when Deplo did not install the proxy there.
-  """
-  serverCertificates(id: String!): [ServerCertificate!]
   setAppAutoDeploy(id: String!, value: Boolean!): App
 
   """
@@ -4509,9 +5780,19 @@ type Mutation {
   setAppPreviewSettings(appId: ID!, input: AppPreviewSettingsInput!): Boolean
 
   """
+  Run a single-image app as 1 to 10 replicas on its server. Refused with a Volume, a Bind or a published host port. Applies from the next deploy.
+  """
+  setAppReplicas(id: String!, value: Int!): App
+
+  """
   Turn restart loop protection on or off for one app. Applies at once - there is nothing to redeploy.
   """
   setAppRestartLoopGuard(id: String!, value: Boolean!): App
+
+  """
+  Turn automatic restart on or off for one app: on, the server agent restarts it when it stops answering. Applies from the next deploy.
+  """
+  setAppRestartWhenUnresponsive(id: String!, value: Boolean!): App
 
   """
   How many previous deployments this app can be rolled back to (0-20, default 3). It is retention: the app's server keeps this many of its images behind the running one. Takes effect on the next sweep - lowering it removes nothing now, and raising it cannot bring back images already removed.
@@ -4522,12 +5803,22 @@ type Mutation {
   Turn deployment screenshots on or off for one app. Off stops taking them and deletes every saved one; on takes the next at the next deploy.
   """
   setAppScreenshots(id: String!, value: Boolean!): App
+
+  """
+  Keep each visitor on the same replica with a cookie. Needs more than one replica, set on the App or in a compose stack's own YAML. Applies from the next deploy.
+  """
+  setAppStickySessions(id: String!, value: Boolean!): App
   setAppTraefikLabels(id: String!, labels: [TraefikLabelInput!]!): App
 
   """
   Replace an app's volumes (named, app-files, and host bind mounts). Compose-stack apps included - each volume names the service it mounts into.
   """
   setAppVolumes(id: String!, volumes: [VolumeInput!]!): App
+
+  """
+  Beta. Turn zero-downtime deploys on or off for one app: on, a redeploy starts the new version beside the old one and switches only once it is ready. Applies from the next deploy.
+  """
+  setAppZeroDowntimeDeploys(id: String!, value: Boolean!): App
 
   """
   Turn the automatic updates on or off, or move their three hourly checks. Omitted arguments keep their value; an empty `timezone` follows the machine's own again.
@@ -4543,14 +5834,47 @@ type Mutation {
   ): UpdateInfo
 
   """
-  Offer canary (pre-release) versions of Deplo as updates, or go back to stable ones. Server agents follow the agent version the installed Deplo is pinned to, never this switch. Installs nothing: a newer version shows up as an update, and turning it off never downgrades anything already on a canary.
-  """
-  setCanaryReleases(enabled: Boolean!): UpdateInfo
-
-  """
   Point every manageable server's certificates at this account email, where Let's Encrypt sends expiry and revocation notices. Each host's proxy is recreated to pick it up, one host at a time, so routing there is interrupted for a few seconds; certificates already issued keep working. Servers Deplo cannot manage are skipped and reported as skipped, never counted as done.
   """
   setCertificateEmail(email: String!): [CertificateAccount!]
+
+  """
+  Choose which teams may use a certificate. Refused, naming them, when a team still has domains it serves. Returns the whole list.
+  """
+  setCertificateTeams(access: CertificateAccessInput!, id: String!): [Certificate!]
+
+  """
+  Set how many visitor connections each server of the cluster carries at once for its domains that answer on every server (64 to 65536; a quarter of them may wait), and how many wait for one App (1 to a quarter of the connections). Each connection costs a server up to 64 KB of memory, so 65536 is up to 4 GB: no more than a quarter of the smallest server's memory is accepted. A busy site with long-lived connections needs more.
+  """
+  setClusterAnswerLimits(id: String!, maxConnections: Int!, maxWaiting: Int!): Cluster
+
+  """
+  How long resolvers keep the cluster's DNS answers (10 to 300 s, default 30), and how long a server unheard on the private network stays in them (5 to 60 s, default 10).
+  """
+  setClusterDnsTimes(answerTtl: Int!, clusterId: String!, dropAfter: Int!): Boolean
+
+  """
+  On (the default), each of the cluster's zones gets one certificate for itself and every name one label below it. Off, each name gets a certificate of its own over DNS.
+  """
+  setClusterDnsWildcard(clusterId: String!, on: Boolean!): Boolean
+
+  """
+  Turn a cluster's failover on or off. Off, its leader holds nothing to restart elsewhere, so a server that stops keeps its Apps and databases until it comes back.
+  """
+  setClusterFailover(enabled: Boolean!, id: String!): Cluster
+
+  """
+  Turn a cluster's load balancing on or off, or change its mode. Refused while replication is off. It reaches Apps that keep no data, on a Cloudflare domain or on domains every server answers and holds the certificate of: from their next deploy they run on every server. `nearest` sends each visitor to the closest server; `most_available` to the one with the most room. Omit `mode` to keep it.
+  """
+  setClusterLoadBalancing(enabled: Boolean!, id: String!, mode: ClusterLoadBalancingMode): Cluster
+
+  """
+  Turn a cluster's replication on or off. On, the stored data of its Apps is copied to its other servers about every minute, the only way an App with stored data fails over. Off, those Apps wait for their server, their copies are removed, and load balancing goes off too.
+  """
+  setClusterReplication(enabled: Boolean!, id: String!): Cluster
+
+  """Change which teams may use a cluster, with the same rules as a server."""
+  setClusterTeams(id: String!, sharing: ClusterSharingInput!): Cluster
 
   """
   Turn the container console on or off for one app. Off closes the attach sessions already open and hides the console everywhere.
@@ -4579,13 +5903,38 @@ type Mutation {
   setDatabaseRestartLoopGuard(id: String!, value: Boolean!): Boolean
   setDatabaseRunning(id: String!, running: Boolean!): Database
 
+  """
+  Keep a standby copy of a database on another server of its cluster, or stop keeping one: PostgreSQL, MySQL, MariaDB and Redis, MongoDB on a cluster of three servers or more, never ClickHouse. The copy uses as much memory as the database and a second copy of its data; turning it on or off restarts a MariaDB database. A refusal answers with the sentence that says what to change.
+  """
+  setDatabaseStandby(enabled: Boolean!, id: String!): Database
+
   """Make an environment the project's default (unsets the previous one)."""
   setDefaultEnvironment(id: ID!): Boolean
+
+  """
+  Turn "Answer on every server" on or off for a domain of a cluster App (ADR-0048). Refused, with the reason, for a domain it cannot work for: off a cluster, a generated name, plain HTTP, a Cloudflare tunnel, a hostname shared by path, a proxy with HTTP/3, or past the 200 Apps a cluster's servers carry.
+  """
+  setDomainAnswersEverywhere(id: String!, on: Boolean!): Domain
+
+  """
+  Lets the App's cluster answer for a domain that answers on every server, through one of the cluster's DNS zones; null goes back to records written elsewhere. A domain outside the zone then needs one CNAME into it. Returns the App's id.
+  """
+  setDomainDnsZone(id: String!, zoneId: String): String
+
+  """
+  Set or remove (null or empty) a variable's note, secrets included. A note is not deployed, so the app has no pending changes after it.
+  """
+  setEnvNote(id: String!, note: String): EnvVar
 
   """
   Set the git branch an environment builds from (empty ⇒ the app's default branch).
   """
   setEnvironmentBranch(branch: String!, id: ID!): Boolean
+
+  """
+  Turn an experiment on or off for every team. Off pauses it and keeps every app's own setting; a cluster or a tunnel that still exists refuses it.
+  """
+  setExperiment(enabled: Boolean!, key: ExperimentKey!): ExperimentState
 
   """
   Set a folder's accent colour (hex, e.g. #3b82f6), or clear it back to the default when color is omitted/null.
@@ -4596,11 +5945,6 @@ type Mutation {
   Grant (or replace) a user's capabilities on a folder. Bounded by both the granter's and the grantee's caps; owner/admin only. Returns the fresh grant list.
   """
   setFolderGrant(capabilities: [String!]!, folderId: ID!, userId: ID!): [FolderGrant!]
-
-  """
-  Turn Gravatar profile pictures on or off for the whole instance. On, a person with no uploaded picture falls back to the one registered against their address, and each VIEWER's browser fetches it - the panel itself never dials out, so an instance with no egress still works. Off, no Gravatar address is emitted anywhere and nothing about anybody leaves the instance. Instance-wide because it is a property of this deployment's egress and policy, not of one team's taste.
-  """
-  setGravatarEnabled(enabled: Boolean!): InstanceSettings
 
   """
   Set how far back the log viewer's time range may reach, in days. It is a ceiling on the ranges the picker offers, not a retention policy: docker rotates a container's logs by SIZE, so nothing here makes a host hold more of them, and a window that comes back empty says the host rotated them rather than pretending the app was quiet. Clamped rather than rejected - the field is a number input with the same bounds, so a value outside them arrived from an API client, and the honest answer to "keep 900 days" is the ceiling.
@@ -4675,7 +6019,7 @@ type Mutation {
   setSecurityUpdatesEnabled(enabled: Boolean!): SecurityUpdatesStatus
 
   """
-  Choose which kind of address (ipv4 | ipv6) the generated .deplo.site names of apps on this server carry; omit the family to go back to automatic. Every generated name already on the server is renamed at once, and the count of apps whose names moved is returned: each answers on its new name after its next deploy. Refused when the server has no address of that kind.
+  Choose which kind of address (ipv4 | ipv6), read automatically, the generated .deplo.site domains of apps on this server carry; omit the family to go back to automatic. Clears a typed address (setServerPreferredAddress). Every generated name already on the server is renamed at once, and the count of apps whose names moved is returned: each answers on its new name after its next deploy. Refused when the server has no address of that kind.
   """
   setServerAddressFamily(family: AddressFamily, id: String!): Int
 
@@ -4695,6 +6039,16 @@ type Mutation {
   setServerDeployConcurrency(concurrency: Int!, id: String!): Server
 
   """
+  Places a server for its cluster's DNS zone: a city (label and its position) or bare coordinates. Without coordinates, Deplo places it by its own address again.
+  """
+  setServerPlace(label: String, latitude: Float, longitude: Float, serverId: String!): Boolean
+
+  """
+  Type the address the generated .deplo.site domains of apps on this server carry: any IPv4, or a public IPv6. Omit it to read it automatically again. Every generated domain already on the server moves at once; returns the count of apps whose domains moved.
+  """
+  setServerPreferredAddress(address: String, id: String!): Int
+
+  """
   Change what a server is for: "everything", "build" or "storage". Leaving "everything" is refused while the host still has apps or databases on it. A server INSTALLED as backups-only has no Docker and stays pinned to "storage" until its install command is re-run on the host. "import" is not settable and a migration source is not convertible: the install command is the way in and the way out.
   """
   setServerRole(id: String!, role: String!): Server
@@ -4711,6 +6065,11 @@ type Mutation {
 
   """Link or unlink a shared variable to one app. Returns true."""
   setSharedVarAppLink(appId: String!, linked: Boolean!, varId: String!): Boolean
+
+  """
+  Set or remove (null or empty) a shared variable's note, secrets included. A note is not deployed, so no app has pending changes after it.
+  """
+  setSharedVarNote(id: String!, note: String): Boolean
 
   """
   Turn the new-repository cards on the Overview on or off, for the caller in the active team only.
@@ -4732,6 +6091,11 @@ type Mutation {
   """
   skipDeploMoveWorkload(id: String!, kind: DeploMoveWorkloadKind!, workloadId: String!): DeploMoveStatus
   startApp(id: String!): App
+
+  """
+  Start the cluster's leader where it runs unless it already answers. Answers with the leader's state, never an error for a leader that could not start.
+  """
+  startClusterLeader(id: String!): ClusterLeader
 
   """
   Start a connected move: everything here is replaced by a copy of the old Deplo, then each app and database is deployed on its mapped server and filled with its data. The old Deplo keeps running.
@@ -4950,7 +6314,7 @@ type Mutation {
   updateMember(input: UpdateMemberInput!): Member
 
   """
-  Set the current user's picture SOURCE: a base64 image data-URI (png/jpeg/webp, downscaled to 256x256 by the browser as a convenience - the size and grammar are enforced here), `<style>:<preset>:<seed>` for a generated picture (`pixelbot` faces, `initials` monograms), `gravatar`, or `initials` for the monogram. Null or empty clears the choice, which falls back to their Gravatar (when the instance allows it) and then to a face seeded with their id. Returns true.
+  Set the current user's picture SOURCE: a base64 image data-URI (png/jpeg/webp, downscaled to 256x256 by the browser as a convenience - the size and grammar are enforced here), `<style>:<preset>:<seed>` for a generated picture (`pixelbot` faces, `initials` monograms), or `initials` for the monogram. Null or empty clears the choice, which falls back to the monogram. Returns true.
   """
   updateMyAvatar(image: String): Boolean
 
@@ -4963,21 +6327,6 @@ type Mutation {
   Rename and/or re-scope a role. Every member holding it gets the new capability set immediately. Returns true.
   """
   updateRole(input: UpdateRoleInput!): Boolean
-
-  """
-  Change a server's address: where its apps are reached, and the migration verb for a host whose IP changed. Its agent links in, so the change is saved without Deplo contacting the server. Returns null.
-  """
-  updateServerAddress(
-    address: String!
-    agentPort: Int @deprecated(reason: "Ignored: every server agent links in to Deplo (ADR-0040), so Deplo connects to no port. Goes in the next release.")
-    force: Boolean @deprecated(reason: "Ignored: Deplo no longer contacts the server to save its address, so there is nothing to force.")
-    id: String!
-
-    """
-    Write only the address in use, keeping the one the server was registered at. The migration wizard's flag: a panel behind a proxy hands out the proxy's address, and the import still has to recognise the machine by the one it came from.
-    """
-    keepHost: Boolean
-  ): String
   updateTeam(input: UpdateTeamInput!): Team
 
   """
@@ -4986,7 +6335,7 @@ type Mutation {
   updateTeamAvatar(image: String): Team
 
   """
-  Change one of your tokens' name, permissions or scope. The secret is unchanged, so tightening a live token costs no rotation. Returns true.
+  Change one of your tokens' name, permissions or scope. The secret is unchanged, so tightening a live token costs no rotation; `rotateToken` issues a new secret. Returns true.
   """
   updateToken(input: UpdateTokenInput!): Boolean
 
@@ -5033,6 +6382,7 @@ input NodeGrantInput {
 type OverviewAppState {
   appId: ID!
   neverDeployed: Boolean!
+  restartsPaused: Boolean!
   runtime: OverviewRuntime
   status: AppStatus!
 }
@@ -5183,6 +6533,21 @@ enum PasskeyKind {
 }
 
 """
+Somewhere an App can be placed: a server, or a cluster whose leader picks the server. A cluster's members are never listed here.
+"""
+type PlacementChoice {
+  id: ID
+  isDeploHost: Boolean
+  kind: PlacementKind
+  name: String
+}
+
+enum PlacementKind {
+  cluster
+  server
+}
+
+"""
 A preview-only variable override. Write-only, like every stored secret: the value is never projected and there is no reveal path.
 """
 type PreviewEnvVar {
@@ -5293,6 +6658,11 @@ type Query {
   """
   appDatabaseOptions(appId: String!): [DatabaseLinkOption!]
 
+  """
+  The DNS zones of an App's cluster, which its domains that answer on every server can point at.
+  """
+  appDnsZones(appId: String!): [AppDnsZone!]
+
   """A fresh live per-container metrics snapshot for one app."""
   appMetrics(appId: String!): ContainerMetrics
 
@@ -5301,6 +6671,16 @@ type Query {
   """
   appMetricsHistory(appId: String!): [ContainerMetricsSample!]
 
+  """
+  Each move or failover of one app inside the metrics history window (oldest first), so a jump in a chart has its explanation beside it.
+  """
+  appMetricsMarkers(appId: String!): [MetricsMarker!]
+
+  """
+  Where a database created for this app would go. Null without create_databases, or manage_env and reveal_secrets on the app.
+  """
+  appNewDatabase(appId: String!): AppNewDatabase
+
   """Pull request previews for an app, plus why they may not work."""
   appPreviews(appId: ID!): AppPreviewsView
 
@@ -5308,6 +6688,11 @@ type Query {
   Live container state for an app, straight from the owning agent - the truth behind the stored status. Polled by the app's status badge.
   """
   appRuntime(appId: String!): AppRuntime
+
+  """
+  The dated copies cluster servers set aside of the App's volumes when they came back after it moved, newest first.
+  """
+  appSetAsideCopies(appId: String!): [AppSetAsideCopy!]
 
   """
   Read the file a File storage entry points at (Settings → Storage). A path that is not there yet answers state "new" with an empty body instead of failing, so the editor can offer it as a file to write.
@@ -5364,6 +6749,36 @@ type Query {
   buildServerChoices: [BuildServerChoice!]
 
   """
+  The uploaded certificate a domain of the active team with this name would be served with, or null when none shared with the team covers it.
+  """
+  certificateForHostname(name: String!): HostnameCertificate
+
+  """Every TLS certificate an instance admin uploaded, oldest first."""
+  certificates: [Certificate!]
+
+  """
+  Asks the zone's parent whether it is delegated to the cluster (its NS records and their addresses, no DS record), and each name server whether it answers.
+  """
+  checkClusterDnsZone(id: String!): DnsDelegationCheck
+
+  """Where Deplo can create a repository for a Deploy button's project."""
+  cloneDestinations: CloneDestinations
+  cluster(id: String!): Cluster
+
+  """
+  What `deleteCluster` would do: which Apps and databases stop failing over. The active team's are named; another team's are counted. Requires instanceAdmin.
+  """
+  clusterDeletion(id: String!): ClusterDeletion
+
+  """
+  A cluster's DNS zones, the records to add for them, its name servers and how each server answers.
+  """
+  clusterDns(clusterId: String!): ClusterDns
+
+  """The clusters the active team may use, by creation order."""
+  clusters: [Cluster!]
+
+  """
   The service names a stack would share with something already on the network it lands on - what `createApp` refuses it over, asked before creating so the caller can pass `renameClashes` instead. Empty when nothing clashes.
   """
   composeNameClashes(input: ComposeNameClashesInput!): [ComposeNameClash!]
@@ -5401,6 +6816,11 @@ type Query {
   The metrics history buffered for one database (oldest first). Empty when the owning server's telemetry stream has not delivered a frame for it yet.
   """
   databaseMetricsHistory(databaseId: String!): [ContainerMetricsSample!]
+
+  """
+  Each move or failover of one database inside the metrics history window (oldest first), so a jump in a chart has its explanation beside it.
+  """
+  databaseMetricsMarkers(databaseId: String!): [MetricsMarker!]
 
   """
   Live container state for a database, straight from the owning agent. Polled by the database's status badge (same shape as appRuntime).
@@ -5522,6 +6942,9 @@ type Query {
   """The environments of a Project container, in display order."""
   environments(projectId: ID!): [Environment!]
 
+  """Which experiments are turned on for this Deplo."""
+  experiments: [Experiment!]
+
   """
   The fleet's agent versions, and whether Deplo is still rolling an update out to them.
   """
@@ -5572,6 +6995,11 @@ type Query {
   githubRepos(installationId: String!): [GithubRepo!]
 
   """
+  Where to send a person to sign in to GitHub, so Deplo can create a repository in their personal account.
+  """
+  githubSignInUrl(installationId: String!, returnTo: String): String
+
+  """
   The capabilities the caller may hand out on a folder (their own effective folder caps). Owner/admin only.
   """
   grantableFolderCapabilities(folderId: ID!): [String!]
@@ -5580,6 +7008,9 @@ type Query {
   Which of these host ports are already taken on a server - both by something listening right now and by a database that has reserved one. For a screen that has to say so before anything is created, such as the import review. `checked` is false when the server's agent could not answer (too old, or unreachable); the reason says which. Requires the publish-ports grant.
   """
   hostPortsInUse(ports: [Int!]!, serverId: ID!): HostPortCheck
+
+  """Every experiment with what uses it. Instance admins only."""
+  instanceExperiments: [ExperimentState!]
 
   """
   This instance's own settings. A plain database read: it never dials a server, so it answers even when the fleet is down.
@@ -5670,6 +7101,11 @@ type Query {
   """
   panelAddressImpact(url: String!): PanelAddressImpact
 
+  """
+  The servers and clusters the active team may place an App on, servers first.
+  """
+  placementChoices: [PlacementChoice!]
+
   """The app's preview-only variable overrides (advanced)."""
   previewEnvVars(appId: ID!): [PreviewEnvVar!]
 
@@ -5703,6 +7139,11 @@ type Query {
     q: String!
   ): SearchResults
 
+  """
+  Cities of the release's location table whose name, region or country hold every word typed, biggest first.
+  """
+  searchCities(query: String!): [City!]
+
   """Search registered users (by username/display name) to add to the team."""
   searchUsers(query: String!): [UserSearchResult!]
 
@@ -5718,6 +7159,11 @@ type Query {
   securityUpdatesStatus: SecurityUpdatesStatus
   server(id: String!): Server
 
+  """
+  What takes one server's disk: every team's apps and databases, and what a cleanup would free. Instance admins only; null when its agent cannot measure.
+  """
+  serverDiskUsage(serverId: String!): ServerDiskUsage
+
   """A fresh live metrics snapshot for one server."""
   serverMetrics(serverId: String!): ServerMetrics
 
@@ -5725,6 +7171,11 @@ type Query {
   The metrics history buffered on the control plane for one server (oldest first) - what the Monitoring charts seed from on load. Empty when saving is off or the control plane restarted recently.
   """
   serverMetricsHistory(serverId: String!): [ServerMetrics!]
+
+  """
+  What keeps this server from being removed, so it can be fixed before removeServer refuses. Instance admins only.
+  """
+  serverRemovalBlockers(id: String!): ServerRemovalBlockers
 
   """
   Every team's apps and databases on one server, with live status and usage. Instance admins only.
@@ -6010,7 +7461,7 @@ type RuntimeContainer {
   exposed: Boolean
 
   """
-  "healthy" | "unhealthy" | "starting", or "" when the image declares no healthcheck, which is not a synonym for healthy.
+  "healthy" | "unhealthy" | "starting", or "" when nothing checks it, which is not a synonym for healthy. Follows the server agent's own check, the one that restarts the app, and Docker's when the image has one.
   """
   health: String
   name: String
@@ -6018,6 +7469,11 @@ type RuntimeContainer {
   """Times docker has restarted this container."""
   restartCount: Int
   running: Boolean
+
+  """
+  The server this container is on, by name, when the app runs on several; else null.
+  """
+  server: String
   service: String
 
   """
@@ -6089,6 +7545,11 @@ input SaveSharedVarInput {
   environmentIds: [ID!]!
   id: String
   key: String!
+
+  """
+  At most 1000 characters. Left out keeps the stored note; an empty string removes it.
+  """
+  note: String
   projectIds: [ID!]!
   targets: [EnvTarget!]
 
@@ -6336,6 +7797,16 @@ type SecurityUpdate {
   imageRef: String
   installedVersion: String
   level: SecurityLevel
+
+  """
+  The version that image would move to; null when its fix is a newer build of the same version.
+  """
+  newerTag: String
+
+  """
+  True when the newer build or version could not be read, so whether it fixes this is unknown. Deplo tries again a day later.
+  """
+  newerUnreadable: Boolean
   osvUrl: String
   packageName: String
 
@@ -6380,6 +7851,14 @@ type SecurityUpdateGroup {
   installedVersion: String
   key: ID
   level: SecurityLevel
+
+  """
+  For an image, the version it would move to; null for a newer build of the same version.
+  """
+  newerTag: String
+
+  """True when the image's newer build or version could not be read."""
+  newerUnreadable: Boolean
   packageName: String
   service: String
 
@@ -6415,7 +7894,7 @@ type SecurityUpdates {
   groups: [SecurityUpdateGroup!]
 
   """
-  A newer version of the image on the same line, when the registry lists one.
+  The version the top counted `newer_tag` update moves its image to. Each advisory carries its own `newerTag`.
   """
   newerTag: String
 
@@ -6466,6 +7945,11 @@ type Server {
   Whether this host compiles for an app whose own build server could not be reached. On by default for the Deplo host and off for every other server, until setServerBuildFallback says otherwise. An app opts out of the whole chain with setAppBuildServer's buildFallback.
   """
   buildFallback: Boolean
+
+  """
+  Where this server's agent link last came from, as the panel's proxy saw it. Information only: a server is known by its agent's key, never by an address, and two servers may share one (several machines behind one router).
+  """
+  connectedFrom: String
   cpuCores: Int
   createdAt: String
 
@@ -6482,7 +7966,7 @@ type Server {
   expectedAgentVersion: String
 
   """
-  Which kind of address the generated (.deplo.site) names of apps on this server carry. Null is automatic: IPv4 when the host has one, IPv6 otherwise - and on the Deplo host, whichever the installer chose. setServerAddressFamily changes it.
+  Which kind of address the generated (.deplo.site) domains of apps on this server carry: its IPv4 or IPv6, read automatically. Null is automatic: IPv4 when the host has one, IPv6 otherwise - and on the Deplo host, whichever the installer chose. preferredAddress, when set, wins. setServerAddressFamily changes it.
   """
   generatedAddressFamily: AddressFamily
 
@@ -6500,7 +7984,7 @@ type Server {
   ip: String
 
   """
-  Whether this is the host running Deplo itself (the dashboard and API), as opposed to a remote that only runs the deploy agent. It cannot be removed, and it is the only server that can restart the Deplo panel.
+  Whether this is the host running Deplo itself (the dashboard and API), as opposed to a remote that only runs the deploy agent: the server the installer enrolled for that machine, never one found by its address. It cannot be removed, and it is the only server that can restart the Deplo panel.
   """
   isDeploHost: Boolean
 
@@ -6508,6 +7992,11 @@ type Server {
   lastSeenAt: String
   memoryMb: Int
   name: String
+
+  """
+  The IPv4 or IPv6 an admin typed for this server's generated (.deplo.site) domains; null reads it automatically (generatedAddressFamily). setServerPreferredAddress changes it.
+  """
+  preferredAddress: String
 
   """True once the server's agent has called home and been trusted."""
   provisioned: Boolean
@@ -6574,54 +8063,16 @@ type ServerAgentUpdate {
   running: Boolean
 }
 
-"""
-A TLS certificate the operator installed on a server themselves, described from the certificate itself. It lives in that host's proxy and nowhere else (Deplo stores no copy), and its private key has no read path at all.
-"""
-type ServerCertificate {
-  """
-  Every hostname this certificate is valid for. Traefik picks a certificate by the domain the browser asked for, so these are the domains it will serve on this host.
-  """
-  domains: [String!]
+"""What takes a server's disk, measured at most every few minutes."""
+type ServerDiskUsage {
+  """What a cleanup would free now; null when unknown."""
+  cleanableBytes: Float
 
-  """
-  Whether it is already past its expiry. A certificate can lapse in place long after it was installed, so this is computed, not stored.
-  """
-  expired: Boolean
+  """Epoch milliseconds."""
+  measuredAt: Float
 
-  """
-  Whole days left before it expires, negative once it has. Nothing renews these, so the only warning is this number.
-  """
-  expiresInDays: Int
-
-  """
-  The certificate's SHA-256 fingerprint, which is also how it is addressed for removal. Nothing is minted: a certificate identifies itself.
-  """
-  id: String
-
-  """Who signed it."""
-  issuer: String
-
-  """Expires at (ISO-8601)."""
-  notAfter: String
-
-  """Valid from (ISO-8601)."""
-  notBefore: String
-
-  """Its common name, or its first domain when it carries none."""
-  subject: String
-}
-
-"""A certificate and the private key it was issued for, as PEM text."""
-input ServerCertificateInput {
-  """
-  The certificate in PEM form. Paste the FULL chain: the certificate followed by any intermediates, which browsers need.
-  """
-  certificate: String!
-
-  """
-  The matching private key in PEM form, without a passphrase. It is sent to the server and is never readable afterwards.
-  """
-  privateKey: String!
+  """Apps and databases keeping data, biggest first."""
+  workloads: [DiskWorkload!]
 }
 
 """
@@ -6737,6 +8188,21 @@ type ServerMetrics {
 }
 
 """
+Where a server is, for a cluster's DNS zone to answer each visitor with the nearest servers.
+"""
+type ServerPlace {
+  """The city, or the coordinates."""
+  label: String
+  latitude: Float
+  longitude: Float
+
+  """
+  city or coordinates when an instance admin set it, address when Deplo placed the server by its own address.
+  """
+  source: String
+}
+
+"""
 One row of a server readiness report: a single thing Deplo could verify about the host, and what it found.
 """
 type ServerReadinessCheck {
@@ -6813,6 +8279,73 @@ type ServerRemoval {
   A non-blocking hazard the operator must know about (e.g. an App was mid-move off this host, so its data volumes are now stranded there), or null.
   """
   warning: String
+}
+
+"""
+Everything that keeps a server from being removed, across every team. All lists empty means removeServer goes through.
+"""
+type ServerRemovalBlockers {
+  apps: [ServerRemovalItem!]
+
+  """Clusters whose leader runs on this server."""
+  clusters: [ServerRemovalItem!]
+
+  """
+  Apps still copying their data off this server. Not a blocker: removing the server now leaves that data behind.
+  """
+  copying: [String!]
+  databases: [ServerRemovalItem!]
+  destinations: [ServerRemovalDestination!]
+
+  """
+  False while the server does not answer: the backup files of a destination kept there cannot be deleted then.
+  """
+  online: Boolean
+}
+
+"""A backup destination kept on a server being removed."""
+type ServerRemovalDestination {
+  """Backup files kept there."""
+  artifacts: Int
+  id: ID
+  name: String
+
+  """Backup schedules that go with it."""
+  schedules: Int
+  teamAvatarUrl: String
+  teamName: String
+}
+
+"""
+An App, database or cluster leader that keeps a server from being removed until it moves.
+"""
+type ServerRemovalItem {
+  """A database's engine ("postgres"); null otherwise."""
+  engine: String
+  id: ID
+  logo: String
+  logoTone: String
+
+  """
+  Where it can go: servers its team can use, or for a cluster the servers its leader can run on. Empty when nowhere.
+  """
+  moveTo: [ServerRemovalTarget!]
+  name: String
+
+  """
+  Why it cannot move from here right now (being deleted, still being created); empty when it can.
+  """
+  note: String
+  teamAvatarUrl: String
+
+  """The team it belongs to; empty for a cluster."""
+  teamName: String
+}
+
+"""A server something can move to."""
+type ServerRemovalTarget {
+  id: ID
+  name: String
 }
 
 """
@@ -6944,6 +8477,11 @@ type SharedVar {
   key: String
   masked: Boolean
 
+  """
+  What the variable is for. Plain text, readable by anyone who can see the variable.
+  """
+  note: String
+
   """The owning team; null when the instance owns it."""
   ownerTeam: SharedVarTeam
   projectIds: [ID!]
@@ -6988,6 +8526,24 @@ type SharedVarTeam {
 input ShellLabelInput {
   appId: String!
   containerName: String
+}
+
+"""
+What the dashboard shell follows on its one stream: the in-flight deployment count, and a note whenever something in the active team changed.
+"""
+type ShellPulse {
+  """
+  Deployments queued or building across the active team, counting only the apps the caller can reach.
+  """
+  activeDeployments: Int
+
+  """
+  Set when the team changed: "activity" (someone's action or a finished deploy), "backup" or "cron" (a run started or ended). Null when only the count moved.
+  """
+  changed: String
+
+  """The user whose action it was, when a person made the change."""
+  changedBy: String
 }
 
 """This Deplo's side of a Deplo move, as the old Deplo."""
@@ -7061,6 +8617,11 @@ type Subscription {
   Emits the whole cleanup history whenever it changes - a sweep started, finished, or was pruned. Fires once immediately with the current snapshot. Instance-wide: there is no per-server stream, because there is one policy and one shared fleet.
   """
   dockerCleanupRuns: [DockerCleanupRun!]
+
+  """
+  Fires once with the in-flight deployment count, then whenever that count moves or something in the active team changes. One stream per open dashboard tab.
+  """
+  shellPulse: ShellPulse
 }
 
 """
@@ -7134,9 +8695,7 @@ enum TakeoverState {
 
 """A team that owns apps, infra and members."""
 type Team {
-  """
-  The team's picture, or null for its two-letter monogram. A team has no email, so there is no Gravatar step.
-  """
+  """The team's picture, or null for its two-letter monogram."""
   avatarUrl: String
   createdAt: String
   id: ID
@@ -7416,6 +8975,11 @@ input UpdateUserAdminInput {
 input UpsertEnvInput {
   appId: String!
   key: String!
+
+  """
+  At most 1000 characters. Left out keeps the stored note; an empty string removes it.
+  """
+  note: String
   targets: [EnvTarget!]
   type: EnvVarType!
   value: String!
@@ -7442,7 +9006,7 @@ type UserDetail {
   avatarColor: String
 
   """
-  Resolved profile picture: uploaded image, else Gravatar, else null for the monogram.
+  Resolved profile picture: a chosen face or an uploaded image, else null for the monogram.
   """
   avatarUrl: String
   canConfigureTraefik: Boolean
@@ -7485,7 +9049,7 @@ type UserSearchResult {
   avatarColor: String
 
   """
-  Resolved profile picture: uploaded image, else Gravatar, else null for the monogram.
+  Resolved profile picture: a chosen face or an uploaded image, else null for the monogram.
   """
   avatarUrl: String
   name: String
@@ -7568,7 +9132,7 @@ type VarAuthor {
   avatarColor: String
 
   """
-  Resolved profile picture: uploaded image, else Gravatar, else null for the monogram. Derived server-side, so the address itself never travels.
+  Resolved profile picture: a chosen face or an uploaded image, else null for the monogram.
   """
   avatarUrl: String
   id: ID
@@ -7581,7 +9145,7 @@ type Viewer {
   avatarColor: String
 
   """
-  Resolved profile picture: uploaded image, else Gravatar, else null for the monogram.
+  Resolved profile picture: a chosen face or an uploaded image, else null for the monogram.
   """
   avatarUrl: String
   email: String
@@ -7605,6 +9169,11 @@ type Volume {
   id: ID
   mountPath: String
   name: String
+
+  """
+  Why Deplo made this Volume itself: `image` when the image declares the path, `compose` when the compose file mounts it with no name. Null for one a person added.
+  """
+  origin: String
   projectPath: String
   propagation: MountPropagation
   readOnly: Boolean
@@ -7652,4 +9221,39 @@ type WorkloadContainer {
 
   """Docker's state: "running", "restarting", "exited", ..."""
   state: String
+}
+
+"""
+A zone's own certificate: ordered once over DNS, renewed by one server of the cluster, held by every other.
+"""
+type ZoneCertificate {
+  """Why the last order failed, in plain words; empty when it did not."""
+  error: String
+  errorAt: String
+
+  """The same failure as the certificate authority said it."""
+  errorDetail: String
+  issuedAt: String
+
+  """The names on it: the zone and every name one label below."""
+  names: [String!]
+
+  """The renewing server is asking for it now."""
+  ordering: Boolean
+  renewedAt: String
+
+  """The one server that orders and renews it."""
+  renewer: ZoneCertificateRenewer
+
+  """The domains it serves now."""
+  serves: [String!]
+
+  """It has not expired."""
+  valid: Boolean
+  validUntil: String
+}
+
+type ZoneCertificateRenewer {
+  serverId: String
+  serverName: String
 }

@@ -24,6 +24,7 @@ query {
   instanceSettings {
     panelUrl
     panelUrlSource
+    gravatarEnabled
     logMaxDays
     version
   }
@@ -45,6 +46,7 @@ mutation {
   setLogMaxDays(days: 30) {
     panelUrl
     panelUrlSource
+    gravatarEnabled
     logMaxDays
     version
   }
@@ -90,6 +92,65 @@ mutation {
       id
       username
     }
+  }
+}
+```
+
+## Experiments
+
+A feature still in beta is turned on for every team at once. Off pauses it and keeps every App's own setting; a cluster or a tunnel that still exists refuses it.
+
+### `experiments`
+
+Any signed-in principal. Returns [`[Experiment!]`](/api-reference/types/objects#experiment).
+
+Which experiments are turned on for this Deplo.
+
+```graphql
+query {
+  experiments {
+    key
+    enabled
+    label
+  }
+}
+```
+
+### `instanceExperiments`
+
+Instance admin only. Returns [`[ExperimentState!]`](/api-reference/types/objects#experimentstate).
+
+Every experiment with what uses it. Instance admins only.
+
+```graphql
+query {
+  instanceExperiments {
+    key
+    enabled
+    label
+    lockedOn
+  }
+}
+```
+
+### `setExperiment`
+
+Instance admin only. Returns [`ExperimentState`](/api-reference/types/objects#experimentstate).
+
+Turn an experiment on or off for every team. Off pauses it and keeps every app's own setting; a cluster or a tunnel that still exists refuses it.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `enabled` | `Boolean!` |  |
+| `key` | [`ExperimentKey!`](/api-reference/types/enums#experimentkey) | One of `canary`, `clusters`, `crons`, `pullRequests`, `tunnels`, `zeroDowntime`. |
+
+```graphql
+mutation {
+  setExperiment(enabled: true, key: "DATABASE_URL") {
+    key
+    enabled
+    label
+    lockedOn
   }
 }
 ```
@@ -203,6 +264,7 @@ mutation {
   setPanelFallback(enabled: true) {
     panelUrl
     panelUrlSource
+    gravatarEnabled
     logMaxDays
     version
   }
@@ -242,6 +304,27 @@ Serve the panel at https://&lt;hostname> through a Cloudflare Tunnel, or move th
 ```graphql
 mutation {
   setPanelTunnel(hostname: "hostname") {
+    status
+    backupUrl
+    connections
+    enabled
+  }
+}
+```
+
+### `replacePanelTunnelToken`
+
+Instance admin only. Returns [`PanelTunnel`](/api-reference/types/objects#paneltunnel).
+
+Give the panel's Cloudflare Tunnel a new API token, for when Cloudflare refuses the saved one. Kept only once Cloudflare accepts it for the tunnel's account and zone and the cluster relay's route goes in with it; otherwise the saved token stays. The old token is not deleted in Cloudflare: that is for the admin to do.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `apiToken` | `String!` |  |
+
+```graphql
+mutation {
+  replacePanelTunnelToken(apiToken: "apiToken") {
     status
     backupUrl
     connections
@@ -380,6 +463,10 @@ mutation {
 }
 ```
 
+## Automatic updates
+
+On by default for stable releases: three checks an hour apart, from `hour` in `timezone`. `updateInfo.automatic` says when `next` installs itself, or why it waits.
+
 ### `setAutoUpdates`
 
 Instance admin only. Returns [`UpdateInfo`](/api-reference/types/objects#updateinfo).
@@ -474,6 +561,7 @@ mutation {
   setUsageReportsEnabled(enabled: true) {
     panelUrl
     panelUrlSource
+    gravatarEnabled
     logMaxDays
     version
   }
