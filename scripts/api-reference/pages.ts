@@ -1037,9 +1037,9 @@ Every write here changes what the **next** deploy renders. None of them starts a
         ops: [m("updateAppResources"), m("updateAppHealthCheck"), m("setAppRestartLoopGuard"), m("setAppRestartWhenUnresponsive"), m("setAppScreenshots"), q("hostPortsInUse"), m("setAppPorts"), m("setAppVolumes"), m("setAppTraefikLabels")],
       },
       {
-        title: "Replicas and zero-downtime deploys",
-        intro: `All three apply from the next deploy. Replicas are refused with a Volume, a Bind or a published host port, and sticky sessions need more than one replica.`,
-        ops: [m("setAppReplicas"), m("setAppStickySessions"), m("setAppZeroDowntimeDeploys")],
+        title: "Replicas",
+        intro: `Both apply from the next deploy. Replicas are refused with a Volume, a Bind or a published host port, and sticky sessions need more than one replica.`,
+        ops: [m("setAppReplicas"), m("setAppStickySessions")],
       },
       {
         title: "Config files",
