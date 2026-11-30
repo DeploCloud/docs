@@ -159,7 +159,14 @@ server yourself.
 **Settings -> General**, then **Move** on the **Server** card (shown only with more than one
 server). Pick the new server and confirm.
 
-- **Deplo redeploys the app there and copies its data first.** The app is offline during the copy.
+- **An app that keeps data on its server stops there first**, so nothing it writes is lost: a
+  Volume, a Bind, a published port, or a Compose service that writes to a folder of its
+  repository. Deplo then redeploys it on the new server and copies its data. It is offline until it
+  starts there, and **starts again on its old server if the deploy fails**.
+- **An app that keeps no data keeps answering** on its old server until it runs on the new one.
+- **A Compose app built from its repository is not built again** when its commit has not changed:
+  the new server starts the images the old one built. It checks the commit out from GitHub itself;
+  an uploaded archive's files come from the old server, with the images.
 - **If the copy fails, the app goes back to its old server.** If the old server cannot be reached,
   the app is kept **stopped** on the new one: redeploy when the old server is back, or press
   **Deploy anyway** to start without the data. In a cluster the old server's copy is then
@@ -171,8 +178,9 @@ server). Pick the new server and confirm.
   servers. An app with a volume then waits for its server when it stops. See
   [Move to one server of a cluster](/operations/clusters/manage-servers#move-to-one-server) and
   [Apps with stored data](/operations/clusters/apps-with-stored-data).
-- **What does not move:** a Bind, an `external:` volume, and a Compose app's `./` folders in the
-  repository's copy on the old server. The deploy log lists them.
+- **What does not move:** a Bind, an `external:` volume, and what a Compose app wrote to the `./`
+  folders of its repository's copy on the old server. An uploaded archive's copy moves with its
+  images when the release has not changed. The deploy log lists them.
 
 ## Good to know
 

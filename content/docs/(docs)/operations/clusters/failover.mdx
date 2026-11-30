@@ -124,9 +124,19 @@ Activity says why, once a day, until it is fixed:
 - **A server whose server agent is too old never takes work over**: `The server agent on server-b
   is too old to take over Apps when another server in cluster eu stops. Deplo updates it on its
   own.` Nothing to do: wait.
-- **A Compose app that builds its own images**: `web does not fail over yet: its compose file
-  builds images, and they exist only on the server that built them. A compose file that names
-  published images does.`
+- **A Compose app that builds its own images, while a server agent is too old**: `web does not
+  fail over yet: its compose file builds images, and a server agent of its cluster is too old to
+  start them on another server. Deplo updates it on its own.` Nothing to do: wait.
+
+**A Compose app that builds its own images fails over without a build.** Every server of the
+cluster holds what its release needs, ahead, whether it runs the app or not:
+
+- **its images**, copied from the server that built them
+- **its repository's files at the release's commit** (the files the stack reads, such as
+  `./nginx.conf` or an `env_file`): each server checks them out from GitHub itself. An uploaded
+  archive's files come from the server that runs the app
+- a server that was off at the deploy gets them within minutes of coming back, and a server that
+  holds that version already is sent nothing
 
 **A move uses the images the other server already has.** Since server agent 0.5.3-canary.13 and
 Deplo 0.8.2-canary.31:
