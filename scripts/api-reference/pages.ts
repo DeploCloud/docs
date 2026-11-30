@@ -144,7 +144,6 @@ export const EXAMPLES: {
     ConnectGitProviderInput: `{ provider: "gitlab", label: "GitLab", baseUrl: "https://gitlab.com", token: "<personal access token>" }`,
     UpdateGitConnectionInput: `{ label: "GitLab (ops)" }`,
     ServerCertificateInput: `{ certificate: "-----BEGIN CERTIFICATE-----\\n…", privateKey: "-----BEGIN PRIVATE KEY-----\\n…" }`,
-    UpdateDockerCleanupPolicyInput: `{ enabled: true, schedule: "0 4 * * *", minAgeHours: 24, keepImagesPerApp: 3, scopes: [dangling_images, build_cache] }`,
     AppPreviewSettingsInput: `{ enabled: true, port: 3000, ttlDays: 7 }`,
     ComposeNameClashesInput: `{ compose: "services:\\n  web:\\n    image: nginx\\n", serverId: "srv_9f1c2ab7d3e4f5a6" }`,
     MigrationSourceInput: `{ url: "https://dokploy.example.com", apiKey: "<source panel api key>" }`,
@@ -201,7 +200,6 @@ export const EXAMPLES: {
     AppPreviewsView: "{ enabled previews { id prNumber status url } }",
     GitConnection: "{ id provider label health }",
     GithubConnectStart: "{ actionUrl manifest state }",
-    DockerCleanupPolicy: "{ enabled schedule scopes }",
     DockerCleanupRun: "{ id status reclaimedBytes trigger }",
     UserDetail: "{ userId username email isInstanceAdmin suspended }",
     GlobalUser: "{ userId username isInstanceAdmin suspended }",
@@ -388,14 +386,6 @@ export const EXAMPLES: {
     startedAt
     sizeBytes
     verified
-  }
-}`,
-    dockerCleanupRuns: `query {
-  dockerCleanupRuns(limit: 10) {
-    id
-    serverName
-    status
-    reclaimedBytes
   }
 }`,
     saveNotificationChannel: `mutation {
@@ -1456,15 +1446,12 @@ One read-only query. Nothing writes to the trail directly; every mutation that c
   {
     slug: "docker-cleanup",
     title: "Docker cleanup",
-    description: "The instance-wide cleanup policy, per-server exclusion, manual sweeps and their history.",
+    description: "Start a full disk cleanup on one server.",
     intro: `
-One policy over every host, since servers are shared across teams. A sweep is allow-listed: it never prunes containers, volumes or networks, so a stopped app, its data and its network survive. A manual sweep ignores the exclusion list.
+Deplo sweeps every server nightly, and early when its disk passes 85%; nothing about it is configurable. A sweep is allow-listed: it never prunes containers, named volumes or anything in use, so a stopped app and its data survive. The outcome lands in Activity.
 `,
-    sections: [
-      { title: "Policy", ops: [q("dockerCleanupPolicy"), m("updateDockerCleanupPolicy"), m("setServerCleanupExcluded")] },
-      { title: "Sweeps", ops: [m("runDockerCleanupNow"), q("dockerCleanupRuns"), s("dockerCleanupRuns")] },
-    ],
-    seeAlso: [{ title: "Cleanup", description: "The dashboard guide", href: "/guides/server/cleanup" }],
+    sections: [{ title: "Operations", ops: [m("runDockerCleanupNow")] }],
+    seeAlso: [{ title: "Cleanup", description: "The dashboard guide", href: "/operations/servers/cleanup" }],
   },
   {
     slug: "instance",

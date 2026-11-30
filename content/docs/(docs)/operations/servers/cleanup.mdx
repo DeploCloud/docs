@@ -1,15 +1,20 @@
 ---
 title: Server cleanup
-description: Docker cleanup, reclaiming disk on a server. One schedule for the instance, individual hosts opt out.
+description: How Deplo reclaims disk on every server on its own, and how to run a cleanup right away.
 ---
 
 import { RotateCcw, ServerCog } from "lucide-react";
 
-**Settings -> Servers**, the server, **Cleanup**. One **Scheduled cleanup** policy covers every server,
-including ones you add later; a server opts **out** with **Include this server**.
+**Nothing to set up.** Deplo cleans up every server on its own, with everything below:
 
-It ships **on**: every scope below, daily at `0 4 * * *` (UTC), a 24-hour minimum age and one image
-kept per app. A scope added by a later release turns itself on in a policy you already saved.
+- **Every night** at 04:00 UTC.
+- **Right away when a disk passes 85%**, without waiting for the night. At most once an hour per server.
+- **After every deploy**, for **Unused app images** and **Build cache**, so a day of builds can't fill the
+  disk first.
+
+To free space now: **Settings -> Servers**, the server, **Advanced**, **Reclaim disk**, **Clean up now**.
+The **Clean up** link on the **Disk** tab of [Monitoring](/guides/observability/monitoring) does the same.
+What it freed shows in [Activity](/guides/team/activity).
 
 ## What gets cleaned
 
@@ -31,7 +36,7 @@ kept per app. A scope added by a later release turns itself on in a policy you a
     "Unused app images": {
       type: "scope",
       description:
-        "Old images of your apps no container references, past Images kept per app. A deleted app keeps none.",
+        "Old images of your apps no container references. An app keeps what its rollback Keep says, any other app its newest image. A deleted app keeps none.",
     },
     "Unused pulled images": {
       type: "scope",
@@ -52,45 +57,10 @@ kept per app. A scope added by a later release turns itself on in a policy you a
 
 - **Live apps are safe.** Every scope judges against what this Deplo still knows about, so a stopped app,
   or one moving between servers, keeps its images, files and network.
-- **Swept after every deploy too:** **Unused app images** and **Build cache**, so a day of builds can't
-  fill the disk before the schedule runs.
 - **The build cache has a ceiling:** a tenth of the server's disk, between 2 GB and 50 GB. Past it, the
-  oldest cache goes even when younger than the minimum age.
+  oldest cache goes even when younger than a day.
 - **Never run:** `system prune`, container, volume or network prune. A container, and anything a
   container still uses, is never touched.
-
-## Settings
-
-<TypeTable
-  type={{
-    "Enable schedule": {
-      type: "switch",
-      description: "Off pauses the schedule on every server. To skip one server, turn off Include this server.",
-    },
-    Schedule: {
-      type: "cron",
-      description: "In UTC.",
-    },
-    "Minimum age (hours)": {
-      type: "number",
-      description:
-        "For caches, dangling images, orphaned volumes and unused pulled images. 0 turns the age filter off. App images follow rollback retention instead.",
-    },
-    "Images kept per app": {
-      type: "number",
-      description:
-        "For apps that can't roll back: a compose stack, a prebuilt image, a preview. An app that can uses its own rollback Keep.",
-    },
-    "Clean up now": {
-      type: "action",
-      description: "In Reclaim disk now. Runs the saved scopes on this server at once, even when it is not included in the schedule.",
-    },
-    "Recent cleanups": {
-      type: "history",
-      description: "What each run actually freed.",
-    },
-  }}
-/>
 
 ## What cleanup does not touch
 
@@ -99,22 +69,22 @@ kept per app. A scope added by a later release turns itself on in a policy you a
   them: they are yours to remove.
 - **Backup files.** Deleting a backup schedule leaves its copies in the
   [destination](/guides/data/backups-and-restore).
-- **A migration source**, scheduled or on demand: that machine is somebody else's platform until you are
+- **A migration source**, ever: that machine is somebody else's platform until you are
   done with it.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| Cleanup frees nothing | The build cache is under its ceiling and the minimum age protects the rest, or what fills the disk is images your apps still use. |
-| Rollbacks stopped working after a sweep | An app that can roll back keeps what its own **Keep** says: raise it there. **Images kept per app** only covers apps that can't. |
-| A redeploy can't pull an image cleanup removed | The server has no access to that registry. Untick **Unused pulled images**, which applies to every server, or turn off **Include this server** there. |
+| Cleanup frees nothing | The build cache is under its ceiling and caches younger than a day are kept, or what fills the disk is the data and images your apps still use. |
+| Rollbacks stopped working after a sweep | An app keeps what its own rollback **Keep** says: raise it there. |
+| A redeploy can't pull an image cleanup removed | The server has no access to that registry. Add it in [Container registries](/operations/servers/container-registries). |
 
 More in [Servers and agents](/troubleshooting/servers-and-agents).
 
 ## Next steps
 
 <Cards>
-  <Card icon={<RotateCcw className="text-blue-400" />} title="Rollbacks" description="Images kept per app interacts with this" href="/guides/releases/rollbacks" />
+  <Card icon={<RotateCcw className="text-blue-400" />} title="Rollbacks" description="The images a cleanup keeps" href="/guides/releases/rollbacks" />
   <Card icon={<ServerCog className="text-blue-400" />} title="Servers" description="Everything else about one machine" href="/operations/servers" />
 </Cards>

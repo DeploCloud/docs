@@ -1528,49 +1528,22 @@ A DNS provider account the caller connected for automatic DNS. Its API token bel
 | `name` | `String` |  |
 | `slug` | `String` |  |
 
-### DockerCleanupPolicy
-
-The instance-wide Docker cleanup schedule. One policy, not one per server: a host opts OUT via `excludedServerIds`, so a newly added server cannot silently go un-swept. Until it is saved once it reads as the defaults (ENABLED, daily at 04:00 UTC, every scope), so a fresh install sweeps its hosts without anyone finding this setting first; a saved row (including an explicit disable) always wins.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `enabled` | `Boolean` |  |
-| `excludedServerIds` | `[String!]` | Servers the SCHEDULED sweep skips. A manual runDockerCleanupNow ignores this list - the operator standing in front of the button has already made that decision. |
-| `keepImagesPerApp` | `Int` | unused_app_images only: how many of the newest images to keep for an app that CANNOT be rolled back - a compose stack, a prebuilt image, a pull request preview. An app Deplo builds is governed by its own `App.rollbackKeep` instead, which the sweep sends per app. |
-| `minAgeHours` | `Int` | Only reclaim objects older than this. 0 = no age filter. |
-| `schedule` | `String` | 5-field cron expression, evaluated in UTC. Rejected on save if it does not parse. |
-| `scopes` | [`[DockerCleanupScope!]`](/api-reference/types/enums#dockercleanupscope) | What the sweep reclaims. Empty = nothing, and the policy cannot be enabled. |
-| `updatedAt` | `String` | Null until the policy has been saved once. |
-
 ### DockerCleanupRun
 
-One executed sweep on one server. A run that could not even start (an unprovisioned host, an agent offline or too old) is still recorded, as `failed`: the history never lies about an attempt.
+One sweep on one server. Its outcome lands in Activity: what was reclaimed, or why it failed.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `actor` | `String` | The user who ran it, or "Scheduler" for a scheduled sweep. |
+| `actor` | `String` |  |
 | `error` | `String` |  |
 | `finishedAt` | `String` |  |
 | `id` | `ID` |  |
-| `items` | [`[DockerCleanupRunItem!]`](/api-reference/types/objects#dockercleanuprunitem) | The per-scope breakdown, in the scope allow-list's order. |
 | `reclaimedBytes` | `Float` |  |
-| `serverId` | `ID` | Null once the server is removed - `serverName` is what keeps the row readable. |
+| `serverId` | `ID` |  |
 | `serverName` | `String` |  |
 | `startedAt` | `String` |  |
 | `status` | [`DockerCleanupRunStatus`](/api-reference/types/enums#dockercleanuprunstatus) |  |
 | `trigger` | [`DockerCleanupTrigger`](/api-reference/types/enums#dockercleanuptrigger) |  |
-
-### DockerCleanupRunItem
-
-One scope's outcome in an executed run. Counts only - the history keeps how much was reclaimed, not which objects.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `error` | `String` |  |
-| `itemsRemoved` | `Int` |  |
-| `reclaimedBytes` | `Float` |  |
-| `scope` | [`DockerCleanupScope`](/api-reference/types/enums#dockercleanupscope) |  |
-| `skipped` | `Boolean` |  |
 
 ### Domain
 
@@ -2321,7 +2294,7 @@ Which team of the panel one token reads. A token belongs to exactly one team on 
 
 ### MonitoringSettings
 
-Instance-wide monitoring settings (a fleet-scoped singleton, like the Docker cleanup policy).
+Instance-wide monitoring settings (a fleet-scoped singleton).
 
 | Field | Type | Description |
 | --- | --- | --- |
