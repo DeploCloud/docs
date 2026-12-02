@@ -98,7 +98,7 @@ mutation {
 
 ## Experiments
 
-A feature still in beta is turned on for every team at once. Off pauses it and keeps every App's own setting; a cluster or a tunnel that still exists refuses it.
+A feature still in beta is turned on for every team at once. Off pauses it and keeps every App's own setting; a tunnel that still exists refuses it.
 
 ### `experiments`
 
@@ -137,12 +137,12 @@ query {
 
 Instance admin only. Returns [`ExperimentState`](/api-reference/types/objects#experimentstate).
 
-Turn an experiment on or off for every team. Off pauses it and keeps every app's own setting; a cluster or a tunnel that still exists refuses it.
+Turn an experiment on or off for every team. Off pauses it and keeps every app's own setting; a tunnel that still exists refuses it.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `enabled` | `Boolean!` |  |
-| `key` | [`ExperimentKey!`](/api-reference/types/enums#experimentkey) | One of `canary`, `clusters`, `crons`, `pullRequests`, `tunnels`. |
+| `key` | [`ExperimentKey!`](/api-reference/types/enums#experimentkey) | One of `tunnels`. |
 
 ```graphql
 mutation {
@@ -316,7 +316,7 @@ mutation {
 
 Instance admin only. Returns [`PanelTunnel`](/api-reference/types/objects#paneltunnel).
 
-Give the panel's Cloudflare Tunnel a new API token, for when Cloudflare refuses the saved one. Kept only once Cloudflare accepts it for the tunnel's account and zone and the cluster relay's route goes in with it; otherwise the saved token stays. The old token is not deleted in Cloudflare: that is for the admin to do.
+Give the panel's Cloudflare Tunnel a new API token, for when Cloudflare refuses the saved one. Kept only once Cloudflare accepts it for the tunnel's account and zone; otherwise the saved token stays. The old token is not deleted in Cloudflare: that is for the admin to do.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -408,6 +408,19 @@ query {
 }
 ```
 
+### `developerMode`
+
+Instance admin only. Returns [`DeveloperMode`](/api-reference/types/objects#developermode).
+
+```graphql
+query {
+  developerMode {
+    branch
+    enabled
+  }
+}
+```
+
 ### `checkForUpdates`
 
 Instance admin only. Returns [`UpdateInfo`](/api-reference/types/objects#updateinfo).
@@ -431,9 +444,13 @@ Instance admin only. Returns [`DeploUpdateStarted`](/api-reference/types/objects
 
 Update this instance to `updateInfo.next`: the newest release, or the update stop it has to pass first. The server agent on the machine Deplo runs on re-runs the installer.
 
+| Argument | Type | Description |
+| --- | --- | --- |
+| `commit` | `String` | Install `updateInfo.dev` instead: its full SHA. The server agent builds it first. |
+
 ```graphql
 mutation {
-  updateDeplo {
+  updateDeplo(commit: "commit") {
     logPath
     version
   }
@@ -459,6 +476,65 @@ mutation {
     latest
     next
     updateAvailable
+  }
+}
+```
+
+### `setCanaryReleases`
+
+Instance admin only. Returns [`UpdateInfo`](/api-reference/types/objects#updateinfo).
+
+Offer canary (pre-release) versions of Deplo as updates. Installs nothing; off also turns off developer mode.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `enabled` | `Boolean!` |  |
+
+```graphql
+mutation {
+  setCanaryReleases(enabled: true) {
+    current
+    latest
+    next
+    updateAvailable
+  }
+}
+```
+
+### `setDeveloperMode`
+
+Instance admin only. Returns [`DeveloperMode`](/api-reference/types/objects#developermode).
+
+Turn developer mode on or off. On needs Canary releases on.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `enabled` | `Boolean!` |  |
+
+```graphql
+mutation {
+  setDeveloperMode(enabled: true) {
+    branch
+    enabled
+  }
+}
+```
+
+### `setDeveloperModeBranch`
+
+Instance admin only. Returns [`DeveloperMode`](/api-reference/types/objects#developermode).
+
+The branch whose commits developer mode offers. It has to exist on GitHub.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `branch` | `String!` |  |
+
+```graphql
+mutation {
+  setDeveloperModeBranch(branch: "main") {
+    branch
+    enabled
   }
 }
 ```

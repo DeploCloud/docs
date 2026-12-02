@@ -34,7 +34,6 @@ Register a remote server. Provisioned by a call-home bootstrap (no SSH-in): you 
 | --- | --- | --- |
 | `allTeams` | `Boolean` |  |
 | `buildOnly` | `Boolean` |  |
-| `clusterId` | `String` | Join this cluster once the server is installed and answers. The join runs as you, with every check a join has. |
 | `host` | `String` | Only a migration source takes it: the other platform's machine. Deplo finds every other server's addresses itself, and refuses one given here. |
 | `importOnly` | `Boolean` |  |
 | `name` | `String!` |  |
@@ -66,7 +65,7 @@ An initial environment variable for a new app.
 | `maxActive` | `Int` |  |
 | `port` | `Int` | Container port. Empty => the app's build port. |
 | `requiredLabels` | `String` | Newline-separated labels a pull request must carry. Empty => no filter. |
-| `serverId` | `String` | Where previews run. Empty => the app's own server, or its cluster when it runs on one. Never a server that is a member of a cluster. |
+| `serverId` | `String` | Where previews run. Empty => the app's own server. |
 | `ttlDays` | `Int` |  |
 
 ### BuildConfigInput
@@ -118,15 +117,6 @@ A certificate and the private key it was issued for, as PEM text.
 | `private` | `Boolean!` |  |
 | `repo` | `String` | A public GitHub or GitLab repository link. |
 
-### ClusterSharingInput
-
-Which teams may use a cluster. allTeams: true opens it to every team; false restricts it to teamIds.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `allTeams` | `Boolean!` |  |
-| `teamIds` | `[String!]` |  |
-
 ### ComposeNameClashesInput
 
 | Field | Type | Description |
@@ -152,7 +142,6 @@ Which teams may use a cluster. allTeams: true opens it to every team; false rest
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `clusterId` | `String` | Place the App on a cluster instead of a server: its leader picks the server. Not together with serverId. |
 | `deploy` | `Boolean` | Request the first deployment. Defaults to false; a token also needs deploy_apps. |
 | `environmentId` | `String` |  |
 | `folderId` | `String` |  |
@@ -171,7 +160,6 @@ Which teams may use a cluster. allTeams: true opens it to every team; false rest
 | `autoDomainPath` | `String` |  |
 | `build` | [`BuildConfigInput`](/api-reference/types/inputs#buildconfiginput) |  |
 | `buildServerId` | `String` | Where the app COMPILES, when that is not where it runs. Omitted is Automatic - a build-only server if the fleet has one. |
-| `clusterId` | `String` | Place the app on a cluster instead of a server: the cluster's leader picks the member. Not together with serverId. |
 | `compose` | `String` |  |
 | `composePort` | `Int` |  |
 | `composeService` | `String` |  |
@@ -223,7 +211,6 @@ Which teams may use a cluster. allTeams: true opens it to every team; false rest
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `clusterId` | `ID` | Place the database on this cluster instead of a server: its leader picks the member, and Deplo backs it up every 15 minutes to another server. Not together with serverId. |
 | `dbName` | `String` |  |
 | `environmentId` | `ID` |  |
 | `exposedPort` | `Int` |  |
@@ -351,7 +338,7 @@ Per-domain routing config; an omitted certProvider means no certificate (plain H
 | `securityHeaders` | `Boolean` | Omitted means on. |
 | `service` | `String` |  |
 | `stripPrefix` | `Boolean` |  |
-| `tunnel` | `Boolean` | Serve it through a Cloudflare Tunnel. Needs a domain connected for automatic DNS that covers this name; certProvider, entrypoint, proxied and www are then ignored. For an App on a cluster, false asks the cluster's own DNS zone to answer it instead (made first when the cluster has none, by an instance admin), and omitted picks the zone when it can and the tunnel otherwise (ADR-0049). |
+| `tunnel` | `Boolean` | Serve it through a Cloudflare Tunnel. Needs a domain connected for automatic DNS that covers this name; certProvider, entrypoint, proxied and www are then ignored. |
 | `www` | [`DomainWwwRedirect`](/api-reference/types/enums#domainwwwredirect) | One of `none`, `toCounterpart`, `toThis`. |
 
 ### DomainPatchInput
@@ -371,7 +358,7 @@ Partial domain edit; only the provided fields are changed. Null clears an overri
 | `securityHeaders` | `Boolean` |  |
 | `service` | `String` |  |
 | `stripPrefix` | `Boolean` |  |
-| `tunnel` | `Boolean` | Serve it through the server's Cloudflare Tunnel, or point it back at the server. Only for a domain whose record Deplo made, of an App off a cluster. |
+| `tunnel` | `Boolean` | Serve it through the server's Cloudflare Tunnel, or point it back at the server. Only for a domain whose record Deplo made. |
 | `www` | [`DomainWwwRedirect`](/api-reference/types/enums#domainwwwredirect) | One of `none`, `toCounterpart`, `toThis`. |
 
 ### EnvEntryInput

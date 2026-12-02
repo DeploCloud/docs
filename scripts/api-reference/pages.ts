@@ -1001,7 +1001,7 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
         title: "Renaming, moving and deleting",
         ops: [m("renameApp"), m("reorderApps"), m("transferAppToTeam"), m("deleteApp"), m("deleteApps")],
       },
-      { title: "Logo and framework", ops: [m("updateAppLogo"), m("detectAppLogo"), m("setAppFramework")] },
+      { title: "Logo and framework", ops: [m("updateAppLogo"), m("detectAppLogo"), m("findAppLogo"), m("setAppFramework")] },
       { title: "Subscription", ops: [s("appStatus"), s("appsStatus")] },
     ],
     seeAlso: [
@@ -1351,59 +1351,6 @@ A server's \`role\` is \`everything\`, \`build\`, \`storage\` or \`import\`. The
       { title: "Add a server", description: "The dashboard flow", href: "/guides/server/add-a-server" },
       { title: "Server roles", description: "everything, build, storage", href: "/advanced/server-roles" },
       { title: "Maintenance and advanced", description: "The dashboard view", href: "/guides/server/maintenance-and-advanced" },
-      { title: "Clusters", description: "Several servers acting as one", href: "/api-reference/clusters" },
-    ],
-  },
-  {
-    slug: "clusters",
-    title: "Clusters",
-    description: "Several servers acting as one: members, the leader, failover, replication, load balancing, the cluster's DNS zones and its private network.",
-    intro: `
-A cluster is several servers acting as one: when one stops, its Apps and databases come back on another. Like a server it is shared across teams, so creating and changing one is **instance admin**; \`setClusterTeams\` decides which teams may place work on it. Clusters are an [experiment](/api-reference/instance#experiments): \`setExperiment\` turns them on.
-
-Failover needs a copy of the data elsewhere, which is what replication keeps. Every write that changes how a cluster answers reaches its servers through their own agents; nothing here dials a machine directly.
-`,
-    sections: [
-      { title: "Reading", ops: [q("clusters"), q("cluster"), q("placementChoices"), q("clusterDeletion")] },
-      {
-        title: "Creating and members",
-        intro: `Adding a server brings its Apps and databases along where they run, without a restart. Removing one first moves its work to the other servers, one at a time in the background.`,
-        ops: [m("createCluster"), m("renameCluster"), m("reorderClusters"), m("setClusterTeams"), m("addClusterMember"), m("cancelClusterJoin"), m("removeClusterMember"), m("cancelClusterMemberRemoval"), m("deleteCluster")],
-      },
-      {
-        title: "The leader",
-        intro: `The leader decides where work restarts when a server stops. Run it on a member with \`moveClusterLeader\` so failover keeps working while Deplo's own machine is down.`,
-        ops: [m("startClusterLeader"), m("moveClusterLeader")],
-      },
-      {
-        title: "Placing Apps and databases",
-        ops: [m("moveAppToCluster"), m("moveDatabaseToCluster")],
-      },
-      {
-        title: "Failover, replication and load balancing",
-        intro: `\`bringAppBack\` restores an App that waits for its stopped server from its latest backup: anything written after it is lost. A server that comes back after its App moved sets its own copy of the data aside instead of deleting it.`,
-        ops: [m("setClusterFailover"), m("setClusterReplication"), m("setClusterLoadBalancing"), m("setClusterAnswerLimits"), m("setDatabaseStandby"), m("bringAppBack"), q("appSetAsideCopies"), m("removeAppSetAsideCopy")],
-      },
-      {
-        title: "DNS zones",
-        intro: `A cluster can answer for a DNS zone delegated to its servers, so a domain inside it resolves to whichever servers are up. \`setServerPlace\` tells the zone where each server is, so a visitor gets the nearest servers first.`,
-        ops: [q("clusterDns"), q("checkClusterDnsZone"), m("addClusterDnsZone"), m("renameClusterDnsZone"), m("removeClusterDnsZone"), m("setClusterDnsTimes"), m("setClusterDnsWildcard"), m("setServerPlace"), q("searchCities")],
-      },
-      {
-        title: "Domains on a cluster",
-        intro: `A domain that answers on every server is served by each of them, which pass its encrypted traffic to the one running the App.`,
-        ops: [q("appDnsZones"), m("setDomainAnswersEverywhere"), m("setDomainDnsZone"), m("moveDomainToCluster"), m("checkDomainAcmeCname")],
-      },
-      {
-        title: "Private network",
-        intro: `A cluster's servers reach each other over a private network of their own. A server's key on it rotates while every tunnel stays up.`,
-        ops: [m("rotateClusterNetworkKey")],
-      },
-    ],
-    seeAlso: [
-      { title: "Clusters", description: "The dashboard guide", href: "/operations/clusters" },
-      { title: "Servers", description: "The machines a cluster is made of", href: "/api-reference/servers" },
-      { title: "Experiments", description: "Turning clusters on", href: "/operations/experiments" },
     ],
   },
   {
@@ -1468,12 +1415,12 @@ The panel publishes itself through its host's proxy, so the address it answers o
       { title: "Settings", ops: [q("instanceSettings"), m("setLogMaxDays"), m("welcomeSeen"), m("finishSetup")] },
       {
         title: "Experiments",
-        intro: `A feature still in beta is turned on for every team at once. Off pauses it and keeps every App's own setting; a cluster or a tunnel that still exists refuses it.`,
+        intro: `A feature still in beta is turned on for every team at once. Off pauses it and keeps every App's own setting; a tunnel that still exists refuses it.`,
         ops: [q("experiments"), q("instanceExperiments"), m("setExperiment")],
       },
       { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelHttps"), m("setPanelFallback")] },
       { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("replacePanelTunnelToken"), m("disablePanelTunnel")] },
-      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind")] },
+      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), q("developerMode"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind"), m("setCanaryReleases"), m("setDeveloperMode"), m("setDeveloperModeBranch")] },
       {
         title: "Automatic updates",
         intro: `On by default for stable releases: three checks an hour apart, from \`hour\` in \`timezone\`. \`updateInfo.automatic\` says when \`next\` installs itself, or why it waits.`,
