@@ -1386,8 +1386,8 @@ Failover needs a copy of the data elsewhere, which is what replication keeps. Ev
       },
       {
         title: "DNS zones",
-        intro: `A cluster can answer for a DNS zone delegated to its servers, so a domain inside it resolves to whichever servers are up. \`setServerPlace\` tells the zone where each server is, so a visitor gets the nearest servers first.`,
-        ops: [q("clusterDns"), q("checkClusterDnsZone"), m("addClusterDnsZone"), m("renameClusterDnsZone"), m("removeClusterDnsZone"), m("setClusterDnsTimes"), m("setClusterDnsWildcard"), m("setServerPlace"), q("searchCities")],
+        intro: `A cluster answers for its own DNS zone, made by Deplo under a domain connected in Cloudflare, so a domain inside it resolves to whichever servers are up. \`setServerPlace\` tells the zone where each server is, so a visitor gets the nearest servers first.`,
+        ops: [q("clusterDns"), q("checkClusterDnsZone"), m("setClusterDnsTimes"), m("setClusterDnsWildcard"), m("setServerPlace"), q("searchCities")],
       },
       {
         title: "Domains on a cluster",

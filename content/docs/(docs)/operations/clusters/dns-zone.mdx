@@ -1,6 +1,6 @@
 ---
 title: The cluster's own DNS
-description: Delegate a domain to a cluster once, and its servers answer its DNS themselves, naming only the healthy ones. No record to edit when a server stops.
+description: Every cluster gets a DNS zone of its own, and its servers answer it themselves, naming only the healthy ones. No record to edit when a server stops.
 ---
 
 <Callout type="info" title="Beta">
@@ -18,148 +18,23 @@ A domain that [answers on every server](/operations/clusters/addresses#answer-on
 needs DNS to name every healthy server. Kept by hand, that means editing records each time a server
 stops or comes back.
 
-**The cluster can answer that DNS itself.** A zone is delegated to it once. From then on every
-server of the cluster answers for the zone, and names only the servers that are up. Nothing to edit
+**The cluster answers that DNS itself.** Deplo gives every cluster one zone of its own, named after
+the cluster, and every server answers for it, naming only the servers that are up. Nothing to edit
 when one stops, with Deplo up or down.
 
-| Your domain | What you do |
-| --- | --- |
-| Connected to Deplo for [Automatic DNS](/guides/networking/automatic-dns) | Add it to the app and keep **Let the cluster answer**. Deplo makes the zone and writes every record, see [A domain connected to Deplo](#a-domain-connected-to-deplo) |
-| Anywhere else | Delegate a zone once and add one record per domain, as below |
+It needs **one domain connected for [Automatic DNS](/guides/networking/automatic-dns)**, in
+Cloudflare. Deplo makes the zone under it and keeps every record of the zone there.
 
 | You want | Do this |
 | --- | --- |
-| `shop.example.com` to follow the app | Delegate a zone such as `go.example.com` to the cluster, then add one `CNAME` for `shop.example.com` |
-| A whole domain for the cluster's apps | Delegate the domain itself, such as `example-apps.com` |
-| The bare domain `example.com` | Delegate `example.com` itself, or use an `ALIAS` record, see [A bare domain](#a-bare-domain) |
+| `app.example.com`, connected to Deplo | Add it to the app and keep **Let the cluster answer**. Nothing else |
+| `shop.example.org`, anywhere else | One `CNAME` into the cluster's zone, see [Point a domain at it](#point-a-domain-at-it) |
+| The bare domain `example.org` | An `ALIAS` record, see [A bare domain](#a-bare-domain) |
 
-## Delegate the zone
+## The cluster's zone
 
-<Steps>
-<Step>
-
-### Add the zone to the cluster
-
-An instance admin opens the cluster in **Settings -> Servers**. Under **Settings**, **DNS zone**
-(shown once a domain of the cluster answers on every server), type the zone and click **Add**:
-
-```
-go.example.com
-```
-
-A zone belongs to one cluster. A zone inside another cluster's zone is refused. Under a domain
-connected to Deplo, Deplo writes its records itself and the next step is done for you.
-
-</Step>
-<Step>
-
-### Add the records where you bought the domain
-
-The zone's row says **Add its records where you bought the domain: open Records, then Check**, and
-**Records** opens on its own once the zone is added. It lists the records to add at your registrar
-or DNS provider, each with a copy button. For a cluster of three servers:
-
-```
-go.example.com.      NS    ns1.go.example.com.
-go.example.com.      NS    ns2.go.example.com.
-go.example.com.      NS    ns3.go.example.com.
-ns1.go.example.com.  A     203.0.113.10
-ns2.go.example.com.  A     203.0.113.11
-ns3.go.example.com.  A     203.0.113.12
-```
-
-The `NS` records hand the zone to the cluster. The `A` (and `AAAA`) records are the **glue**: the
-addresses of those name servers, which live inside the zone they serve.
-
-Deplo picks **at most four** name servers, the servers that joined first and can answer. The list
-stays as it is: it changes only when one of them leaves the cluster or can no longer answer, and
-Activity then says to update the records.
-
-</Step>
-<Step>
-
-### Check
-
-In the same dialog, click **Check**. Deplo asks the domain's parent (`example.com` here) for the
-delegation, and each name server for the zone. Under the zone, its steps (**Created**,
-**Answering**, **Certificate**) move on by themselves as each one is done. It says **delegated**, or exactly which record to
-add or remove:
-
-> Add the NS record go.example.com -> ns3.go.example.com.
-
-A registrar can take a few minutes to publish new records.
-
-</Step>
-</Steps>
-
-<Callout type="warn">
-**Port 53 must be open** on every server that answers, UDP and TCP, from the internet. A server
-whose port 53 is taken by another program, or blocked, is named as no name server, and **Records**
-says why.
-</Callout>
-
-## Point a domain at it
-
-In the app's **Domains**, a domain that answers on every server shows **Let the cluster answer**
-(with more than one zone, pick one). It needs the **Manage domains** capability; only adding the
-zone itself needs an instance admin.
-
-| The domain | What to add |
-| --- | --- |
-| Inside the zone: `shop.go.example.com` | Nothing. The zone answers it |
-| Outside it: `shop.example.com` | One `CNAME`, shown on the row with a copy button |
-
-For `shop.example.com` the row says:
-
-> Add a CNAME record for shop.example.com -> shop-example-com.go.example.com
-
-```
-shop.example.com.  3600  IN  CNAME  shop-example-com.go.example.com.
-```
-
-The name in the zone is the domain with its dots turned into dashes, so no two domains share one.
-The `CNAME` never changes: what changes is what the cluster answers for the name inside the zone.
-
-**Use my own records** on the row goes back to records you write yourself.
-
-A domain connected to Deplo needs none of this: Deplo writes its `CNAME` in Cloudflare and the row
-says **Deplo keeps its records in Cloudflare, pointed at the cluster's zone go.example.com.**
-
-### Rename the zone
-
-**Rename**, on the zone's row in the cluster's settings, gives it another name. Its domains follow:
-
-- **Records Deplo keeps in Cloudflare are rewritten** for you, the zone's own included.
-- **Records you typed** must point at the new name. Activity lists them, and each row shows its new
-  `CNAME`.
-
-A name inside the old zone (`shop.go.example.com`) cannot follow: remove it first. **Remove** waits
-for the domains whose records Deplo keeps: remove them first, or rename the zone instead.
-
-## A bare domain
-
-**A `CNAME` cannot point a bare domain** (`example.com`, without anything in front) anywhere. DNS
-forbids a `CNAME` next to the `NS` and `SOA` records every bare domain has. Deplo refuses it:
-
-> example.com is a bare domain, and DNS gives no way to point one at another name. Add example.com
-> itself as a zone of the cluster, or use an ALIAS record at a DNS provider that offers one.
-
-Two ways out:
-
-- **Delegate the bare domain itself** to the cluster: add `example.com` as the zone, and its `NS`
-  records at the registrar. The cluster then answers for all of `example.com`, `www` included.
-  Records the cluster does not hold (mail `MX`, `TXT` verifications) cannot live there, so pick a
-  domain used only for the cluster's apps.
-- **Use an `ALIAS` or `ANAME` record**, at a DNS provider that offers one, pointed at the name in
-  the zone, such as `example-com.go.example.com`. The provider resolves it and answers with the
-  addresses itself.
-
-## DNS at Cloudflare
-
-### A domain connected to Deplo
-
-With `example.com` connected for [Automatic DNS](/guides/networking/automatic-dns), **Add Domain**
-on an app of the cluster offers two choices for `app.example.com`:
+With `example.com` connected, **Add Domain** on an app of the cluster offers two choices for
+`app.example.com`:
 
 | Choice | Who answers |
 | --- | --- |
@@ -171,37 +46,35 @@ With **Let the cluster answer**, the first domain sets everything up:
 <Steps>
 <Step>
 
-#### Deplo makes the cluster's zone
+### Deplo makes the cluster's zone
 
-The first name under `example.com` that nothing in Cloudflare uses: `cluster.example.com`, else
-`cluster-2.example.com`, and so on. Its records go in Cloudflare, **DNS only**, and the name
-servers start:
+The cluster's name under the connected domain. For a cluster named `eu`, `eu.example.com`; when
+something in Cloudflare already uses that name, `eu-2.example.com`. Its records go in Cloudflare,
+**DNS only**, and the name servers start:
 
 ```
-cluster.example.com.      NS  ns1.cluster.example.com.
-ns1.cluster.example.com.  A   203.0.113.10
+eu.example.com.      NS  ns1.eu.example.com.
+ns1.eu.example.com.  A   203.0.113.10
 ```
-
-The zone shows in the cluster's settings, where **Rename** changes it.
 
 </Step>
 <Step>
 
-#### Deplo checks that the cluster answers
+### Deplo checks that the cluster answers
 
-The same check as **Check** above, a few times over about ten seconds while Cloudflare publishes
-the records.
+It asks `example.com`'s name servers for the delegation, and each name server for the zone, a few
+times over about ten seconds while Cloudflare publishes the records.
 
 </Step>
 <Step>
 
-#### Deplo points the domain at it
+### Deplo points the domain at it
 
 Two records in Cloudflare, **DNS only**, and **Answer on every server** turned on:
 
 ```
-app.example.com.                  CNAME  app-example-com.cluster.example.com.
-_acme-challenge.app.example.com.  CNAME  _acme-challenge.app-example-com.cluster.example.com.
+app.example.com.                  CNAME  app-example-com.eu.example.com.
+_acme-challenge.app.example.com.  CNAME  _acme-challenge.app-example-com.eu.example.com.
 ```
 
 The second one gets its [certificate](#certificates) through the zone, so every server holds it.
@@ -211,14 +84,20 @@ The second one gets its [certificate](#certificates) through the zone, so every 
 
 Every later domain reuses the zone: only the last step.
 
+- **One zone per cluster, made by Deplo.** It cannot be added, renamed or removed by hand. The
+  cluster's settings show it under **DNS zone**, and **Records** there lists what Deplo keeps in
+  Cloudflare, with **Check**.
+- **Renaming the cluster renames the zone**: `eu` to `EU Main` moves it to `eu-main.example.com`,
+  and Deplo rewrites every record it keeps. A domain inside the zone, like
+  `shop.eu.example.com`, cannot follow: the zone then keeps its name, and Activity says why.
 - **Making the zone takes an instance admin.** For anyone else, until it exists, the default is the
-  tunnel, and **Let the cluster answer** says: "an instance admin has to add the cluster's DNS zone
-  first."
+  tunnel, and **Let the cluster answer** says: "Deplo makes the cluster's DNS zone with an instance
+  admin's first domain."
 - **A domain is never left unanswered.** When the check fails, the domain goes on the tunnel and
   its row says why:
 
   > On the Cloudflare Tunnel for now: server-c (203.0.113.12) does not answer for
-  > cluster.example.com: open port 53, UDP and TCP, on that server. Once fixed, let the cluster
+  > eu.example.com: open port 53, UDP and TCP, on that server. Once fixed, let the cluster
   > answer it.
 
   Once fixed, **Let the cluster answer** on that row moves it. The same button moves any tunnel
@@ -226,32 +105,94 @@ Every later domain reuses the zone: only the last step.
   that down, and its steps (record, caches, certificate, failover) move on by themselves.
 - **The check reads the domain's own name servers**, Cloudflare's here and then the cluster's, never
   a resolver's cache, so it never asks for a grey cloud Cloudflare already serves.
-- **A name inside the zone**, like `shop.cluster.example.com`, is always answered by the zone, never
+- **A name inside the zone**, like `shop.eu.example.com`, is always answered by the zone, never
   by a tunnel. Nothing is written for it in Cloudflare.
-- **When a name server changes**, Deplo rewrites the zone's records in Cloudflare on its own.
-- **An instance admin adding a zone** in the cluster's settings under `example.com` gets the same:
-  Deplo writes its records in Cloudflare.
+- **A zone delegated by hand in an earlier release keeps working.** Its records stay yours to keep
+  at the registrar. A cluster that had more than one zone keeps its oldest, and its other domains
+  move into it.
 
-### A domain not connected to Deplo
+### Name servers
 
-When the domain's DNS is at Cloudflare but not connected to Deplo, add the records yourself:
+Deplo picks **one name server for every two servers**, at least one and at most four:
 
-- **Delegate a subdomain inside the Cloudflare zone.** In Cloudflare's DNS for `example.com`, add
-  the `NS` records and the `A` (and `AAAA`) records **Records** lists for `go.example.com`, each
-  one **DNS only**. Nothing changes at the registrar.
+| Servers in the cluster | Name servers |
+| --- | --- |
+| 1 to 3 | 1 |
+| 4 or 5 | 2 |
+| 6 or 7 | 3 |
+| 8 or more | 4 |
+
+- **The servers that joined first** and can answer get the places. The cluster's settings name
+  them under **DNS zone**.
+- **A name server that goes offline is replaced.** Once Deplo has not heard it for 30 s, another
+  server takes its place and Deplo rewrites the zone's records in Cloudflare. Resolvers keep those
+  records for 60 s, so they follow within about a minute and a half.
+- **One that comes back does not take its place back.** The list changes only when a name server
+  is lost, the cluster grows or shrinks, or one can no longer answer.
+- **With one name server** (two or three servers), a resolver that has nothing cached cannot look
+  the cluster's names up while it is being replaced, about a minute and a half. Visitors already
+  answered keep going.
+
+<Callout type="warn">
+**Port 53 must be open** on every server that answers, UDP and TCP, from the internet. A server
+whose port 53 is taken by another program, or blocked, is named as no name server, and **Records**
+says why.
+</Callout>
+
+## Point a domain at it
+
+In the app's **Domains**, a domain that answers on every server shows **Let the cluster answer**.
+It needs the **Manage domains** capability; only making the zone needs an instance admin.
+
+| The domain | What to add |
+| --- | --- |
+| Connected to Deplo: `app.example.com` | Nothing. Deplo writes its `CNAME` in Cloudflare |
+| Inside the zone: `shop.eu.example.com` | Nothing. The zone answers it |
+| Anywhere else: `shop.example.org` | One `CNAME`, shown on the row with a copy button |
+
+For `shop.example.org` the row says:
+
+> Add a CNAME record for shop.example.org -> shop-example-org.eu.example.com
+
+```
+shop.example.org.  3600  IN  CNAME  shop-example-org.eu.example.com.
+```
+
+The name in the zone is the domain with its dots turned into dashes, so no two domains share one.
+The `CNAME` never changes: what changes is what the cluster answers for the name inside the zone.
+
+**Use my own records** on the row goes back to records you write yourself.
+
+## A bare domain
+
+**A `CNAME` cannot point a bare domain** (`example.org`, without anything in front) anywhere. DNS
+forbids a `CNAME` next to the `NS` and `SOA` records every bare domain has. Deplo refuses it:
+
+> example.org is a bare domain, and DNS gives no way to point one at another name. Use an ALIAS
+> record at a DNS provider that offers one, or a CNAME at Cloudflare, which flattens it.
+
+- **Use an `ALIAS` or `ANAME` record**, at a DNS provider that offers one, pointed at the name in
+  the zone, such as `example-org.eu.example.com`. The provider resolves it and answers with the
+  addresses itself.
+- **At Cloudflare**, a `CNAME` on the bare domain works: see below.
+
+## A domain at Cloudflare, not connected to Deplo
+
+When a domain's DNS is at Cloudflare but not connected to Deplo, add its record yourself:
+
 - **Set the `CNAME` to DNS only (grey cloud).** Cloudflare proxies a new record by default. A
   proxied `CNAME` puts Cloudflare in the cluster's place: visitors reach Cloudflare, never the
   nearest server, and the domain stays `misconfigured`. The row says:
 
-  > Cloudflare answers for shop.example.com in the cluster's place: in Cloudflare, set its record
+  > Cloudflare answers for shop.example.org in the cluster's place: in Cloudflare, set its record
   > to DNS only (grey cloud).
 
   ```
-  shop.example.com.  CNAME  shop-example-com.go.example.com.   DNS only
+  shop.example.org.  CNAME  shop-example-org.eu.example.com.   DNS only
   ```
 
-- **A bare domain** works through Cloudflare's CNAME flattening: a `CNAME` on `example.com` to
-  `example-com.go.example.com`, DNS only. Cloudflare asks the cluster and answers with the
+- **A bare domain** works through Cloudflare's CNAME flattening: a `CNAME` on `example.org` to
+  `example-org.eu.example.com`, DNS only. Cloudflare asks the cluster and answers with the
   addresses itself, so the answer still names only healthy servers. It loses the geography:
   Cloudflare asks in the visitor's place, so the servers are the nearest to Cloudflare, not to the
   visitor.
@@ -264,7 +205,7 @@ location, a visitor gets the ones [nearest it](#nearest-servers-first) first; un
 healthy server, in a shuffled order:
 
 ```
-$ dig +short shop-example-com.go.example.com @203.0.113.10
+$ dig +short shop-example-com.eu.example.com @203.0.113.10
 203.0.113.12
 203.0.113.10
 203.0.113.11
@@ -441,13 +382,13 @@ row.
 ### One certificate for the zone
 
 When the first domain inside the zone needs HTTPS, the cluster gets **one certificate for the
-zone and every name one label below it**: `go.example.com` and `*.go.example.com`.
+zone and every name one label below it**: `eu.example.com` and `*.eu.example.com`.
 
 | Domain | Certificate |
 | --- | --- |
-| `go.example.com` | The zone's |
-| `shop.go.example.com`, `blog.go.example.com` | The zone's, nothing ordered for them |
-| `a.b.go.example.com` (two labels below) | Its own, checked over DNS |
+| `eu.example.com` | The zone's |
+| `shop.eu.example.com`, `blog.eu.example.com` | The zone's, nothing ordered for them |
+| `a.b.eu.example.com` (two labels below) | Its own, checked over DNS |
 
 - **Ordered once, never per server.** One server of the cluster orders and renews it. Every other
   server gets it from Deplo and serves it.
@@ -462,8 +403,7 @@ zone and every name one label below it**: `go.example.com` and `*.go.example.com
 The cluster's settings show it under **DNS zone**: the names it serves, valid until, which server
 renews it, and why the last order failed when one did:
 
-> The certificate authority could not look the zone up. Check that the records above are added
-> where the domain was bought.
+> The certificate authority could not look the zone up. Open Records on the zone and Check.
 
 It is on for every zone. Only the API turns it off (`setClusterDnsWildcard`): each name in the
 zone then gets a certificate of its own, still checked over DNS.
@@ -494,12 +434,12 @@ A domain outside the zone, such as `shop.example.com`, keeps its HTTP check. The
 offers one optional record that moves it to DNS too:
 
 ```
-_acme-challenge.shop.example.com.  3600  IN  CNAME  _acme-challenge.shop-example-com.go.example.com.
+_acme-challenge.shop.example.com.  3600  IN  CNAME  _acme-challenge.shop-example-com.eu.example.com.
 ```
 
 Add it where `shop.example.com` lives, then **Check**. Without it, nothing changes. Deplo reads it
 from the domain's own name servers, never a resolver's cache, so it is seen within a minute of being
-added. With the domain [connected to Deplo](#a-domain-connected-to-deplo), Deplo adds it itself.
+added. With the domain [connected to Deplo](#the-clusters-zone), Deplo adds it itself.
 
 A certificate the name already has keeps working, and **its next renewal is checked over DNS**.
 To switch it, that server's proxy restarts once, at its quietest hour before the renewal is due,
