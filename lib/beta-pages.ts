@@ -3,7 +3,6 @@
 export const BETA_PAGES = new Set([
   "/guides/git-providers/git-connections",
   "/guides/networking/automatic-dns",
-  "/operations/cloudflare-tunnel",
   "/operations/move-deplo",
   "/migrations",
   "/migrations/move-from-dokploy",

@@ -1416,11 +1416,6 @@ The panel publishes itself through its host's proxy, so the address it answers o
 `,
     sections: [
       { title: "Settings", ops: [q("instanceSettings"), m("setLogMaxDays"), m("welcomeSeen"), m("finishSetup")] },
-      {
-        title: "Experiments",
-        intro: `A feature still in beta is turned on for every team at once. Off pauses it and keeps every App's own setting; a tunnel that still exists refuses it.`,
-        ops: [q("experiments"), q("instanceExperiments"), m("setExperiment")],
-      },
       { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelHttps"), m("setPanelFallback")] },
       { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("replacePanelTunnelToken"), m("disablePanelTunnel")] },
       { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind"), m("setCanaryReleases")] },

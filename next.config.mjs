@@ -68,6 +68,8 @@ const config = {
       { source: "/api-reference/apps/deploy-hook", destination: "/api-reference/rest", permanent: true },
       { source: "/api-reference/environment-variables/secret-variables", destination: "/api-reference/environment-variables", permanent: true },
       { source: "/api-reference/domains-and-tls", destination: "/api-reference/domains", permanent: true },
+      // 2026-12: tunnels, the last experiment, left Experiments.
+      { source: "/operations/experiments", destination: "/operations/cloudflare-tunnel", permanent: true },
       { source: "/api-reference/domains-and-tls/certificates", destination: "/api-reference/servers", permanent: true },
       { source: "/api-reference/projects-and-environments", destination: "/api-reference/folders-and-projects", permanent: true },
       { source: "/api-reference/databases/operations", destination: "/api-reference/databases", permanent: true },
