@@ -22,7 +22,7 @@ import {
   type GraphQLObjectType,
   type GraphQLOutputType,
 } from "graphql";
-import { PAGES, EXAMPLES, VALUES, INTS, type OpKind, type Page } from "./pages";
+import { PAGES, UNLISTED, EXAMPLES, VALUES, INTS, type OpKind, type Page } from "./pages";
 
 const HERE = import.meta.dir;
 const OUT = join(HERE, "../../content/docs/api-reference");
@@ -463,6 +463,7 @@ function renderEnums(): string {
 /* ------------------------------------------------------------------ */
 
 const seen = new Map<string, string>();
+for (const [kind, name] of UNLISTED) seen.set(`${kind}.${name}`, "UNLISTED");
 for (const page of PAGES)
   for (const s of page.sections)
     for (const [kind, name] of s.ops) {
@@ -485,4 +486,4 @@ for (const page of PAGES) writeFileSync(join(OUT, `${page.slug}.mdx`), renderPag
 writeFileSync(join(OUT, "types/objects.mdx"), renderObjects());
 writeFileSync(join(OUT, "types/inputs.mdx"), renderInputs());
 writeFileSync(join(OUT, "types/enums.mdx"), renderEnums());
-console.log(`${seen.size} operations on ${PAGES.length} pages, plus 3 type pages`);
+console.log(`${seen.size - UNLISTED.length} operations on ${PAGES.length} pages, ${UNLISTED.length} unlisted, plus 3 type pages`);

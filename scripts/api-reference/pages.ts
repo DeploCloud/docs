@@ -16,6 +16,9 @@ const q = (name: string): Op => ["query", name];
 const m = (name: string): Op => ["mutation", name];
 const s = (name: string): Op => ["subscription", name];
 
+/** In the schema but on no page on purpose: developer mode has no docs. */
+export const UNLISTED: Op[] = [q("developerMode"), m("setDeveloperMode"), m("setDeveloperModeBranch")];
+
 /** String / ID argument values by argument name. Ids are derived from the name. */
 export const VALUES: Record<string, string> = {
   email: '"ada@example.com"',
@@ -1420,7 +1423,7 @@ The panel publishes itself through its host's proxy, so the address it answers o
       },
       { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelHttps"), m("setPanelFallback")] },
       { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("replacePanelTunnelToken"), m("disablePanelTunnel")] },
-      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), q("developerMode"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind"), m("setCanaryReleases"), m("setDeveloperMode"), m("setDeveloperModeBranch")] },
+      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind"), m("setCanaryReleases")] },
       {
         title: "Automatic updates",
         intro: `On by default for stable releases: three checks an hour apart, from \`hour\` in \`timezone\`. \`updateInfo.automatic\` says when \`next\` installs itself, or why it waits.`,
