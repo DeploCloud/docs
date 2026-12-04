@@ -1,113 +1,152 @@
 ---
 title: Domains and TLS
-description: Fix DNS, certificate, routing, and panel access problems.
+description: Fix DNS, certificate warnings, Cloudflare errors, 404s, redirect loops and a panel that does not answer.
 ---
 
-import { Globe, FileLock2, Server } from "lucide-react";
+Find what the domain's row, the browser or Cloudflare says, then apply the fix next to it.
 
-## DNS is missing or points to the wrong server
+## DNS is Pending or Misconfigured
 
-The domain's row prints the record to fix, and Deplo re-checks it by itself.
+The domain's row names the record to fix, and Deplo checks again by itself.
 
-| Status | Row says | Fix |
+| Status | The row says | Fix |
 | --- | --- | --- |
-| **Pending** | `This domain doesn't resolve yet.` | Create the A record it prints, and the AAAA when the server has IPv6 |
-| **Misconfigured** | `A record points at 198.51.100.7, not this server` | Point it at the server this app runs on, or remove it |
+| **Pending** | `This domain doesn't resolve yet.` | Create the A record it prints. Still pending? It has not propagated, or points elsewhere |
+| **Misconfigured** | `Its A record points at 198.51.100.7, not this server.` | Point it at the server the app runs on, not the panel's |
+| **Misconfigured**, next to a correct A record | `Its AAAA record points at 2001:db8::99, not this server.` | Remove the AAAA, or point it at the server's IPv6 |
 
 ```bash
-dig +short app.example.com        # A records (IPv4)
-dig +short AAAA app.example.com   # AAAA records (IPv6)
+dig +short app.example.com        # A record
+dig +short AAAA app.example.com   # AAAA record
 ```
 
-- **A wrong AAAA breaks a correct A.** Remove it, or point it at the server's IPv6.
-- **The app's server, not the panel's.** An app running on server B needs its DNS pointing at B.
-- **Behind a CDN or another proxy?** Turn on **Behind a proxy** in the domain's **Advanced
-  settings**: Deplo then routes it without waiting for a DNS check.
+- **Behind a CDN or another proxy?** Turn on **Behind a proxy** in the domain's **Advanced settings**.
+- **`It keeps answering meanwhile.`** A domain that already served stays online while you fix the
+  record. The **Domain points elsewhere** alert means the same.
 
-## Cloudflare shows error 522
-
-Cloudflare cannot reach the server. Usually the hostname has **only an AAAA record** and the server
-has no IPv6. Add a proxied A record pointing at the server, or give the server an IPv6 first.
-Ports 80 and 443 closed on the server give the same error.
+See [DNS states](/guides/networking/domains-and-https#dns-states).
 
 ## The browser shows a certificate warning
 
-1. **Port 80 is open.** Let's Encrypt validates over HTTP.
-2. **DNS points at the app's server.** Then re-check the domain.
-3. **Certificate is Let's Encrypt**, in the domain's **HTTPS** group.
-4. **A generated `.deplo.site` name** gets a certificate only on a public IP: nothing outside can
-   validate a private one.
+1. **Certificate** is **Let's Encrypt**, not **None (no certificate)**, in the domain's **HTTPS**
+   group.
+2. **Port 80 is open.** Let's Encrypt checks over it.
+3. **DNS points at the app's server**, the AAAA record included.
+4. **A free `deplo.site` address** gets a certificate only on a public IP.
+5. **Still there?** The browser may hold the old certificate: try a private window.
 
-## A custom certificate is not being served
+The panel's own address follows the same rules. Its backup address, behind NAT or a firewall,
+serves a self-signed certificate until port 80 opens.
 
-- **The domain is not on it:** set the domain's **Certificate** to **Your own certificate**.
-- **It does not cover the name:** a wildcard covers one level only, `*.acme.com` covers
-  `shop.acme.com`, not `eu.shop.acme.com`.
-- **It could not be installed:** Activity names the server and the reason, usually Docker Compose
-  older than 2.23.1.
-- **It expired:** nothing renews it. **Settings -> Certificates** warns for the last 21 days.
+## The page says This site is not running
+
+The app is stopped, or its last deploy failed. Start it, or see
+[Deploys and builds](/troubleshooting/deploys-and-builds).
 
 ## The domain returns 404
 
-The request reached the proxy, but no route matched.
+The request reached the server, but no route matched.
 
-| Check | Why |
-| --- | --- |
-| Is the app running? | A stopped app has no container to route to |
-| Is the domain on the right app? | One hostname can route by path, but each path must match |
-| Is it **Valid** or **Proxied**? | Only those are routed, plus one with **Behind a proxy** on |
-| Is it the right server? | DNS decides which machine receives the request |
-| For a Compose app, is **Container** set? | The router needs to know which service |
+- **The app is stopped**, or runs on another server than the one DNS points at.
+- **The status is not Valid or Proxied.** Fix the DNS, or turn on **Behind a proxy**.
+- **A Compose app:** the domain's **Container** is not the service that serves it.
+- **Two apps on one hostname**, like `example.com/` and `example.com/api`: the longest path wins.
+  Check **Internal path** and **Strip path before forwarding** on both rows.
 
 ## The domain redirects in a loop
 
-Usually Cloudflare's **Flexible** mode plus an HTTPS redirect. Deplo follows Cloudflare's SSL mode by
-itself, and re-checks it when you re-check the domain:
+Usually Cloudflare's **Flexible** mode with an HTTPS redirect. Switch the zone to **Full (strict)**,
+then click the refresh icon on the domain's row. Deplo follows Cloudflare's mode, which also changes
+the certificate by itself:
 
 | Cloudflare mode | Deplo's certificate |
 | --- | --- |
 | **Flexible** | **None** |
 | **Full** | **Let's Encrypt**, if it had none |
-| **Full (strict)** | **Let's Encrypt**, also when Cloudflare shows error 526 |
+| **Full (strict)** | **Let's Encrypt** |
 
-**Activity** records each switch, like `Switched app.example.com to no certificate`. Prefer **Full
-(strict)**.
+**Activity** records each switch, like `Switched app.example.com to no certificate`.
 
-## Two apps share a hostname
+## Cloudflare shows error 522
 
-`example.com/` and `example.com/api` may point at different apps: the longest matching path wins. If
-the wrong app answers, check **Internal path** and **Strip path before forwarding** on both rows.
+Cloudflare cannot reach the server. Usually the name has only an AAAA record and the server has no
+IPv6: add a proxied A record. Ports 80 and 443 closed on the server give the same error.
+
+## Automatic DNS refuses a domain
+
+| Message | Fix |
+| --- | --- |
+| `app.example.com is part of example.com in Cloudflare. Connect example.com instead.` | Connect the domain exactly as Cloudflare lists it |
+| `This token reaches example.com in another Cloudflare account.` | **Disconnect** it, then connect it with this token |
+| `This token cannot manage Cloudflare Tunnels` | **Edit** the connection with a token that has **Cloudflare Tunnel: Edit** |
+| `app.example.com already has a A record in Cloudflare (203.0.113.99)` | Delete it in Cloudflare, or pick another name |
+| `app.example.com is not in a domain this Cloudflare token can reach.` | Add the domain to Cloudflare, or give the token access to it |
+
+- **A teammate gets no automatic DNS:** the connection's owner turns on **Anyone in these teams can
+  use it** for that team.
+- **A record stays after removing the domain:** another row on the same name, like
+  `app.example.com/api`, still uses it.
+- **Use Cloudflare Tunnel did not change the record:** Deplo switches only records it created.
+
+See [Automatic DNS](/guides/networking/automatic-dns).
 
 ## A hostname cannot be added
 
-| Error | Fix |
+| Message | Fix |
 | --- | --- |
-| `app.example.com is already routed by another team on this Deplo` | A hostname belongs to one team. Remove it there first |
-| `app.example.com is under another team's preview domain on this Deplo` | Same, for a team's preview base domain |
+| `app.example.com is already routed by another team on this Deplo` | A hostname belongs to one team. Remove it there first. Same when moving an app to another team |
+| `app.example.com is under another team's preview domain on this Deplo` | Same, for a team's preview domain |
 | `deplo.example.com is this Deplo's own address` | The panel's address cannot serve an app |
-| `This team has reached its limit of 50 Let's Encrypt domains` | Remove a certificate-backed domain, or add this one with no certificate |
+| `This team has reached its limit of 50 Let's Encrypt domains` | Remove a domain that has one, or add this one with no certificate |
+| `belongs to other teams` | Your own certificate covers it. An instance admin adds your team under **Teams**, on its row |
 
-## The panel is unreachable
+## Your own certificate is not served
 
-Try its generated address, like `https://deplo-cb00710a.deplo.site`. If that works, fix the address
-in **Settings -> Deplo**. If that is silent too, check from the server itself:
+- **The browser gets Let's Encrypt:** set the domain's **Certificate** to **Your own certificate**.
+- `No certificate covers this domain yet`: none shared with your team names it. A wildcard covers
+  one level: `*.example.com` covers `shop.example.com`, not `eu.shop.example.com`.
+- **It expired:** nothing renews it. Upload the renewed one with **Add certificate**.
+- **It could not be installed:** Activity names the server. Update Docker Compose there.
+- **Add certificate refuses it:** it is expired or not valid yet, the key does not match or has a
+  passphrase, or the chain is out of order: yours first, then the intermediates.
+- **Delete is refused:** switch the domains it names to another certificate first.
 
-```bash
-curl http://127.0.0.1:3000/api/health   # the panel, past the proxy
-docker ps
-docker logs deplo-traefik
-docker logs deplo-deplo-1
-docker logs deplo-tunnel                # only when the panel runs through a Cloudflare Tunnel
-ssh -L 3000:localhost:3000 root@203.0.113.10   # proxy down: from your machine, then open http://localhost:3000
-```
+See [Panel address and certificates](/operations/panel-address-and-certificates#add-a-certificate).
 
-If the address itself is what broke, move it from the server with `deplo recover panel-address`:
-see [Break-glass recovery](/operations/break-glass-recovery#when-the-address-is-what-broke).
+## A free deplo.site address is missing or changed
 
-## Next steps
+- **The app has none:** Deplo found no port to route to. **Add Domain**, then **Generate**. On a
+  Compose app, also pick the container.
+- **Its name changed:** the server's IP changed. The free address follows after the next deploy;
+  your own domains need their DNS record updated.
+- **It answers only from the server:** the server is behind NAT. Forward ports 80 and 443 to it.
 
-<Cards>
-  <Card icon={<Globe className="text-blue-400" />} title="Domains and HTTPS" description="Adding a domain, certificates, redirects" href="/guides/networking/domains-and-https" />
-  <Card icon={<FileLock2 className="text-blue-400" />} title="Custom certificates" description="Bringing your own certificate" href="/advanced/custom-certificates" />
-  <Card icon={<Server className="text-blue-400" />} title="The panel's own address" description="Panel address and certificates" href="/operations/panel-address-and-certificates" />
-</Cards>
+## CORS, frames and the www redirect
+
+- **A cross-site call with cookies fails:** **Allowed origins** sends no cookies across sites.
+  Leave it blank and set the CORS headers in the app.
+- **Another site cannot show yours in a frame:** turn off **Security headers**.
+- **No www redirect in the dialog:** the hostname has no www or apex twin, like `app.example.com`.
+
+## Every app on a server stops resolving names
+
+A Compose app publishes `53:53/udp`. Publish it on one address instead: `203.0.113.10:53:53/udp`.
+
+## Cloudflare Tunnel cannot be turned on or off
+
+- **Turning it on is refused, naming a DNS record:** that address already points elsewhere in
+  Cloudflare. Delete the record, or pick another address.
+- **Turning it off fails:** the new address cannot answer from the internet. Keep the tunnel, or
+  pick a domain that reaches the server.
+- **The tunnel stays in Cloudflare after turning it off:** Activity says what is left. Delete it
+  under **Zero Trust -> Networks -> Tunnels**.
+
+## The panel does not answer
+
+Try its backup address, like `https://deplo-cb00710a.deplo.site`. If it answers, fix the address
+in **Settings -> Deplo**, or from the machine: see
+[Recovery](/operations/recovery#fix-the-panel-address). If both are silent, see
+[Servers and agents](/troubleshooting/servers-and-agents).
+
+**The installer warns the domain does not resolve here yet:** point its A record at the server,
+wait for DNS, then run the installer again.

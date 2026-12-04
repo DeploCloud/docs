@@ -1,82 +1,118 @@
 ---
 title: Sign-in and access
-description: Fix sign-in, passkey, token, team access, and permission problems.
+description: Fix sign-in, two-factor, passkey, permission, API token and AI agent problems.
 ---
 
-import { ShieldCheck, Users, Lock, Fingerprint } from "lucide-react";
+Find the message you see. Account fixes need an instance admin in **Settings -> Users**, or the
+commands in [Recovery](/operations/recovery) when no admin can sign in.
 
 ## You cannot sign in
 
-| Symptom | Fix |
+| What you see | What to do |
 | --- | --- |
-| `Invalid email or password` | The field takes an email or a username. Check both, and the password |
-| `This account has been suspended` | An instance admin lifts it, or `deplo recover unsuspend` on the host |
-| `Too many attempts. Try again in 42s.` | Wait: sign-in allows 8 tries a minute per account |
-| Password forgotten | An instance admin sets a new one in **Settings -> Users**; the only admin [resets it from the host](/operations/break-glass-recovery#reset-a-password) |
-| `That code is not valid` | Correct the phone's clock: two-factor codes are time-based |
-| Codes and recovery codes all rejected | Recovery codes are single-use. An instance admin uses **Reset two-factor** in **Settings -> Users** |
-| The page does not load | Try the generated address, like `https://deplo-cb00710a.deplo.site`. If it is off, see [the panel's own address](/operations/panel-address-and-certificates#turn-the-backup-address-off) |
-
-## Passkeys stopped working
-
-A passkey is bound to the address it was registered on: after the panel moves, **Settings ->
-Security** marks it **Not usable here**. Sign in with the password, remove it, and register a new
-one. Everybody on the instance does this once.
-
-## Two-factor authentication required
-
-The team requires a second factor and your account has none, so the team is closed to you in the
-dashboard and the API. **Turn on two-factor authentication** or add a passkey (it counts too), sign
-back in with a passkey you already have, or switch to another team.
-
-## A button is missing or greyed out
-
-1. **Capability:** your role may not include it.
-2. **Folder share:** a folder share replaces your team role inside that folder.
-3. **Advanced grant:** publishing a port needs **Publish ports**, an existing server folder needs
-   **Bind server folders**, custom proxy labels need **Configure Traefik**. They are under **Settings
-   -> Users -> the user -> Permissions -> Advanced grants**.
-4. **Instance admin:** Servers, Users and Deplo settings are not team capabilities.
-5. **Feature switch:** the console needs a confirmation; cron jobs and previews need their switch on.
-
-## An API token returns 401
-
-The token is missing, revoked, or expired. Create or rotate it in **Settings -> API tokens**.
-
-## An API token returns 403
-
-| Cause | Fix |
-| --- | --- |
-| The token lacks that capability | Edit it in **Settings -> API tokens** |
-| Its owner lost that capability | A token never does more than its owner can do **right now** |
-| Its owner lacks **Use API tokens** in that team | A team admin grants it to the member |
-| The scope excludes the resource | Naming a project or an app drops every team-wide capability in that team |
-| The team requires two-factor and its owner has none | The token resolves nothing until they enroll |
-| `X-Deplo-Team` names a team the token cannot act in | The message names the team: its owner is not a member, or the token was not given it. Nothing runs in another team instead |
-| An AI agent is refused over MCP | See [the MCP server's troubleshooting](/guides/mcp-server#troubleshooting) |
-
-## An API resource returns 404
-
-It belongs to another team, is outside the token's scope, or is an app being deleted: Deplo answers
-as if it did not exist.
+| `Invalid email or password` | The field takes your email or your username. Check for a space copied with the password |
+| `This account has been suspended` | An instance admin clicks **Reactivate account** in **Settings -> Users** |
+| `Too many attempts. Try again in 42s.` | Wait for the countdown |
+| Password forgotten | An instance admin resets it with **Manage user**. The only admin: [Reset a password](/operations/recovery#reset-a-password) |
+| `That code is not valid` | Set the phone's clock to automatic, then use the next code |
+| Authenticator and recovery codes lost | An instance admin resets your two-factor with **Manage user** |
+| The page does not open | Try the backup address, like `https://deplo-cb00710a.deplo.site`. See [Domains and TLS](/troubleshooting/domains-and-tls) |
 
 ## You are the owner and locked out
 
-No other admin can reset the instance owner. Run `deplo recover owner <username>` on the
-control-plane host: see [Break-glass recovery](/operations/break-glass-recovery#restore-ownership-or-access).
+No other admin can reset the instance owner. Restore it from the machine Deplo runs on: see
+[Restore ownership or access](/operations/recovery#restore-ownership-or-access).
 
-## Somebody left the company
+## Two-factor authentication required
 
-1. If they are the team's primary owner, open the new owner in **Settings -> Members** and
-   **Transfer** the team first.
-2. Open them in **Settings -> Members**, then **Advanced -> Remove**. Their tokens lose that team at once.
-3. Check **Activity** for their recent actions.
+The team, or your role in it, requires a second factor and your account has none. The team stays
+locked, in the panel and through your API tokens. Pick one:
 
-## Next steps
+- **Turn on two-factor authentication**, on the lock screen.
+- **Add a passkey**: it counts too. Already have one? Sign out and sign back in with it.
+- **Switch to a team** that does not require it.
 
-<Cards>
-  <Card icon={<Lock className="text-blue-400" />} title="Account security" description="Password, two-factor, passkeys" href="/guides/team/account-security" />
-  <Card icon={<Users className="text-blue-400" />} title="Teams and members" description="Inviting, removing, transferring ownership" href="/guides/team/members" />
-  <Card icon={<ShieldCheck className="text-blue-400" />} title="Roles and permissions" description="Capabilities, folder shares, scope" href="/guides/roles-and-permissions" />
-  <Card icon={<Fingerprint className="text-blue-400" />} title="API tokens and OAuth" description="Scopes, expiry, creator inheritance" href="/advanced/api-tokens-and-oauth" />
-</Cards>
+**Turn off** for two-factor is greyed out for the same reason. Add a passkey first, or leave it on.
+
+## Passkeys stopped working
+
+The panel moved to another address, and **Settings -> Security** marks the passkey **Not usable
+here**. Sign in with your password, remove it, and add a new one.
+
+## A password is refused
+
+`This password has appeared in a data breach. Choose a different one.` Pick another. The rules are in
+[Your account](/guides/team/account-security#change-your-password).
+
+## A button is missing or greyed out
+
+| What you see | Why |
+| --- | --- |
+| A button or a tab is missing | Your role does not include that permission. A team admin adds it |
+| **No access to logs** | Your role lacks **View logs** |
+| **Outside your access** | Your role reaches only part of the team. That page needs all of it |
+| No **Servers**, **Users** or **Deplo** in Settings | Instance admins only |
+| No **Console**, **Cron jobs** or previews | The feature is off in the app's settings |
+| A permission is greyed out on a role | The role is limited to part of the team, and that permission works only team-wide |
+
+Three permissions belong to the account, not the team: **Publish ports**, **Bind server folders** and
+**Configure Traefik**. An instance admin grants them in **Settings -> Users -> Manage user ->
+Permissions**.
+
+## Somebody sees more, or less, than their role
+
+- **A folder share** replaces their role inside that folder. Their member page shows **More than
+  role** or **Less than role**.
+- **An app vanished from their Overview:** it moved into a folder, and folders are private. Share it.
+- **They see nothing at all:** the team requires two-factor and they have none, or their role
+  reaches almost nothing.
+
+Somebody left the company? See [Remove a member](/guides/team/members#remove-a-member).
+
+## Saving a role or adding a member fails
+
+| What you see | What to do |
+| --- | --- |
+| `You can only give a role permissions you hold yourself` | Untick what you do not hold, or ask someone who holds it |
+| **Add member** finds nobody | They have no account yet. An instance admin uses **Create a new user** |
+| A registration link is used or expired | It works once, for 24 hours. Create a new one |
+
+## A deploy is refused: whoever saved it no longer has permission
+
+`shop's compose reaches past its container, and whoever saved it no longer has permission to let an app reach the server.`
+An instance admin gives **Bind server folders** back, or someone who has it saves the compose
+again. Custom Traefik labels work the same way, with **Configure Traefik**.
+
+## Connecting a Git host is refused
+
+`Address must not point at a private or internal address`: only an instance admin can tick **This
+git server is on my own network**.
+
+## An API token returns 401 or 403
+
+| What you see | What to do |
+| --- | --- |
+| `401` | The token is missing, revoked or expired. Reroll an expired one in **Settings -> API tokens**, or create a new one |
+| `403` | The token lacks that permission, or you lost it. Edit the token, or ask a team admin |
+| `403` on every call in one team | You lack **Use API tokens** there, or the team requires two-factor and you have none |
+| `403` on a team-wide action | The token is scoped to a project, a folder or an app. Scope it to the whole team |
+| It runs in the wrong team | Name the team: `X-Deplo-Team: acme` |
+| Refused for a password, two-factor, passkeys or team ownership | Do it in the panel, signed in |
+| **Reroll token** is refused on an **Instance admin** token | Only a current instance admin can reroll it |
+| A Claude or ChatGPT token has no **Reroll token** | Disconnect the client and connect it again |
+
+## An AI agent is refused
+
+| What you see | What to do |
+| --- | --- |
+| `The team "Acme" has turned off MCP access` | Turn on **Allow AI agents** in the team's **Settings -> General** |
+| `You may not connect AI agents to the team "Acme"` | A team admin adds **Connect AI agents** to your role |
+| `That API token is not valid` | It expired or was revoked. Connect the agent again in **Settings -> AI agents** |
+| Every call refused | Its token lacks the permission, or the team requires two-factor and you have none |
+| The agent cannot reach `https://deplo.example.com/api/mcp` | The panel must be reachable from where the agent runs, and on HTTPS for Claude and ChatGPT on the web |
+| The connect step waits, then shows **Check again** | Start the agent or ask it to list its tools, then click **Check again** |
+
+## Secrets are unreadable after restoring Deplo
+
+The database was restored with another `DEPLO_SECRET`. Put the old secret back first, then restore
+again: see [Recovery](/operations/recovery#your-deplo-machine-is-gone).

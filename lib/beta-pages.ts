@@ -6,4 +6,5 @@ export const BETA_PAGES = new Set([
   "/migrations/move-from-dokploy",
   "/migrations/move-from-coolify",
   "/migrations/move-from-another-deplo",
+  "/troubleshooting/migrations",
 ]);

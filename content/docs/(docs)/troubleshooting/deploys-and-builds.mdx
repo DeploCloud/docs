@@ -1,121 +1,178 @@
 ---
 title: Deploys and builds
-description: Fix failed builds, unreachable apps, missing deploys, and full servers.
+description: Fix a failed build or deploy, an app that does not answer, a push that does not deploy, and a full disk.
 ---
 
-import { Wrench, GitBranch, Rocket, Server } from "lucide-react";
+Find what the build log, the app or the panel says, then apply the fix next to it.
 
 ## The build fails
 
-Read the last error line of the build log: for a Railpack build it usually names the fix. The build
-fields are on the **Build** card in **Settings -> Deployments**, the commands and **Node.js version**
-under its **Advanced**.
+The last lines of the build log usually name the fix. The fields are in **Settings -> Deployments**:
+see [Build settings](/guides/configure/build-settings).
 
-| In the log | Fix |
+| In the build log | Fix |
 | --- | --- |
 | `No start command detected` | Set **Start command** |
-| `Railpack does not recognise this folder` | Set **Root directory** on the **Source** card, or add a `Dockerfile` |
-| `is not available` | Pin a released version: **Node.js version** for Node, the variable the error names (like `RAILPACK_PYTHON_VERSION`) for the others |
+| `Railpack does not recognise this folder` | Set **Root directory**, or add a `Dockerfile` |
+| `Node.js 25 is not available` | Pin a released **Node.js version**, or the variable the message names |
 | `The code needs Node 22 and the build used Node 20` | Pick a **Node.js version** in that range |
-| `A native module failed to compile under Node 24` | Set **Node.js version** to `22` |
-| `The build needed more than 2.9 GB of memory` | A build step went past 75% of the server's memory. Build on a bigger [build server](/advanced/build-servers) |
-| `GitHub refused a download with its rate limit` | Connect the [GitHub App](/guides/git-providers/github) to the team, or deploy again in an hour |
 | `The repository's lockfile does not match its package.json` | Commit an updated lockfile, or set **Install command** |
-| `command not found` or `Cannot find module` | Set **Build command** or **Root directory**, or add the missing dependency |
-| `pull access denied` | Add the registry in **Settings -> Registries** |
-| `Authentication failed` while cloning | **Settings -> Git**, then **Test connection** |
-| `no space left on device` | See [No space left on device](#no-space-left-on-device) |
+| `command not found` or `Cannot find module` | Set **Build command**, **Root directory** or **Framework** |
+| `The build needed more than 2.9 GB of memory` | Build on a bigger [build server](/operations/servers/build-servers) |
+| `GitHub refused a download with its rate limit` | Connect the [GitHub App](/guides/deploy/from-git), or retry in an hour |
+| `pull access denied` or `unauthorized` | Add the [registry](/guides/deploy/docker-image#private-images). GHCR needs a classic token |
 
-Detection runs on every deploy, and an explicit setting always wins over it.
+**Every build is slow?** Turn **Build cache** back on, in **Settings -> Advanced**.
 
 ## The build passes but the deploy fails
 
-After the build, Deplo waits up to 3 minutes for the app to start and stay up. The log says what
-went wrong, then prints the app's last lines.
+The app shows **Error** until a deploy succeeds.
 
-| In the log | Fix |
+| In the build log | Fix |
 | --- | --- |
-| `keeps restarting` or `stopped right after it started` | The app crashes on start. Its last lines say why: usually a missing variable or a database it cannot reach |
+| `keeps restarting` or `stopped right after it started` | It crashes on start, usually on a missing variable or an unreachable database |
 | `The start command runs a program that is not in the image` | Fix **Start command** |
 | `listens only on 127.0.0.1` | Make the app listen on `0.0.0.0` |
-| `never listened on port 3000` | It opened no port: check that it starts a web server. A worker with no domain only has to stay up |
-| `was stopped: out of memory` | Give it more memory in [Resource limits](/advanced/resource-limits) |
-| `health check fails` | Check the [health check](/guides/observability/health-checks) path and port |
+| `never listened on port 3000` | Check that it starts a web server |
+| `was stopped: out of memory` | Raise its [Memory limit](/guides/configure/resources-and-replicas) |
+| `health check fails` | Check the [health check](/guides/configure/health-checks)'s path and port |
 
-A wrong port is not on this list: Deplo routes to the port the app really listens on and says so in
-the log. See [the port](/guides/releases/build-settings#the-port-is-the-one-people-get-wrong).
-
-## The build passes but the app is unreachable
-
-1. **The generated address works?** Then it is the domain: see [Domains and TLS](/troubleshooting/domains-and-tls).
-2. **The Logs tab shows a notice?** See [below](#the-app-restarts-is-unhealthy-or-has-no-container).
-3. **A port set on one domain row** must be one the app listens on.
-
-## The app restarts, is unhealthy, or has no container
-
-The app's **Logs** tab shows a notice above the output:
+## The Logs tab shows a notice
 
 | Notice | Fix |
 | --- | --- |
-| `This container is in a restart loop` | It starts and dies. The error is in the output below |
-| `This container is running but failing its healthcheck` | Check the path, the port, and that `curl` or `wget` exists in the image |
-| `This container is not running` | Read what it printed before it stopped |
-| `Only 2 of 3 containers are running` | Pick the stopped one in the toolbar's container picker |
-| `web has no container on the host` | **Redeploy** the app |
-| `Deplo stopped this container after 10 restarts` | [Restart loop protection](/guides/observability/logs#restart-loop-protection) stopped it after 10 crashes in 30 minutes. Fix the error, then press **Start** |
+| `This container is in a restart loop` | The error is in the output below |
+| `This container is running but failing its healthcheck` | Check the path, the port, and that `curl` or `wget` is in the image |
+| `This container is not running` | Read its last lines, then **Start** |
+| `web has no container on the host`, or **No logs yet** | **Redeploy** |
+| `Deplo stopped this container after 10 restarts` | Fix the error, then **Start**. See [Automatic restarts](/guides/configure/health-checks#automatic-restarts) |
+| **Not answering · restarts paused** | Read its logs. Restarts resume after your next deploy |
 
-After changing variables, the health check or storage, **Redeploy**. Use **Rebuild container**
-(**Settings -> Advanced**) only when the stack itself must be recreated.
+- **Restarts with no error at all:** it goes past its **Memory limit**. Raise it.
+- **Empty while the app runs:** it logs to a file. Log to stdout.
+
+## The app does not answer
+
+1. **The free `deplo.site` address works?** Then see [Domains and TLS](/troubleshooting/domains-and-tls).
+2. **A Docker image answers 502?** Fix the domain's **Application port** in **Domains**.
+3. **A Compose app answers nothing?** Check the domain's **Container**, and that the service has
+   `expose: ["3000"]`. A service with `network_mode:` cannot get a domain.
+
+## Cannot resolve host
+
+```text
+could not translate host name "orders-db" to address: Name or service not known
+```
+
+Or the deploy log says `DATABASE_URL points at orders-db, which lives in Shop / Production and is
+not reachable from here`.
+
+Apps reach each other by name only **in the same Environment, on the same server**. Move one next to
+the other, or use a [published port](/guides/networking/published-ports). See
+[Which apps can reach each other](/concepts/apps-projects-and-environments#which-apps-can-reach-each-other).
 
 ## A push does not start a deploy
 
-| Check | Where |
+- **Deploy on push** is on, on the **Releases** card of **Settings -> Deployments**.
+- The push is on the **Source** card's branch, and **Watch paths** match a changed file.
+- `Deplo could not add the push webhook` on the **Source** card: it lists the missing token access,
+  and the webhook URL to add by hand.
+- **A plain Git URL** has no webhook: use the deploy hook. It answers `405` to a browser: send a
+  `POST`. See [Automatic deployments](/guides/configure/automatic-deployments#deploy-from-ci-with-a-deploy-hook).
+
+## A repository is missing or does not clone
+
+| What you see | Fix |
 | --- | --- |
-| **Deploy on push** is on | **Releases** card in **Settings -> Deployments** |
-| The push is on the branch the app tracks | **Source** card, same page |
-| **Watch paths** do not exclude it. Empty means everything | **Releases -> Trigger** |
-| No `Deplo could not add the push webhook` warning | **Source** card. Add the webhook by hand with the URL it shows |
-| It is not a bare Git URL with no Git connection | That has no webhook at all: use the [deploy hook](/guides/releases/automatic-deployments) |
+| `No repositories accessible to this App.` | **Configure repository access on GitHub**, and add it |
+| `This repository will not clone` | It left the GitHub App's selection: **Manage**, in its menu on **Settings -> Git**, and add it back |
+| `Deplo is missing access on GitHub` | **Update on GitHub**, then accept the change on each installation |
+| `Authentication failed` while cloning | The token expired. **Edit** the connection on **Settings -> Git** with a new one |
+| `This token is missing access` | Replace it with one that has the [scopes it needs](/guides/deploy/from-git#what-the-token-needs) |
+| `commit 4abcdef is no longer in the repository` | A force push removed it. Deploy another commit |
 
-Moved the panel's address? Webhooks and deploy hooks still point at the old one.
+## A deploy waits in the queue
 
-## A deploy is stuck in the queue
-
-- **Another deploy runs on that server.** Wait, or raise **Deploys at once** (1 by default)
-  in the server's **Settings** tab.
-- **A [build server](/advanced/build-servers) is busy.** Check it too.
-- **The server is offline.** See [Servers and agents](/troubleshooting/servers-and-agents#a-server-is-offline).
+- **Another deploy runs on that server.** Wait, or raise its **Deploys at once** in
+  [Server settings](/operations/servers/settings). A build server's queue is shared the same way.
+- **The server is offline.** See [Servers and agents](/troubleshooting/servers-and-agents).
 
 ## No space left on device
 
-**Settings -> Servers -> the server**, its menu (three dots, top right), **Free up disk space**. Deplo also cleans up
-on its own every night and as soon as a disk passes 85%. Each app keeps the images its **Rollbacks kept**
-needs.
+**Settings -> Servers**, the server, then **Free up disk space** in its menu. See
+[Docker cleanup](/operations/servers/cleanup).
 
-<Callout type="info" title="No container or named volume is ever removed">
-Cleanup never runs `system prune`, container prune or volume prune: on a Deplo host a stopped app is
-still an app, and a named volume may hold somebody's data.
-</Callout>
+After a cleanup, an app rolls back only to its **Rollbacks kept**, and a redeploy pulls its image
+again.
 
-## A rollback fails or is not offered
+## Saved, but nothing changed
 
-| Message | Cause |
+Variables, build settings, resources and storage apply on the next deploy: click **Redeploy**.
+Still nothing? **Rebuild container**, in **Settings -> Advanced**.
+
+## A variable is missing or has the wrong value
+
+- **Old value, or none:** redeploy. A shared variable must be added too: **Environment**, the arrow
+  next to **Add**, then **Shared**.
+- **Not the value Deplo shows:** a preview override, a shared variable or the compose file sets the
+  same name. See [Which value wins](/guides/configure/environment-variables#which-value-wins).
+- **Empty in the browser:** only prefixed names, like `NEXT_PUBLIC_` or `VITE_`, reach it. A
+  `Dockerfile` also needs an `ARG` line.
+
+## Rollback is greyed out or missing
+
+- **Greyed out:** you lack **Roll back apps**, or no earlier build is left.
+- **Missing:** the deployment failed, is a preview or is live. A Docker image or a Compose app has
+  none.
+- `This deployment's image is no longer kept on the server`: raise
+  [Rollbacks kept](/guides/configure/rollbacks#rollbacks-kept).
+
+**The bug survived the rollback?** It is in a variable or the data: only the code goes back.
+
+## Replicas and resource limits
+
+- `An App that keeps data on its own disk runs one copy`: it has a Volume, a Bind or a published
+  port. Move the data to a [database](/guides/data/databases).
+- `This server's Docker is older than version 25`: update Docker on that server.
+- **The deploy fails on the storage option:** clear **Disk quota** in **Settings -> Resources**.
+
+## Compose and templates
+
+| What you see | Fix |
 | --- | --- |
-| `This app doesn't build an image Deplo can re-run` | Only apps deployed from a repository or an uploaded archive roll back |
-| `This deployment's image is no longer kept on the server` | Raise **Rollbacks kept** in **Settings -> Deployments** |
-| `This deployment ran on another server` | Only builds from the app's current server can be rolled back to |
-| `this server's agent is too old to build a specific commit` | Update the server agent from **Settings -> Servers** |
+| **Names already in use** | **Rename and deploy** |
+| `web is already answered by Shop on that network` | Rename the service or its `hostname:` |
+| `traefik is a name Deplo's own infrastructure uses` | Rename the service or its `hostname:` |
+| A deploy refused with `no longer has permission` | Someone with **Configure Traefik** or **Bind server folders** saves the file again |
+| `pull access denied` for an image never in a registry | Add `--pull missing` to **Extra compose flags**, in **Settings -> Advanced** |
+| One container of a template keeps restarting | A required variable is blank. Read that container's logs |
 
-## The deploy succeeded but the app did not change
+## Upload and Deploy button errors
 
-- Variables and storage apply on the next deploy: saving alone does not deploy.
-- If the rendered stack is unchanged, use **Rebuild container** in **Settings -> Advanced**.
+Most messages name their fix. The others:
 
-## Next steps
+- `archive contains a symlink`: replace the link with the real file.
+- `acme/app isn't a public GitHub repository, or it doesn't exist.`: make it public, or fix the
+  link after `repo=`.
 
-<Cards>
-  <Card icon={<Wrench className="text-blue-400" />} title="Build settings" description="Build command, root directory, container port" href="/guides/releases/build-settings" />
-  <Card icon={<GitBranch className="text-blue-400" />} title="Automatic deployments" description="Deploy on push, watch paths, deploy hooks" href="/guides/releases/automatic-deployments" />
-  <Card icon={<Rocket className="text-blue-400" />} title="The deploy trace" description="The trace, step by step" href="/concepts/what-happens-on-a-deploy" />
-  <Card icon={<Server className="text-blue-400" />} title="Server settings" description="Concurrent deployments, cleanup, capacity" href="/operations/servers" />
-</Cards>
+## Pull request previews
+
+- **No Pull requests tab:** turn on **Deploy pull requests**. The app must deploy from GitHub.
+- **A fork's preview never deploys:** click **Review and deploy** on **Needs approval**, or check
+  **Fork pull requests**.
+- **Grey and Stopped:** past **Live previews**. Only **Redeploy preview** brings it back.
+- **Gone:** its target branch or label changed, or it idled past **Destroy after**.
+- **It writes to the production database:** give `DATABASE_URL` a preview override.
+
+See [Pull request previews](/guides/networking/pull-request-previews).
+
+## A published port is refused
+
+- `port is already allocated`: a Compose stack's own `ports:`, or a program Deplo did not start,
+  holds it.
+- **The section is read-only:** an instance admin grants **Publish ports** in **Settings -> Users**.
+
+## Security updates cannot check an image
+
+`Its server is too low on disk space to check an image.`: run **Free up disk space**. Any other
+reason: nothing to do, the app is not affected.

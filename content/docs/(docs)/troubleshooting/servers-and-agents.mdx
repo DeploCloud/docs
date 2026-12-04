@@ -1,154 +1,180 @@
 ---
 title: Servers and agents
-description: Fix provisioning, health, agent, Docker, and server connectivity problems.
+description: Fix a server that is offline, unusable or full, an update, the installer, alerts, cron jobs and the console.
 ---
 
-import { ServerPlus, Settings2, Network, FolderTree } from "lucide-react";
+Find what the server or the alert says. **Check readiness**, on the server's page, says what to fix.
+
+## The server card or page says
+
+| What you see | What to do |
+| --- | --- |
+| **Provisioning** | [Its agent never connected](#a-server-is-stuck-provisioning) |
+| **Offline** | [The machine is off or offline](#a-server-is-offline) |
+| **Degraded** | Docker does not answer, or the server cannot reach Deplo. The tooltip says which |
+| **Error** | The tooltip says why. Usually: [reinstall its server agent](#a-server-agent-needs-to-be-reinstalled) |
+| **Unknown** | The reading is old. **Check status** in the server's menu |
+| `Unusable - it hasn't connected to Deplo yet` | [It cannot reach Deplo](#a-server-hasnt-connected-to-deplo-yet) |
+| `Unusable - reinstall its server agent`, **Agent too old** | [Reinstall its server agent](#a-server-agent-needs-to-be-reinstalled) |
+| `Unusable - Deplo is updating it`, `This server is being updated.` | Wait, or **Retry now** on its page |
+
+An unusable server refuses every action. Its apps keep running.
 
 ## A server is stuck provisioning
 
-**Provisioning** means its agent has never called home. On the machine:
+Its agent never connected. On the machine, `journalctl -u deplo-agent -f` says why.
 
-```bash
-systemctl status deplo-agent
-journalctl -u deplo-agent -f
-```
-
-| What you see | Fix |
+| What you see | What to do |
 | --- | --- |
-| No `deplo-agent` unit | The install command never ran, or failed early. Run it again |
-| `Refusing to run an unverified binary` while installing | The download did not match its checksum. Retry; if it persists, something intercepts the download |
-| `bootstrap token has already been used`, `has expired` or `is not recognised` | The token is single-use and lasts one hour. [Reissue the install command](#a-server-agent-needs-to-be-reinstalled) and run the new one |
-| `status=216/GROUP` | The unit needs the `docker` group and Docker is gone. Run the install command again. A server that only holds backups is added as **Backups only** |
-| The unit runs, nothing happens | It cannot reach the panel. Check the machine's internet access and the address in the command |
+| No `deplo-agent` unit | The install command never ran. Run it |
+| `bootstrap token has expired` or `has already been used` | **Show install command** in the server's menu gives a new one |
+| `Refusing to run an unverified binary` | The download was altered. Retry, or check for a proxy |
+| `This machine is already connected to Deplo as a server.` | Use **Reinstall server agent** on that server instead. On a copied virtual machine, add `--force` |
+| The agent runs, nothing happens | [It cannot reach Deplo](#a-server-hasnt-connected-to-deplo-yet) |
 
 ## A server is offline
 
-Deplo never calls a server: its agent connects out to Deplo, so there is no port to open.
-**Offline** means it has not been connected for about 10 seconds. It comes back by itself within
-seconds of reaching Deplo again, and its apps keep running meanwhile.
-
-| Its card says | Fix |
-| --- | --- |
-| `Check that the machine is on and connected to the internet.` | Start or reconnect the machine. Still offline: `journalctl -u deplo-agent -f` says why it cannot reach Deplo |
-| `This server can't reach Deplo at deplo.example.com.` | See [A server hasn't connected to Deplo yet](#a-server-hasnt-connected-to-deplo-yet) |
-| `This server can't be used until its server agent is reinstalled.` | See [A server agent needs to be reinstalled](#a-server-agent-needs-to-be-reinstalled) |
-
-## A server was off while the panel's address changed
-
-A connected server learns the new address at once. One that was off reconnects through the
-panel's backup address, like `deplo-cb00710a.deplo.site`.
-
-If that is gone too (turned off, or the panel had no domain and its generated address changed),
-[reinstall its server agent](#a-server-agent-needs-to-be-reinstalled). A panel domain with the
-backup address left on avoids this.
+The machine is off or lost its internet. Its apps keep running. Start or reconnect it: no port needs
+to be open. Still offline? `journalctl -u deplo-agent -f` on it says why.
 
 ## A server hasn't connected to Deplo yet
 
-It enrolled but never connected since, so it is **unusable**. Its apps keep running.
+`This server can't reach Deplo at deplo.example.com. Check that it's connected to the internet.`
+Nothing needs reinstalling.
 
-- Card: `This server can't reach Deplo at deplo.example.com. Check that it's connected to the internet.`
-- Its page: `Unusable - it hasn't connected to Deplo yet`. Banner: `edge-2 hasn't connected to Deplo yet.`
-
-Nothing needs reinstalling: it connects as soon as it can reach `https://deplo.example.com` the way
-a browser would.
-
-- **The machine is off or has no internet**: start it or reconnect it.
-- **Its network only lets some sites through**: allow `https://deplo.example.com`. A company proxy
-  or an outbound firewall rule is the usual cause.
-- **Still can't reach Deplo**: on the server, `systemctl status deplo-agent`, then
-  `journalctl -u deplo-agent -f` says why.
-
-A server you no longer use can be [removed](/operations/remove-a-server-or-uninstall) instead.
-
-## A server was left behind
-
-An instance admin [left it behind](/operations/update#leave-a-server-behind) at the v0.6.0 update
-stop. Past that update it is **unusable**, with its apps still running. Its page says which way back:
-
-- `Unusable - reinstall its server agent`: [reinstall it](#a-server-agent-needs-to-be-reinstalled).
-- `Unusable - it hasn't connected to Deplo yet`: it can still [connect by itself](#a-server-hasnt-connected-to-deplo-yet).
-
-## A server says Degraded, Error, or Unknown
-
-| Chip | Means | Fix |
-| --- | --- | --- |
-| **Degraded** | `The agent is up but Docker is unreachable` | `systemctl status docker` on the host |
-| **Error** | The agent's key is not the one Deplo trusts, it speaks an unsupported protocol, or it answered with an error. The tooltip says which. A certificate past its date is not an error: the server gets a new key when it connects | Reissue the install command and run it; for a protocol error, update the agent |
-| **Unknown** | The stored reading is stale | **Refresh** on the Servers list |
-
-Health is a stored reading, while a deploy does a live handshake: a green chip and a failing deploy
-can happen together.
-
-## Check readiness instead of guessing
-
-**Check readiness** on the server's **Overview** tab runs one live check of the agent, Docker,
-routing, capacity, build methods and Deplo configuration. A failed check blocks deploys, a warning
-means it deploys but is not fully usable, and **skipped** means it could not be evaluated, not that
-it passed.
-
-## Metrics show dashes
-
-The telemetry stream is not connected: refresh the server first. Chart history lives in the panel's
-memory, so it starts empty after a panel restart, and on every reload when **Save metrics on
-server** is off.
-
-## A deploy says the server has run out of Docker networks
-
-`This server has run out of Docker networks (the default is about 31).` Every Environment and every
-preview has its own network.
-
-- The installer wrote a wider address pool but printed `Docker is running 3 container(s), so it was NOT restarted`:
-  run `systemctl restart docker` in a maintenance window.
-- Otherwise run **Free up disk space** from the server's menu (three dots, top right): it reclaims
-  leftover networks too.
-
-## A deploy fails with No chain DOCKER-FORWARD
-
-Docker's forwarding chains were removed underneath it. Restart Docker to recreate them.
-
-## A removed container still appears
-
-Deplo retries an unconfirmed teardown and raises a **Leftover containers** alert if it gives up.
-Removing the server drops its pending teardowns.
-
-## The install command returns 503
-
-`Deplo could not resolve the agent's binary`: the panel cannot reach `github.com` to fetch the
-agent release and its checksums. Restore outbound access from the panel's machine, then run the
-command again.
-
-## The install command contains 127.0.0.1
-
-Deplo generates that address only for the machine running the panel. Run it there; every other
-server gets a command with the panel's public address.
+- **Start or reconnect the machine.**
+- **Its network filters outbound traffic:** allow `https://deplo.example.com` in the proxy or the
+  firewall.
+- **Still nothing:** `journalctl -u deplo-agent -f` on the machine says why.
 
 ## A server agent needs to be reinstalled
 
-Its agent is older than `0.5.1-canary.10`, too old to connect, or it was
-[left behind](#a-server-was-left-behind). Nothing Deplo does can reach it.
+`This server can't be used until its server agent is reinstalled.` Its agent is too old to connect,
+or it was [left behind](#a-server-was-left-behind).
 
-- Card: **Offline**, `This server can't be used until its server agent is reinstalled. An instance admin can do it from the server's Advanced tab.`
-- Its page: `Unusable - reinstall its server agent`, with no **Retry now**. Banner: `edge-2 is unusable until its server agent is reinstalled.`
+An instance admin clicks **Reinstall server agent** in the server's menu (three dots, top right) and
+runs the command on the machine. The server comes back as it was, apps included.
 
-An instance admin reinstalls it:
+## A server was left behind
 
-1. **Settings -> Servers -> the server**, then its menu (three dots, top right).
-2. **Reinstall server agent**, then run the command it shows on the server.
+Left behind at an update, it stays unusable while its apps run. Its page says
+`Unusable - reinstall its server agent`: [reinstall it](#a-server-agent-needs-to-be-reinstalled).
 
-It comes back as it was, with its apps. Always reissue first: the installer clears the old
-certificates, and an old token is rejected.
+## A server was off while the panel's address changed
+
+It finds the panel through the **Backup address**, like `deplo-cb00710a.deplo.site`. That was off
+too? [Reinstall its server agent](#a-server-agent-needs-to-be-reinstalled).
+
+## Update offers an older version
+
+`Deplo v0.9.1 has to come after v0.9.0, so Update installs v0.9.0 first.` That older release is an
+update stop. Click **Update** as usual: once **Getting ready for the next update** is gone, the tab
+offers the newer one.
+
+## An update did not install
+
+| The Updates tab says | What to do |
+| --- | --- |
+| `The update to Deplo v0.9.1 did not install` | The previous version is back. The reason is under it. **Update** tries again |
+| **The update did not take**, or **Deplo could not update itself** | Run `deplo update` on the machine Deplo runs on |
+| The **Automatic update stopped** alert | Three nights failed. **Update** still installs it |
+
+See [Update](/operations/update#if-an-update-did-not-take).
+
+## A server's agent did not update
+
+Its line on the Updates tab or the server's page:
+
+| It says | What to do |
+| --- | --- |
+| `Update failed, retrying in 4 min`, or `(gave up after 24 h)` | Wait, or **Retry now** |
+| `Update stopped: the new server agent did not stay up` | **Retry now**, or wait for the next release |
+
+## The installer stops or warns
+
+| What you see | What to do |
+| --- | --- |
+| ``Docker Compose v2 (`docker compose`) is required but was not found.`` | Install Docker's own packages, not the distribution's `docker.io` |
+| `Only 5 GB free on /.` | It needs 8 GB free. Free space or grow the disk |
+| A warning on the server agent step | The panel is up. Run the installer again |
+| `Ports 80/443 are already in use on this host, NOT installing Traefik.` | Apps there get no traffic. Stop the other proxy, run the command again |
+
+## Add server or its command fails
+
+| What you see | What to do |
+| --- | --- |
+| `Deplo could not read the certificate its own address (https://deplo.example.com) serves` | The panel cannot reach its own address. Check its DNS and outbound access |
+| `Deplo could not resolve the agent's binary` | The panel cannot reach `github.com`. Restore its outbound access |
+
+## Two machines are using the identity of a server
+
+A virtual machine was copied with its agent inside, and Deplo refuses the copy. On the copy, run the
+install command of a new server.
+
+## The disk is almost full
+
+`eu-4's disk is 92% full. Biggest: shop (1.6 GB).` Click **Free up disk space** in the server's menu.
+It freed nothing? Your apps' data or images fill the disk: remove what you no longer need.
+
+## A deploy says the server has run out of Docker networks
+
+Click **Free up disk space** in the server's menu. If the installer said
+`Docker is running 3 container(s), so it was NOT restarted.`, run `systemctl restart docker` in a
+quiet moment.
+
+## Removing a server is refused or leaves things behind
+
+| What you see | What to do |
+| --- | --- |
+| **Remove server** stays off | Move or remove everything the dialog lists |
+| An app in red, still copying its data | Wait, or its data stays behind |
+| Its containers keep running | Run the **Finish the cleanup on edge-2** command on the machine, as root |
+| The panel stopped after `uninstall.sh --agent-only` | That removed the proxy serving it. Run `install.sh` again |
 
 ## A server is permanently gone
 
-Remove it in Deplo. That revokes its trust and does not need the machine to answer. See
-[Remove or uninstall](/operations/remove-a-server-or-uninstall).
+**Remove server** works without the machine. To keep its apps, recreate them on a new server and
+restore their [backups](/guides/data/backups-and-restore) first. Lost the machine Deplo runs on? See
+[Recovery](/operations/recovery#your-deplo-machine-is-gone).
 
-## Next steps
+## Monitoring shows dashes or No data
 
-<Cards>
-  <Card icon={<ServerPlus className="text-blue-400" />} title="Add a server" description="Enrolling a new host" href="/operations/servers/add-a-server" />
-  <Card icon={<Settings2 className="text-blue-400" />} title="Server settings" description="Concurrent deployments, roles, cleanup" href="/operations/servers" />
-  <Card icon={<Network className="text-blue-400" />} title="Servers and agents" description="Enrollment, health, readiness, roles" href="/concepts/servers-and-the-agent" />
-  <Card icon={<FolderTree className="text-blue-400" />} title="Ports, networks, files" description="Reference for the file layout on a host" href="/reference/ports-networks-and-files" />
-</Cards>
+- **A server:** it is not reporting. Check its status.
+- **An app:** it is stopped, or its server is not reporting.
+- **Every chart, after Deplo restarted:** expected.
+
+## Alerts do not arrive
+
+| What you see | What to do |
+| --- | --- |
+| **Send a test** works, real alerts never come | The channel's alert picker leaves them out, or says **No alerts picked** |
+| **Needs setup** | Fill in the empty required field |
+| **Send a test** fails | Its message names the cause |
+| Saving a channel is refused | Use a public HTTPS URL. A LAN address is refused |
+| No email alerts | Check the SMTP host, port, credentials, and the sender your provider expects |
+| **Ask an admin to turn on phone alerts** | Someone with **Manage notifications** turns on phone alerts once |
+| **Turned off in Notifications settings** | Turn the **Browser push** channel on in **Settings -> Notifications** |
+
+## A cron job does not run
+
+| What you see | What to do |
+| --- | --- |
+| Every run **Skipped** | The container is stopped, or the previous run never ends |
+| The container has no `bash` | Set the job's **Shell** to `sh` |
+| No shell at all | A distroless or scratch image cannot run cron jobs |
+| Works in the Console, fails as a job | Use absolute paths, or set what is missing in the job's **Variables** |
+| Runs end **Unknown** | Deplo lost the server during the run. Check that server |
+
+## The console is missing or a command fails
+
+| What you see | What to do |
+| --- | --- |
+| No **Console** in the app's sidebar | Turn on **Console** in **Settings -> Advanced**, start the app, or ask for **Open an app's console** |
+| `! No shell in this container.` | Run a binary that exists in the image, without pipes or redirects |
+
+## A move to another server or team does not finish
+
+| What you see | What to do |
+| --- | --- |
+| The app stays stopped on the new server | The old server was unreachable. Redeploy once it is back, or **Deploy anyway** without the data |
+| A transfer to another team is refused | An instance admin adds that team to the server's **Who can deploy** |

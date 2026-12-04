@@ -1,97 +1,113 @@
 ---
-title: Databases and backups
-description: Fix database connections, startup, backups, restores, and encryption problems.
+title: Data, storage and backups
+description: Fix lost or unwritable app data, database connections and startup, and failed backups and restores.
 ---
 
-import { Database, DatabaseBackup, ShieldCheck } from "lucide-react";
+Find what you see on the app, the database or the backup, then apply the fix next to it.
+
+## The data disappears on deploy
+
+A container starts empty on every deploy. Mount the folder the app writes to as a **Volume** in
+**Settings -> Storage**, then redeploy. See [Persistent storage](/guides/configure/storage).
+
+## Permission denied inside the container
+
+The container's user does not own the folder.
+
+- **A Volume:** make the image create the folder as its own user.
+- **A Bind:** fix the folder's owner on the server.
+
+A **Bind** needs **Bind server folders**, which an instance admin grants in **Settings -> Users**.
 
 ## An app cannot reach its database
 
-| Check | Why |
+| Check | Fix |
 | --- | --- |
-| Same server and same Environment? | Only then the app gets the private address. Otherwise the database needs **Expose publicly** |
-| `DATABASE_URL comes from db-main, which runs on another server and is not publicly reachable` | The deploy refuses it. Move one next to the other, or turn on **Expose publicly** |
-| Is the variable connected? | A connected variable picks up a new password or address at every deploy; a hand-typed one does not. Use **Connect app** on the database's **Connected apps** card |
-| Is the database running? | Its status badge |
-| Redeployed after setting the variable? | Variables apply on the next deploy |
+| Same Environment, same server? | Only then the app reaches it by name. Otherwise move one, or turn on **Expose publicly** |
+| `DATABASE_URL comes from orders. orders runs on another server than blog and is not publicly reachable.` | The deploy stops. Move one next to the other, or turn on **Expose publicly** |
+| Is the variable connected? | Use **Connect app** on the database's **Connected apps** card. A typed or edited value does not follow a new password or address |
+| Redeployed since? | A variable applies on the next deploy |
+| Is the database running? | Its badge says. Start it |
+
+See [Databases](/guides/data/databases) and [Cannot resolve host](/troubleshooting/deploys-and-builds#cannot-resolve-host).
+
+## Authentication fails after Rotate password
+
+The app keeps the old password until it redeploys. A connected variable takes the new one on that
+deploy; a typed one needs updating first.
+
+## The build cannot reach the database
+
+A build is not on the app's private network. Turn on **Expose publicly**: the build then gets the
+public address.
 
 ## A database does not start
 
-- `Database is still provisioning - wait for it to finish before redeploying it.`: wait.
-- **Error right after creating it:** the alert `Database db-main could not be set up` says why.
-- **After a version change:** a new major version may reject the old data directory. Dump,
-  rebuild, restore.
-- **After a custom command on Redis:** keep `--requirepass`, or password auth is off.
-- **After a server move:** `Moved db-main's data to edge-2, but its stack did not start there`.
-  Redeploy the database. A failed copy rolls the move back and leaves it on its original server.
+- `Database is still provisioning - wait for it to finish before redeploying it.`: wait. Stuck? The
+  server could not pull the image, or is offline.
+- **Right after creating it:** the alert `Database db-main could not be set up` says why.
+- **After lowering Version:** the engine cannot read the newer data. Restore a backup on the old
+  version.
+- **After a custom command on Redis:** keep `--requirepass`, or it has no password and its backups
+  fail.
+- **After a move:** `Moved db-main's data to edge-2, but its stack did not start there`. Redeploy
+  the database.
 
 ## A Rebuild removed the data
 
-**Rebuild deletes the volume** and provisions a fresh database; the connection string still works.
-Use **Redeploy** for a change that keeps the data, and restore a backup if data is missing.
+**Rebuild** starts over with an empty database, and the connection string still works. Restore a
+backup. For a change that keeps the data, use **Redeploy**.
 
-## Deleting a database is refused
+## A database setting is refused
 
-`db-main was NOT deleted`: the host did not confirm that both the container and the volume are
-gone. Try again once the server is back. If the host is never coming back, **Delete anyway**
-removes it from Deplo and keeps retrying the teardown on that host.
+- **Delete:** `db-main was NOT deleted` means the server has not confirmed the data is gone, or a
+  backup destination cannot be reached. Server gone for good? Tick **Delete it from Deplo anyway**.
+- **Environment:** locked while apps are connected. **Disconnect all apps**, change it, connect them
+  again.
+- **A config file:** its path is inside the engine's data directory. Pick another path.
+- **Move to another team:** `already has a database named "orders"`. Rename one of them first.
 
 ## A backup destination test fails
 
-**Connection log** in the destination's menu shows the failed step and the equivalent commands.
+**Connection log**, in the destination's menu, shows the step that failed.
 
-| Error | Usual cause |
+| Error | Fix |
 | --- | --- |
-| `write probe to bucket "backups"` | The key is read-only. The test writes an empty object on purpose |
-| `reach bucket "backups"` | Wrong endpoint or region |
-| `bucket "backups" does not exist (or the credentials cannot see it)` | Wrong bucket name, or a key scoped to another bucket |
-| A folder fails to resolve | The path does not exist on that server, or the agent cannot write there |
-| Anything on a private address | Refused unless an instance admin ticks **This bucket is on my own network** |
+| `write probe to bucket "backups"` | The key is read-only. Use one that can write and delete |
+| `reach bucket "backups"` | Check **Endpoint** and **Region** |
+| `bucket "backups" does not exist` | Wrong bucket name, or a key scoped to another bucket |
+| A folder fails | The path does not exist on that server |
+| A private address is refused | An instance admin ticks **This bucket is on my own network** |
 
-## A backup run fails
+## A backup fails
 
-- **No space** on the destination server.
-- **The workload is not running.** Backups read from the live target.
-- `This server is offline.`: it lost its connection to Deplo during the run. Bring it back online,
-  then run the backup again.
+- `eu-2 has 2.0 GB free, too little for this backup`: free space on that server, or pick another
+  destination.
+- `edge-2, this backup's destination, is offline`: bring the server back online, then **Back up
+  now**.
 
 ## A scheduled backup left no run
 
-- `Nothing to back up yet for <app>`: its data holds no file on its server. Nothing is kept and no
-  alert is sent; write some data and the next run backs it up.
-- `Skipped a backup of <name>: it is not running on <server> right now`: start it, and the next
-  scheduled run takes it.
-- A restore point turned **failed** with `its archive holds no file of <app>'s data, so it is not a
-  backup`: that run held nothing to restore. The runs before and after it are kept.
+- `Nothing to back up yet for web`: its data holds no file yet. The next run after it writes some
+  takes it.
+- `Skipped a backup of web: it is not running on eu-1 right now`: start it.
+- **A run failed with `its archive holds no file of web's data`:** nothing to restore in it. The
+  others are kept.
 
-## The app's data was not in the backup
+## The data was not in the backup
 
-An app's schedule does not include its databases. Schedule the databases too.
+An app backup holds its Volumes and Files, not a Bind and not its databases. Schedule each database
+too. See [Backups and restore](/guides/data/backups-and-restore).
 
 ## A restore fails
 
-- `this backup is not the one Deplo wrote`: the artifact changed since the backup ran.
-- **Wrong encryption key:** use **Restore from file** and paste the destination's recovery key.
-- **Confirmation refused:** type the target's name exactly. A restore is destructive.
-
-## A backup artifact will not decrypt
-
-Artifacts use `age`, one key pair per destination. Take **Download recovery key** from the
-destination's menu and store it outside Deplo: without the control plane it is the only way in.
-
-```bash
-age -d -i deplo-recovery-key.txt backup.tar.gz.age > backup.tar.gz
-```
+- `this backup is not the one Deplo wrote`: the file changed since the backup ran. Pick another
+  restore point.
+- **An `.age` file:** paste the recovery key of the destination that wrote it. See
+  [Save the recovery key](/guides/data/backups-and-restore#save-the-recovery-key).
+- **Restore stays greyed out:** type the app's or the database's name exactly.
 
 ## Old backups are disappearing
 
-**Keep is a count, not days.** `Keep 7` keeps the seven most recent backups; older ones are removed
+**Keep** is a count, not days. `Keep 7` keeps the seven most recent backups and removes older ones
 after each successful run.
-
-## Next steps
-
-<Cards>
-  <Card icon={<Database className="text-blue-400" />} title="Databases" description="Creating, connecting, versions and commands" href="/guides/data/databases" />
-  <Card icon={<DatabaseBackup className="text-blue-400" />} title="Backups and restore" description="Destinations, schedules, restoring" href="/guides/data/backups-and-restore" />
-  <Card icon={<ShieldCheck className="text-blue-400" />} title="Disaster recovery" description="Recovering the control plane itself" href="/operations/disaster-recovery" />
-</Cards>
