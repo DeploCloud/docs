@@ -1,9 +1,7 @@
 ---
-title: Move from another Deplo
-description: Move a team from one Deplo to another, data included, without installing anything on the old one.
+title: Between Deplos
+description: Move a whole Deplo to a new machine, or bring some of its teams into another Deplo.
 ---
-
-import { ArrowRightLeft, KeyRound, Database, Globe } from "lucide-react";
 
 <Callout type="info" title="Beta">
   This feature is currently beta/experimental and subject to change. It is not
@@ -11,162 +9,167 @@ import { ArrowRightLeft, KeyRound, Database, Globe } from "lucide-react";
   GitHub](https://github.com/DeploCloud/deplo/issues).
 </Callout>
 
-A wizard reads one team from another Deplo and recreates it here, data included. The old Deplo
-hands everything over itself: **nothing is installed on its machines**, and the wizard goes from
-**Connect** straight to **Review**.
+Both live in **Settings -> Deplo -> Migrations -> Between Deplo**. Nothing is installed on the old
+Deplo, and it keeps running until you switch.
 
-Use it to bring a team into a Deplo that already runs other teams. To copy a **whole** Deplo onto
-a fresh machine, use [Move Deplo to another machine](/operations/move-deplo) instead.
+| You want to | Use |
+| --- | --- |
+| Copy the whole Deplo, every team, account, app and database, to a new machine | **Move this Deplo** |
+| Bring one or more teams into a Deplo that already runs others | **Import teams** |
 
-## Before you start
+**Both Deplos must run the same version.** Update under **Settings -> Deplo -> Updates**.
 
-### Update both Deplos
+<Tabs items={["Move this Deplo to a new machine", "Import teams from another Deplo"]}>
+<Tab value="Move this Deplo to a new machine">
 
-The old Deplo needs 0.5.0 or newer, and both should run the same version. An older one says
-**That Deplo is too old to hand itself over**, or sends less and the report names what it left
-out. Update under **Settings -> Deplo -> Updates**.
-
-### Create a token on the old Deplo
-
-In **Settings -> API tokens**, press **New token**:
-
-- **Access**: the team you are moving, as a whole. A token limited to projects or apps is refused.
-- **Template**: **Root access**. The minimum is **Reveal secret values**, **Start & stop apps** and
-  **Start & stop databases**; without the rest, roles and member access (**Manage members**), git
-  tokens, registry passwords and bucket keys stay behind and the report says so.
-- **Expires**: a short span, for example **In 30 days**.
-
-A custom certificate's private key only travels when the token belongs to an instance admin.
-
-<Callout type="warn" title="This token can read every secret of the team">
-  Every read writes **Read this team, secrets included, to move it to another Deplo** to the old
-  Deplo's **Activity**. Revoke the token when the migration is done.
-</Callout>
-
-A token reads one team. For each extra team, create another and press **Add**. The new Deplo only
-needs the old one's panel address, for example `https://deplo.example.com`: no SSH, no agent port.
-
-## Run the migration
+Everything comes across as it was, apps in the exact version they run, with no rebuild. API tokens
+and deploy hooks keep working. The old Deplo needs an https address.
 
 <Steps>
 <Step>
 
-**Open Settings -> Deplo -> Migrations** on the new Deplo, then **Between Deplo -> Another Deplo
-to this Deplo -> Only some teams**.
+### Install Deplo on the new machine
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+Sign in and leave it empty. Add servers now if you want the apps spread over several.
 
 </Step>
 <Step>
 
-**Connect.** Enter the old Deplo's **Panel address** and paste the token. Add one token per team.
+### Create a move code on the old Deplo
+
+**This Deplo to another Deplo -> Create move code**. It is shown once and expires after an hour.
 
 </Step>
 <Step>
 
-**Review and start.** Tick what comes over and pick where each app runs and is built. Every
-ticked service is stopped on the old Deplo when its data copy starts. Press **Start migration**;
-you can close the tab.
+### Connect from the new Deplo
+
+**Another Deplo to this Deplo -> Everything**. Enter the old Deplo's address, like
+`https://deplo.example.com`, and the move code.
 
 </Step>
 <Step>
 
-**People, then Done.** See [Members](#members) below.
+### Choose where everything lands
+
+Each old server gets a server here, this machine by default. Pick others to spread the load.
 
 </Step>
 <Step>
 
-**Point your domains here and deploy.** Update each domain's DNS, open each app, check it, and
-press **Deploy**.
+### Start the move
+
+Click **Start move**. The copy signs everyone out of the new Deplo: sign in again with your account
+from the old one.
+
+</Step>
+<Step>
+
+### Switch over
+
+Point each domain at its new server, for example the `A` record of `shop.example.com`. Then click
+**Turn on** in the banner: crons and scheduled backups start paused, so nothing runs twice.
 
 </Step>
 </Steps>
 
-### Keep the old one running
+<Callout type="warn" title="Keep the progress page to yourself">
+  Its address works without signing in. Whoever has it can follow and retry the move.
+</Callout>
 
-In **Review**, **Advanced -> Keep everything running on** the old Deplo makes a copy for testing or
-staging:
-nothing is stopped on the old Deplo, databases come over as a snapshot, files are copied while the
-apps keep writing, and crons, backups and deploy on push arrive switched off. You choose when to
-switch.
+- **On the old Deplo**, an app with data stops only while its data copies. Changes made there after
+  the copy started do not come across.
+- **To keep the panel's address**, point it at the new machine and set it as the
+  [panel address](/operations/panel-address-and-certificates). With a new address, passkeys must
+  be set up again.
+
+</Tab>
+<Tab value="Import teams from another Deplo">
+
+<Steps>
+<Step>
+
+### Create a token on the old Deplo
+
+**Settings -> API tokens -> New token**:
+
+- **Access**: the whole team. A token limited to projects or apps is refused.
+- **Template**: **Root access**. A token with less leaves members, git tokens, registry
+  passwords and bucket keys behind.
+- **Expires**: soon, like **In 30 days**.
+
+</Step>
+<Step>
+
+### Connect from the new Deplo
+
+**Another Deplo to this Deplo -> Only some teams**. Enter the old Deplo's address, like
+`https://deplo.example.com`, and paste the token. **Add** a token for each other team.
+
+</Step>
+<Step>
+
+### Review and start
+
+Tick what comes over, pick where each app runs and builds, then click **Start migration**. Each
+ticked service stops on the old Deplo while its data copies.
+
+</Step>
+<Step>
+
+### People
+
+Someone who already has an account here gets their role back. Someone who registers through a link
+joins able to view only. Without **Manage members** on the token, everyone joins as a plain member.
+
+</Step>
+<Step>
+
+### Point your domains here and deploy
+
+Update each domain's DNS, open each app, check it, and click **Deploy**.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="This token can read every secret of the team">
+  Every read shows in the old Deplo's **Activity**. Revoke the token when the migration is done.
+</Callout>
+
+**To test first**, open **Advanced** in **Review** and turn on **Keep everything running on** the
+old Deplo. Nothing stops there, and crons, backups and deploy on push arrive switched off.
+
+</Tab>
+</Tabs>
 
 ## What lands as what
 
-| On the old Deplo | Here |
-| --- | --- |
-| Projects and environments | The same, with colour, kind and branch |
-| Apps outside any project | The same folder tree, or the top level |
-| App from a git repository | The same repository, branch, watch paths and build settings, with its git connection |
-| App from a Docker image | The same image. One that is in no registry is copied from the old server |
-| App from an uploaded archive | The same archive |
-| Compose stack | The same compose file, files and compose flags |
-| Database | The same engine, version, user and password, with its data |
-| Volumes and the app's own files | Copied across |
-| Variables, preview settings and preview variables | The same values. A secret stays a secret |
-| Shared variables | The same level (team, project, environment), linked to the same apps |
-| Domains | The same hostnames, path, port, middlewares, CORS, security headers and www redirect |
-| Basic auth, health check, resources, rollback count | The same |
-| Published host ports | The same, with the publish-ports permission |
-| Cron jobs, on apps and databases | Every setting and variable |
-| Registries | Once per team, with their passwords |
-| Backup destinations and schedules | Buckets keep their restore points. A server-disk destination starts empty on a server here |
+Everything comes across as it was, secrets stay secrets. The exceptions:
 
-## What changes on the way
+- **A free address the old Deplo generated** gets a new one. The app's **Domains** shows which
+  became which.
+- **Restore points on a server's disk** stay with the old Deplo. Restore from there.
+- **Pushes keep deploying on the old Deplo** until you point the webhooks at the new one.
+- **Import only:** API tokens, notification channels and GitHub App links do not come across, and
+  deploy hooks get a new address.
 
-- **An address the old Deplo generated gets a new one.** The app's **Domains** shows which became
-  which.
-- **Connection strings are rewritten** to the database's new host. Values an app stored itself are
-  not.
-- **A second service name in one Environment is renamed**: the second `db` becomes `<app>-db`.
-- **The deploy hook gets a new address.** Give it to whatever called the old one.
-- **Pushes:** where the git provider allows it, Deplo adds its own webhook. The old one still
-  deploys on the old Deplo; remove it there.
-- **Apps in folders the token's owner cannot open are left out.** The report gives their count,
-  never their names.
+## Two Deplos, from now on
 
-## Members
+After the move, a change on one stays there.
 
-- **With Manage members on the token:** someone who already has an account here gets their role
-  and access back. Someone who registers through a link joins able to view only, and the report
-  says what they had.
-- **Without it:** everyone joins as a plain member.
+- **API tokens, deploy hooks and members** exist on both. A token revoked on one still works on the
+  other.
+- **Backups made before the move** show on both, and the new Deplo never deletes them.
+- **Nothing on the old Deplo is deleted.** [Uninstall it](/operations/remove-a-server-or-uninstall),
+  or remove the team there, once the new one works.
 
-Access to a single environment cannot be rebuilt yet; the report names those people.
+## Back out
 
-## What is left behind
+- **Move:** **Cancel move** deletes everything copied here and starts what the old Deplo paused.
+- **Import:** **Stop and undo**, as in [Migrations](/migrations#back-out).
 
-- **API tokens and notification channels.** Create them again here.
-- **Restore points on a server's disk.** They stay with the old Deplo; restore from there.
-- **A GitHub App link.** Link one under the app's Source settings before deploying.
-
-## Backing out
-
-- **Stop and undo**, in any step, removes everything the run created here with its data, and
-  starts again what it stopped on the old Deplo.
-- **A run that fails on its own is not rolled back.** A service whose data did not arrive refuses
-  to deploy until you copy the data again or press **Deploy anyway**.
-- **Nothing on the old Deplo is deleted.** Remove the team there yourself once the new one works.
-
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| **That address is this Deplo** | Use the old Deplo's address. |
-| **That is a Deplo. Paste one of its API tokens** | The key is not a Deplo token. Create one on the old Deplo. |
-| **That Deplo refused the token** | It expired, was revoked, or comes from another Deplo. |
-| **This token cannot stop what it would move** | Add **Start & stop apps** and **Start & stop databases**. |
-| **You don't have permission to reveal secret values** | Add **Reveal secret values** to the token. |
-| **is limited to specific projects and can't access a team export** | Set the token's **Access** to the whole team. |
-| **That Deplo is too old to hand itself over** | Update the old Deplo. |
-| **That Deplo is newer than this one** | Update this Deplo. |
-| **could not reach the server this service runs on** | That server is offline on the old Deplo. Bring it back, then copy the data again. |
-| The https certificate **is not one this machine trusts** | Use an address with a valid certificate. |
-
-More in [Migrations](/migrations#troubleshooting).
-
-## Next steps
-
-<Cards>
-  <Card icon={<ArrowRightLeft className="text-blue-400" />} title="Migrations" description="What comes across, and what needs a look" href="/migrations" />
-  <Card icon={<KeyRound className="text-blue-400" />} title="API tokens" description="Access, capabilities and expiry" href="/advanced/api-tokens-and-oauth" />
-  <Card icon={<Globe className="text-blue-400" />} title="Domains and HTTPS" description="Repointing DNS after a migration" href="/guides/networking/domains-and-https" />
-  <Card icon={<Database className="text-blue-400" />} title="Backups and restore" description="What to take before you move anything" href="/guides/data/backups-and-restore" />
-</Cards>
+Something wrong? See [Migrations](/troubleshooting/migrations).

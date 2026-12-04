@@ -1,9 +1,7 @@
 ---
 title: Migrations
-description: Move an existing Dokploy or Coolify installation, or another Deplo, to Deplo, data included.
+description: Move from Dokploy, Coolify or another Deplo to Deplo, data included.
 ---
-
-import { Layers, Globe, Database, ServerCog, ArrowRightLeft } from "lucide-react";
 
 <Callout type="info" title="Beta">
   This feature is currently beta/experimental and subject to change. It is not
@@ -11,119 +9,152 @@ import { Layers, Globe, Database, ServerCog, ArrowRightLeft } from "lucide-react
   GitHub](https://github.com/DeploCloud/deplo/issues).
 </Callout>
 
-Deplo reads a Dokploy or Coolify installation through its API and recreates it here: projects,
-apps, databases, domains, variables and volumes, data included. No SSH into the old panel, and
-nothing on it is deleted. [Another Deplo](/migrations/move-from-another-deplo) is read the same
-way, one team at a time.
+A wizard reads your old panel through its API and recreates it in Deplo: projects, apps,
+databases, domains, variables, volumes, cron jobs and backups, data included.
 
-## Two routes
+## Pick a source
 
-| | Take over this server | From another server |
+| Moving from | What the wizard asks for |
+| --- | --- |
+| [Dokploy](/migrations/move-from-dokploy) | An API key per organization |
+| [Coolify](/migrations/move-from-coolify) | A token per team |
+| [Another Deplo](/migrations/move-from-another-deplo) | A move code, or a token per team |
+
+## Pick a route
+
+| | From another server | Take over this server |
 | --- | --- | --- |
-| Where Deplo runs | The machine the old panel runs on | A machine of your own |
-| How you start it | The installer finds the panel and asks | **Settings -> Deplo -> Migrations** |
-| Who can run it | Whoever installs Deplo | An instance admin |
-| Where apps land | This machine | A server you pick, per app |
-| Ports 80 and 443 | Deplo takes them at the end | Untouched |
-| The old panel afterwards | Removed from the machine | Still there, still yours |
+| Deplo runs on | A machine of your own | The machine the old panel runs on |
+| You start it from | **Settings -> Deplo -> Migrations** | The installer |
+| Apps land on | A server you pick, per app | This machine |
+| The old panel afterwards | Still there, still yours | Removed |
 
-Another Deplo always takes the second route. A Deplo agent on each source machine reads the
-volumes, and the data passes through the control plane. Another Deplo needs no agent: it hands its
-data over itself.
+Another Deplo always takes the first route.
 
-## The wizard
+## Before you start
 
-| Step | What it asks for |
-| --- | --- |
-| **Connect** | The panel's address and a token, one per source team. |
-| **Install** | One command to run as root on each source machine. Skipped for another Deplo. |
-| **Review** | What comes over and where it lands, then **Start migration**. |
-| **People** | Single-use registration links for the panel's members. |
-| **Take over** | Takeover only. The confirmation that moves ports 80 and 443. |
-| **Done** | The report. |
+- **Snapshot every source machine.** After a takeover, it is the only way back.
+- **Root on each source machine**, to run one command. No port has to be open on it.
+- **Free disk where the apps land**, enough for all their data.
 
-A takeover starts with one choice: **Bring your data over** or **Start clean**. Start clean jumps
-straight to **Take over**.
+## Run the wizard
 
-## What comes across
+<Steps>
+<Step>
 
-| Shape | Notes |
-| --- | --- |
-| An app from a Docker image | Image, tag, environment, ports. A custom command is named in the report. |
-| An app from a compose file | Rendered as written, with its named volumes. |
-| An app built from a git repository | Repository, branch, build settings. |
-| Managed databases | Postgres, MySQL, MariaDB, MongoDB, Redis and ClickHouse, with their data. |
-| Named volumes, bind mounts, single-file binds | Copied to the destination and re-pointed. |
-| Environment variables | Per app and shared, with their values. |
-| Domains and routes | Including a path prefix and a per-domain port. |
-| Basic auth | Users and passwords, flagged because they skipped Deplo's password rules. |
-| Cron jobs | Schedule and command. |
-| Backup destinations and schedules | Tested on arrival. |
-| Preview-only variables | As the app's own preview variables. |
+### Connect
 
-Inside a volume, contents, permissions, ownership, empty directories, zero-byte files, long paths,
-hard links and symbolic links within the volume are preserved.
+**Settings -> Deplo -> Migrations -> Other panels**. Enter the old **Panel address**, like
+`http://203.0.113.10:3000`, and paste a key per team. Each lands in the team with the same name,
+or a new one.
+
+</Step>
+<Step>
+
+### Install
+
+Run each printed command as root on its source machine. The row goes from **Waiting for the
+agent** to **Connected**. Deplo removes it again when the run ends.
+
+</Step>
+<Step>
+
+### Review
+
+Tick what comes over and pick the server each app runs and builds on (**Build all on** sets every
+build at once). Click **Start migration**. You can close the tab: a chip on every page shows the
+progress.
+
+</Step>
+<Step>
+
+### People
+
+Members get single-use registration links and join as plain members. Someone who already has an
+account here is added to the team.
+
+</Step>
+<Step>
+
+### Deploy
+
+Nothing is deployed for you. Open each app, check it, and click **Deploy**. Then point your
+domains' DNS at the new server.
+
+</Step>
+</Steps>
+
+**Every service you tick stops on the old panel** when its data copy starts.
+
+## Take over this server
+
+<Steps>
+<Step>
+
+### Run the installer on the old panel's machine
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+It finds Dokploy or Coolify and asks whether Deplo may replace it. Answer no and nothing is
+installed.
+
+</Step>
+<Step>
+
+### Open the address it prints
+
+Create your account, then pick **Bring your data over** or **Start clean**. Start clean deletes the
+old panel and everything it runs, and cannot be undone.
+
+</Step>
+<Step>
+
+### Run the wizard
+
+The panel address is filled in. Follow the [steps above](#run-the-wizard): everything lands on this
+machine.
+
+</Step>
+<Step>
+
+### Take over
+
+Opens once every team has landed. Tick the boxes it shows and type the old panel's name. Deplo
+removes the old panel, keeps your apps' data on the disk, and moves to https by itself.
+
+</Step>
+</Steps>
+
+## Back out
+
+- **Stop and undo**, in any step, removes what the run created here and starts the stopped
+  services on the old panel again.
+- **A run that fails is not undone.** A service whose data did not arrive refuses to deploy until
+  you click **Copy the data again** or **Deploy anyway**.
+- **On a takeover, before the ports move**, **Cancel and remove Deplo** starts the old panel again
+  and uninstalls Deplo. After that, only your snapshot brings it back.
 
 ## What needs a look
 
-Deplo brings across what it can and lists the rest in the report.
+The report at the end lists what did not come across. The usual ones:
 
-| Shape | What happens |
-| --- | --- |
-| A stack that reaches the host | `privileged`, `network_mode: host`, `cap_add`, devices: needs the **Bind server folders** permission. Without it the stack stays behind and the report names the keys. |
-| An image from a private registry | The reference comes across, the credentials do not. The report names the registry. |
-| Device nodes, sockets, named pipes, symlinks leaving their volume | Not copied. Each is listed with its path. |
-| State outside the app | A host cron entry, a systemd unit, a file no mount points at. |
-| More replicas than one | Deplo runs one container per app. |
-| A small destination disk | Deplo warns when the receiving disk has under 5 GiB or 10% free. A copy needs room for both copies. |
+- **Registry passwords and git deploy keys** never come across. Add the registry in
+  [Docker image](/guides/deploy/docker-image) and a [git connection](/guides/deploy/from-git).
+- **Values an app saved itself**, like a stored site URL, keep the old address. Connection strings
+  to a database are rewritten.
+- **Temporary hostnames** (`sslip.io`, `traefik.me`, `nip.io`) get a new free `deplo.site` address.
+  Your own domains come across as they are.
+- **A stack that reaches the host** (`privileged`, `network_mode: host`, devices) needs
+  **Bind server folders**, or it stays behind.
+- **More than one replica** arrives as one: raise **Replicas** in the app's **Advanced** settings.
+- **State outside the app**: a host cron entry, a systemd unit, a file no mount points at.
 
-Never migrated: Dokploy and Coolify registry passwords and git deploy keys, host files such as
-`/etc/localtime`, networks you created by hand, and engines Deplo lacks (`libsql` on Dokploy,
-`keydb` and `dragonfly` on Coolify).
+## Good to know
 
-## Stopping, data, and going back
+- **Past migrations**, top right of the tab, keeps each run's report and log for 90 days.
+- **Security headers start off** on a moved app's domains. Turn them on in
+  [Domains and HTTPS](/guides/networking/domains-and-https).
 
-- **Every service you tick is stopped on the old panel when its data copy starts**, and stays
-  stopped after a finished run.
-- **The destination is emptied before it is written.** A second run does not merge two copies.
-- **Stop and undo**, in any step, removes everything the run created here with its data and
-  starts the stopped services again on the old panel.
-- **A run that fails on its own is not rolled back.** A service whose data did not arrive refuses
-  to deploy until you copy the data again or press **Deploy anyway**.
-- **Nothing is deployed for you.** Open each app, check it, press **Deploy**.
-- **Past runs are kept 90 days.** **Past migrations**, top right of the tab, lists them with their
-  report and log; after 90 days a finished run is deleted with both, and **Copy the data again** goes
-  with it. The apps it brought over stay.
-
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| The https certificate **is not one this machine trusts** | Deplo cannot be told to accept it. Use the panel's plain http address, for example `http://203.0.113.10:3000`. |
-| **but nothing is running behind it** (a 502, or a Cloudflare 521) | The panel behind the proxy or CDN is down. Start it, or point Deplo at the panel's own address. |
-| **This address is Cloudflare's, not the machine's** | The Install row needs the machine's own IP. Enter it there. |
-| Stuck on **Waiting for the agent** | The command has not run on that machine, or the machine cannot reach this Deplo. |
-| One source machine does not answer | Its services are named in the report and blocked from deploying. The other machines are still copied. |
-| A volume arrives empty | The app refuses to deploy until you decide. One volume copy stops after 7 hours, so copy a huge volume over a slow link by hand. |
-| **is also mounted by** another app | The copy empties its target first, so nothing was written. Give one app its own directory, then copy the data again. |
-| A single-file bind is refused | The destination server's agent is too old. Update it, then copy the data again. |
-| **already has a migration running in this team** | One run per team at a time. Wait, or stop it under **Settings -> Deplo -> Migrations**. |
-| **Agent still installed** | Deplo removes its agent from source machines when the run ends and could not here. Press **Remove from Deplo**, or run the printed command as root. |
-| **The server agent did not install** during a takeover | Re-run `/opt/deplo/install.sh`, or use the command under **Settings -> Servers**. |
-| The port move failed | Deplo put the ports back and started the old panel again. The step names what holds the port, next to **Try again**. |
-| Stuck on **Moving the ports** | Read `systemctl status deplo-takeover` and `/var/log/deplo-takeover.log`. Re-run the installer and the takeover resumes. Stay on the http address until then. |
-
-Measured on 4 September 2026, each panel on two machines, the remote route landing on a third:
-**66 of 67** Dokploy apps and **60 of 62** Coolify apps landed untouched. The misses were one
-private git repository (its deploy key never leaves the old panel) and, on Coolify, one app the
-token could not stop.
-
-## Next steps
-
-<Cards>
-  <Card icon={<Layers className="text-blue-400" />} title="Move from Dokploy" description="Both routes, against a Dokploy panel" href="/migrations/move-from-dokploy" />
-  <Card icon={<Globe className="text-blue-400" />} title="Move from Coolify" description="Both routes, against a Coolify panel" href="/migrations/move-from-coolify" />
-  <Card icon={<ArrowRightLeft className="text-blue-400" />} title="Move from another Deplo" description="One team at a time, nothing installed on the old one" href="/migrations/move-from-another-deplo" />
-  <Card icon={<ServerCog className="text-blue-400" />} title="Server roles" description="What a migration source is, and is not" href="/advanced/server-roles" />
-  <Card icon={<Database className="text-blue-400" />} title="Backups and restore" description="What to take before you move anything" href="/guides/data/backups-and-restore" />
-</Cards>
+Something wrong? See [Migrations](/troubleshooting/migrations).
