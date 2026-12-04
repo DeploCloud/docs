@@ -860,7 +860,7 @@ The scope is four optional lists on the same input (\`teamIds\`, \`projectIds\`,
     ],
     seeAlso: [
       { title: "Authentication", description: "Sending a token on a request", href: "/api-reference/authentication" },
-      { title: "API tokens and OAuth", description: "The same model, from the dashboard", href: "/advanced/api-tokens-and-oauth" },
+      { title: "API tokens", description: "The same model, from the dashboard", href: "/guides/integrations/api-tokens" },
       { title: "Capabilities", description: "The full list a token draws from", href: "/reference/capabilities" },
     ],
   },
@@ -888,7 +888,7 @@ Every request acts in exactly one team. \`viewerTeam\` says which. A session pic
     ],
     seeAlso: [
       { title: "Members and roles", description: "Who is in the team and what they may do", href: "/api-reference/members-and-roles" },
-      { title: "Teams and capabilities", description: "The concept", href: "/concepts/teams-and-capabilities" },
+      { title: "Teams and capabilities", description: "The concept", href: "/guides/team/members" },
     ],
   },
   {
@@ -912,7 +912,7 @@ A role is a named set of [capabilities](/reference/capabilities), owned by the t
     ],
     seeAlso: [
       { title: "Members", description: "Adding and removing people, in the dashboard", href: "/guides/team/members" },
-      { title: "Roles and permissions", description: "Building a role, in the dashboard", href: "/guides/roles-and-permissions" },
+      { title: "Members and roles", description: "Building a role, in the dashboard", href: "/guides/team/members" },
       { title: "Capabilities", description: "The full list", href: "/reference/capabilities" },
     ],
   },
@@ -970,7 +970,7 @@ A **folder** groups apps in the overview and can be shared with a member at a ca
     ],
     seeAlso: [
       { title: "Apps, projects and environments", description: "The concept", href: "/concepts/apps-projects-and-environments" },
-      { title: "Folder shares", description: "Sharing a folder, in the dashboard", href: "/guides/roles-and-permissions/folder-shares" },
+      { title: "Members and roles", description: "Sharing a folder, in the dashboard", href: "/guides/team/members" },
     ],
   },
   {
@@ -1041,9 +1041,9 @@ Every write here changes what the **next** deploy renders. None of them starts a
       },
     ],
     seeAlso: [
-      { title: "Build settings", description: "The dashboard view", href: "/guides/releases/build-settings" },
-      { title: "Resource limits", description: "What each limit does", href: "/advanced/resource-limits" },
-      { title: "Persistent storage", description: "Volumes and files", href: "/guides/data/persistent-storage" },
+      { title: "Build settings", description: "The dashboard view", href: "/guides/configure/build-settings" },
+      { title: "Resources and replicas", description: "What each limit does", href: "/guides/configure/resources-and-replicas" },
+      { title: "Persistent storage", description: "Volumes and files", href: "/guides/configure/storage" },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ A rollback re-runs the image an earlier build already produced, no rebuild. Only
       { title: "Rolling back", ops: [m("rollbackDeployment")] },
       {
         title: "Screenshots",
-        intro: `Deplo takes a light and a dark picture of a deployment once it is live. See [what happens on a deploy](/concepts/what-happens-on-a-deploy#a-picture-is-taken).`,
+        intro: `Deplo takes a light and a dark picture of a deployment once it is live. See [what happens on a deploy](/guides/configure/build-settings#deployment-screenshots).`,
         ops: [m("retakeDeploymentScreenshot")],
       },
       { title: "Pruning history", ops: [m("deleteDeployments"), m("deleteAllDeployments")] },
@@ -1074,8 +1074,8 @@ A rollback re-runs the image an earlier build already produced, no rebuild. Only
     ],
     seeAlso: [
       { title: "REST endpoints", description: "The deploy hook, upload and log stream", href: "/api-reference/rest" },
-      { title: "Rollbacks", description: "The dashboard flow", href: "/guides/releases/rollbacks" },
-      { title: "Automatic deployments", description: "The deploy hook in context", href: "/guides/releases/automatic-deployments" },
+      { title: "Rollbacks", description: "The dashboard flow", href: "/guides/configure/rollbacks" },
+      { title: "Automatic deployments", description: "The deploy hook in context", href: "/guides/configure/automatic-deployments" },
     ],
   },
   {
@@ -1119,8 +1119,8 @@ A variable is \`plain\` or \`secret\` and applies to one or more \`targets\` (\`
       },
     ],
     seeAlso: [
-      { title: "Environment variables", description: "The dashboard guide", href: "/guides/config/environment-variables" },
-      { title: "Shared variables", description: "The dashboard guide", href: "/guides/config/shared-variables" },
+      { title: "Environment variables", description: "The dashboard guide", href: "/guides/configure/environment-variables" },
+      { title: "Shared variables", description: "The dashboard guide", href: "/guides/configure/environment-variables" },
       { title: "Pull request previews", description: "Preview-only overrides", href: "/api-reference/previews" },
     ],
   },
@@ -1155,7 +1155,7 @@ Basic auth is a separate grant, \`manage_basic_auth\`. A login applies to every 
     seeAlso: [
       { title: "Domains and HTTPS", description: "DNS states, routing, redirects", href: "/guides/networking/domains-and-https" },
       { title: "Automatic DNS", description: "Connecting a domain from the dashboard", href: "/guides/networking/automatic-dns" },
-      { title: "Custom certificates", description: "Uploading one and sharing it with teams", href: "/advanced/custom-certificates" },
+      { title: "Panel address and certificates", description: "Uploading a certificate and sharing it with teams", href: "/operations/panel-address-and-certificates" },
     ],
   },
   {
@@ -1186,7 +1186,7 @@ A managed database is provisioned and versioned the same way an app is, and reac
       },
       {
         title: "Moving to another team",
-        intro: `Needs \`move_databases\` in both teams. Ask \`databaseTransferInfo\` first: it lists the teams that can take it and what the move removes. See [Move to another team](/guides/team/transfers).`,
+        intro: `Needs \`move_databases\` in both teams. Ask \`databaseTransferInfo\` first: it lists the teams that can take it and what the move removes. See [Move to another team](/guides/configure/move).`,
         ops: [q("databaseTransferInfo"), m("transferDatabaseToTeam")],
       },
       {
@@ -1232,7 +1232,7 @@ A job runs a command inside a running container on a cron schedule. Every job be
       { title: "Jobs", ops: [m("createCronJob"), m("updateCronJob"), m("deleteCronJob"), m("setCronEnabled")] },
       { title: "Runs", ops: [m("runCronJobNow"), m("cancelCronRun")] },
     ],
-    seeAlso: [{ title: "Cron jobs", description: "The dashboard guide", href: "/guides/observability/cron-jobs" }],
+    seeAlso: [{ title: "Cron jobs", description: "The dashboard guide", href: "/guides/configure/cron-jobs" }],
   },
   {
     slug: "security-updates",
@@ -1298,8 +1298,8 @@ The webhook receivers themselves are REST: see [REST endpoints](/api-reference/r
       },
     ],
     seeAlso: [
-      { title: "Git connections", description: "The dashboard guide", href: "/guides/git-providers/git-connections" },
-      { title: "GitHub", description: "Installing the GitHub App", href: "/guides/git-providers/github" },
+      { title: "Git connections", description: "The dashboard guide", href: "/guides/deploy/from-git" },
+      { title: "GitHub", description: "Installing the GitHub App", href: "/guides/deploy/from-git" },
     ],
   },
   {
@@ -1311,7 +1311,7 @@ A registry credential lets a server pull a private image for an app deployed fro
 `,
     sections: [{ title: "Operations", ops: [q("registries"), m("addRegistry"), m("deleteRegistry")] }],
     seeAlso: [
-      { title: "Container registries", description: "The dashboard guide", href: "/guides/server/container-registries" },
+      { title: "Container registries", description: "The dashboard guide", href: "/guides/deploy/docker-image" },
       { title: "Deploy a Docker image", description: "Where the credential is used", href: "/guides/deploy/docker-image" },
     ],
   },
@@ -1351,9 +1351,9 @@ A server's \`role\` is \`everything\`, \`build\`, \`storage\` or \`import\`. The
       },
     ],
     seeAlso: [
-      { title: "Add a server", description: "The dashboard flow", href: "/guides/server/add-a-server" },
-      { title: "Server roles", description: "everything, build, storage", href: "/advanced/server-roles" },
-      { title: "Maintenance and advanced", description: "The dashboard view", href: "/guides/server/maintenance-and-advanced" },
+      { title: "Add a server", description: "The dashboard flow", href: "/operations/servers/add-a-server" },
+      { title: "Add a server", description: "Everything, build or backups", href: "/operations/servers/add-a-server" },
+      { title: "Maintenance and advanced", description: "The dashboard view", href: "/operations/servers/settings" },
     ],
   },
   {
@@ -1439,7 +1439,7 @@ The panel publishes itself through its host's proxy, so the address it answers o
     seeAlso: [
       { title: "Panel address and certificates", description: "The dashboard guide", href: "/operations/panel-address-and-certificates" },
       { title: "Update", description: "Updating Deplo", href: "/operations/update" },
-      { title: "Move Deplo to another machine", description: "The dashboard flow", href: "/operations/move-deplo" },
+      { title: "Move Deplo to another machine", description: "The dashboard flow", href: "/migrations/move-from-another-deplo" },
       { title: "Instance administration", description: "The dashboard view", href: "/operations/instance-administration" },
     ],
   },
