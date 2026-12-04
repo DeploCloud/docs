@@ -80,7 +80,7 @@ const config = {
       { source: "/api-reference/backup-destinations", destination: "/api-reference/backups", permanent: true },
       { source: "/api-reference/dokploy-import", destination: "/api-reference/migration", permanent: true },
       { source: "/api-reference/rest-and-mcp", destination: "/api-reference/mcp", permanent: true },
-      { source: "/advanced/mcp-server", destination: "/guides/mcp-server", permanent: true },
+      { source: "/advanced/mcp-server", destination: "/guides/integrations/mcp-server", permanent: true },
       // 2026-09: the migration pages became their own top-level section.
       { source: "/guides/what-migrates", destination: "/migrations", permanent: true },
       { source: "/guides/take-over-your-vps", destination: "/migrations", permanent: true },
@@ -142,6 +142,16 @@ const config = {
       { source: "/operations/move-deplo", destination: "/migrations/move-from-another-deplo", permanent: true },
       { source: "/guides/hosting-providers", destination: "/hosting-providers", permanent: true },
       { source: "/guides/hosting-providers/vps-template", destination: "/hosting-providers/vps-template", permanent: true },
+      { source: "/guides/mcp-server", destination: "/guides/integrations/mcp-server", permanent: true },
+      { source: "/advanced/api-tokens-and-oauth", destination: "/guides/integrations/api-tokens", permanent: true },
+      { source: "/reference/mcp-tools", destination: "/api-reference/mcp-tools", permanent: true },
+      { source: "/reference/installers/install", destination: "/reference/installers", permanent: true },
+      { source: "/reference/installers/install-agent", destination: "/reference/installers", permanent: true },
+      { source: "/reference/installers/uninstall", destination: "/reference/installers", permanent: true },
+      { source: "/reference/environment-variables", destination: "/reference/installers", permanent: true },
+      { source: "/reference/ports-networks-and-files", destination: "/reference/server-requirements", permanent: true },
+      { source: "/reference/supported-operating-systems", destination: "/reference/server-requirements", permanent: true },
+      { source: "/advanced/host-access-and-privileges", destination: "/reference/capabilities", permanent: true },
     ];
   },
 };
