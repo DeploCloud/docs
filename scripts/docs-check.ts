@@ -9,6 +9,8 @@ const BUDGETS: [string, number][] = [
   ["troubleshooting/", 1300],
   ["reference/", 1500],
   ["migrations/", 900],
+  ["operations/", 700],
+  ["hosting-providers/", 700],
   ["getting-started/", 650],
   ["", 500],
 ];

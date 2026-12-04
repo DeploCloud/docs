@@ -1,7 +1,6 @@
 // Pages of a feature still in beta: the chip by the title and the flask in the sidebar.
 // A page here carries the standard beta Callout, and one with the Callout is here.
 export const BETA_PAGES = new Set([
-  "/guides/git-providers/git-connections",
   "/guides/networking/automatic-dns",
   "/operations/move-deplo",
   "/migrations",
