@@ -11,7 +11,52 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Documentation writing rules
 
 These rules apply to every page under `content/docs/`. They are not optional style
-suggestions, they are the bar every doc page is reviewed against.
+suggestions, they are the bar every doc page is reviewed against. The API reference
+(`content/docs/api-reference/`, generated) is for developers and may stay technical; every
+other page follows "Who reads this" below.
+
+### Who reads this
+
+**A person using Deplo, never a person building it.** Every page answers one question: "how
+do I use this feature?". Not why it exists, not how it works inside.
+
+- **No internals.** No control plane, agent protocol, TLS between components, Docker network
+  names, retry schedules, timers, polling, caches, encryption details or "the server does the
+  asking". `concepts/how-deplo-works` says the minimum, once.
+- **No "why".** A sentence that justifies a design ("so that", "for security reasons", "which
+  is why") goes, unless the reader must act on it.
+- **No edge cases.** If a user would not meet it in their first month, it is a row in
+  `troubleshooting/` or nothing.
+- **One fact, one home.** Grep before writing a fact; if another page owns it, link there.
+- **Numbers only when the user can change them or they block the user**: "Rollbacks kept: 3,
+  up to 20", "archives up to 4 GiB". No internal limits, no counts that change every release
+  ("163 tools", "47 alerts").
+- **Panel labels, not ids.** "needs **Manage notifications**", not `manage_notifications`.
+  Permission ids and API or MCP names live only in `reference/capabilities` and the API reference.
+- **The current version only.** No "since 0.8.2", no upgrade history: that is the release notes.
+
+### Page shape
+
+A guide is **about 400 words, 500 at most**. `bun scripts/docs-check.ts` enforces the budget
+of each folder and the rules above it can match. Copy `getting-started/first-app`,
+`guides/configure/storage` or `guides/data/backups-and-restore`.
+
+1. `description`: what it does, one line.
+2. One or two lines: what it is and where it lives (**Settings -> Storage**).
+3. One `## <task>` with `<Steps>` per real task, the most common first.
+4. An options table, only when there are options.
+5. `## Good to know`: three bullets at most.
+6. Last line: `Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).`
+
+- **Troubleshooting lives only in `troubleshooting/`**, as symptom -> fix. A guide has no
+  `## Troubleshooting` section.
+- **`## Next steps` cards only in `getting-started/`**, where there is a path to follow.
+- **A section index page only when it helps choose** (`guides/deploy`: which source fits).
+  One that only lists its children is deleted: the sidebar already does that.
+- **Moving or deleting a page** adds a redirect in `next.config.ts` and updates
+  `scripts/search-check.ts` and `lib/beta-pages.ts`.
+
+### Style
 
 - **Clear, direct, as simple as possible.** When a technical term is genuinely needed, use
   it plainly, don't dilute it with a weak explanation, and don't wrap it in jargon that
@@ -45,7 +90,7 @@ suggestions, they are the bar every doc page is reviewed against.
   - `Accordions` / `Accordion` only for long lookup lists a reader never searches for (the
     MCP tool tables). Search skips their content and a hit cannot open one, so a symptom, a
     FAQ entry or a reference group gets a heading instead
-  - `Cards` / `Card` for outbound links at the end of a page ("See also")
+  - `Cards` / `Card` for the "Next steps" of a `getting-started/` page
     Don't force a component where a plain paragraph or a normal markdown table already reads
     fine.
 - **Show every Node package manager.** Any example that runs a Node command (`install`,
