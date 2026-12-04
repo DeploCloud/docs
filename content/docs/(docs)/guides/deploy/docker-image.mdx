@@ -1,26 +1,23 @@
 ---
 title: Deploy a Docker image
-description: Run an image that is already built, from any registry you can reach.
+description: Run an image that is already built, from Docker Hub, GitHub Container Registry or any registry.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { Container, LayoutTemplate, Layers, HardDrive } from "lucide-react";
+Run an image that is already built, like `nginx:1.27-alpine` or `ghcr.io/acme/api:v2.3.1`. Nothing
+is built, so there is no rollback: the tag is your version.
 
-Run an image that is already built, from Docker Hub, GitHub Container Registry or any registry
-you can reach, like `nginx:1.27-alpine` or `ghcr.io/acme/api:v2.3.1`. The agent pulls it and
-starts it.
+## Deploy an image
 
-Use it for software you did not write and for images your own CI builds. Nothing is built, so
-there is no build log, no build cache and **no rollback**: the tag is your version control.
+<Steps>
+<Step>
 
-## Deploy one
+### Type the image
 
-1. **Add New**, then **Application**, then the **Docker Image** tile.
-2. Type the reference. Docker Hub names autocomplete, and a `:` lists the tags. **App name** is
-   filled in from the image.
-3. Click **Deploy**. The server and the port are under **Advanced**, already filled in.
+**Add New -> Application -> Docker Image**, then type the reference. Docker Hub names autocomplete,
+and a `:` lists the tags.
 
 <Image
   src={`${basePath}/screenshots/docker-image/01-wizard-image.png`}
@@ -30,26 +27,74 @@ there is no build log, no build cache and **no rollback**: the tag is your versi
   className="w-full rounded-lg"
 />
 
-A green check next to the reference means the image exists. A lock means it is private: the check
-runs without your registry credentials, but the deploy pulls with them.
+</Step>
+<Step>
 
-## The port
+### Check the port
 
-**Deplo reads the port from the image's `EXPOSE`**: `nginx` and `traefik/whoami` give 80. An
-image that declares several ports or none, or that is private, gets **3000**.
+Deplo reads it from the image: `nginx` gives `80`. An image that declares none or several, or a
+private one, gets `3000`. Fix it in **Advanced -> Container port**.
 
-- **Before the first deploy:** **Advanced**, **Container port**.
-- **After:** each hostname's **Application port** in the app's **Domains** tab. It applies
-  without a redeploy, and lets one image serve two hostnames on two ports.
+</Step>
+<Step>
 
-An official database image (`postgres`, `mysql`, `mariadb`, `mongo`, `redis`,
-`clickhouse/clickhouse-server`) gets no address. For a database, use
-[Databases](/guides/data/databases).
+### Deploy
 
-## Private registries
+Click **Deploy**.
 
-Add credentials once in **Settings -> Registries** and every app of the team pulls with them. See
-[Container registries](/operations/servers/container-registries).
+</Step>
+</Steps>
+
+**Wrong port after the first deploy?** In the app's **Domains** tab, change the hostname's
+**Application port**. It applies without a redeploy.
+
+## Configure it
+
+Most images read their settings from environment variables, in the app's **Environment** tab. For
+data, add a Volume in **Settings -> Storage** with the full path, like `/var/lib/app`. See
+[Persistent storage](/guides/configure/storage).
+
+## Private images
+
+Add the registry once in **Settings -> Registries -> Add registry**. It needs **Manage container
+registries**. Every app of the team pulls with it, Compose services and `Dockerfile` base images
+included.
+
+Create a read-only token on the provider first, then fill in **Registry host**, **Username** and
+**Token**:
+
+<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Other']}>
+<Tab value="GHCR">
+
+- **Registry host**: `ghcr.io`
+- **Username**: your GitHub username
+- **Token**: a personal access token (classic) with `read:packages`
+
+<Callout type="warn" title="Classic token, not fine-grained">
+A fine-grained token has no packages permission: the pull fails with `unauthorized`.
+</Callout>
+
+</Tab>
+<Tab value="Docker Hub">
+
+- **Registry host**: `docker.io`
+- **Username**: your Docker Hub username
+- **Token**: a personal access token with **Read**, not your password
+
+</Tab>
+<Tab value="GitLab">
+
+- **Registry host**: `registry.gitlab.com`, or your own instance's
+- **Username** and **Token**: a deploy token with `read_registry`
+
+</Tab>
+<Tab value="Other">
+
+Harbor, a cloud registry or your own: its host, and the read-only account it issues, like a robot
+account.
+
+</Tab>
+</Tabs>
 
 <Image
   src={`${basePath}/screenshots/docker-image/02-registries.png`}
@@ -59,39 +104,17 @@ Add credentials once in **Settings -> Registries** and every app of the team pul
   className="w-full rounded-lg"
 />
 
-## Settings that matter for an image app
+## Update the image
 
-| Setting | Where | Note |
-| --- | --- | --- |
-| Image reference | **Settings -> Deployments**, **Source** card | Change the tag, **Save**, then **Redeploy** |
-| Environment variables | **Environment** | The usual way to configure this kind of software |
-| Volumes | **Settings -> Storage** | Type the full path, like `/app/uploads`: it is not guessed |
-| Resource limits | **Settings -> Resources** | Useful for software you did not write |
+**Settings -> Deployments**, **Source** card: change the tag, **Save**, then **Redeploy**.
 
 ## Good to know
 
-- **Pin a tag or a digest**, not `latest`. `latest` is pulled again only on a redeploy, and
-  [Security updates](/guides/observability/security-updates#update-an-image) offers **Update**
-  when a newer build fixes a flaw.
-- **Names under `deplo/` are refused.** That is where Deplo keeps the images it builds for apps.
-- **Multi-container software needs Compose.** If the vendor ships a `docker-compose.yml`, use
-  [Compose apps](/advanced/compose-apps) or look in [Templates](/guides/deploy/from-template).
+- **Pin a tag**, not `latest`: `latest` is pulled again only on a redeploy.
+  [Security updates](/guides/observability/security-updates) offers **Update** when a newer build
+  fixes a flaw.
+- **For a database**, use [Databases](/guides/data/databases).
+- **Several containers?** Use [Compose](/guides/deploy/compose) or a
+  [template](/guides/deploy/from-template).
 
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| `pull access denied` | The image is private and no registry credential matches its host. Add one in **Settings -> Registries**. |
-| The container starts and exits immediately | It usually needs a variable or a volume. Read the [Logs](/guides/observability/logs). |
-| The URL answers 502 | Wrong port: Deplo could not read one from the image and used 3000. Set **Application port** on the domain. |
-
-More in [Deploys and builds](/troubleshooting/deploys-and-builds).
-
-## Next steps
-
-<Cards>
-  <Card icon={<Container className="text-blue-400" />} title="Container registries" description="Add a private registry" href="/operations/servers/container-registries" />
-  <Card icon={<LayoutTemplate className="text-blue-400" />} title="Deploy from a template" description="The same idea, preconfigured" href="/guides/deploy/from-template" />
-  <Card icon={<Layers className="text-blue-400" />} title="Compose apps" description="More than one container" href="/advanced/compose-apps" />
-  <Card icon={<HardDrive className="text-blue-400" />} title="Persistent storage" description="Mount a path in a prebuilt image" href="/guides/data/persistent-storage" />
-</Cards>
+Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).

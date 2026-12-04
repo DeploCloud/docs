@@ -1,0 +1,100 @@
+---
+title: Deploy a Compose file
+description: Paste a docker-compose.yml and run its services as one app, with domains, HTTPS, variables and backups.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Paste a `docker-compose.yml` to run several containers as one app. Deplo adds the domains, HTTPS,
+variables, storage and backups.
+
+The file is in your repository? [Deploy the repository](/guides/deploy/from-git) instead: Deplo
+reads the file on every deploy.
+
+## Deploy a Compose file
+
+<Steps>
+<Step>
+
+### Pick Compose
+
+**Add New -> Application -> Compose**, then **Next**.
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
+  alt="The Compose source step of the wizard"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Paste your file
+
+Click **Write compose** and paste it. The editor flags, as you type, what Deplo changes, what needs
+a permission and what it refuses.
+
+</Step>
+<Step>
+
+### Pick the service that gets the domain
+
+Deplo ticks one and marks it **Primary**: a service with a port that no other service depends on,
+never a database. Tick any other service that needs its own address.
+
+</Step>
+<Step>
+
+### Deploy
+
+**App name** comes from the first service, the server is under **Advanced**. Click **Deploy**.
+
+</Step>
+</Steps>
+
+Edit the file later in **Settings -> Deployments**.
+
+## What Deplo changes or refuses
+
+| In your file | What happens |
+| --- | --- |
+| `ports:` | Needs **Publish ports** |
+| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` and other host-level keys | Needs **Bind server folders** |
+| A path on the server, like `/srv/data` or `../data`, or an `external` volume | Needs **Bind server folders**. A `./data` path is the app's own folder, and free |
+| `traefik.*` labels | Needs **Configure Traefik**. Domains route without them |
+| `include:`, `extends:` from another file, `label_file:` | Refused. Paste what they bring in |
+| A service name another app or database in the environment uses, like `db` | **Names already in use**: **Rename and deploy** renames it |
+| `container_name:`, `version:` | Removed |
+
+An instance admin gives the three grants in **Settings -> Users**. See
+[Permissions](/reference/capabilities).
+
+**A Compose file in your repository** is stricter: `ports:` are not opened, keys that need a grant
+are refused, and only middleware `traefik.*` labels are kept.
+
+## How a Compose app differs
+
+- **Each domain names a service.** Change it in **Domains**.
+- **No rollback.** To go back, edit the file and **Redeploy**.
+- **Redeploy pulls every image again**, so a stack on `:latest` updates.
+- **Storage and cron jobs name a service.**
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
+  alt="Settings -> Deployment of a running Compose app, with 'View full compose'"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Good to know
+
+- **Two services on one hostname**, like a UI on `/` and its API on `/api`: in **Domains**, add a
+  second row with the same hostname and a **Path** of `/api`.
+- **Extra compose flags**, in **Settings -> Advanced**, add flags like `--wait` to
+  `docker compose up`. `-p`, `-f`, `--env-file` and `--project-directory` are refused.
+
+Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).

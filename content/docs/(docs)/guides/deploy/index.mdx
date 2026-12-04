@@ -1,13 +1,13 @@
 ---
-title: Deploy
-description: Five ways to get code onto Deplo, plus ready-made templates.
+title: Choose a source
+description: Pick where an app comes from - Git, a Docker image, a Compose file, a template or an archive - and read its build log.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Every app starts from one of five sources. On the Overview, open **Add New**, then
-**Application**, and pick the one that matches what you have.
+Every app starts in the same wizard: on the Overview, click **Add New**, then **Application**, and
+pick the tile that matches what you have.
 
 <Image
   src={`${basePath}/screenshots/deploy/01-five-sources.png`}
@@ -17,19 +17,42 @@ Every app starts from one of five sources. On the Overview, open **Add New**, th
   className="w-full rounded-lg"
 />
 
-| Source | What it needs | Builds an image | Rollback |
+| You have | Pick | Deplo builds it | Rollback |
 | --- | --- | --- | --- |
-| [GitHub](/guides/deploy/from-git) | A repository, connected once per team | yes | yes |
-| [Git](/guides/deploy/from-git) (beta) | GitLab, Bitbucket, Gitea or any git server | yes | yes |
-| [Docker Image](/guides/deploy/docker-image) | An image reference | no, already built | no |
-| [Compose](/advanced/compose-apps) | A `docker-compose.yml`, started as written | no | no |
-| [Upload](/guides/deploy/upload-code) | A `.zip` or tarball of the project | yes | kept builds only |
-
-## Or start from a template
-
-A [template](/guides/deploy/from-template) is a Compose stack from the catalogue, with passwords
-generated and the address picked for you. Open **Templates** in the sidebar, or the **Template**
-tile under the five sources.
+| Code on GitHub | [GitHub](/guides/deploy/from-git) | Yes | Yes |
+| Code on GitLab, Bitbucket, Gitea or another Git server | [Git](/guides/deploy/from-git) (**Beta**) | Yes | Yes |
+| An image that is already built | [Docker Image](/guides/deploy/docker-image) | No | No |
+| A `docker-compose.yml` | [Compose](/guides/deploy/compose) | No | No |
+| Open-source software, ready to run | [Template](/guides/deploy/from-template) | No | No |
+| A `.zip` or tarball of your code | [Upload](/guides/deploy/upload-code) | Yes | Kept builds only |
 
 To let anyone deploy your own project from its README, add a
 [Deploy button](/guides/deploy/deploy-button).
+
+## Read the build log
+
+**Deploy** opens the live build log. Closing the tab does not stop the deploy. The bar on top
+shows each phase and how long it took:
+
+| Phase | What happens |
+| --- | --- |
+| **Initialize** | The deploy waits its turn if another one is running on the same server |
+| **Clone**, **Extract** or **Pull** | Deplo fetches your code, your archive or your image |
+| **Prepare** and **Build** | Deplo builds the image. Skipped for a Docker image or a Compose file |
+| **Deploy** | The app starts. Deplo then checks it stays up and, if it has a domain, answers on its port |
+
+<Image
+  src={`${basePath}/screenshots/what-happens-on-a-deploy/01-deploy-trace.png`}
+  alt="One deployment end to end: phases, timings and the log lines"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+- **A redeploy keeps the old version online** until the new one answers. If it never does, the
+  deploy fails and the old version keeps serving.
+- **A Compose stack, or an app with published ports, restarts in place** instead, with a short
+  outage.
+- **A failed step says why** in the log, with the app's last lines when it crashed on start.
+
+Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
