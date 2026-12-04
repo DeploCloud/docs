@@ -1,76 +1,17 @@
 ---
-title: App hierarchy
+title: Apps, projects and environments
 description: What an App, a Folder, a Project and an Environment are, and when to use each.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
-
-import { Users, ShieldCheck, Variable, Network } from "lucide-react";
 import { HierarchyDiagram } from "@/components/diagrams/apps-projects-and-environments";
 
-An **App** is the thing that runs. A **Folder** groups apps. A **Project** is a folder with
-environments. An **Environment** is one isolated copy of a project's apps. None of it is
-required: a flat list of apps is a normal setup.
+An **App** is what runs. A **Folder** groups apps. A **Project** is a folder split into
+**Environments**, each one an isolated copy of its apps. None of it is required: a flat list of
+apps is a normal setup.
 
 <HierarchyDiagram />
-
-## App
-
-The unit you deploy: a repository, an image, an archive or a Compose file, run as a Docker stack
-named `deplo-<slug>` behind Traefik. It owns its source, build settings, domains, variables,
-volumes and deployment history, and lives in one place only: the team's top level, a Folder, or
-one Environment of one Project.
-
-The **slug** is set from the name at creation and never changes: it names the stack, the volumes
-(`deplo-<slug>-<volume>`) and the generated hostname. The display name can change.
-
-### App status is intent, not observation
-
-The status is the last thing Deplo was **asked** to do: `queued`, `building`, `starting`,
-`active`, `error`, `stopping`, `idle` or `restoring`. The interface shows `active` as
-**Online** or **Running**, `idle` as **Stopped**, and an app never deployed as **Not deployed**.
-
-- **`error` means the last deploy failed**, not that the app is down. The previous version keeps
-  running.
-- **Live state is added on top** of `active`: an app whose containers are restarting, failing
-  their health check or gone shows **Restarting**, **Unhealthy** or **Not running**.
-
-## Folder
-
-A team-wide group with a name, a colour and an owner. Folders can nest, and are how you
-delegate: share one with a member and their permissions **inside it** can exceed their team role.
-See [Access inside one folder](/concepts/teams-and-capabilities#access-inside-one-folder).
-
-## Project
-
-**A folder whose apps are split per environment.** It has an owner, a colour and an order like a
-folder, plus Environments, each with its own apps and shared variables.
-
-<Image
-  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
-  alt="One project filtered on the overview, its environments and apps"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-- **A Project never nests** in another Project, and **Folders never live inside one**.
-- **A Project has no page of its own.** You browse it on the Overview, at
-  `/?project=<id>&env=<envId>`. Old `/projects/<slug>` links redirect there.
-
-## Environment
-
-An isolated deploy target inside a Project: its own containers, URLs, git branch and variables.
-A new Project starts with **Development**, **Preview** and **Production**, all renamable, and holds
-up to ten. Names like `pr-12` are reserved for pull request previews.
-
-- **It is a network boundary.** Apps and managed databases in the same Environment, on the same
-  server, reach each other by name. Nothing else reaches them: not other environments, projects
-  or teams. Apps outside any project share their team's network. See
-  [Network isolation](/advanced/network-isolation).
-- **It is a scope of a [shared variable](/guides/config/shared-variables).** A variable scoped to
-  an environment is *suggested* to its apps; each app still links it on purpose.
 
 ## Which one do I want
 
@@ -84,27 +25,72 @@ up to ten. Names like `pr-12` are reserved for pull request previews.
 
 | Situation | Use |
 | --- | --- |
-| A handful of apps, one of everything | Nothing. Leave them at the top level. |
+| A handful of apps, one of everything | Nothing. Leave them at the top level |
 | "These six apps belong to the marketing site" | A **Folder** |
 | "Sara should manage those six and nothing else" | A **Folder**, shared with her |
 | "Staging and production of the same three apps" | A **Project** with two **Environments** |
 | "Every pull request should get its own copy" | [Pull request previews](/guides/networking/pull-request-previews) |
 
-A pull request preview is neither an App nor an Environment: a temporary stack with no domains,
-console, backups or monitoring of its own, removed when the pull request closes.
+## App
+
+What you deploy: a repository, an image, an archive or a Compose file. It has its own build
+settings, domains, variables, storage and deploy history, and lives in one place: the top level,
+a Folder, or one Environment of a Project.
+
+Its **slug** is set from the name when you create it and never changes; it is part of the free
+address. The display name can change. For what its status means, see
+[Deploy your first app](/getting-started/first-app#good-to-know).
+
+## Folder
+
+A group of apps with a name, a colour and an owner. Folders can nest. Share a folder with a
+member to let them manage what is inside it: see [Members](/guides/team/members).
+
+## Project
+
+A folder whose apps are split per Environment. A Project never nests in another one and holds no
+Folders. It has no page of its own: you browse it on the Overview.
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
+  alt="One project filtered on the overview, its environments and apps"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Environment
+
+One copy of a project's apps, with its own containers, addresses, git branch and variables. A new
+Project starts with **Development**, **Preview** and **Production**. Rename them, or add more, up
+to ten.
+
+A [shared variable](/guides/configure/environment-variables) scoped to an Environment is suggested
+to its apps; each app still links it.
+
+## Which apps can reach each other
+
+Apps and managed databases reach each other by name, like `db-orders`:
+
+| Where the two are | By name |
+| --- | --- |
+| Same Environment, same server | Yes |
+| Both outside any project, same team, same server | Yes |
+| Same Environment, different servers | No |
+| Different Environments, projects or teams | No |
+
+**A Folder changes nothing here.** To keep apps apart, put them in different Environments.
+
+<Callout type="warn" title="A preview cannot reach your database">
+A pull request preview has its own network, so it cannot reach the managed database of its
+Environment. Put a database in the Compose file, or use one with a
+[published port](/guides/networking/published-ports).
+</Callout>
 
 ## Good to know
 
-- **An app moves between teams, its folder does not.** Folders, projects and shared variables stay
-  behind; variables, domains, deployments, volumes and basic-auth users go with the app.
-- **Deleting a folder keeps its apps** unless you choose otherwise in the confirmation. Deleting an
-  app is final, but a [Bind](/guides/data/persistent-storage) folder on the server stays.
+- **Deleting a folder keeps its apps**, unless you choose otherwise in the confirmation.
+- **An app moved to another team** leaves its folder, project and shared variables behind. See
+  [Move an app](/guides/configure/move).
 
-## Next steps
-
-<Cards>
-  <Card icon={<Users className="text-blue-400" />} title="Teams and capabilities" description="Who can see and do what" href="/concepts/teams-and-capabilities" />
-  <Card icon={<Network className="text-blue-400" />} title="Network isolation" description="What an Environment's network boundary means" href="/advanced/network-isolation" />
-  <Card icon={<ShieldCheck className="text-blue-400" />} title="Roles and permissions" description="Sharing a folder" href="/guides/roles-and-permissions" />
-  <Card icon={<Variable className="text-blue-400" />} title="Shared variables" description="Availability scopes and linking" href="/guides/config/shared-variables" />
-</Cards>
+Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).

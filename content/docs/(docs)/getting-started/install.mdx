@@ -1,10 +1,10 @@
 ---
 title: Installation
-description: How to install, configure and update.
+description: Install Deplo on your own server with one command, then create your account.
 icon: Download
 ---
 
-import { Rocket, Variable, Network, Terminal, Trash2 } from "lucide-react";
+import { Rocket, Globe } from "lucide-react";
 
 <CtaCard
   badge="Recommended"
@@ -17,9 +17,23 @@ import { Rocket, Variable, Network, Terminal, Trash2 } from "lucide-react";
   from the partner, and your price stays the same.
 </CtaCard>
 
+## What you need
+
+| What | Requirement |
+| --- | --- |
+| A fresh server | <Os name="ubuntu">Ubuntu 24.04 LTS or newer</Os>, <Os name="debian">Debian 12 or 13</Os>, or another <Os name="linux">[supported distribution](/reference/server-requirements)</Os> |
+| Size | **2 cores, 4 GB of RAM, 30 GB of disk** at least. 4 cores and 8 GB are comfortable |
+| Ports | `80` and `443` open to the internet. Behind a home router, use a [Cloudflare Tunnel](/operations/cloudflare-tunnel) |
+| A domain | Optional. Deplo gives you a free address |
+
 ## Install it yourself
 
-One shell script, run as root on a fresh Linux server.
+<Steps>
+<Step>
+
+### Run the installer
+
+As root on the server:
 
 <Tabs items={['Quick install', 'With your own domain']}>
 <Tab value="Quick install">
@@ -28,57 +42,30 @@ One shell script, run as root on a fresh Linux server.
 curl -fsSL https://deplo.build/install.sh | bash
 ```
 
-The dashboard comes up on a generated HTTPS address such as `https://deplo-cb00710a.deplo.site`
-(for IP `203.0.113.10`). The installer prints the real one.
-
-An IPv6-only server needs nothing extra. On a server with both, IPv4 is the default and
-`bash -s -- --ipv6` picks IPv6. See [IPv6](/reference/installers/install#ipv6).
+Deplo comes up on a free HTTPS address like `https://deplo-cb00710a.deplo.site` (for IP
+`203.0.113.10`).
 
 </Tab>
 <Tab value="With your own domain">
 
-Point an A record at the server first, then run:
+Point an A record for the domain at the server first, then run:
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | \
   DEPLO_DOMAIN=deplo.example.com ACME_EMAIL=you@example.com bash
 ```
 
-The generated `deplo.site` address stays as a **Backup address**. Turn it off in **Settings ->
-Deplo -> Advanced**.
-
-`localhost`, `*.local`, `*.localdomain`, a bare IP or a name without a dot is not a domain: the
-installer warns and keeps the generated address.
+The free `deplo.site` address stays on as a **Backup address**.
 
 </Tab>
 </Tabs>
 
-<Callout type="info" title="Already have Deplo running?">
-  Don't run this script on a second machine. To add a server for your apps, a
-  [build server](/advanced/build-servers) or a backup host, paste the command from
-  **Settings -> Servers** on it instead. See [Add a server](/operations/servers/add-a-server)
-  and [Server roles](/advanced/server-roles).
-</Callout>
+</Step>
+<Step>
 
-## What you need
+### Open the setup link
 
-| What | Requirement |
-| --- | --- |
-| A clean server | <Os name="ubuntu">Ubuntu 24.04 LTS or newer</Os>, <Os name="debian">Debian 12 or 13</Os>, or one of the other <Os name="linux">[supported distributions](/reference/supported-operating-systems)</Os>, `x86-64` or `arm64`, with `systemd` for the [agent](/concepts/servers-and-the-agent). |
-| Size | **2 cores, 4 GB of RAM, 30 GB of disk** minimum, **4 cores and 8 GB** comfortable. Deplo itself fits in about 1 GB; the rest is for your apps. The installer warns below the minimum and **refuses below 8 GB free on `/`**. |
-| Ports | `80` and `443` reachable from the internet, nothing else. Behind a home or office router, serve the panel through a [Cloudflare Tunnel](/operations/cloudflare-tunnel). |
-| Outbound HTTPS | `ghcr.io` (the image), `github.com` (the server agent), `get.docker.com` (when Docker is missing) and Let's Encrypt. The preflight checks all but GitHub. |
-| A domain | Optional: the generated `deplo.site` address works from the first deploy. |
-
-To check a machine without changing anything, run only the preflight:
-
-```bash
-curl -fsSL https://deplo.build/install.sh | bash -s -- --check
-```
-
-## Create your first account
-
-The installer ends with a **setup link** under **Next**:
+The installer ends with it, under **Next**:
 
 ```
  Next
@@ -87,84 +74,38 @@ The installer ends with a **setup link** under **Next**:
    3  Deploy your first app.
 ```
 
-That first account gets the [Owner role](/guides/roles-and-permissions).
+</Step>
+<Step>
+
+### Create your account
+
+Fill in your name, email and password, then name your team. This first account is the
+**Owner** of the instance.
+
+</Step>
+</Steps>
 
 <Callout type="info" title="Installed by your hosting provider?">
   Sign in with the email and temporary password from their welcome email. Deplo then asks for a
-  password of your own. Hosting providers, see
-  [Offer Deplo to your customers](/guides/hosting-providers/vps-template).
+  password of your own.
 </Callout>
 
-## What the installer does
+<Callout type="warn" title="Already have Deplo running?">
+  Don't run the installer on a second machine. To add a server, paste the command from
+  **Settings -> Servers** on it instead. See [Add a server](/operations/servers/add-a-server).
+</Callout>
 
-| Change on the host | Why |
-| --- | --- |
-| Installs Docker if absent | From `get.docker.com`, then enables the service |
-| Sets `default-address-pools` in `/etc/docker/daemon.json` | Docker's defaults allow about 31 networks and Deplo uses one per Environment. An existing pool config is left alone; the old file is kept as `daemon.json.deplo-bak` and the new one checked with `dockerd --validate` first |
-| Creates the `deplo` Docker network | For Traefik and the control plane only. Apps get their own [Environment network](/advanced/network-isolation) |
-| Enrolls this machine as a server | Waits for `/api/health`, then runs the agent installer against the panel on `127.0.0.1` |
+## Good to know
 
-Then four containers come up:
+- **Lost the setup link?** Run the installer again: it prints the link again.
+- **Updates** are one button in the panel. See [Update](/operations/update).
+- **Every installer flag**, and what it changes on the server: [Installers](/reference/installers).
 
-| Image | Purpose | Exposed ports |
-| --- | --- | --- |
-| `postgres:16-alpine` | The control plane's database | None |
-| `ghcr.io/deplocloud/deplo:latest` | The control plane | `3000` and `3101`, on `127.0.0.1` only |
-| `traefik:v3.7.17` | Routes your apps' domains | `80`, `443` |
-| `tecnativa/docker-socket-proxy:v0.5.0` | Lets Traefik read container labels, read-only | None |
-
-Neither Traefik nor the control plane gets the Docker socket: see
-[How Deplo works](/concepts/how-deplo-works).
-
-## How to update
-
-**Settings -> Deplo -> Updates** installs a new version with one button, and the panel tells you
-when one is out. Running the install script again also updates in place. See
-[Update](/operations/update) for the server agents and version pinning.
-
-## Run it with Compose instead
-
-`docker-compose.yml` in the repository runs the control plane and its Postgres, routed by labels
-through a Traefik you already run on the external `deplo` network.
-
-```bash
-docker network create deplo
-export DEPLO_DOMAIN=deplo.example.com   # required: the only address it serves
-export DEPLO_SECRET=$(openssl rand -base64 48)
-export DEPLO_DB_PASSWORD=$(openssl rand -base64 24)
-export DEPLO_SETUP_KEY=$(openssl rand -hex 16)   # then open /setup?key=<key>
-docker compose up -d
-```
-
-Then enroll the host yourself from **Settings -> Servers**, like any other machine. Good to know:
-
-- **One port is published, `3101` on `127.0.0.1`**, for this machine's own server agent.
-  `DEPLO_LINK_PORT` changes it.
-- **`DEPLO_SETUP_KEY` is optional.** Unset, Deplo derives one from `DEPLO_SECRET` and prints the
-  link at boot: `docker compose logs deplo | grep setup`.
-- **`DEPLO_SECRET` cannot be rotated.** It derives every encryption key, session signature and
-  agent certificate: change it and stored secrets become unreadable. Back it up (the installer
-  keeps it in `/opt/deplo/.env`).
-- **The domain must resolve first.** Let's Encrypt validates over HTTP on port 80.
-
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| `docker compose` not found | Compose v2 is required. Install Docker's own packages, not a distribution's `docker.io`. |
-| The dashboard does not answer | On the server, `curl http://127.0.0.1:3000/api/health`. If it answers, look at the proxy: `docker logs deplo-traefik`. If not, `docker logs deplo-deplo-1`; a failure to reach Postgres is the usual cause. |
-| The domain shows a certificate warning | The A record does not point at this server yet, or port 80 is closed. |
-| Agent enrollment failed | Not fatal: the dashboard still comes up and says so. Run the installer again to retry. |
-
-More in [Servers and agents](/troubleshooting/servers-and-agents) and
-[Domains and TLS](/troubleshooting/domains-and-tls).
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).
 
 ## Next steps
 
 <Cards>
   <Card icon={<Rocket className="text-blue-400" />} title="Deploy your first app" description="From a repository to a running site" href="/getting-started/first-app" />
-  <Card icon={<Variable className="text-purple-400" />} title="Platform variables" description="Every variable the installer and the container read" href="/reference/environment-variables" />
-  <Card icon={<Network className="text-green-400" />} title="Ports, networks, files" description="What the installer opens and where it writes" href="/reference/ports-networks-and-files" />
-  <Card icon={<Terminal className="text-amber-400" />} title="Installers reference" description="Every flag of all three scripts" href="/reference/installers" />
-  <Card icon={<Trash2 className="text-red-400" />} title="Remove or uninstall" description="Undoing everything on this page" href="/operations/remove-a-server-or-uninstall" />
+  <Card icon={<Globe className="text-purple-400" />} title="Add a domain" description="Your own hostname, with HTTPS" href="/getting-started/add-a-domain" />
 </Cards>

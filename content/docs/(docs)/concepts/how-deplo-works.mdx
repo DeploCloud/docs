@@ -1,89 +1,49 @@
 ---
 title: How Deplo works
-description: The two parts of Deplo and the one rule between them.
+description: Deplo is the panel; your apps and their data run on your own servers.
 ---
 
-import { Server, Rocket, FolderTree } from "lucide-react";
-import {
-  PartsDiagram,
-  TraefikDiagram,
-  DataDiagram,
-  SecretsDiagram,
-} from "@/components/diagrams/how-deplo-works";
+import { PartsDiagram } from "@/components/diagrams/how-deplo-works";
 
-Deplo is two programs with one rule between them.
-
-## The two parts
-
-- **The control plane decides.** It is the dashboard you log into. It stores the data, signs
-  people in, prepares the Compose file and the routing rules, and decrypts the environment
-  variables. Then it hands the result to a server.
-- **The server agent executes.** One small program per server, `deplo-agent`. It is the only
-  thing that runs Docker, touches the filesystem or opens a shell: builds, deploys, logs, the
-  console, metrics, backups, restores and disk cleanup all go through it.
+**Deplo is the panel** you sign in to. Your apps run on **your own servers**, and each server runs
+a small program, the **server agent**, that connects it to Deplo.
 
 <PartsDiagram />
 
-## The rule
+## Deplo and your servers
 
-**The control plane never touches Docker or a server directly.** Every action goes through the
-agent, over mutual TLS, with the agent's certificate pinned when the server joins.
-
-- **The machine running Deplo is a normal server.** It runs the agent like every other one.
-- **An offline server is an error.** Every deploy starts by contacting the agent. If it does not
-  answer, the deploy fails and says so; nothing runs on the control plane instead.
-- **The control plane never gets the Docker socket.** It is the part reachable from the internet.
-  Traefik reads container labels through a read-only proxy instead.
-
-## What Traefik does
-
-One reverse proxy per server, the `deplo-traefik` container, on ports `80` and `443`. Every
-hostname you add becomes a route: rule, entry point, certificate provider, and extras such as
-basic auth, path stripping and redirects. Traefik renews Let's Encrypt certificates itself, and
-Deplo edits its configuration in place, so changes made by hand survive.
-
-<TraefikDiagram />
-
-## Where the data lives
-
-- **Postgres holds all control plane data:** apps, teams, domains, deployment history, encrypted
-  secrets and activity.
-- **Your application data lives on the servers**, in Docker volumes the agent manages. It only
-  crosses the control plane encrypted, in transit between two servers (a backup sent to another
-  server, an app moved to another server), and is never stored there.
-
-<DataDiagram />
-
-## How secrets move
-
-Secrets are encrypted at rest with a key derived from `DEPLO_SECRET`. A secret variable is
-**write-only**: nothing returns it, and changing one means deleting and adding it again. A few
-other values can be shown again, each behind a capability:
-
-| Value | Capability |
-| --- | --- |
-| A managed database's connection string | `reveal_secrets` |
-| A backup destination's recovery key | `reveal_secrets` |
-| A basic-auth password | `manage_basic_auth` |
-| An app's deploy hook URL | `configure_apps` |
-
-**The agent never holds the encryption key.** The control plane decrypts at deploy time and
-sends the values inside the encrypted connection.
-
-<SecretsDiagram />
+- **The server connects to Deplo, not the other way round.** No port to open and no SSH: it
+  works behind a home or office router, or a closed firewall.
+- **Your apps and their data stay on your servers.** Deplo itself keeps your settings, like apps,
+  teams, domains and deploy history.
+- **The machine Deplo runs on is a server too.** It runs apps like any other, and it is the one
+  server you cannot remove.
+- **Servers belong to the whole instance**, not to one team. Which teams may deploy to a server
+  is a setting on the server.
+- **A server that runs apps also serves them** on ports `80` and `443`, and gets and renews
+  their Let's Encrypt certificates.
 
 ## What this means day to day
 
 | If you see | It is because |
 | --- | --- |
-| A server shows **warning** | The agent answers, but Docker does not, so nothing can deploy. |
-| The rendered Compose file shows `••••••••` | Environment values, commands and secrets are masked. |
-| Two apps reach each other by name | They share an Environment, and so its network. Apps in different Environments cannot, even on one server. |
+| A server shows **Online** | It is connected to Deplo and ready to deploy |
+| A server shows **Offline** | It is not connected. Usually the machine is off or has lost its internet. A deploy to it fails and says so |
+| A server shows **Warning** | It is connected, but Docker does not answer there, so nothing can deploy |
+| The rendered Compose file shows `••••••••` | Environment values, commands and secrets are masked |
+| Two apps reach each other by name | They share an Environment. See [Apps, projects and environments](/concepts/apps-projects-and-environments#which-apps-can-reach-each-other) |
 
-## Next steps
+## What a server can be used for
 
-<Cards>
-  <Card icon={<Server className="text-blue-400" />} title="Servers and agents" description="Enrollment, health, readiness, roles" href="/concepts/servers-and-the-agent" />
-  <Card icon={<Rocket className="text-blue-400" />} title="The deploy trace" description="One deploy, step by step" href="/concepts/what-happens-on-a-deploy" />
-  <Card icon={<FolderTree className="text-blue-400" />} title="Network isolation" description="Which apps can reach which" href="/advanced/network-isolation" />
-</Cards>
+When you add a server in **Settings -> Servers**, you pick its role:
+
+| Role | Use it for |
+| --- | --- |
+| **Everything** | Runs apps and builds them. The default |
+| **Build** | Builds apps for your other servers |
+| **Backups** | Holds backup files |
+
+See [Add a server](/operations/servers/add-a-server) and
+[Build servers](/operations/servers/build-servers).
+
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).

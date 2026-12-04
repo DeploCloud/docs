@@ -1,16 +1,16 @@
 ---
 title: Add a domain
-description: Give a hostname to your app, and serve it over HTTPS.
+description: Put your own hostname in front of an app, served over HTTPS.
 icon: Globe
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { Globe, ShieldCheck, GitPullRequestArrow } from "lucide-react";
+import { Globe, GitPullRequestArrow } from "lucide-react";
 
-Most apps get a generated `deplo.site` address when they are created. This page puts your own
-hostname in front of one.
+Most apps get a free `deplo.site` address when they are created. This page puts your own
+hostname, like `app.example.com`, in front of one.
 
 ## Point the domain at the server
 
@@ -24,8 +24,7 @@ hostname in front of one.
 
 ### Find the server's public IP
 
-It is the hex part of the app's generated URL (`cb00710a` is `203.0.113.10`), and it is on the
-server's card in **Settings -> Servers**.
+It is on the server's card in **Settings -> Servers**.
 
 </Step>
 <Step>
@@ -71,9 +70,6 @@ Click **Add Domain** and type the hostname, for example `app.example.com`.
 Under **HTTPS**, set **Certificate** to **Let's Encrypt**. It starts on **None (no
 certificate)**, which serves plain HTTP.
 
-Behind Cloudflare's proxy, Deplo follows Cloudflare's SSL mode by itself: Let's Encrypt under
-**Full** or **Full (strict)**, no certificate under **Flexible**.
-
 <Image
   src={`${basePath}/screenshots/add-a-domain/02-add-domain-dialog.png`}
   alt="The Add a domain dialog with the DNS check"
@@ -100,35 +96,21 @@ while the domain is `misconfigured`.
 </Step>
 </Steps>
 
-Let's Encrypt validates over HTTP: port `80` must be reachable even for a site served on `443`.
-
 ## No domain yet?
 
-The **Add Domain** dialog has a **Generate** button that fills in a new `deplo.site` hostname.
+In the **Add Domain** dialog, **Generate** fills in a new free `deplo.site` hostname.
 
-Deplo creates no generated address when it cannot tell where traffic should land:
+## Good to know
 
-- a compose app where no service declares `ports:` or `expose:`, such as a stack of workers
-- an app from a database image, like `redis` or `postgres`, or an image that declares no port
+- **Port `80` must be open**, even for a site served on `443`: Let's Encrypt checks over it.
+- **Every domain option**, like redirects and path routing, is in
+  [Domains and HTTPS](/guides/networking/domains-and-https).
 
-Nothing is broken: the app has no front door yet. Open **Add Domain**, click **Generate**, and on
-a compose app pick the container it routes to.
-
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| Stuck on **Waiting for DNS** | The record has not propagated, or points at another machine. Check with `dig +short app.example.com`. |
-| `misconfigured` with a correct A record | An AAAA record points elsewhere. Check with `dig +short AAAA app.example.com`, then remove it or point it at the server. |
-| The browser shows a certificate warning | The certificate is still **None**, has not issued yet, port `80` is closed, or the domain resolves elsewhere. A browser can also hold an old certificate in cache. |
-| 404 from the proxy | DNS and certificate are fine but no route matches. Usually the app is stopped, or runs on a different server. |
-
-More in [Domains and TLS](/troubleshooting/domains-and-tls).
+Something wrong? See [Domains and TLS](/troubleshooting/domains-and-tls).
 
 ## Next steps
 
 <Cards>
   <Card icon={<Globe className="text-blue-400" />} title="Domains and HTTPS" description="DNS states, path routing, redirects, every field" href="/guides/networking/domains-and-https" />
-  <Card icon={<ShieldCheck className="text-purple-400" />} title="Custom certificates" description="Wildcards and certificates you already hold" href="/advanced/custom-certificates" />
   <Card icon={<GitPullRequestArrow className="text-green-400" />} title="Pull request previews" description="A hostname per pull request" href="/guides/networking/pull-request-previews" />
 </Cards>
