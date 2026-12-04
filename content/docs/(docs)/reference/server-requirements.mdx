@@ -1,0 +1,123 @@
+---
+title: Server requirements
+description: The operating systems Deplo runs on, the machine size, the ports to open and the files worth backing up.
+---
+
+Every server, the one Deplo runs on included, needs:
+
+- Linux on `x86-64` or `arm64`, with `systemd`.
+- Root, for the length of the install.
+- Docker with Compose v2. The installer sets it up on most distributions.
+
+## Machine size
+
+| | Deplo's machine | Another server |
+| --- | --- | --- |
+| **CPU and RAM** | 2 cores and 4 GB at least. 4 cores and 8 GB are comfortable | What your apps need |
+| **Free disk on `/`** | 30 GB. Below 8 GB the installer stops | 30 GB. Below 5 GB the installer stops |
+
+To check a machine before installing, run the installer with `--check`: see
+[Installers](/reference/installers).
+
+## Supported operating systems
+
+| Distribution | Status |
+| --- | --- |
+| <Os name="ubuntu">Ubuntu 24.04 LTS and 26.04 LTS</Os> | **Tested** |
+| <Os name="debian">Debian 12 and 13</Os> | **Tested** |
+| <Os name="ubuntu">Ubuntu 22.04 LTS</Os> | Works |
+| <Os name="fedora">Fedora 43 and 44</Os> | Works |
+| <Os name="rocky">Rocky Linux 9 and 10</Os> | Works |
+| <Os name="centos">CentOS Stream 9 and 10</Os> | Works |
+| <Os name="rhel">RHEL 9 and 10</Os> | Works |
+| <Os name="raspberrypi">Raspberry Pi OS 64-bit</Os> | Works |
+| <Os name="almalinux">AlmaLinux 9 and 10</Os> | Install Docker first |
+| <Os name="opensuse">openSUSE Leap 15</Os> | Install Docker first |
+| <Os name="arch">Arch Linux</Os> | Install Docker first |
+| <Os name="linux">Any other distribution with systemd</Os> | Install Docker first |
+| <Os name="alpine">Alpine Linux</Os>, <Os name="suse">SUSE Linux Enterprise</Os>, 32-bit Linux, Windows, macOS | Not supported |
+
+**Works** means the installer sets everything up, but it is not tested. The same goes for `arm64`.
+
+### Install Docker first
+
+On these, install Docker and Compose v2, then run the Deplo command as usual: it finds Docker and
+skips that step.
+
+<Tabs items={['AlmaLinux', 'openSUSE Leap', 'Arch Linux']}>
+<Tab value="AlmaLinux">
+
+```bash
+dnf -y install dnf-plugins-core
+dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+dnf -y install docker-ce docker-ce-cli containerd.io docker-compose-plugin
+systemctl enable --now docker
+```
+
+</Tab>
+<Tab value="openSUSE Leap">
+
+```bash
+zypper --non-interactive install docker docker-compose
+systemctl enable --now docker
+```
+
+</Tab>
+<Tab value="Arch Linux">
+
+```bash
+pacman -Sy --noconfirm docker docker-compose
+systemctl enable --now docker
+```
+
+</Tab>
+</Tabs>
+
+`docker compose version` must answer 2 or newer. The old standalone `docker-compose` binary is
+not enough.
+
+## Ports to open
+
+Open **`80` and `443`** to the internet, on Deplo's machine and on every server that runs apps.
+Nothing else: your servers connect to Deplo by themselves.
+
+- **Port `3000` stays closed.** Deplo listens there only for the machine itself.
+- **Behind a router that cannot open `443`?** Use a [Cloudflare Tunnel](/operations/cloudflare-tunnel).
+
+## Reach Deplo over SSH
+
+When your domain or the proxy is broken, open a tunnel from your computer:
+
+```bash
+ssh -L 3000:localhost:3000 root@203.0.113.10
+```
+
+Then open `http://localhost:3000`. The free address, like `deplo-cb00710a.deplo.site`, also keeps
+working whatever your domain does.
+
+## Files worth backing up
+
+On Deplo's machine:
+
+| File | What it holds |
+| --- | --- |
+| `/opt/deplo/.env` | Deplo's secrets. Without it, a restored database opens nothing |
+| `/opt/deplo/acme/acme.json` | The HTTPS certificates. Let's Encrypt limits how often they are issued again |
+| `/opt/deplo/backups/` | A dump of Deplo's database, taken before each update |
+
+On every server:
+
+| File | What it holds |
+| --- | --- |
+| `/data/backups/` | The backups sent to a **Server** destination on that machine |
+| `/var/lib/deplo-agent/traefik/acme/acme.json` | That server's HTTPS certificates |
+
+How to use them: [Recovery](/operations/recovery).
+
+## DNS cache
+
+Each server runs a small DNS cache, the `deplo-dns-cache` container, so your containers resolve
+names faster. `/etc/resolv.conf` then reads `nameserver 10.201.0.1`, and your original is kept as
+`/etc/resolv.conf.deplo-bak`. Uninstalling puts it back.
+
+The cache is skipped when `systemd-resolved` or `resolvconf` manages `/etc/resolv.conf`.
