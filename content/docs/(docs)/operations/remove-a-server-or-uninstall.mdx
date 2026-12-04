@@ -1,142 +1,74 @@
 ---
 title: Remove or uninstall
-description: Remove a server, its agent, or the Deplo installation safely.
+description: Remove a server from Deplo and clean up the machine, or uninstall Deplo itself.
 ---
 
-import { Terminal, Server, Layers, ShieldAlert } from "lucide-react";
+**Remove server** makes Deplo forget a server. The machine keeps its agent and its containers until
+you run the command Deplo gives you.
 
-Three different acts:
-
-| Action | What it does |
-| --- | --- |
-| **Remove server** in Deplo | Revokes trust and forgets the server. Nothing on the host is uninstalled. |
-| `uninstall.sh --agent-only` on the host | Removes the agent, its Traefik and the containers Deplo deployed there. The control plane stays. |
-| `uninstall.sh` on the host | Removes Deplo itself from that machine. |
-
-The exception is a [migration source](/advanced/server-roles): **Remove from Deplo** (Settings ->
-Migrations) also uninstalls its agent, because that role is meant to be temporary.
-
-## Remove a server from Deplo
+## Remove a server
 
 <Steps>
 <Step>
+
 ### Open Remove server
-**Settings -> Servers**, the server, then **Remove server** in its menu (three dots, top right) or at
-the bottom of its **Settings** tab.
+
+**Settings -> Servers**, the server, then **Remove server** in its menu (three dots, top right).
+
 </Step>
-
 <Step>
-### Clear what still uses it
-The dialog lists everything that keeps the server in place, from every team, and fixes each one on the spot:
 
-| Listed | Action |
-| --- | --- |
-| **Apps** and **Databases** | **Move to** a server the owning team can use. It redeploys there and its data is copied over. |
-| **Backup destinations** | **Remove**, together with its backup schedules. Tick **Also delete the backup files** to clear them from the disk. |
+### Move what still uses it
 
-**Remove server** stays off until the list is empty. Each move or removal lands in the
-[Activity](/guides/team/activity) of the team that owns it, under your name.
+The dialog lists what is still on the server, from every team:
+
+- **Apps** and **Databases:** **Move to** another server. They redeploy there with their data.
+- **Backup destinations:** **Remove**. Tick **Also delete the backup files** to clear them from
+  the disk.
+
+**Remove server** stays off until the list is empty.
+
 </Step>
-
 <Step>
-### Remove the server
-Once the list is empty, **Remove server** goes through.
+
+### Remove it
+
+Click **Remove server**.
+
 </Step>
-
 <Step>
-### Copy the uninstall command
-**Finish the cleanup on edge-2** shows it, to run on the host as root.
+
+### Clean up the machine
+
+**Finish the cleanup on edge-2** shows the uninstall command. Run it on that machine, as root. It
+removes the agent and its proxy. Your data stays, unless you add `--purge-data`.
+
 </Step>
 </Steps>
 
-- **Its containers keep running**, unmanaged, until the uninstall command stops them.
-- Pending teardowns for that server are dropped, so Deplo stops retrying what nobody can carry out.
-- **An offline server keeps its backup files.** Removing a destination still works, but nothing can
-  delete the files on a machine that does not answer.
-- **An app still copying its data off the server** is named in red. Removing the server then leaves
-  that data behind, so wait for the move to finish.
-- **The machine Deplo runs on can't be removed.**
+## Uninstall Deplo
 
-## Uninstall the agent from a host
-
-The dashboard's command runs `uninstall.sh --agent-only`. It is a **dry run by default**: without
-`--yes` it prints exactly what it would do and changes nothing.
+On the machine Deplo runs on, as root. The first command only shows what would happen:
 
 ```bash
-# See what would happen
-curl -fsSL https://deplo.example.com/uninstall.sh | sudo bash -s -- --agent-only
-
-# Do it
-curl -fsSL https://deplo.example.com/uninstall.sh | sudo bash -s -- --yes --agent-only
-
-# Do it, and delete the data too
-curl -fsSL https://deplo.example.com/uninstall.sh | sudo bash -s -- --yes --agent-only --purge-data
-```
-
-If the panel is unreachable, the script is also at `https://deplo.build/uninstall.sh`. On the machine
-Deplo runs on, `--agent-only` also removes the Traefik that serves the panel, so the panel stops
-answering until you re-run `install.sh`.
-
-<Callout type="warn" title="/var/lib/deplo-agent holds your issued certificates">
-It goes with the agent, and Traefik's `acme.json` with it. Let's Encrypt rate-limits reissuance, so copy
-that file first if you will reinstall on the same host with the same domains. (On the machine Deplo
-runs on it is a symlink into `/opt/deplo`, and the certificates stay.)
-</Callout>
-
-## Uninstall Deplo itself
-
-The same script without `--agent-only` also stops the panel and its Postgres, before Traefik and the
-`deplo` network go away under them.
-
-```bash
-# See what would happen
 curl -fsSL https://deplo.example.com/uninstall.sh | sudo bash
-
-# Do it, keeping every volume and /opt/deplo
 curl -fsSL https://deplo.example.com/uninstall.sh | sudo bash -s -- --yes
-
-# Do it, and delete the data with it
-curl -fsSL https://deplo.example.com/uninstall.sh | sudo bash -s -- --yes --purge-data
-
-# And the backups stored on this machine
-curl -fsSL https://deplo.example.com/uninstall.sh | sudo bash -s -- --yes --purge-data --purge-backups
 ```
+
+The second one removes Deplo and keeps your data in `/opt/deplo`. The other flags, to delete data
+and backups too: [Installers](/reference/installers#uninstall).
 
 <Callout type="warn" title="--purge-data deletes DEPLO_SECRET">
-It deletes `/opt/deplo`, and `.env` with it. Copy `/opt/deplo/.env` first if you might ever restore a
-backup. `--purge-backups` is a separate flag because those are the last copies.
+It deletes `/opt/deplo`, and `.env` with it. Copy `/opt/deplo/.env` first if you may ever restore a
+backup.
 </Callout>
 
-What it never touches: Docker Engine, a container Deplo did not label, and `/etc/docker/daemon.json`.
-The installer widened Docker's address pools there and kept your original as `daemon.json.deplo-bak`;
-putting it back restarts Docker, which stops every container, so the uninstaller only says where it is.
+Moving Deplo rather than ending it? See [Move from another Deplo](/migrations/move-from-another-deplo).
 
-Full flag reference: [uninstall.sh](/reference/installers/uninstall). Moving the instance rather than
-ending it? Use [Move Deplo](/operations/move-deplo) first.
+## Good to know
 
-## Decommission a machine properly
+- **The machine Deplo runs on can't be removed** from the panel. Uninstall Deplo instead.
+- **A removed server's apps keep running**, unmanaged, until you run the uninstall command.
+- **The panel is down?** The script is also at `https://deplo.build/uninstall.sh`.
 
-1. Take a final backup of anything not backed up elsewhere.
-2. **Remove server** in Deplo: move what it lists, then remove the server.
-3. Run the uninstall command on the host, with `--purge-data` if the machine is handed on.
-4. Delete the machine at your provider.
-
-For the machine Deplo runs on, steps 2 and 3 are one command: `uninstall.sh` without `--agent-only`.
-Nothing in the dashboard removes the control plane: it is the thing doing the removing.
-
-**Reinstalling an agent starts from scratch.** The installer deletes the old certificate files and
-enrolls again, rather than half-trusting the old ones.
-
-## Troubleshooting
-
-The script does nothing (it is a dry run, add `--yes`), containers survive an uninstall, or a removed
-server reappears: see [Servers and agents troubleshooting](/troubleshooting/servers-and-agents).
-
-## Next steps
-
-<Cards>
-  <Card icon={<Terminal className="text-blue-400" />} title="Installers reference" description="Every flag of all three scripts" href="/reference/installers" />
-  <Card icon={<Server className="text-blue-400" />} title="Servers" description="The server page, readiness and maintenance" href="/operations/servers" />
-  <Card icon={<Layers className="text-blue-400" />} title="Server roles" description="Build servers, migration sources, backups-only" href="/advanced/server-roles" />
-  <Card icon={<ShieldAlert className="text-blue-400" />} title="Disaster recovery" description="What to keep before anything breaks" href="/operations/disaster-recovery" />
-</Cards>
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).

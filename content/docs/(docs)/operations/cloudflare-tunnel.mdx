@@ -1,112 +1,102 @@
 ---
 title: Cloudflare Tunnel
-description: Reach the panel through Cloudflare when its server cannot accept connections from the internet.
+description: Serve the panel through Cloudflare when its server can't accept connections from the internet.
 ---
 
-import { Globe, LifeBuoy, Server } from "lucide-react";
+For a panel behind a home or office router, or anywhere port 443 can't be opened. Cloudflare
+serves the panel's address, HTTPS included, and nothing is opened on your server. Servers you add
+connect through the tunnel too.
 
-**Settings -> Deplo -> Advanced -> Panel access**, instance admins only.
-
-For a panel behind a home or office router, or anywhere port 443 can't be opened. A connector next to
-the panel dials out to Cloudflare, and Cloudflare serves the panel's address over that connection,
-HTTPS certificate included.
+**Settings -> Deplo -> Advanced -> Cloudflare Tunnel**, instance admins only.
 
 You need:
 
 - A domain on your Cloudflare account, like `example.com`.
 - A Cloudflare API token with these permissions:
 
-| Type    | Item              | Permission |
-| ------- | ----------------- | ---------- |
-| Account | Cloudflare Tunnel | Edit       |
-| Zone    | DNS               | Edit       |
-| Zone    | Zone              | Read       |
-
-Deplo does the rest: it creates the tunnel, its routes and the DNS record, starts the connector,
-checks that the address answers, then moves the panel.
+| Type | Item | Permission |
+| --- | --- | --- |
+| Account | Cloudflare Tunnel | Edit |
+| Zone | DNS | Edit |
+| Zone | Zone | Read |
 
 ## Turn it on
 
 <Steps>
 <Step>
-### Turn on **Cloudflare Tunnel**
+
+### Turn on Cloudflare Tunnel
+
 **Settings -> Deplo -> Advanced**. The dialog **Serve the panel through Cloudflare** opens.
-</Step>
 
+</Step>
 <Step>
+
 ### Create the token
-**Create one** opens Cloudflare's token form with all three permissions filled in. Create it and copy it.
-</Step>
 
+**Create one** opens Cloudflare's token form with the three permissions filled in. Create it and
+copy it.
+
+</Step>
 <Step>
+
 ### Enter the address and the token
-For example `deplo.example.com`. **Continue** shows what the move affects (passkeys, sessions, deploy
-hooks), like any [change of the panel address](/operations/panel-address-and-certificates).
-</Step>
 
+For example `deplo.example.com`. **Continue** shows what the move breaks, like any
+[change of the panel address](/operations/panel-address-and-certificates#change-the-panel-address):
+passkeys, sign-ins, deploy hooks.
+
+</Step>
 <Step>
+
 ### Confirm
-It usually takes under a minute. If the address does not answer through the tunnel, Deplo undoes every
-step, in Cloudflare too, and the panel stays where it was.
+
+It usually takes under a minute. If the address does not answer through the tunnel, Deplo undoes
+every step and the panel stays where it was.
+
 </Step>
 </Steps>
 
-## What Deplo creates
+## Change the address
 
-| Where      | What |
-| ---------- | ---- |
-| Cloudflare | A tunnel named like `deplo-deplo.example.com-3f9a1c` |
-| Cloudflare | Its routes: `deplo.example.com/api/agent/link` for your servers and `deplo.example.com` for the panel |
-| Cloudflare | A proxied CNAME `deplo.example.com -> <tunnel id>.cfargotunnel.com` |
-| Your server | A `deplo-tunnel` container next to the panel's proxy |
+While the tunnel is on, the **Panel address** on **General** is read-only. Change it from the
+tunnel instead:
 
-Deplo touches no other DNS record. If the address already points somewhere else, it refuses and names
-that record. A record that points at this server, like the panel's own domain, is replaced.
+<Steps>
+<Step>
 
-Servers you add connect through the tunnel too, so nothing is opened on them either. The
-[backup address](/operations/panel-address-and-certificates#turn-the-backup-address-off) stays as it is.
+### Open Change address
 
-## While it is on
+Under **Cloudflare Tunnel**, click **Change address**.
 
-- **The panel address on the General tab is read-only.** Use **Cloudflare Tunnel -> Change address**:
-  Deplo keeps the tunnel and moves its DNS record.
-- **The HTTPS switch is locked.** Cloudflare serves the certificate.
-- **The status is live.** **Connected** comes from Cloudflare. **Not connected** means this server
-  lost its link to Cloudflare: check its internet connection.
-- **The token stays encrypted** and is never shown again. To replace it, use **Change address** with the
-  same address and the new token.
-- **Updates keep the tunnel.**
+</Step>
+<Step>
+
+### Enter the new address
+
+Leave the token empty to keep the saved one, or paste a new one to replace it. Deplo keeps the
+tunnel and moves its DNS record.
+
+</Step>
+</Steps>
 
 ## Turn it off
 
-Turn off **Cloudflare Tunnel**. Deplo moves the panel to its backup address, or one you type, checks
-that it answers, removes the connector, then deletes the tunnel and its DNS record in Cloudflare. If
-Cloudflare refuses the deletion, for example because the token was revoked, the panel still moves and
-Deplo tells you what is left to delete by hand.
+Turn off **Cloudflare Tunnel**. Pick where the panel moves: its backup address by default, or a
+domain that points at this server. Deplo checks that it answers, then deletes the tunnel and its DNS
+record in Cloudflare.
 
-<Callout type="warn" title="Behind a router, the backup address may not answer">
-If the server is not reachable from the internet, the new address can't answer either. Turning the tunnel off
-then fails safely: the panel stays on the tunnel.
+<Callout type="warn" title="Behind a router, the new address may not answer">
+If this server is not reachable from the internet, the new address can't answer either. Turning
+the tunnel off then fails safely: the panel stays on the tunnel.
 </Callout>
 
-## If the tunnel breaks
+## Good to know
 
-On the machine Deplo runs on:
+- **Connected** next to the switch comes from Cloudflare. **Not connected** means this server lost
+  its link to Cloudflare: check its internet connection.
+- **The HTTPS switch is locked** while the tunnel is on. Cloudflare serves the certificate.
+- **The tunnel broke and the panel does not answer?** Move it back from the machine Deplo runs on:
+  see [Recovery](/operations/recovery#fix-the-panel-address).
 
-```bash
-deplo recover panel-address -
-deplo restart
-```
-
-As it starts, Deplo moves the panel to the generated address, removes the connector and deletes the
-tunnel and its DNS record in Cloudflare. If the saved token no longer works, **Activity** says what is
-left to delete under **Zero Trust -> Networks -> Tunnels**. See
-[Break-glass recovery](/operations/break-glass-recovery).
-
-## Next steps
-
-<Cards>
-  <Card icon={<Globe className="text-blue-400" />} title="The panel's own address" description="Domains, certificates and the backup address" href="/operations/panel-address-and-certificates" />
-  <Card icon={<Server className="text-blue-400" />} title="Servers" description="Adding servers to Deplo" href="/operations/servers" />
-  <Card icon={<LifeBuoy className="text-blue-400" />} title="Break-glass recovery" description="Getting back in from the server" href="/operations/break-glass-recovery" />
-</Cards>
+Something wrong? See [Domains and TLS](/troubleshooting/domains-and-tls).

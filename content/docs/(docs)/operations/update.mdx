@@ -1,341 +1,117 @@
 ---
 title: Update
-description: Deplo updates itself at night, or in one click, with its server agents. Pick when, read the update log, choose stable or canary releases, and recover an update that did not take.
+description: Update Deplo and its servers in one click, or let Deplo update itself at night.
 ---
 
-import { Download, Server, ShieldAlert, ShieldCheck, Bell } from "lucide-react";
+One update moves Deplo and the agent on every server. It lives on **Settings -> Deplo -> Updates**,
+instance admins only.
 
-**One click updates everything.** On **Settings -> Deplo -> Updates**, click **Update**:
+Your apps keep running. Only the panel is away for about a minute: no deploys, no logs.
 
-1. Deplo saves a `pg_dump` of its database to `/opt/deplo/backups` (the newest three are kept).
-2. The machine Deplo runs on pulls the new version and restarts the panel. Migrations run as it starts.
-3. Once it is back, Deplo brings every server to the server agent that version is paired with, one at a time.
-
-Secrets are never rotated and no setting is reset. If the new version does not start, the previous one
-comes back on its own: see [An update was rolled back](#an-update-was-rolled-back).
-
-<Callout type="info" title="Your apps keep running throughout">
-They are containers on your servers, not part of the panel. While the panel restarts you can't deploy
-or read logs for about a minute; your sites stay up.
-</Callout>
-
-## Automatic updates
-
-**On by default.** Deplo installs each new **stable** version by itself, at night. Canary versions
-always wait for **Update**.
-
-**Settings -> Deplo -> Updates** says when, under the top card:
-`v0.9.1 installs itself tomorrow at 02:00 (Europe/Rome).`
-
-### When it runs
-
-- **Three checks, an hour apart:** 02:00, 03:00 and 04:00 by default. It installs at the first one
-  where nothing is running.
-- **On the clock of the machine Deplo runs on.** If that machine says UTC, Deplo takes the timezone
-  of the first admin who opens the Updates tab.
-- **Change schedule**, in the menu next to the switch, picks the first check and the timezone.
-
-### What makes it wait
-
-- **A new release waits 24 hours** after it is published. A release that fixes a security flaw goes
-  on the first night.
-- **Work a restart would break:** a deploy that is building, a backup, a restore, a server cleanup,
-  a migration or a Deplo move. That check is skipped, and the [update log](#update-log) says why:
-  `A deploy was running. Deplo tries again at 03:00.` A queued deploy does not count: it starts
-  again once Deplo is back.
-- **Postpone one night**, in the same menu, skips the next night. Pick it again to skip one more. Each click is in the
-  update log, and the tab says `Postponed 2 times, last by Alice.`
-
-### When it does not take
-
-The previous version comes back on its own, as with **Update**: see
-[An update was rolled back](#an-update-was-rolled-back). Deplo tries again the next night, for up to
-**3 nights**. Then it stops on that version and waits for a newer one. **Update** still installs it.
-
-### Releases you install yourself
-
-A release that needs a step from you never installs itself. The Updates tab names the step above
-**Update**, under **Before you update to v0.9.1**.
-
-### Turn it off
-
-Use the switch next to **Automatic updates**. Instance admins only, and **Activity** records it.
-Nothing is installed or reset.
-
-While [canary releases](#stable-or-canary-releases) are on, automatic updates pause, and they come
-back when you switch to stable.
-
-<Callout type="info" title="For hosting providers">
-To manage Deplo's updates yourself, add `DEPLO_AUTO_UPDATE=off` to `/opt/deplo/.env` and run
-`deplo update`. The switch is then locked and reads `Whoever runs this install manages Deplo's updates.`
-</Callout>
-
-## Release history
-
-**Settings -> Deplo -> Updates**, instance admins only.
-
-- The top card says where things stand, like **Deplo is up to date** or **A server needs attention**.
-  **Update** appears only when there is something to install; **Check now** asks GitHub again.
-- **What changed** lists the release notes, marked **Installed**, **Update available** or **Canary**.
-
-## Update log
-
-**Update log**, next to **What changed** on the Updates tab, opens a window with every update of
-Deplo from the last 90 days, newest first, however it was started. Instance admins only.
-
-- **When:** `Today 03:01`, `Yesterday 14:20` or a date, on the clock of the automatic updates. The
-  window names the timezone.
-- **What happened:** `Updated to v0.9.1`, `v0.9.0 rolled back`, `v0.9.1 did not install`,
-  `Waited on v0.9.1`, `v0.9.1 postponed` or `v0.9.1 needs you`, with the reason under it.
-- **Version:** the one it ran and the one it went to, `v0.9.0 → v0.9.1`.
-- **By:** the person who clicked **Update**, **Automatic**, or **Installer** when `deplo update`
-  ran on the machine.
-
-## When a new version is out
-
-Instance admins see it without opening Settings:
-
-- **A chip in the top bar** names the new version and opens the Updates tab.
-- **A security fix:** when a newer Deplo fixes a security flaw this instance has, the chip turns red
-  and reads **Security fix**, and the sidebar shows a **Deplo security fix** card with **Update now**.
-  The card can't be dismissed: it goes away once you update.
-- **Alerts:** **Deplo update available** and **Deplo security fix** are on by default, under
-  **This Deplo instance**. The security alert repeats every 3 days until you update. A version that
-  will install itself sends no **Deplo update available**. See
-  [Notifications and alerts](/guides/observability/notifications-and-alerts).
-- **Automatic updates** send **Automatic update stopped**, on by default, when an update did not
-  take or a release has to be installed by hand, and **Deplo updated itself**, off by default.
-
-## Stable or canary releases
-
-**Settings -> Deplo -> Updates -> Canary releases**, off by default. Turning it on asks first.
-
-- **Off:** only stable versions show up as updates.
-- **On:** every new version does, canaries included. They can have bugs: not for production.
-
-The switch installs nothing by itself, and turning it off never moves a canary panel back to stable.
-While it is on, [automatic updates](#automatic-updates) pause.
-**Activity** records the change.
-
-## Update the control plane
+## Update now
 
 <Steps>
 <Step>
-### Open Settings -> Deplo -> Updates
+
+### Open the Updates tab
+
+**Settings -> Deplo -> Updates**. A chip in the top bar names a new version and opens this tab.
+It turns red and reads **Security fix** when the new version fixes a flaw this instance has.
+
 </Step>
-
 <Step>
-### Click **Update** and confirm
-The confirmation names the version and the servers that follow, for example
-**Update Deplo to v0.8.1, then its 3 servers?**. The version is not always the newest: see
-[When Update offers an older release](#when-update-offers-an-older-release).
 
-An **offline** server on a server agent the new version no longer supports is named:
-`edge-2 is offline on server agent v0.5.1 and will be unusable until its server agent updates.`
+### Read Before you update
+
+A release that needs a step from you names it under **Before you update to v0.9.1**. Such a release
+never installs itself.
+
 </Step>
-
 <Step>
+
+### Verify the release (optional)
+
+Every Deplo image is signed. With the [GitHub CLI](https://cli.github.com/) 2.49 or newer:
+
+```bash
+gh attestation verify oci://ghcr.io/deplocloud/deplo:0.9.1 --repo DeploCloud/deplo
+```
+
+Anything but `Verification succeeded!`: don't run it, and report it through
+[Deplo's security policy](https://github.com/DeploCloud/deplo/security/policy).
+
+</Step>
+<Step>
+
+### Click Update and confirm
+
+The confirmation names the version and the servers that follow: **Update Deplo to v0.9.1, then
+its 3 servers?**
+
+</Step>
+<Step>
+
 ### Wait about a minute
-The page reloads itself on the new version. Then the top card counts the servers as they follow, like
-`2 of 3 servers are on the latest version.` Nothing to click.
+
+The page reloads on the new version. The servers follow on their own, one at a time:
+`2 of 3 servers are on the latest version.`
+
 </Step>
 </Steps>
 
-**The update did not take** (after 10 minutes) names the log file the machine wrote. **Deplo could not
-update itself** shows the command to run: see [If the panel cannot update itself](#if-the-panel-cannot-update-itself).
+## Automatic updates
 
-## The agents follow on their own
+**On by default.** Deplo installs each new stable version by itself, at night. The tab says when:
+`v0.9.1 installs itself tomorrow at 02:00 (Europe/Rome).`
 
-Once the panel is back, Deplo updates each server's agent by itself: remote servers first, the
-machine Deplo runs on last, one at a time. Each one is held **a minute** on the new version before the
-next one starts: it must keep answering on it. **Activity** records each one under the name of whoever clicked **Update**.
+- **It tries at 02:00, 03:00 and 04:00**, and skips a try while a deploy is building, or a backup,
+  a restore, a cleanup or a migration runs.
+- **A new release waits a day.** One that fixes a security flaw goes the first night.
+- **Canary versions never install themselves.** They wait for **Update**.
 
-**Each server downloads its new agent from Deplo itself**, at the address it already reaches, not from
-GitHub, and checks it against the release's own checksum. A server on a slow link gets up to 10
-minutes for the download before the update counts as failed.
+The menu next to the **Automatic updates** switch:
 
-A failure on one server does not hold up the others. Its line on the Updates tab says why:
+| Option | What it does |
+| --- | --- |
+| **Change schedule** | The time of the first try, and the timezone |
+| **Postpone one night** | Skips the next night. Pick it again to skip one more |
 
-- `Waiting for a deploy to finish, retrying in 4 min`: updating restarts the agent, which would drop the build.
-- `Update failed, retrying in 4 min`: the server is unreachable, or the update failed.
+Turn the switch off to stop automatic updates. Nothing is installed or reset. To manage updates
+yourself for a whole install, set `DEPLO_AUTO_UPDATE=off`: see [Installers](/reference/installers).
 
-Deplo retries after 1 minute, then 2, 4, 8, up to once an hour, for **24 hours** from the first
-failure (`Update failed (gave up after 24 h)`).
+## Stable or canary releases
 
-If a server **does not stay up on the new agent**, Deplo stops there and updates no other server:
-`Updates stopped at edge-2: its new server agent did not stay up, so the other servers keep the version they run.`
-Its line reads `Update stopped: the new server agent did not stay up`, and Deplo never tries that
-version on it again by itself: **Retry now** does, or the next version Deplo pins. A broken agent
-release reaches one server, not all of them.
+**Canary releases**, on the same tab, is off by default.
 
-**An agent update drops none of its server's visitors**: they reach apps through the proxy, which
-keeps running while the agent restarts.
+- **Off:** only stable versions are offered.
+- **On:** canaries too. They can have bugs: not for production.
 
-**A server never stays without its agent.** Whatever stops the agent, it starts again a second
-later. An update keeps the agent it replaces: if the new one does not answer within 30 s, the server
-goes back to it by itself, and Activity says so:
-`Could not update the server agent on edge-2: Its new server agent v0.5.3-canary.50 did not answer within 30 seconds, so it runs v0.5.3-canary.49 again. Deplo stopped updating the other servers.`
+The switch installs nothing. Turning it off never moves you back to stable. While it is on,
+automatic updates pause.
 
-A server that hasn't connected to Deplo, or can't, gets no update and holds up nobody. See
-[When a server is unusable](#when-a-server-is-unusable).
+## If an update did not take
 
-**Traefik follows too.** When a server connects, Deplo moves its Traefik to the version this release
-pins (v3.7.17 since Deplo 0.8.1), on the same release line only: a version you picked on another
-line is left alone. Traefik restarts once, and **Activity** records
-`Updated Traefik on edge-2 to v3.7.17`. A failure is retried when the server reconnects.
+**It is rolled back on its own:** the previous version comes back. The tab says
+**The update to Deplo v0.9.1 did not install**, with the reason under it.
 
-### Retry an update by hand
-
-**Retry now** appears once an update has failed, on the server's page and on its line in the
-Updates tab. Instance admins only.
-
-- It tries at once, in place of the scheduled retry, and never while an attempt runs.
-- If it fails, the automatic retries carry on. The 24 hours do not start again.
-- After an update that stopped, it is the only way to try that version on the server again.
-- After the 24 hours it is the only way to retry, except for a server that was offline: it gets one
-  more automatic attempt when it comes back.
-
-## When a server is unusable
-
-A server Deplo can't work with is **unusable**: deploys, logs, the console, backups and every other
-action on it are refused. **Its apps keep running**, and its apps and settings stay in Deplo.
-
-Its line under **Server agent** on the server's page says which case it is, and so does its line on
-the Updates tab. Instance admins also see a banner:
-
-| Its line | Banner | What brings it back |
-| --- | --- | --- |
-| `Unusable - Deplo is updating it`, or how the update stands, like `Unusable - Update failed, retrying in 4 min` | `edge-2 is unusable until its server agent updates.` | The update: automatic, or **Retry now** |
-| `Unusable - it hasn't connected to Deplo yet` | `edge-2 hasn't connected to Deplo yet.` | The server connecting by itself. See [A server hasn't connected to Deplo yet](/troubleshooting/servers-and-agents#a-server-hasnt-connected-to-deplo-yet) |
-| `Unusable - reinstall its server agent` | `edge-2 is unusable until its server agent is reinstalled.` | [Reinstalling its server agent](/troubleshooting/servers-and-agents#a-server-agent-needs-to-be-reinstalled) |
-
-Several servers are counted in one banner:
-`3 servers are unusable until their server agents update or are reinstalled.` With more than three
-behind, **Read more** on the Updates tab lists them all.
-
-### Its server agent is older than Deplo supports
-
-Each Deplo version supports server agents down to a minimum. Below it, every action is refused with
-`This server is being updated. Deplo retries on its own; an instance admin can retry it now.` If the
-update fails, the **Server unusable until it updates** alert goes out. An agent newer than the paired
-one is fine and left alone.
-
-### A server agent too old to connect
-
-A server agent older than `0.5.1-canary.10` can't connect to Deplo, so Deplo can neither reach nor
-update it. It shows **Offline** and **Agent too old**, with no **Retry now**, and every action is refused
-with `This server can't be used until its server agent is reinstalled. An instance admin can do it from the server's Advanced tab.`
-[Reinstall its server agent](/troubleshooting/servers-and-agents#a-server-agent-needs-to-be-reinstalled)
-and it comes back as it was. A server [left behind](#leave-a-server-behind) can end up the same way.
-
-## When Update offers an older release
-
-Update can offer an older version than the newest. Some releases have to come after an earlier one
-that gets the instance ready first. That earlier release is an **update stop**, and **Update installs
-it first**. The tab then says, for example:
-
-- **Deplo v0.6.0 is available**
-- `Deplo v0.8.1 has to come after v0.6.0, so Update installs v0.6.0 first.`
-
-Click **Update** as usual. Once v0.6.0 has finished getting ready, the tab offers v0.8.1 on its own.
-
-- **Older than v0.6.0?** That panel predates update stops and may offer v0.8.1 directly. **Update**
-  installs v0.6.0 anyway, because the installer routes through the stop.
-- A new install is past every stop already, and the **Canary releases** switch never skips one.
-
-## Updating through v0.6.0
-
-v0.6.0 is the first update stop. From v0.7.0 on, Deplo never calls a server: every server agent
-connects to Deplo. v0.6.0 waits until each server has connected that way at least once.
-
-### Servers the update is waiting on
-
-On v0.6.0, the tab says **Getting ready for the next update** and names each server it waits on:
-
-`edge-2 hasn't connected to Deplo yet. Check that it's turned on and connected to the internet.`
-
-Usually nothing is needed: Deplo updates each server agent and the server connects moments later. Its
-apps keep running meanwhile. When a server stays on the list:
-
-- **It is off or offline:** once back, it updates and connects by itself.
-- **Its line says `Unusable - Update failed, retrying in 4 min`:** wait, or click **Retry now**.
-- **Settings -> Servers shows it Degraded,**
-  `This server can't reach Deplo at deplo.example.com. Check that it's connected to the internet.`:
-  its network can't reach the panel's address.
-
-### Leave a server behind
-
-A server you can't bring back would hold the update forever. On v0.6.0, and only there, an instance
-admin can click **Leave behind** next to it. **Leave edge-2 behind?** warns
-`After the update, edge-2 won't work until its server agent is reinstalled.`
-
-- **Until you update, nothing changes.** If it connects after all, it drops off the list.
-- **After the update, it is unusable** until [its server agent is reinstalled](/troubleshooting/servers-and-agents#a-server-was-left-behind).
-  Its apps keep running, and it comes back as it was.
-- **No undo.** **Activity** records it. The machine Deplo runs on can't be left behind.
-
-[Removing a server](/operations/remove-a-server-or-uninstall) also takes it off the list.
-
-## An update was rolled back
-
-When the new version does not answer within 2 minutes, the previous one is put back on its own. The
-Updates tab says so until an update succeeds:
-
-- **The update to Deplo v0.8.1 was rolled back**
-- `The new version did not start, so Deplo went back to the one that was running.`
-
-A release that has to come after an update stop refuses to start on an instance that skipped it,
-before touching any data. That only happens when it was installed by hand; the reason names the
-release to install first:
-
-`Deplo v0.7.0 has to come after v0.6.0. Update to v0.6.0 first and let it finish getting ready.`
-
-Follow what the tab offers. The pre-update dump in `/opt/deplo/backups` is never restored
-automatically: a migration is not undone by going back to the old image.
-
-## If the panel cannot update itself
-
-On the machine Deplo runs on:
+- **Automatic updates** try again the next nights, up to 3, then wait for a newer release.
+  **Update** still installs it.
+- **Update log**, next to **What changed**, says what happened to every update and why.
+- **A server's agent did not update:** its line on the tab says why. **Retry now** tries again at
+  once.
+- **The panel cannot update itself:** the tab shows **Deplo could not update itself**. Run this on
+  the machine Deplo runs on:
 
 ```bash
 deplo update
 ```
 
-It follows the **Canary releases** switch, never installs a version older than the one running, and
-goes through [update stops](#when-update-offers-an-older-release) like the button. Below a stop it
-installs the stop and prints:
+## Good to know
 
-```text
-Deplo v0.8.1 has to come after v0.6.0, so this update installs v0.6.0 first.
-Update again once v0.6.0 has finished getting ready.
-```
+- **Deplo saves a dump of its database** to `/opt/deplo/backups` before each update. It is on the
+  same disk: keep your own copy too, see [Recovery](/operations/recovery).
+- **Alerts:** **Deplo update available**, **Deplo security fix** and **Automatic update stopped**
+  are on by default. See [Notifications and alerts](/guides/observability/notifications-and-alerts).
+- **Server agents only move forward.** There is no downgrade and no version to pick.
 
-Without the `deplo` command, run the installer: an existing `/opt/deplo/.env` switches it to update
-mode. Add `DEPLO_VERSION` for a given version rather than the newest (stops still apply):
-
-```bash
-curl -fsSL https://deplo.build/install.sh | bash
-curl -fsSL https://deplo.build/install.sh | DEPLO_VERSION=0.8.1 bash
-```
-
-## Before you update again
-
-- **Agents only move forward.** You never pick an agent version, and there is no downgrade.
-- **Read the release notes for a minor bump.** During `0.x`, minor means a feature, changed behavior,
-  a migration or a newer agent.
-- **Back up before a big jump:** see [Disaster recovery](/operations/disaster-recovery).
-
-## Troubleshooting
-
-A panel that won't come back, an image that won't pull, or an agent update that fails: see
-[Servers and agents troubleshooting](/troubleshooting/servers-and-agents).
-
-## Next steps
-
-<Cards>
-  <Card icon={<Download className="text-blue-400" />} title="Installation" description="First-run setup on a fresh machine" href="/getting-started/install" />
-  <Card icon={<ShieldCheck className="text-blue-400" />} title="Verify a release" description="Check the image was built by Deplo before you run it" href="/operations/verify-a-release" />
-  <Card icon={<Bell className="text-blue-400" />} title="Notifications and alerts" description="Where update and security-fix alerts go" href="/guides/observability/notifications-and-alerts" />
-  <Card icon={<ShieldAlert className="text-blue-400" />} title="Disaster recovery" description="What to keep before anything breaks" href="/operations/disaster-recovery" />
-  <Card icon={<Server className="text-blue-400" />} title="Servers" description="The server page, readiness and maintenance" href="/operations/servers" />
-</Cards>
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).

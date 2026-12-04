@@ -1,93 +1,99 @@
 ---
 title: Instance administration
-description: Manage instance-wide users, settings, ownership, and servers.
+description: Add, suspend or delete users, grant advanced permissions, and find every instance setting.
 ---
 
-import { Users, Globe, ArrowUpCircle, ShieldCheck } from "lucide-react";
+Instance admins run the whole Deplo: its users, its servers and its settings. Only they see
+**Settings -> Users**, **Settings -> Servers** and **Settings -> Deplo**.
 
-Only **instance admins** see these pages. Instance admin is a flag on an account, not a team
-capability: an admin still needs a membership and a role to act inside a team.
+## Add a user
 
-## Users
+<Steps>
+<Step>
 
-**Settings -> Users**.
+### Open Register user
+
+**Settings -> Users -> Register user**.
+
+</Step>
+<Step>
+
+### Pick their access
+
+- **They get their own team:** they name and own a new team.
+- **They join your teams:** pick the teams and their role in each.
+
+</Step>
+<Step>
+
+### Send the link
+
+**Generate link**, copy it and send it yourself: Deplo sends no account email. The link works
+once, for 24 hours.
+
+</Step>
+</Steps>
+
+Links not used yet are under **Pending registration links**: **Revoke** one, or **Revoke all**.
+
+## Suspend, reset or delete a user
+
+Open the user's menu in **Settings -> Users**:
 
 | Action | What it does |
 | --- | --- |
-| **Manage users** | The full list, with Admin, Owner and Suspended badges |
-| **Manage user** | Open one account to suspend it, reset its password, or change what it may do |
-| **Register user** | A wizard that creates a single-use **registration link**, valid 24 hours, that you share yourself. It lets the person create their own team, or joins them to teams you belong to with a role you pick |
-| Pending links | Reveal or **Revoke** one before it is used. **Revoke all** revokes every pending link, whoever created it |
-| Delete a user | Shows an impact preview first: deleting a user is not removing them from a team |
+| **Manage user** | Reset the password, remove passkeys, reset two-factor, change permissions |
+| **Suspend account** | Blocks sign-in. Team memberships are kept. **Reactivate account** undoes it |
+| **Delete user** | Shows what it removes first, then deletes the account |
+| **Make instance admin** | Gives Servers, Users and the instance settings, in every team |
 
-Deplo sends no account email, which is why registration is a link you hand over. Alert email is a
-separate thing: see [notifications](/guides/observability/notifications-and-alerts).
+Deleting a user is not removing them from one team: do that in the team's
+[Members](/guides/team/members).
 
-### The Permissions section
+## Advanced permissions
 
-Opening a user shows **Permissions**, with the grants that are not team capabilities:
+**Manage user -> Permissions** has three grants that belong to the account, not to a team:
 
-- **Instance admin**: Servers, Users and the instance settings, across every team.
-- **Advanced grants**: **Publish ports**, **Bind server folders** and **Configure Traefik** (custom
-  `traefik.*` labels in a compose file). They belong to the account, not to a membership, which is
-  why they are here and not on the Members page.
+- **Publish ports**
+- **Bind server folders**
+- **Configure Traefik**
 
-An instance admin holds all three implicitly: while that toggle is on, the switches show on and
-locked. See [Host access](/advanced/host-access-and-privileges) for what they open up.
-
-## Instance settings
-
-**Settings -> Deplo**, in four tabs.
-
-| Tab | Setting | What it does |
-| --- | --- | --- |
-| General | **Panel address** | Where the dashboard answers. See [The panel's own address](/operations/panel-address-and-certificates) |
-| General | **Certificates** | The email Let's Encrypt has for every server |
-| General | **Instance owner** | Who owns the instance, and **Transfer ownership** |
-| Updates | | Installed version, available releases, servers still updating, **Automatic updates** and **Canary releases**. See [Update](/operations/update) |
-| Migrations | | Bring another Deplo or another panel here. **Past migrations**, top right, lists every run. See [Migrations](/migrations) |
-| Advanced | **Log search range** | How far back a log page can reach. Default 7 days, 1 to 90 |
-| Advanced | **Backup address**, **HTTPS**, **Cloudflare Tunnel** | Panel access. See [The panel's own address](/operations/panel-address-and-certificates) and [Cloudflare Tunnel](/operations/cloudflare-tunnel) |
-| Advanced | **Security updates** | Match the packages in your images against known flaws. On by default; turning it off asks first. See [Security updates](/guides/observability/security-updates) |
-| Advanced | **Anonymous usage statistics** | One anonymous report a day. On by default. See [Anonymous usage statistics](/operations/anonymous-usage-statistics) |
-| Advanced | **Diagnostics** | The versions this instance runs, with **Copy** for a bug report |
-
-**About**, next to the version at the top of the page, opens the version, the commit, Deplo's
-license and every open source notice, with **Download**.
-
-**Log search range** limits what can be asked for, not what a server keeps: Docker rotates container
-logs by size, so an older window can come back empty.
+An instance admin has all three. What each one allows: [Permissions](/reference/capabilities).
 
 ## Instance owner
 
-The tier above instance admin, held by the account created at first-run setup.
+The account created at setup. No other admin can demote, suspend or delete it.
 
-- **No other admin can demote, suspend or reset the owner.**
-- The owner cannot drop their own admin flag either.
-- **Transfer ownership** (**Settings -> Deplo -> General**): only by the owner, only to an active
-  instance admin, and only with their password re-entered.
+To hand it over, the owner uses **Transfer ownership** on **Settings -> Deplo -> General**: only to
+an active instance admin, with their password.
 
-<Callout type="warn" title="Lost owner account">
-The only way back is `deplo recover owner` on the machine Deplo runs on: see
-[Break-glass recovery](/operations/break-glass-recovery#restore-ownership-or-access). It is the one
-intended shell path in the product.
-</Callout>
+Lost the owner account? Run `deplo recover owner` on the machine Deplo runs on: see
+[Recovery](/operations/recovery#restore-ownership-or-access).
 
-## Servers
+## Instance settings
 
-Servers belong to the instance, not to a team, so all of **Settings -> Servers** is for instance
-admins, including which teams may deploy where. See [Servers](/operations/servers).
+Most are on **Settings -> Deplo**:
 
-## Troubleshooting
+| Tab | Setting | What it does |
+| --- | --- | --- |
+| General | **Panel address**, **Certificates** | Where the panel answers. See [Panel address and certificates](/operations/panel-address-and-certificates) |
+| General | **Instance owner** | Who owns the instance |
+| Updates | **Automatic updates**, **Canary releases** | See [Update](/operations/update) |
+| Migrations | | Bring apps from another Deplo or another panel. See [Migrations](/migrations) |
+| Advanced | **Log search range** | How far back a log search reaches. 7 days by default, 1 to 90 |
+| Advanced | **Backup address**, **HTTPS**, **Cloudflare Tunnel** | See [Cloudflare Tunnel](/operations/cloudflare-tunnel) |
+| Advanced | **Security updates**, **Anonymous usage statistics** | See [Usage statistics](/operations/anonymous-usage-statistics) |
+| Advanced | **Diagnostics** | The versions this instance runs, with **Copy** for a bug report |
 
-Settings -> Servers missing from the sidebar, can't edit another admin, or a registration link
-rejected: see [Sign-in and access troubleshooting](/troubleshooting/sign-in-and-access).
+**Save metrics on server** is on the **Monitoring** page, under **Monitoring options** (three dots,
+top right). On by default: charts keep their history across a reload. It needs **Change monitoring
+settings**.
 
-## Next steps
+## Good to know
 
-<Cards>
-  <Card icon={<Users className="text-blue-400" />} title="Teams and members" description="Roles, invites, and membership" href="/guides/team/members" />
-  <Card icon={<Globe className="text-blue-400" />} title="The panel's own address" description="Panel address and TLS" href="/operations/panel-address-and-certificates" />
-  <Card icon={<ArrowUpCircle className="text-blue-400" />} title="Update" description="Control plane and agent versions" href="/operations/update" />
-  <Card icon={<ShieldCheck className="text-blue-400" />} title="Capabilities" description="What each role can do" href="/reference/capabilities" />
-</Cards>
+- **Servers belong to the instance**, not to a team. See [Servers](/operations/servers/settings).
+- **Log search range does not make servers keep more logs.** An old range can come back empty.
+- **About**, next to the version on **Settings -> Deplo**, shows the license and open source
+  notices.
+
+Something wrong? See [Sign-in and access](/troubleshooting/sign-in-and-access).

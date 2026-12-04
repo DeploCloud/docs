@@ -1,109 +1,120 @@
 ---
-title: The panel's own address
-description: Change the panel address, certificate, and backup address safely.
+title: Panel address and certificates
+description: Move the panel to a new domain, and upload your own certificates for wildcards or private hostnames.
 ---
 
-import { Settings, Globe, KeyRound, ShieldAlert } from "lucide-react";
+The panel answers over HTTPS on two addresses:
 
-**Settings -> Deplo -> General**, instance admins only.
+- **Your domain**, like `deplo.example.com`, with a free Let's Encrypt certificate.
+- **The backup address**, like `deplo-cb00710a.deplo.site`. It needs no DNS and keeps working when
+  your domain breaks.
 
-The panel answers on two addresses, over **HTTPS**:
+Instance admins change them on **Settings -> Deplo -> General**.
 
-- **Your domain**, when you gave one, with a Let's Encrypt certificate.
-- **The backup address**, generated like `deplo-cb00710a.deplo.site`. It needs no DNS and keeps
-  working when your domain breaks. On by default.
-
-Port `3000` on the machine is bound to `127.0.0.1` only, so `http://203.0.113.10:3000` never answers.
-
-## Change the address
+## Change the panel address
 
 <Steps>
 <Step>
+
 ### Point DNS at this server
-Point the new hostname at this server first. The **Panel address** card shows the record to create,
-and whether it resolves here yet.
-</Step>
 
+Create the record the **Panel address** card shows. The card says when the name resolves here.
+
+</Step>
 <Step>
+
 ### Enter the new address and save
-In **Panel address**, type the hostname, like `deplo.example.com`, and **Save** in the bar at the bottom. An IP address
-is refused: no certificate authority issues for one.
-</Step>
 
+Type the hostname, like `deplo.example.com`, then **Save** in the bar at the bottom. An IP address
+is refused.
+
+</Step>
 <Step>
+
 ### Read the impact, then confirm
-**Move the panel to deplo.example.com?** lists what breaks, each as **Critical**, **Fix by hand** or
-**Minor**:
+
+**Move the panel to deplo.example.com?** lists what breaks:
 
 - passkeys stop working: everyone registers a new one
 - deploy hooks and invite links keep the old address: copy them again
-- browser notification subscriptions stop: each person turns them back on
+- browser notifications stop: each person turns them back on
 - connected AI clients must reconnect
 - every sign-in ends, yours included
 
-Press **Change address**. The certificate issues on the first request to the new address.
+Click **Change address**.
+
 </Step>
 </Steps>
 
-The backup address keeps working throughout. Your servers learn the new address by themselves; one
-that was off finds the panel again through the backup address (see
-[A server was off while the panel's address changed](/troubleshooting/servers-and-agents#a-server-was-off-while-the-panels-address-changed)).
-New install commands and git webhooks use the new address; re-point existing webhooks.
+Your servers follow by themselves, and the backup address keeps working throughout. Re-point any
+git webhook that names the old address.
 
-Behind a home or office router, where this server is not reachable from the internet, serve the panel through a
-[Cloudflare Tunnel](/operations/cloudflare-tunnel) instead. While it is on, the address is changed
-from the tunnel's setting.
+- **The new address does not answer?** Fix it from the machine Deplo runs on: see
+  [Recovery](/operations/recovery#fix-the-panel-address).
+- **Behind a home or office router?** Use a [Cloudflare Tunnel](/operations/cloudflare-tunnel)
+  instead.
 
-## HTTPS is not optional
+## Panel access settings
 
-There is one exception: **Settings -> Deplo -> Advanced -> HTTPS**, for a panel on an internal network
-where no certificate can be issued. Turning it off sends every password and session cookie across the
-network in clear, passkeys stop working, and browsers that loaded the panel over https refuse plain
-http there for months. The confirmation says so.
+| Setting | Where | What it does |
+| --- | --- | --- |
+| **Backup address** | Advanced | On by default. Turn it off only if you don't want the generated address. It can't be off while it is the panel's only address |
+| **HTTPS** | Advanced | Off only for a panel on an internal network that can't get a certificate. Passwords then cross the network in clear, and passkeys stop working |
+| **Certificates** | General | The email Let's Encrypt sends expiry notices to, for every server |
 
-## Turn the backup address off
+## Add a certificate
 
-**Settings -> Deplo -> Advanced -> Backup address**, only if you don't want the generated public
-hostname. Your domain is then the only route to the panel; your servers forget the backup address,
-and learn it again when you turn it back on.
+Upload your own certificate for a wildcard like `*.example.com`, a private certificate authority,
+or a hostname that can't get a free one. **Settings -> Certificates**, instance admins only.
 
-<Callout type="info" title="It can't be turned off while it IS the address">
-On an instance with no domain of its own, the generated host is what the panel answers on: Deplo
-refuses until you set a domain.
-</Callout>
+<Steps>
+<Step>
 
-If the domain breaks, restore the address from the machine Deplo runs on, then restart so Deplo makes
-the move:
+### Upload it
 
-```bash
-deplo recover panel-address -                 # back to the generated address, backup address on
-deplo recover panel-address deplo.example.com # or straight onto a domain that works
-deplo restart
+**Add certificate**, then paste both, or pick each file with **Choose file**:
+
+- **Certificate:** the full chain, usually `fullchain.pem`.
+- **Private key:** without a passphrase. It is never shown again.
+
+</Step>
+<Step>
+
+### Share it with teams
+
+**All teams** by default, or pick some. A team without it can't add a domain the certificate
+covers. Change it later with **Teams** on its row.
+
+</Step>
+<Step>
+
+### Use it on a domain
+
+A new domain the certificate covers picks **Your own certificate** by itself. For an existing one,
+set its **Certificate** to **Your own certificate**. The field says which one covers it:
+
+```txt
+Covered by *.example.com, expires 3/12/2027
 ```
 
-See [Break-glass recovery](/operations/break-glass-recovery).
+</Step>
+</Steps>
 
-<Callout type="info" title="The generated address gets a real certificate too">
-Let's Encrypt issues for it when the server is reachable on port 80 from the internet. Behind NAT or
-a firewall, the browser gets Deplo's self-signed certificate instead and warns once.
-</Callout>
+Deplo installs it on every server that serves a domain it covers.
 
-## The certificate account email
+## Renew a certificate
 
-The **Certificates** card holds the address Let's Encrypt uses for the ACME account and its expiry and
-revocation notices, on every server. The installer seeds it from `ACME_EMAIL`, or uses
-`admin@<panel-host>`. Changing it restarts the proxy on every server: visitors wait a few seconds, held by each server's agent (server agent 0.5.3-canary.57 or newer; older ones turn them away meanwhile).
+**Nothing renews it for you.** The list warns 21 days before it expires, and instance admins get an
+alert.
 
-## Troubleshooting
+Upload the renewed one with **Add certificate**. When it covers the same names, it replaces the old
+one and keeps its teams: nothing else to change.
 
-A certificate warning on the new address, a panel unreachable after the change, or "No server accepted
-the change": see [Domains and TLS troubleshooting](/troubleshooting/domains-and-tls).
+## Good to know
 
-## Next steps
+- **A team never sees the private key**, only the certificate's names and expiry date.
+- **Delete** a certificate only after you switch its domains to another one: Deplo refuses while a
+  domain uses it.
+- **Changing the Let's Encrypt email** restarts the proxy on every server, for a few seconds.
 
-<Cards>
-  <Card icon={<Settings className="text-blue-400" />} title="Instance administration" description="Instance-wide settings and users" href="/operations/instance-administration" />
-  <Card icon={<Globe className="text-blue-400" />} title="Domains and HTTPS" description="Adding hostnames to an app" href="/guides/networking/domains-and-https" />
-  <Card icon={<KeyRound className="text-blue-400" />} title="Account security" description="Passkeys and sign-in" href="/guides/team/account-security" />
-  <Card icon={<ShieldAlert className="text-blue-400" />} title="Disaster recovery" description="What to keep before anything breaks" href="/operations/disaster-recovery" />
-</Cards>
+Something wrong? See [Domains and TLS](/troubleshooting/domains-and-tls).
