@@ -1,0 +1,120 @@
+---
+title: Cron jobs
+description: Run a command on a schedule inside an app's or a database's container, and see if it worked.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+A nightly cleanup, a report at 6am, `php artisan schedule:run`. A cron job runs a command in the
+app's running container, with its variables, as the container's user.
+
+## Turn on Cron jobs
+
+Cron jobs are off by default, per app and per database.
+
+<Steps>
+<Step>
+
+### Turn it on
+
+Open the app or the database, then **Settings -> Advanced**, and turn on **Cron jobs**.
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
+  alt="The Cron jobs switch on Settings -> Advanced"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Open the tab
+
+A **Cron jobs** tab appears on the app or the database.
+
+</Step>
+</Steps>
+
+Turning the switch off keeps every job and runs none of them.
+
+## Create a job
+
+<Steps>
+<Step>
+
+### Open New cron job
+
+On the **Cron jobs** tab, click **New cron job**.
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
+  alt="The New cron job dialog: schedule, timezone, next run and command"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Fill it in
+
+<TypeTable
+  type={{
+    Name: { type: "text", description: "Yours, for the list." },
+    Container: { type: "select", description: "The Compose service to run in, for a stack with several.", default: "the app's own" },
+    Schedule: { type: "cron expression", description: "Five fields, like 0 9 * * MON-FRI, or @hourly, @daily, @weekly.", default: "0 3 * * *" },
+    Timezone: { type: "zone", description: "Like Europe/Rome.", default: "yours" },
+    Command: { type: "text", description: "Run by the shell, so pipes and && work. Nothing interactive." },
+  }}
+/>
+
+**Advanced** has the shell (`sh` or `bash`), the **Timeout (minutes)** (60 by default),
+**Attempts**, **Runs kept** and extra **Variables** for this job only.
+
+</Step>
+<Step>
+
+### Create it, then try it
+
+Click **Create**, then **Run now** on the job to check it works before its first scheduled run.
+
+</Step>
+</Steps>
+
+## See if it worked
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
+  alt="The cron jobs of an app with their schedule and last result"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Open a job to see its runs, each with its output.
+
+| Status | What it means |
+| --- | --- |
+| **Running** | Running now. **Retrying** between attempts |
+| **Succeeded** | It exited with code 0 |
+| **Failed** | It exited with another code |
+| **Timed out** | It hit the timeout. Raise it under **Advanced** if the command needs longer |
+| **Skipped** | It never started: the container was stopped, or the last run was still going |
+| **Unknown** | Deplo lost track of it. The command may or may not have finished |
+| **Lost: its server stopped** | The server stopped during the run, so it may be half done. Deplo never runs it again: use **Run now** if that is safe |
+
+**Stop this run** stops a running command. The alerts **Cron job failed** and **Cron job finished**
+are in [Notifications](/guides/observability/notifications-and-alerts).
+
+## Good to know
+
+- **A job runs without a login shell.** A command that works in the
+  [Console](/guides/observability/console) may need an absolute path here.
+- **The job follows the container**, so a redeploy does not break it.
+- **Creating or running a job needs Manage cron jobs.**
+
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).
