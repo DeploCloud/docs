@@ -1,0 +1,118 @@
+---
+title: MCP server
+description: Connect an AI agent like Claude Code or Cursor to Deplo, and choose what it may do.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+An AI agent can deploy an app, read its logs or restart a database for you. Deplo speaks MCP at
+`https://deplo.example.com/api/mcp`. Connect an agent in **Settings -> AI agents**, under
+**Account**.
+
+## Connect an agent
+
+<Steps>
+<Step>
+
+### Pick the agent
+
+Claude Code, Cursor, VS Code, Windsurf, Antigravity, Gemini CLI, Codex CLI, or **Something else**
+for any client that speaks Streamable HTTP. If the team has AI agents off, click **Turn on AI
+agents for this team** first.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/01-agent-picker.png`}
+  alt="Settings -> AI agents, step 1: pick the agent you are connecting"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Create a token
+
+Pick the **Permissions**, then click **Create token**:
+
+- **MCP & AI agents**, the default: reads the team, restarts and redeploys apps.
+- **Agent setup**: also creates projects, apps and databases, for an agent
+  [setting up Deplo](/getting-started/agent-setup).
+
+**Access** left empty reaches every team you can connect agents to. **Expires** defaults to 90 days.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/02-permissions.png`}
+  alt="Step 2: the token Deplo creates for the agent, its permissions, scope and expiry"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Paste the config
+
+Copy what the page shows into the agent. For Claude Code it is one command:
+
+```bash
+claude mcp add --scope user --transport http Deplo https://deplo.example.com/api/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+The token is shown **once**. Replacing one in Claude Code? Run `claude mcp remove Deplo -s user`
+first.
+
+</Step>
+<Step>
+
+### Start the agent
+
+Deplo waits for its first call: start the agent, or ask it to list its tools.
+
+</Step>
+</Steps>
+
+## Connect Claude or ChatGPT on the web
+
+Pick **Claude** or **ChatGPT**. They take no token:
+
+1. Add `https://deplo.example.com/api/mcp` as a custom connector. The page shows where.
+2. Sign in to Deplo when asked. On the consent screen, narrow **Permissions** or **Access** if
+   you want, then click **Authorize**.
+
+The panel must be served over HTTPS. The token this creates shows in **Settings -> API tokens**
+under the client's name. To give the client a new one, disconnect it and connect it again.
+
+## Choose what an agent may do
+
+An agent works only when all three allow it:
+
+| Gate | Where | When it is off |
+| --- | --- | --- |
+| **Allow AI agents** | The team's **Settings -> General**. Needs **Manage team settings** | Every agent stops in that team |
+| **Connect AI agents** | A permission in your role | None of your agents reach that team |
+| The token's permissions | **Settings -> API tokens** | The agent cannot do that action |
+
+A token never does more than its owner can, and no tool ever shows a secret.
+
+Risky tools are flagged so the agent can ask you first. If yours does not ask, scope its token to the
+one project or app it needs.
+
+## See and remove connected agents
+
+- **Settings -> AI agents -> N agents connected** lists yours, in every team. **Edit** changes
+  what one may do, **Remove** cuts it off at once.
+- **Settings -> API tokens** lists them too, with **Revoke token**.
+- Team admins see only counts, in **Settings -> Members**. To cut off someone else's agents,
+  take away their **Connect AI agents** or remove them from the team.
+
+## Good to know
+
+- **One agent, several teams.** It reaches every team in its **Access**; name the team you mean
+  and it switches.
+- **Every tool**, with the permission it needs: [MCP tools](/api-reference/mcp-tools).
+
+Something wrong? See [Sign-in and access](/troubleshooting/sign-in-and-access).

@@ -1,21 +1,36 @@
 ---
 title: MCP tools
-description: Every tool Deplo's MCP server exposes, the capability each one needs, and which ones are destructive.
+description: Every tool the MCP server exposes, the capability each one needs, and which ones are destructive.
 ---
 
-The tools an AI agent gets from the [MCP server](/guides/mcp-server): **163** today, the number
-changes with the product. `graphql_query` and `graphql_mutate` cover anything no other tool does.
+The tools an AI agent gets from the [MCP server](/guides/integrations/mcp-server). The wire
+protocol is on [MCP](/api-reference/mcp).
 
-- An agent sees only the tools its token can use. With the default **MCP & AI agents**
-  permissions that is 45.
+- An agent sees only the tools its token can use.
 - A setting is not a tool of its own: `update_app_settings` and `update_database` change any
   of them in one call, and only what the agent passes changes.
-- **Needs** is the capability the token must hold (**instance admin** is the token's instance admin
-  bit).
+- **Needs** is the capability the token must hold, listed on [Permissions](/reference/capabilities)
+  (**instance admin** is the token's instance admin bit).
 - A **destructive** tool is where a good client asks you first.
 
+## When no tool fits
+
+`graphql_query` reads and `graphql_mutate` writes anything in the [API](/api-reference), with
+the same permission checks. Whatever the token allows, they never return a **credential** (a
+password, connection string, token or install command) and never run a **command inside a
+container**. `graphql_mutate` is always flagged destructive.
+
+## Apps with more than one container
+
+On a Compose app, `add_domain`, `update_domain`, the cron job tools and `logs` name the container
+by its compose service name. `get_app` returns the compose file with the names, and
+`render_compose` the routing that was written. Without a service, a cron job runs in the container
+the app's domain routes to, and a log read uses the app's own container.
+
+## Every tool
+
 <Accordions>
-<Accordion title="Diagnostics and GraphQL (4)">
+<Accordion title="Diagnostics and GraphQL">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -25,7 +40,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `graphql_mutate` | Run a GraphQL write | any token | **destructive** |
 
 </Accordion>
-<Accordion title="Apps and deployments (30)">
+<Accordion title="Apps and deployments">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -61,7 +76,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `delete_deployments` | Delete deployment records | `delete_apps` | **destructive** |
 
 </Accordion>
-<Accordion title="Environment and domains (18)">
+<Accordion title="Environment and domains">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -85,7 +100,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `remove_domain` | Remove a domain | `manage_domains` | **destructive** |
 
 </Accordion>
-<Accordion title="Databases (12)">
+<Accordion title="Databases">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -103,7 +118,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `check_host_ports` | Check whether host ports are free | `create_databases` | read |
 
 </Accordion>
-<Accordion title="Logs and monitoring (4)">
+<Accordion title="Logs and monitoring">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -113,7 +128,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `fleet_metrics` | Read the fleet's live metrics | `view_metrics` | read |
 
 </Accordion>
-<Accordion title="Backups and cron (22)">
+<Accordion title="Backups and cron">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -141,7 +156,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `cancel_cron_run` | Cancel a running cron job | `manage_crons` | write |
 
 </Accordion>
-<Accordion title="Previews (9)">
+<Accordion title="Previews">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -156,7 +171,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `set_preview_env_var` | Set or delete a preview-only variable | `manage_env` | write |
 
 </Accordion>
-<Accordion title="Organization and team (30)">
+<Accordion title="Organization and team">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -192,7 +207,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `transfer_database` | Move a database to another team | `move_databases` | write |
 
 </Accordion>
-<Accordion title="Git, registries and access (13)">
+<Accordion title="Git, registries and access">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -211,7 +226,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `remove_basic_auth_user` | Remove a basic-auth login | `manage_basic_auth` | **destructive** |
 
 </Accordion>
-<Accordion title="Notifications and security (7)">
+<Accordion title="Notifications and security">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -224,7 +239,7 @@ changes with the product. `graphql_query` and `graphql_mutate` cover anything no
 | `unignore_security_update` | Stop ignoring a security update | `ignore_security_updates` | write |
 
 </Accordion>
-<Accordion title="Servers and instance (14)">
+<Accordion title="Servers and instance">
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
