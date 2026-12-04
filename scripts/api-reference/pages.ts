@@ -1480,7 +1480,7 @@ The source's API key rides every call in \`MigrationSourceInput\` and is stored 
       },
       {
         title: "Takeover",
-        intro: `A takeover runs after a migration finished on the same machine: the installer stops the other platform, inherits its certificates, moves the proxy onto 80/443 and removes the other platform. The installer's own endpoint is REST, see [REST endpoints](/api-reference/rest#takeover).`,
+        intro: `A takeover runs after a migration finished on the same machine: the installer stops the other platform, inherits its certificates, moves the proxy onto 80/443 and removes the other platform. The installer's own endpoint is REST, see [REST endpoints](/api-reference/rest#internal-endpoints).`,
         ops: [q("takeover"), q("takeoverPreflight"), m("requestTakeover"), m("cancelTakeover")],
       },
     ],
