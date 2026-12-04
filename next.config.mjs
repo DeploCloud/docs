@@ -97,6 +97,8 @@ const config = {
       { source: "/guides/server", destination: "/operations/servers", permanent: true },
       // 2026-10: Upgrade became Update, the panel's own word.
       { source: "/operations/upgrade", destination: "/operations/update", permanent: true },
+      // 2026-12: the manual was rewritten for users and regrouped by task.
+      { source: "/guides/data/persistent-storage", destination: "/guides/configure/storage", permanent: true },
     ];
   },
 };

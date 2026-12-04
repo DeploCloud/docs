@@ -1,38 +1,28 @@
 ---
 title: Persistent storage
-description: Mount volumes, files and server folders so data survives a redeploy.
+description: Keep uploads, data and config files across deploys with a volume, a file or a server folder.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { Database, Archive, Terminal, Lock } from "lucide-react";
+A container starts empty on every deploy. To keep uploads or data, mount storage in the app's
+**Settings -> Storage**.
 
-A container's own filesystem is deleted every time it is recreated. Uploads, caches and databases
-need a mount to survive a deploy. Everything here is in the app's **Settings -> Storage**, in the
-**Mounted storage** card.
-
-| Kind | What it is | Needs permission |
-| --- | --- | --- |
-| **Volume** | Disk space Deplo creates and keeps for this app, named `deplo-<slug>-<name>` on the server. The normal choice | no |
-| **File** | A text file you write in the browser, kept in the app's Files and placed inside the app. For config files | no |
-| **Bind** | A folder that already exists on the server, shared with everything else on that machine | **Bind server folders** |
-
-- **Removing a row stops mounting it.** The data stays.
-- **A File is written before the container starts**, so Docker never turns it into an empty folder
-  by mistake. It holds at most 1 MiB of text; a binary or bigger file already there stays as it is.
-- **A Bind reaches outside Deplo**, so an instance admin grants **Bind server folders** in
-  **Settings -> Users**. See [Host access](/advanced/host-access-and-privileges).
+| Kind | Use it for |
+| --- | --- |
+| **Volume** | Uploads and data. The usual choice |
+| **File** | A config file you write in the browser, up to 1 MiB |
+| **Bind** | A folder that already exists on the server. Needs **Bind server folders** from an instance admin |
 
 ## Add storage
 
 <Steps>
 <Step>
 
-### Open Storage
+### Pick the kind
 
-Open the app, then **Settings -> Storage**. Click **Add storage** and choose **Volume**, **File** or
-**Bind**.
+**Settings -> Storage -> Add storage**, then **Volume**, **File** or **Bind**.
 
 <Image
   src={`${basePath}/screenshots/persistent-storage/02-add-storage.png`}
@@ -45,52 +35,39 @@ Open the app, then **Settings -> Storage**. Click **Add storage** and choose **V
 </Step>
 <Step>
 
-### Fill the source
+### Fill in the source
 
-- **Volume:** a **Name** such as `uploads`. Left empty, Deplo derives one from the path.
-- **File:** the **Path in Files**, such as `config.toml` or `conf/nginx.conf`, then the content.
-- **Bind:** the **Path on the server**, such as `/srv/media`.
-
-</Step>
-<Step>
-
-### Set the mount path
-
-The **Path inside the app**, for example `/app/uploads`. For an app Deplo builds it can stay blank:
-`uploads` lands in `/app/uploads`, the folder your code runs in. For a prebuilt image or a Compose
-service, type the full path.
+- **Volume:** a **Name**, like `uploads`.
+- **File:** a **Path in Files**, like `config.toml`, then its content.
+- **Bind:** the **Path on the server**, like `/srv/media`.
 
 </Step>
 <Step>
 
-### Optional: pick a container
+### Set the path inside the app
 
-In a Compose app, **Which service uses this data?** picks the service that mounts it.
-**Automatic** uses the main one.
+For an app Deplo builds, `uploads` is enough: it lands in `/app/uploads`. For a Docker image or a
+Compose service, type the full path, like `/var/lib/app`.
+
+In a Compose app, **Which service uses this data?** picks the service.
+
+</Step>
+<Step>
+
+### Save
+
+Click **Save**. The storage is mounted on the next deploy.
 
 </Step>
 </Steps>
 
-Click **Save** in the bar at the bottom: it applies on the next production deploy. Every row can also turn on **Let
-the app read but not change it (ro)**.
+Tick **Let the app read but not change it (ro)** for a read-only mount.
 
-## Bind options
+## Rows you did not add
 
-A **Bind** row adds **What if something is mounted inside this folder?**:
-
-| Option | What the container sees |
-| --- | --- |
-| **Only what is already there (rprivate)** | The folder as it was when the container started. The default |
-| **Keep up with the server (rslave)** | Mounts that appear on the server later show up inside too |
-| **Keep up, and let the server see this app's own (rshared)** | Both directions: a mount the container makes appears on the server too |
-
-Without `rslave`, a network share or a FUSE mount attached after the container started never
-appears inside it.
-
-## A Compose app's own mounts
-
-A [Compose app](/advanced/compose-apps) can declare storage in its own `docker-compose.yml` and also
-have Storage rows.
+- **From docker-compose.yml:** what your compose file mounts. Change it in the compose file.
+- **Declared by the image** or **Unnamed in the compose file:** a folder where the image keeps
+  data, like `/var/lib/postgresql/data`. Deplo keeps it as a Volume so it survives a deploy.
 
 <Image
   src={`${basePath}/screenshots/persistent-storage/01-app-storage.png`}
@@ -100,106 +77,18 @@ have Storage rows.
   className="w-full rounded-lg"
 />
 
-- **The compose file's mounts are listed read-only**, under **From docker-compose.yml**. Change them
-  in the compose file under **Deployments**.
-- **The compose file wins on the same path.** A Storage row on a path it already mounts is ignored.
-- **A `./<path>` source that does not exist yet is created** before the container starts: a name
-  that looks like a file (`config.yml`, `nginx.conf`, `Caddyfile`, `.env`) becomes an empty file,
-  anything else (`./data`, `./conf.d`) an empty folder.
-- **A service name the compose file lacks is an error**, never a silent remount.
-
-## Volumes the image declares [#volumes-the-image-declares]
-
-Some images keep their data in a place they name themselves. `postgres:17` does: its data lives in
-`/var/lib/postgresql/data`. Docker would give that place a volume with no name, and a new container
-would start empty.
-
-**Deplo keeps every such place as a Volume, at the deploy**, so its data is like any other:
-
-- **A place the image declares** that the app does not mount itself. Storage marks it **Declared by
-  the image**, with the container it belongs to: `/var/lib/postgresql/data` of `db`.
-- **A volume with no name in a Compose file** (`- /data`). Storage marks it **Unnamed in the compose
-  file**.
-
-It survives a redeploy and moves with the app to another server.
-
-**An app deployed before keeps its data.** The first deploy that adds the Volume copies what the old
-unnamed one held into it before the new container starts, once. The old one is left as it was.
-
-**Every image counts**, including:
-
-- **An image Deplo builds from your code.** The server that built it reads what it declares (a
-  `VOLUME /var/lib/app` line in your Dockerfile, or one in its base image). The first deploy that
-  finds such a place keeps it as a Volume and starts the app again on it at once, in the same
-  deployment. The log says: "Kept /var/lib/app as a Volume: the image declares no name for it, so
-  the data would not have survived a new container."
-- **A private image.** Deplo reads it with the login you gave it under
-  [Container registries](/operations/servers/container-registries), the same login the deploy pulls it with.
-
 ## What deleting the app removes
 
 | Kind | When you delete the app |
 | --- | --- |
-| **Volume** | **Erased.** Deplo removes `deplo-<slug>-<name>` on the server |
-| **File** | **Erased.** The app's files directory goes with the stack |
-| **Bind** | **Left alone.** The folder belongs to the server, not to Deplo |
-
-A Compose app's own volumes are erased too, named `deplo-<slug>_<key>`. One marked
-`external: true` or with its own `name:` survives.
-
-<Callout type="warn" title="A Bind is yours to remove">
-Deleting the app does not delete a bound folder, and [server cleanup](/operations/servers/cleanup)
-never removes server folders. Note the paths before you delete the app, and remove them on the
-server yourself.
-</Callout>
-
-## Move an app to another server
-
-**Settings -> General**, then **Move** on the **Server** card (shown only with more than one
-server). Pick the new server and confirm.
-
-- **An app that keeps data on its server stops there first**, so nothing it writes is lost: a
-  Volume, a Bind, a published port, or a Compose service that writes to a folder of its
-  repository. Deplo then redeploys it on the new server and copies its data. It is offline until it
-  starts there, and **starts again on its old server if the deploy fails**.
-- **An app that keeps no data keeps answering** on its old server until it runs on the new one.
-- **A Compose app built from its repository is not built again** when its commit has not changed:
-  the new server starts the images the old one built. It checks the commit out from GitHub itself;
-  an uploaded archive's files come from the old server, with the images.
-- **If the copy fails, the app goes back to its old server.** If the old server cannot be reached,
-  the app is kept **stopped** on the new one: redeploy when the old server is back, or press
-  **Deploy anyway** to start without the data.
-- **Apps it reached by name stay behind.** The dialog names them before you confirm.
-- **A volume missing on the old server is named in the deploy log**, and the old server's volumes
-  are kept in case the data lives under another name.
-- **What does not move:** a Bind, an `external:` volume, and what a Compose app wrote to the `./`
-  folders of its repository's copy on the old server. An uploaded archive's copy moves with its
-  images when the release has not changed. The deploy log lists them.
+| **Volume** | Erased |
+| **File** | Erased |
+| **Bind** | Left on the server. Remove the folder yourself |
 
 ## Good to know
 
-- **Data is never deleted by a redeploy, a source change, or removing the row.** Only deleting the
-  app erases Volumes and Files.
-- **A Volume cannot replace a system folder** such as `/etc`, `/usr`, `/proc` or `/var/run`.
-- **Do not put a database's data in a Bind.** A managed [database](/guides/data/databases) already
-  has its own volume.
-- **An app backup includes its Volumes and Files**, not a Bind and not its databases.
+- **A deploy never deletes data.** Removing a row stops mounting it; the data stays.
+- **An app backup includes its Volumes and Files**, not a Bind. See [Backups](/guides/data/backups-and-restore).
+- **For a database, create a [managed database](/guides/data/databases)**, not a Volume.
 
-## Troubleshooting
-
-- **The data disappears on deploy** - the path the app writes to is not mounted.
-- **Permission denied inside the container** - the container's user does not own the directory.
-  For a **Bind**, fix ownership on the server. For a **Volume**, make sure the image creates the
-  directory as its own user.
-- **A Bind row will not save** - you do not have **Bind server folders**.
-
-More in [Servers and agents](/troubleshooting/servers-and-agents).
-
-## Next steps
-
-<Cards>
-  <Card icon={<Database className="text-blue-400" />} title="Databases" description="Storage a managed database already handles for you" href="/guides/data/databases" />
-  <Card icon={<Archive className="text-blue-400" />} title="Backups and restore" description="What gets copied off the volume" href="/guides/data/backups-and-restore" />
-  <Card icon={<Terminal className="text-blue-400" />} title="Console" description="A shell inside a running container" href="/guides/observability/console" />
-  <Card icon={<Lock className="text-blue-400" />} title="Host access" description="Who can add a Bind mount" href="/advanced/host-access-and-privileges" />
-</Cards>
+Something wrong? See [Databases and backups](/troubleshooting/databases-and-backups).

@@ -1,127 +1,59 @@
 ---
 title: Backups and restore
-description: Scheduled, encrypted copies of a database or an app, sent to S3 or to another server.
+description: Back up an app or a database on a schedule, to S3 or another server, and restore it.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { LifeBuoy, Server, Database } from "lucide-react";
-import { BackupDiagram } from "@/components/diagrams/backups-and-restore";
+Back up an app or a database on a schedule, to an S3 bucket or to a folder on one of your servers.
+Everything lives under **Storage**, and on the **Backups** tab of each app and database.
 
-Scheduled, encrypted copies of a database or an app, sent to an S3 bucket or to a folder on one of
-your servers, with a restore that puts them back.
-
-- A **destination** is where the copies go.
-- A **schedule** says what to copy, where, how often and how many to keep.
-- A **run** is one execution. It produces one **artifact**, listed as a restore point.
-
-The server that holds the data runs the backup. It is compressed and encrypted with `age` before it
-leaves that server, with one key pair per destination. Nothing in between can read it.
-
-- **An app backup** holds its Volumes, its Files, and a snapshot of its compose file and variables.
-- **A database backup** is a dump of that database alone.
-
-### A deploy and an app backup take turns
-
-To copy an app's Volumes consistently, the backup pauses the containers that use them, usually for
-well under a second and **never more than 1 second**. The app keeps its address meanwhile: a
-visitor's request waits for the pause instead of failing.
-
-When the data cannot be copied within that second, for example when the server has no room to copy
-it on its own disk first, the app runs again at once and the backup fails instead, saying why:
-`its data could not be copied within 1s of pausing it, so it runs again and this backup was not
-kept: the server has 1.9 GB free, too little to copy 1.4 GB of data on its own disk first and keep
-a tenth of it free`.
-
-A deploy of that same app never runs into the pause:
-
-- **A deploy that starts during the pause waits for it**, and for the app's health checks to pass
-  again. Its log says so:
-  `A backup of this app has paused it to copy its data, so the deploy waits until it runs again (10 minutes at most).`
-  then `Waited 3.6s for the backup to finish.`
-- **A backup that starts during a deploy waits for the deploy** before it pauses anything. Its log
-  says `A deploy of this app is under way, so the backup waits for it to finish before pausing the app (10 minutes at most).`
-- **Neither waits more than 10 minutes.** A deploy still waiting then fails with
-  `This app was still paused by a backup after 10 minutes`, and you deploy again. A backup still
-  waiting fails, and its next scheduled run tries again.
-
-The pause lasts only for what changed. The app's data is first copied on its own server's disk while
-the app runs, gently, so the server keeps up with everything else; the pause then copies only what
-changed since, usually well under a second (0.2 s for a 2 GB app on a test server), and the app runs
-again. The backup is sent to its destination from that copy, which is removed after.
-
-- **Without room for that copy** (the data and a fifth more must leave a tenth of the disk free), the
-  app stays paused until the backup reaches its destination, as before, and Activity says why, for example:
-  `Backed up web (2.0 GB). It was paused for the whole copy (9 min 26 s): the server has 1.2 GB free, too little to copy 2.0 GB of data on its own disk first and keep a tenth of it free`.
-- **When most of the data changes while it is copied**, the pause is as long as one whole copy, and
-  Activity says so: `... the copy made while it was paused (1.9 GB) was no smaller than the first`.
-
-- **The app keeps its address through the pause.** It answers again the moment the copy ends.
-- **A backup never fills a disk.** It starts only when what it writes leaves a tenth of its
-  destination server's disk free. Otherwise it does not start, and Activity says why:
-  `Backup of web failed: eu-2 has 2.0 GB free, too little for this backup (about 2.0 GB) and a tenth of its disk free, so it did not start`.
-  A backup that grows past that room while it is written stops there too, and nothing of it is kept.
-- **Canceling a running backup stops it at once**, on the app's server and on the destination, and
-  nothing it had written is kept. A scheduled backup stops the same way as one started by hand.
-- **A backup is kept only when it arrived whole.** A backup sent to another server is checked there
-  against its own size and fingerprint: a send cut midway (a server switched off, a network that
-  drops) leaves nothing behind, and the next backup starts over. A server switched off in the middle
-  of one removes what was half written as soon as it is back, before it takes the next one.
-- **A move can cancel a backup that is starting.** Moving the app to another server in the first
-  seconds of its backup stops that backup, and nothing of it is kept: `Backup of web failed:
-  canceled by the move of web to server-b`. A backup already past that point finishes.
-- **A backup that ends after its app or database was deleted is removed**, never listed. Deleting an
-  app or a database stops its running backups first: the backup fails with `This backup was
-  canceled` and nothing it had written stays on the destination.
-- **A backup left over from a deleted app or database goes too**, the first time Deplo starts and
-  then once a day, with one Activity line per team: `Deleted a backup (1.6 GB) of an App or
-  database no longer in this team`.
-- **A failed backup says which server is offline**, and whether it is the one the app runs on or the
-  one the backup is kept on: `Backup of memos failed: eu-1, this backup's destination, is offline.`
-- **A copy that stalls ends.** If the destination takes nothing for a minute, the copy stops, the
-  app runs again and the backup fails with
-  `the control plane stopped taking the backup for a minute, so the copy stopped and the app runs again`.
-  The next scheduled run tries again.
-
-<BackupDiagram />
+- **An app backup** holds its volumes and files, plus its compose file and variables. It pauses
+  the app for a second at most.
+- **A database backup** is a dump of that database.
 
 ## Add a destination
 
-**Storage -> Destinations -> Add Destination**, then pick the type and a **Name**.
+<Steps>
+<Step>
+
+### Open Destinations
+
+**Storage -> Destinations -> Add Destination**, then pick the type and give it a **Name**.
+
+</Step>
+<Step>
+
+### Fill it in
 
 <Tabs items={['Server', 'S3 bucket']}>
 <Tab value="Server">
 
-A folder on any of your servers, including a [storage-only](/advanced/server-roles) one. Backups of
-apps on other servers are copied there.
-
-Leave **Advanced -> Folder** empty and Deplo manages it. A custom folder (instance admins only) is
-an absolute path that already exists and is empty the first time.
+A folder on any of your servers. Leave **Advanced -> Folder** empty and Deplo manages it.
 
 </Tab>
 <Tab value="S3 bucket">
 
 | Field | What to enter |
 | --- | --- |
-| **Provider** | Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO, or Other S3-compatible. Pre-fills the endpoint format |
-| **Endpoint**, **Region**, **Bucket** | As your provider documents them. **Region** defaults to `auto` |
-| **Access Key ID**, **Secret Access Key** | Encrypted, never returned |
-| **Advanced -> Additional flags** (beta) | Provider workarounds such as `--s3-force-path-style=true`. Unknown flags are refused |
-| **Advanced -> This bucket is on my own network** | Instance admins only. Allows a private endpoint such as `10.0.0.5` |
+| **Provider** | Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO or Other S3-compatible |
+| **Endpoint**, **Region**, **Bucket** | As your provider shows them. **Region** defaults to `auto` |
+| **Access Key ID**, **Secret Access Key** | A key that can write and delete |
 
 </Tab>
 </Tabs>
 
-**Test connection** in the destination's menu runs a real probe from an agent: a small write and a
-delete on a bucket, a write and a free-space check on a folder. A read-only key fails. A failed
-test is a normal result: **Connection log** in the same menu shows every step and the commands to
-repeat it by hand.
+</Step>
+<Step>
 
-## Read the destinations list
+### Test it
 
-Opening **Storage -> Destinations** tests every destination. One that cannot be reached keeps its
-last figures and turns red.
+**Test connection** in the destination's menu writes and deletes a small file. If it fails,
+**Connection log** in the same menu shows each step.
+
+</Step>
+</Steps>
 
 <Image
   src={`${basePath}/screenshots/backups-and-restore/01-destinations.png`}
@@ -131,31 +63,41 @@ last figures and turns red.
   className="w-full rounded-lg"
 />
 
-- **A folder on a server** shows a bar: your backups, everything else on that disk, and free
-  space. It turns amber past 80% used.
-- **A bucket** shows the total: `48.2 GB in 137 backups`.
-- **The refresh icon** re-tests one destination. The toolbar has search, filters, and a switch
-  between cards and a table.
-- **Remove** deletes the destination's schedules and restore points. The backup files stay unless
-  you tick **Also delete**, but the key that opens them goes: save it first.
-
 ## Save the recovery key
 
-**Download recovery key** in the destination's menu. Deplo offers it right after you add one, and
-the card keeps reminding you until somebody downloads it. It needs `manage_backup_destinations`
-and `reveal_secrets`, and the download is recorded in **Activity**.
-
-You need it when `DEPLO_SECRET` was rotated or lost, or when the control plane itself is gone.
-With the file, any artifact from that destination decrypts anywhere:
+Backups are encrypted. In the destination's menu, click **Download recovery key** and keep the file
+outside Deplo. If you lose the machine Deplo runs on, it is the only way to open your backups:
 
 ```bash
 age -d -i deplo-recovery-key.txt backup.tar.gz.age > backup.tar.gz
 ```
 
-Artifacts are named `deplo/<team>/<app|database>/<id>/<when>-<run>.<ext>.age`. An app backup
-unpacks to `volumes/`, `files/` and `snapshot/`.
-
 ## Schedule a backup
+
+<Steps>
+<Step>
+
+### Pick what to back up
+
+**Storage -> Backups -> New Backup**, then one **App** or one **Database**. From the **Backups** tab
+of an app or a database, use **Back up -> New schedule**.
+
+</Step>
+<Step>
+
+### Pick the destination and how often
+
+Every 15 minutes at most, in the **Timezone** you pick.
+
+</Step>
+<Step>
+
+### Set Keep
+
+How many recent backups to keep: `7` by default, up to `365`.
+
+</Step>
+</Steps>
 
 <Image
   src={`${basePath}/screenshots/backups-and-restore/02-schedules.png`}
@@ -165,55 +107,28 @@ unpacks to `volumes/`, `files/` and `snapshot/`.
   className="w-full rounded-lg"
 />
 
-<Steps>
-<Step>
-
-### Start a new backup
-
-**Storage -> Backups -> New Backup**, then pick the target: one **App** or one **Database**. From
-the **Backups** tab of an app or a database, use **Back up -> New schedule** instead.
-
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/04-database-backups.png`}
-  alt="A database with no backup yet, the empty state 'Schedule a backup' starts from"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-</Step>
-<Step>
-
-### Pick the destination
-
-Each destination shows whether Deplo could reach it.
-
-</Step>
-<Step>
-
-### Set the schedule
-
-Pick how often and the **Timezone** (yours by default). The shortest interval is **every 15
-minutes**. The name follows the frequency until you change it.
-
-</Step>
-<Step>
-
-### Set retention
-
-**Keep** is a count, not a number of days. `Keep 7` (the default) keeps the seven most recent
-successful backups. The newest one is never removed, a failed run does not use a slot, and the
-maximum is 365.
-
-</Step>
-</Steps>
-
-**Back up -> Back up now** runs one backup right away, with no schedule.
+**Back up -> Back up now** takes one backup right away.
 
 ## Restore
 
-Every successful run is a restore point, listed under **Restore points** on the target's
-**Backups** tab. Each row's menu has **Download**, **Restore** and **Delete**.
+Every successful backup is a restore point, under **Restore points** on the **Backups** tab.
+
+<Steps>
+<Step>
+
+### Pick the restore point
+
+Open its menu and click **Restore**.
+
+</Step>
+<Step>
+
+### Confirm
+
+Type the app's or database's name. Deplo replaces the current data with the backup.
+
+</Step>
+</Steps>
 
 <Image
   src={`${basePath}/screenshots/backups-and-restore/03-app-backups.png`}
@@ -223,53 +138,18 @@ Every successful run is a restore point, listed under **Restore points** on the 
   className="w-full rounded-lg"
 />
 
-**A restore replaces the current data** and cannot be undone. It asks you to type the target's
-name, and checks the artifact's checksum first.
+<Callout type="warn" title="A restore cannot be undone">
+The current data is replaced. Take a backup first if you may need it.
+</Callout>
 
-- **A database** is dropped and recreated from the dump.
-- **An app** is stopped, its data cleared, the artifact unpacked, and the app started again. It
-  shows `restoring` meanwhile.
-
-**Back up -> Restore from file** restores a `.gz`, `.tgz` or `.age` file from your computer.
-For an encrypted one, paste the destination's recovery key.
-
-**Download** decrypts the artifact on the way out. It needs `restore_backups`; an **app** archive
-also needs `reveal_secrets`, because it contains the app's variables.
+- **Download** in the same menu saves the backup, decrypted, to your computer.
+- **Back up -> Restore from file** restores a `.gz`, `.tgz` or `.age` file. For an `.age` file,
+  paste the recovery key.
 
 ## Good to know
 
-- **An app schedule does not include its databases.** Schedule the database separately.
-- **A skipped hour on a DST change shows a warning.**
-- **An app whose data holds no file yet is not backed up.** Activity says `Nothing to back up yet for <app>`
-  once, with no run and no alert. The next run after a file is written backs it up as usual.
-- **A backup is taken only where the target runs.** If it is stopped on its server, Activity says
-  `Skipped a backup of <name>: it is not running on <server> right now` and no run is kept. A skipped
-  run never removes a restore point under retention.
-- **An empty archive is not a restore point.** A run whose archive holds none of the target's data is
-  marked failed, leaves **Restore points**, and Activity says it is no longer restorable.
-- **`delete_backups` is a separate capability**, because deleting runs can leave a target with no
-  restore point.
-- **Deleting a schedule does not delete its backups.** They stay under **Restore points** until you
-  delete them.
-- **Deleting the app or database deletes its backups too.** If a destination cannot be reached, the
-  delete is refused.
-- **A destination on the same server as the data is lost with that server.** Put at least one copy
-  elsewhere.
+- **An app backup does not include its databases.** Schedule each database too.
+- **Deleting an app or a database deletes its backups.** Deleting only a schedule keeps them.
+- **Keep one copy off the server.** A destination on the same server is lost with it.
 
-## Troubleshooting
-
-- **Test connection fails on a bucket** - usually the key is read-only, or the endpoint and region
-  do not match the bucket. Read the **Connection log**.
-- **Runs fail with no space** - the destination server's disk is full.
-- **Restore refuses** - the checksum did not match, or the artifact is encrypted with a key this
-  destination does not hold. Use **Restore from file** with the recovery key.
-
-More in [Databases and backups](/troubleshooting/databases-and-backups).
-
-## Next steps
-
-<Cards>
-  <Card icon={<LifeBuoy className="text-blue-400" />} title="Disaster recovery" description="The whole picture, including the control plane itself" href="/operations/disaster-recovery" />
-  <Card icon={<Server className="text-blue-400" />} title="Server roles" description="A storage-only box" href="/advanced/server-roles" />
-  <Card icon={<Database className="text-blue-400" />} title="Databases" description="What gets dumped and how" href="/guides/data/databases" />
-</Cards>
+Something wrong? See [Databases and backups](/troubleshooting/databases-and-backups).

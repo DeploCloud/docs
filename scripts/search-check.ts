@@ -48,7 +48,7 @@ const CASES: [string, ...string[]][] = [
   ["deploy hook", "/guides/releases/automatic-deployments#the-deploy-hook"],
   ["auto deploy", "/guides/releases/automatic-deployments"],
   ["publish port", "/advanced/published-ports"],
-  ["volume", "/guides/data/persistent-storage"],
+  ["volume", "/guides/configure/storage"],
   ["no space left on device", "/troubleshooting/deploys-and-builds#no-space-left-on-device"],
   ["why is my build failing", "/troubleshooting/deploys-and-builds#the-build-fails"],
   ["migrate from coolify", "/migrations/move-from-coolify"],
