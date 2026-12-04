@@ -1,9 +1,7 @@
 ---
 title: Automatic DNS
-description: Connect your domain on Cloudflare once, and Deplo creates the DNS record of every domain you add to an app. Straight to the server, proxied, or through a Cloudflare Tunnel.
+description: Connect your domain on Cloudflare once, and Deplo creates the DNS record of every domain you add to an app.
 ---
-
-import { Globe, Cloud, Users } from "lucide-react";
 
 <Callout type="info" title="Beta">
 This feature is currently beta/experimental and subject to change. It is
@@ -11,8 +9,9 @@ not recommended for production. Try it out and share your feedback on
 [our GitHub](https://github.com/DeploCloud/deplo/issues).
 </Callout>
 
-Connect `example.com` with your Cloudflare API token once. From then on, adding `app.example.com`
-to an app creates its DNS record in Cloudflare, and removing the domain deletes it.
+Connect `example.com` with a Cloudflare API token once. From then on, adding `app.example.com` to
+an app creates its DNS record in Cloudflare, and removing the domain deletes it. Cloudflare only,
+for now.
 
 ## Connect a domain
 
@@ -26,132 +25,78 @@ You need the domain on your Cloudflare account and an API token with:
 
 <Steps>
 <Step>
+
 ### Open the dialog
+
 **Settings -> General**, then **Connect a domain** in the **Automatic DNS** card.
-</Step>
 
+</Step>
 <Step>
+
 ### Fill it in
-- **DNS provider:** **Cloudflare**.
-- **Domain:** `example.com`, exactly as Cloudflare lists it. `app.example.com` is refused when
-  Cloudflare lists `example.com`; connecting `example.com` covers every name under it.
-- **API token:** **Create one** opens Cloudflare's token form with the permissions filled in.
-- **Who can use it:** the teams whose new domains get their DNS created. Only teams where you
-  manage domains are listed.
-</Step>
 
+- **DNS provider:** **Cloudflare**.
+- **Domain:** `example.com`, exactly as Cloudflare lists it. It covers every name under it.
+- **API token:** **Create one** opens Cloudflare's token form with the permissions filled in.
+
+</Step>
 <Step>
+
+### Who can use it
+
+Off, only you. On, **Anyone in these teams can use it** lets every member of the selected teams
+who can manage domains use it, with your token. Nobody sees the token.
+
+</Step>
+<Step>
+
 ### Connect
-**Connect** checks that the token reaches the domain, then saves it. A token without Cloudflare
-Tunnel: Edit still connects, and Deplo says the domain has no Cloudflare Tunnel.
+
+**Connect** checks that the token reaches the domain, then saves it.
+
 </Step>
 </Steps>
 
-## Who can use it
-
-The connection is yours, like an [API token](/advanced/api-tokens-and-oauth). Nobody else sees the
-token, and an API token or an AI agent cannot connect or change one.
-
-| Anyone in these teams can use it | Automatic DNS when adding a domain |
-| --- | --- |
-| Off (default) | Only for you |
-| On | For every member of the selected teams who can manage domains, with your token |
-
-- **It stops working in a team where you no longer manage domains.**
-- **Edit**, in the card, changes the teams, the switch and the API token. Leave the token empty to
-  keep the saved one.
-- **Disconnect** removes the token. Connect the same domain again and everything comes back.
-- **Every change is in the team's Activity.**
+**Edit** in the card changes the teams or the token. **Disconnect** removes the token.
 
 ## Add a domain
 
 Open the app, **Domains -> Add Domain**, and type a name under a connected domain, like
 `app.example.com`. The dialog says **Deplo manages the DNS record in example.com**, with two
-switches, both off:
+switches, both off by default:
 
-| Switch | Off (default) | On |
+| Switch | Off | On |
 | --- | --- | --- |
-| **Use Cloudflare Tunnel** | The record points at the server | [Cloudflare Tunnel](#cloudflare-tunnel) |
-| **Proxy through Cloudflare** | DNS only | [Cloudflare's proxy](#cloudflare-proxy) |
+| **Proxy through Cloudflare** | The record points straight at the server | Visitors reach Cloudflare first, which hides the server's address |
+| **Use Cloudflare Tunnel** | The record points at the server | Cloudflare reaches the server over a connection the server opens. No port to open, HTTPS included |
 
-**Add domain** with both off creates an `A` record pointing straight at the app's server (`AAAA`
-on an IPv6-only server), DNS only, so the certificate is issued as usual. If Cloudflare already has
-a record on that name:
-
-- **It points at the app's server:** Deplo uses it and never deletes it.
-- **It points somewhere else:** Deplo refuses and names the record. Delete it in Cloudflare, or pick
-  another name.
+Click **Add domain**. The row's **Edit** flips either switch later.
 
 ## Cloudflare proxy
 
-**Proxy through Cloudflare** turns on the orange cloud of the same `A` record: visitors reach
-Cloudflare first, and the server's address stays hidden.
-
-- **It replaces Behind a proxy.** In a connected domain the switch sits next to the tunnel, not
-  under **Advanced settings**.
-- **The certificate follows Cloudflare's SSL mode**, as for any [proxied domain](/guides/networking/domains-and-https).
-- **The row's Edit switches it.** Deplo turns the proxy on or off on the record it keeps.
-  A record you turned orange in Cloudflare yourself opens with the switch on.
+- **It replaces Behind a proxy** under **Advanced settings**.
+- **The certificate works as for any proxied domain.** See
+  [Certificates](/guides/networking/domains-and-https#certificates).
 
 ## Cloudflare Tunnel
 
-**Use Cloudflare Tunnel** makes Cloudflare reach the server over a connection the server opens
-itself: no port to open, and HTTPS is Cloudflare's.
-
-- **The HTTPS group and the www redirect are hidden, and the proxy stays on.** The tunnel decides
-  them.
+- **The domain needs no certificate.** The HTTPS fields and the www redirect are hidden.
 - **The row shows a Cloudflare Tunnel badge.**
-- **The first tunnel domain on a server restarts its proxy for a few seconds.**
-- **The row's Edit switches it.** On, Deplo replaces the `A` record with the tunnel's `CNAME`. Off,
-  it points the record back at the server, with the proxy as its switch says.
-- **Only a record Deplo keeps is switched.** A record that was already in Cloudflare stays as it is.
-
-| Where | What |
-| --- | --- |
-| Cloudflare | One tunnel per connected domain and server, named like `deplo-web-1-3f9a1c` |
-| Cloudflare | A route per domain, for example `app.example.com` |
-| Cloudflare | A proxied CNAME record `app.example.com -> <tunnel id>.cfargotunnel.com` |
-| Your server | A container next to the server's proxy, named like `deplo-dns-tunnel-dnsp4f1c9a2b7e3d8c06` |
-
-**Updates keep the tunnel.** If a server's proxy loses the connector anyway, Deplo puts it back
-within ten minutes.
-
-**A tunnel-served domain needs no certificate.** Its editor shows no HTTPS fields and says:
-"Cloudflare serves this domain through a tunnel, HTTPS included: it needs no certificate of its
-own."
+- **The first tunnel domain on a server restarts its proxy** for a few seconds.
 
 ## What Deplo deletes
 
-Only the records it created. A record that was already there is never touched.
-
-| You | Deplo |
-| --- | --- |
-| Remove the domain | Deletes its record |
-| Rename it | Deletes the old record, creates the new one |
-| Switch the tunnel | Replaces its record: the tunnel's `CNAME` or the server's `A` |
-| Delete the app or the team | Deletes the records of all its domains |
-| **Disconnect** the domain | Nothing. Its records and tunnels stay in Cloudflare |
-
-A record still used by another row on the same name, like `app.example.com` and
-`app.example.com/api`, stays until the last one is removed.
+Only the records it created, when you remove or rename the domain or delete the app. A record that
+was already in Cloudflare is never touched, and **Disconnect** deletes nothing.
 
 <Callout type="warn" title="Disconnect pauses tunnel domains">
 Domains served through a Cloudflare Tunnel stop answering while their domain is disconnected.
-Connect the same domain again and they answer at once, with no change to their records.
+Connect the same domain again and they answer at once.
 </Callout>
 
 ## Good to know
 
-- **www:** add `www.example.com` as a domain of its own. The www redirect does not create the other
-  name's record.
-- **Cloudflare only, for now.**
-- **The token stays encrypted.** To replace it, use **Edit**. A token from another Cloudflare
-  account is refused there: disconnect, then connect with it.
+- **www:** add `www.example.com` as a domain of its own. The www redirect does not create its record.
+- **Every change is in the team's Activity.**
 
-## Next steps
-
-<Cards>
-  <Card icon={<Globe className="text-blue-400" />} title="Domains and HTTPS" description="DNS states, certificates and routing" href="/guides/networking/domains-and-https" />
-  <Card icon={<Cloud className="text-blue-400" />} title="Cloudflare Tunnel for the panel" description="Reach the panel itself through Cloudflare" href="/operations/cloudflare-tunnel" />
-  <Card icon={<Users className="text-blue-400" />} title="Team" description="Members, roles and Activity" href="/guides/team" />
-</Cards>
+Something wrong? See [Domains and TLS](/troubleshooting/domains-and-tls).

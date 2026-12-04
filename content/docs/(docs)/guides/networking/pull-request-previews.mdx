@@ -6,46 +6,40 @@ description: Every open pull request gets its own running copy of the app, at it
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { GitBranch, Variable, Globe } from "lucide-react";
-import { PreviewSourcesDiagram } from "@/components/diagrams/pull-request-previews";
+Reviewers click a link instead of checking out a branch. Each pull request opened against the app's
+branch gets its own running copy, removed when the pull request closes. Its URL stays the same
+across rebuilds.
 
-Reviewers click a link instead of checking out a branch. Each pull request opened against the
-app's branch gets a separate stack, `deplo-<slug>__pr-<n>`, with its own containers, volumes and
-files, removed when the pull request closes.
-
-- **The URL never changes for the same pull request**, so the link posted on it survives a rebuild.
-- **A preview inherits the app's variables**, except a fork's. See
-  [the two rules about forks](#the-two-rules-about-forks).
-- **An app running the [Compose file in its repository](/guides/releases/build-settings#docker-compose)**
-  previews the pull request's own version of that file.
-- **A preview is not an app and not an environment.** It has no domains of its own, and no console,
-  backups or monitoring.
-
-| | Hostname | TLS |
-| --- | --- | --- |
-| No preview domain, the default | `blog-pr-42-3f9a1c-cb00710a.deplo.site` | Plain HTTP |
-| A preview domain set, **HTTPS** on | `blog-pr-42.preview.example.com` | A Let's Encrypt certificate per preview |
-
-Each preview also gets `DEPLO_ENVIRONMENT=preview`, `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_HOST`,
-`DEPLO_PREVIEW_URL`, `DEPLO_GIT_BRANCH` and `DEPLO_PR_NUMBER`.
+| | Preview URL |
+| --- | --- |
+| By default | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, plain HTTP |
+| With a **Preview domain** | `blog-pr-42.preview.example.com`, HTTPS if you turn it on |
 
 ## Turn it on
 
-Only an app deploying from a connected **GitHub** App can have previews. For other sources the
-settings are visible but disabled, with the reason shown.
+Previews need an app that deploys from **GitHub**. For other sources the settings show, disabled.
 
 <Steps>
 <Step>
+
 ### Open pull request settings
+
 Open the app, then **Settings -> Pull requests**.
+
 </Step>
 <Step>
+
 ### Turn on previews
+
 Turn on **Deploy pull requests**, then **Save** in the bar at the bottom.
+
 </Step>
 <Step>
+
 ### Use the tab
+
 A **Pull requests** tab appears on the app.
+
 </Step>
 </Steps>
 
@@ -53,24 +47,24 @@ A **Pull requests** tab appears on the app.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Preview domain** | none | A base like `preview.example.com`, with one wildcard DNS record pointing at the server. Unlocks HTTPS |
-| **HTTPS** | off | A certificate per preview. Locked until a preview domain is set |
-| **Rebuild on every commit** | on | Off, a new commit is only recorded, and **Redeploy preview** builds the latest one |
-| **Live previews** | 3 | How many run at once, 1 to 50 |
-| **Port** | the app's | The port a preview answers on, and `PORT` inside it |
-| **Only pull requests labelled** | none | One label per line. Only pull requests carrying one get a preview; removing the label destroys it |
-| **Build drafts** | off | Off, a draft waits until it is marked ready for review |
-| **Comment on the pull request** | on | Posts the URL as one comment, kept up to date. Needs Pull requests: write on your GitHub App |
-| **Destroy after** | 3 days | Days without activity before a preview is destroyed, 1 to 365. A new commit resets the clock |
+| **Preview domain** | none | A base like `preview.example.com`, with a wildcard DNS record `*.preview.example.com` pointing at the server |
+| **HTTPS** | off | A certificate per preview. Needs a preview domain |
+| **Rebuild on every commit** | on | Off, only **Redeploy preview** builds the latest commit |
+| **Live previews** | 3 | How many run at once, 1 to 50. Past it, a new one stops the least active |
+| **Port** | the app's | The port a preview answers on |
+| **Only pull requests labelled** | none | One label per line. Only pull requests carrying one get a preview |
+| **Build drafts** | off | Off, a draft waits until it is ready for review |
+| **Comment on the pull request** | on | Posts the URL on the pull request and keeps it up to date |
+| **Destroy after** | 3 days | Days without activity before a preview is destroyed, 1 to 365 |
 | **Fork pull requests** | Wait for approval | Or **Ignore them**, or **Build them automatically** |
-| **Server** | Same as the app | Where previews run, often a cheaper machine. Changing it stops the running previews; **Redeploy preview** starts each one there |
+| **Server** | Same as the app | Where previews run, often a cheaper machine |
 
 **Only pull requests labelled** and every row after it are under **Advanced**.
 
-## Day to day
+## The Pull requests tab
 
-The **Pull requests** tab lists every preview, with **Redeploy preview**, **Destroy preview** and **Open
-pull request** on each row. **New preview** deploys one on demand, drafts included.
+Every preview is a row, with **Redeploy preview**, **Destroy preview** and **Open pull request**.
+**New preview** deploys one by hand, drafts included.
 
 <Image
   src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
@@ -80,61 +74,20 @@ pull request** on each row. **New preview** deploys one on demand, drafts includ
   className="w-full rounded-lg"
 />
 
-- **A title edit** updates the row without building.
-- **Changing the target branch** of the pull request removes its preview.
-- **A closed pull request** keeps its row for a week, then disappears.
-- **The comment on the pull request** shows the current state: Building, Ready, Failed, Stopped,
-  Waiting for approval, Not built or Torn down.
+Inside a preview, `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` and `DEPLO_PR_NUMBER` are set.
 
-## The two rules about forks
+## Fork pull requests
 
-- **A fork preview inherits no variables at all.** Not the app's own, not a shared one. It gets
-  only its plain preview overrides and the `DEPLO_` variables above; a secret override is dropped,
-  and images are pulled without your team's registry credentials. The code comes from outside your
-  team. An app that needs a database URL to start needs one set as a plain
-  [preview override](/guides/config/environment-variables#preview-overrides).
-- **A fork preview waits for a human**, unless **Fork pull requests** is set to build them
-  automatically. Somebody with `manage_previews` presses **Review and deploy** on the row marked
-  **Needs approval**. Each new commit needs approval again, and takes the running preview down
-  until then.
+A preview from a fork gets none of the app's variables: give it what it needs with a plain
+[preview override](/guides/configure/environment-variables#preview-overrides). By default it waits
+on a row marked **Needs approval** until someone with **Manage pull request previews** clicks
+**Review and deploy**.
 
-A fork is refused outright while the app has a **Bind** of a server folder or a privileged compose
-setting, or while a compose file kept in Deplo carries variable values inline.
+## Good to know
 
-<PreviewSourcesDiagram />
-
-## Over the limit
-
-At the **Live previews** maximum, a new preview stops the one with the oldest activity. The stopped
-row stays, grey, with the same hostname, and the pull request comment says **Stopped**. Only
-**Redeploy preview** brings it back, never a push.
-
-<Callout type="warn" title="Limits and gotchas">
+- **A preview reads the app's variables.** A hand-written `DATABASE_URL` points it at the
+  production database: set a [preview override](/guides/configure/environment-variables#preview-overrides) first.
 - **Turning previews off destroys every live preview** and its data, after a confirmation.
-- **Moving the app to another server stops its previews**, unless they have a server of their own.
-  Redeploy brings each one back.
-- **A hand-written `DATABASE_URL` points previews at the production database.** Set a
-  [preview override](/guides/config/environment-variables#preview-overrides) first. A
-  [connected database](/guides/data/databases#connect-an-app-to-it) variable is production only.
-- **A preview domain belongs to one team.** Another team cannot claim a parent or a child of it.
-- **Previews use real resources.** Ten open pull requests are ten running stacks.
-</Callout>
+- **Every preview is a running copy** that uses the server's CPU and memory.
 
-<Callout type="error" title="If it does not work">
-- **The Pull requests tab never appears**: the app does not deploy from a GitHub App, or the switch
-  is off.
-- **Deplo is missing access on GitHub**: the GitHub App lacks the pull request permission. Use
-  **Update on GitHub** on that notice.
-- **A fork preview never deploys**: it is waiting for approval, forks are ignored, or the app is
-  refused for forks (see above).
-
-See [Deploys and builds](/troubleshooting/deploys-and-builds) for more.
-</Callout>
-
-## Next steps
-
-<Cards>
-  <Card icon={<GitBranch className="text-blue-400" />} title="Git providers" description="Connect GitHub for previews" href="/guides/git-providers" />
-  <Card icon={<Variable className="text-blue-400" />} title="Environment variables" description="Preview overrides" href="/guides/config/environment-variables" />
-  <Card icon={<Globe className="text-blue-400" />} title="Domains and HTTPS" description="How certificates get issued" href="/guides/networking/domains-and-https" />
-</Cards>
+Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
