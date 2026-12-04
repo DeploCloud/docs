@@ -1,177 +1,95 @@
 ---
 title: Add a server
-description: Bring another machine into the fleet with one command pasted on that machine. Deplo never connects to it.
+description: Add another machine to Deplo with one command run on that machine.
 ---
 
-import { ServerCog, Layers, Network, HardDrive } from "lucide-react";
+Deplo gives you a command. Run it as root on the new machine: the server shows up in
+**Settings -> Servers** by itself. No SSH, no address to type. Instance admins only.
 
-Deplo prints a command with a **one-time token**. Run it as root on the new server: it installs the
-agent, which connects to Deplo by itself. Deplo never connects to the host, over SSH or otherwise.
+Check the machine first: [Server requirements](/reference/server-requirements).
 
-## What the machine needs
-
-| What | Requirement |
-| --- | --- |
-| System | A [supported distribution](/reference/supported-operating-systems) on `linux/amd64` or `linux/arm64`, with `systemd` and root for one command. Docker is installed if missing, except on a [migration source](/advanced/server-roles), which keeps the Docker it imports from. |
-| Tools | `curl` and `sha256sum`, to download the agent and verify it. |
-| Disk | 30 GB free on `/` recommended. **The installer refuses below 5 GB.** |
-| Network | It must reach the panel's address, the one in the command. No open port is needed for Deplo. |
-
-Nothing checks memory or CPU: what needs them is what you deploy. Size it like the first one, **2 cores
-and 4 GB** at least, unless it only holds backups.
-
-## Add one
-
-Instance admins only.
+## Add it
 
 <Steps>
 <Step>
+
 ### Open the dialog
-**Settings -> Servers**, then **Add**. The dialog is **Add a server**.
-</Step>
 
+**Settings -> Servers -> Add**.
+
+</Step>
 <Step>
+
 ### Name it
-A **Display name**, like `eu-west-1`. There is no address to type: a server is known by its
-agent's key, and Deplo learns its address when it connects. See
-[Where it connects from](#where-it-connects-from).
-</Step>
 
+A **Display name**, like `eu-west-1`.
+
+</Step>
 <Step>
+
 ### Let teams use it
-**Team access** defaults to **All teams**. **Specific teams** with none ticked is refused. You can
-change it later: see [Team access](/operations/servers#team-access).
+
+**Team access**: **All teams**, or **Specific teams** and tick them. You can change it later in
+[Server settings](/operations/servers/settings#who-can-deploy).
+
 </Step>
-
 <Step>
-### Choose what it's for
-**What this server is for**:
 
-- **Everything**: runs apps and builds them.
-- **Build**: builds for other servers. It needs the same CPU architecture as the servers it
-  builds for; mismatched pairs show but are disabled.
-- **Backups**: holds backup files and runs nothing.
+### Pick what it's for
 
-The server list shows the last two as **Build only** and **Backups only**. You can change it later
-under **Advanced**.
+Under **What this server is for**, keep **Everything** unless you want a
+[dedicated server](#choose-what-its-for).
+
 </Step>
-
 <Step>
+
 ### Run the command
-Click **Add server**, then paste the command on the server:
+
+Click **Add server**, then run the command it shows on the new machine:
 
 ```bash
 curl -fsSL 'https://deplo.example.com/install-agent.sh' --output /tmp/deplo-agent-install.sh && echo '<token>' | sudo bash /tmp/deplo-agent-install.sh - 'https://deplo.example.com' '<fingerprint>'
 ```
 
-It downloads the script before running it, so an address that does not answer fails out loud, and the
-token goes in on stdin, out of the process list. The server goes from **Provisioning** to online by
-itself.
+The server goes from **Provisioning** to online by itself.
+
 </Step>
 </Steps>
 
-The command is shown once, and its token works once, for about an hour. For a new one, open the
-server, **Advanced -> Install command**.
+The command is shown once and works once, for about an hour. Lost it? Open the server, then its
+menu (three dots, top right) -> **Show install command**.
 
-<Callout type="info" title="Deplo pins its own certificate in that command">
-Over https, the command carries the fingerprint of the certificate the panel serves, and the agent
-refuses to start without it. If Deplo can't read that certificate from its own address, **Add server**
-is refused with the reason. Make the panel's address reachable from the panel itself, then try again.
-</Callout>
+## Choose what it's for
 
-## Where it connects from
-
-Once the agent connects, the server's page shows two facts:
-
-| Fact | Example | What it is |
-| --- | --- | --- |
-| Its addresses | `203.0.113.24` | Found by Deplo and used once it proves each reaches the machine: see [Addresses](/operations/servers/maintenance-and-advanced#addresses). Nobody types one |
-| **Connected from** | `Connected from 198.51.100.20` | Where its connection to Deplo came from, as Deplo's own proxy saw it. Information only, never the server's identity |
-
-When the two differ, the machine is behind a router, and its page says so:
-
-> This server connects to Deplo from 198.51.100.20, which is not one of its own addresses, so it is
-> behind a router. Its Apps answer on 198.51.100.20 only if the router forwards ports 80 and 443 to it.
-
-- **Several machines behind one router are fine.** Three virtual machines on one Proxmox host, with one
-  public address, are three servers. Add each one and run its own command.
-- **Apps on a machine with no public address of its own** get the router's address once the router
-  forwards `80` and `443` to it: Deplo finds it, checks it, and uses it by itself.
-
-## Ports for your apps
-
-Deplo needs no open port: the agent connects to the panel. Only your apps do:
-
-| Port | Why |
+| Tile | Pick it for |
 | --- | --- |
-| `80`, `443` | Traefik serves your apps, and answers the HTTP certificate challenge |
+| **Everything** | Running and building apps. The usual choice |
+| **Build** | Building apps for your other servers, so they stay free. See [Build servers](/operations/servers/build-servers) |
+| **Backups** | Holding [backup](/guides/data/backups-and-restore) files. It runs nothing |
 
-A build or backups server runs no apps and needs neither. No installer opens a firewall: if the machine
-or its provider has one, allow these two.
+The server list shows the last two as **Build only** and **Backups only**. You can change it later
+in [Server settings](/operations/servers/settings).
 
-## Check it before you trust it
+A **Migration source** is not a tile: the [migration wizard](/migrations) adds it for the machine
+you move away from. Remove it when the migration is done.
 
-**Check readiness**, on the **Server agent** card of the server's **Overview**, checks the server once
-and groups the results as **Agent**, **Docker**, **Routing**, **Host capacity**, **Build methods** and
-**Deplo configuration**, and counts them as failed, warnings, skipped and passed. Skipped means it
-could not be evaluated, which is not a pass. Nothing gates on it: it is for you.
+## Open ports 80 and 443
 
-## A machine that ran another Deplo
+Deplo needs no open port on the machine. Your apps do: allow `80` and `443` in the machine's
+firewall and in your provider's. A Build or Backups server needs neither.
 
-A server belongs to one Deplo. When you add a machine whose agent served another Deplo before, the
-agent sets aside what that Deplo left and never uses it again:
+**Behind a router**, forward `80` and `443` to the machine. Deplo finds the router's address and
+uses it for your apps. Several machines behind one router are fine: add each one with its own
+command.
 
-- the address the agent linked to
-- in the proxy, the certificate authority that Deplo pointed it at: every server orders its
-  certificates from Let's Encrypt, so a test authority left on the machine issues nothing
+## Check readiness
 
-Nothing is deleted. It moves to one dated folder on the machine, for example
-`/var/lib/deplo-agent/set-aside/20261122T180300Z`, and the server's page says **Set aside what
-another Deplo left on this machine**.
+**Check readiness**, next to the server's menu, tests the server once: agent, Docker, routing,
+capacity and build methods. Nothing depends on it: it tells you what to fix.
 
-The other Deplo's Apps are not touched: their containers and volumes keep running or stay stopped as
-they were. The server's page lists them, for example `notes, volw, web`, and a cleanup leaves their
-data alone. Remove them yourself once you know you no longer need them.
+## Good to know
 
-This happens by itself on install, on a reinstall, and when the agent updates on a machine that
-joined before this check existed.
+- **An app and its database must be on the same server** to reach each other by name.
+- **To take a server out**, see [Remove a server](/operations/remove-a-server-or-uninstall).
 
-## Before you add more servers
-
-- **An app and its database must be on the same server to reach each other by name.** The `deplo`
-  network is per host.
-- **If containers are already running when the address pools change**, the installer skips the Docker
-  restart and tells you to do it in a maintenance window.
-
-## Troubleshooting
-
-- **`This machine is already connected to Deplo as a server.`**: the installer stopped, because
-  installing a new server there would disconnect the one it already is. To reinstall that server's
-  agent, use the install command from that server's page (**Advanced -> Install command**). If the
-  machine is a copy of another server, re-run the command with `--force`.
-- **An alert says `Two machines are using the identity of eu-west-1`**: a virtual machine was copied
-  with Deplo's agent inside. Deplo keeps the machine that was connected first and refuses the other.
-  On the copy, run the install command of a new server: it gives that machine its own identity, with
-  no `--force`, because the copy already knows it was refused.
-
-- **Stuck on Provisioning**: the agent never called home. On the server, check
-  `systemctl status deplo-agent` and `journalctl -u deplo-agent -f`.
-- **Offline**: the server is not connected to Deplo, and its card says what to check. See
-  [A server is offline](/troubleshooting/servers-and-agents#a-server-is-offline).
-- **`Refusing to run an unverified binary`**: the download did not match its checksum. Retry; if it
-  persists, something is intercepting the download.
-- **The token expired**: get a new command from the server's menu (three dots, top right), **Show
-  install command**.
-- **`Deplo could not read the certificate its own address (https://deplo.example.com) serves`**: the panel can't reach its own
-  public address, so it has nothing to pin. Check DNS and outbound access from the panel's machine.
-
-More in [Servers and agents](/troubleshooting/servers-and-agents).
-
-## Next steps
-
-<Cards>
-  <Card icon={<ServerCog className="text-blue-400" />} title="Servers" description="Access, cleanup, maintenance" href="/operations/servers" />
-  <Card icon={<Layers className="text-blue-400" />} title="Server roles" description="Everything, build only, backups only" href="/advanced/server-roles" />
-  <Card icon={<Network className="text-blue-400" />} title="Servers and agents" description="Enrollment, health, readiness" href="/concepts/servers-and-the-agent" />
-  <Card icon={<HardDrive className="text-blue-400" />} title="Ports, networks, files" description="Reference for the file layout on a host" href="/reference/ports-networks-and-files" />
-</Cards>
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).
