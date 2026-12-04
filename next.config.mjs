@@ -57,7 +57,7 @@ const config = {
       { source: "/guides/teams-and-members", destination: "/guides/team/members", permanent: true },
       { source: "/guides/account-security", destination: "/guides/team/account-security", permanent: true },
       { source: "/guides/add-a-server", destination: "/operations/servers/add-a-server", permanent: true },
-      { source: "/guides/server-settings", destination: "/operations/servers", permanent: true },
+      { source: "/guides/server-settings", destination: "/operations/servers/settings", permanent: true },
       { source: "/guides/container-registries", destination: "/guides/deploy/docker-image", permanent: true },
       { source: "/api-reference/queries-and-mutations", destination: "/api-reference/apps", permanent: true },
       // 2026-09: api-reference regenerated from the schema, one page per domain.
@@ -89,12 +89,12 @@ const config = {
       // 2026-09: the server pages moved under Operations.
       { source: "/guides/server/certificates", destination: "/operations/panel-address-and-certificates", permanent: true },
       { source: "/guides/server/add-a-server", destination: "/operations/servers/add-a-server", permanent: true },
-      { source: "/guides/server/access", destination: "/operations/servers", permanent: true },
-      { source: "/operations/servers/access", destination: "/operations/servers", permanent: true },
+      { source: "/guides/server/access", destination: "/operations/servers/settings", permanent: true },
+      { source: "/operations/servers/access", destination: "/operations/servers/settings", permanent: true },
       { source: "/guides/server/cleanup", destination: "/operations/servers/cleanup", permanent: true },
-      { source: "/guides/server/maintenance-and-advanced", destination: "/operations/servers/maintenance-and-advanced", permanent: true },
+      { source: "/guides/server/maintenance-and-advanced", destination: "/operations/servers/settings", permanent: true },
       { source: "/guides/server/container-registries", destination: "/guides/deploy/docker-image", permanent: true },
-      { source: "/guides/server", destination: "/operations/servers", permanent: true },
+      { source: "/guides/server", destination: "/operations/servers/settings", permanent: true },
       // 2026-10: Upgrade became Update, the panel's own word.
       { source: "/operations/upgrade", destination: "/operations/update", permanent: true },
       // 2026-12: the manual was rewritten for users and regrouped by task.
@@ -135,6 +135,13 @@ const config = {
       { source: "/operations/disaster-recovery", destination: "/operations/recovery", permanent: true },
       { source: "/operations/break-glass-recovery", destination: "/operations/recovery", permanent: true },
       { source: "/advanced/custom-certificates", destination: "/operations/panel-address-and-certificates", permanent: true },
+      { source: "/operations/servers", destination: "/operations/servers/settings", permanent: true },
+      { source: "/operations/servers/maintenance-and-advanced", destination: "/operations/servers/settings", permanent: true },
+      { source: "/advanced/server-roles", destination: "/operations/servers/add-a-server", permanent: true },
+      { source: "/advanced/build-servers", destination: "/operations/servers/build-servers", permanent: true },
+      { source: "/operations/move-deplo", destination: "/migrations/move-from-another-deplo", permanent: true },
+      { source: "/guides/hosting-providers", destination: "/hosting-providers", permanent: true },
+      { source: "/guides/hosting-providers/vps-template", destination: "/hosting-providers/vps-template", permanent: true },
     ];
   },
 };

@@ -2,7 +2,6 @@
 // A page here carries the standard beta Callout, and one with the Callout is here.
 export const BETA_PAGES = new Set([
   "/guides/networking/automatic-dns",
-  "/operations/move-deplo",
   "/migrations",
   "/migrations/move-from-dokploy",
   "/migrations/move-from-coolify",
