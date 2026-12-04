@@ -1,41 +1,30 @@
 ---
 title: Console
-description: Look inside a running container, with no SSH.
+description: Open a shell in a running container, from the browser.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { HardDrive, Timer, ScrollText } from "lucide-react";
-
-A terminal inside a running container, through the agent on the server. Nothing to install,
-and you never need it to use Deplo.
+A terminal inside a running app or database container, in the browser. No SSH needed.
 
 <Image
   src={`${basePath}/screenshots/console/03-terminal.png`}
-  alt="The terminal itself, running inside the container over the agent"
+  alt="The terminal itself, running inside the container"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
 />
-
-Two tabs:
-
-- **Shell** runs one `docker exec` per line. Each line is its own process, so `cd` does not carry
-  over and interactive programs (`top`, `vim`, `less`, `psql`) do not work. Use it for `ls`,
-  `cat`, `env` or a one-off script.
-- **Attach** connects to the main process (PID 1): you watch it live and type to its stdin, and
-  Ctrl-C reaches the app. A container started without stdin open streams its output only.
 
 ## Open a console
 
 <Steps>
 <Step>
 
-### Turn the console on
+### Turn it on
 
-For an app: **Settings -> Advanced**, turn on **Console**, confirm with **Turn it on**, then
-click **Open console**. The app's sidebar shows **Console** while it runs.
+For an app: **Settings -> Advanced**, turn on **Console**, confirm with **Turn it on**, then click
+**Open console**. From then on, the app's sidebar shows **Console** while it runs.
 
 For a database there is no switch: **Settings -> Advanced -> Open console**.
 
@@ -50,10 +39,9 @@ For a database there is no switch: **Settings -> Advanced -> Open console**.
 </Step>
 <Step>
 
-### Acknowledge the warning
+### Confirm
 
 The first time in a browser, Deplo asks **Open the container console?**. Click **I understand**.
-It is remembered in this browser only.
 
 <Image
   src={`${basePath}/screenshots/console/02-confirm.png`}
@@ -64,41 +52,35 @@ It is remembered in this browser only.
 />
 
 </Step>
+<Step>
+
+### Pick the container
+
+Each row shows the service name and whether it runs. The **app** badge marks the one your domains
+point to. Type a command and press Enter.
+
+</Step>
 </Steps>
 
-Pick the container from the picker: each row has a running dot, the service name, and an **app**
-badge on the one your domains route to. The prompt reads `user@service$`.
+## Shell or Attach
 
-The **Shell** select offers `auto`, `/bin/sh` and `/bin/bash`. The last two run each line through
-that shell, so pipes and redirects work. With `auto` on an image that has no shell (distroless or
-scratch), lines run as raw exec: the first word is the binary, the rest are literal arguments.
+| Tab | Use it for |
+| --- | --- |
+| **Shell** | One command at a time: `ls`, `cat`, `env` or a one-off script |
+| **Attach** | Watch the app's main process live and type to it. Ctrl-C reaches the app |
+
+**In Shell, each line runs on its own:**
+
+- **`cd` does not carry over** to the next line. Chain it: `cd /app && ls`.
+- **Full-screen programs do not work**: `vim`, `top`, `less`, `psql`.
+- **For pipes and redirects**, pick `/bin/sh` or `/bin/bash` in the **Shell** menu instead of `auto`.
 
 ## Good to know
 
-- **Changes inside a container do not survive a redeploy.** Keep them in a volume or in your
-  repository.
-- **`open_app_console` and `open_database_console` are separate, sensitive capabilities.** A
-  console runs any code as the container's user.
-- **A stopped app has no container to enter.**
-- **An app with [replicas](/advanced/replicas)** asks which one to open.
-- **This is not a way onto the host.** Reaching the server itself needs
-  [host access](/advanced/host-access-and-privileges).
+- **Changes inside a container do not survive a redeploy.** Keep files in
+  [storage](/guides/configure/storage) or in your repository.
+- **A console runs any command as the container's user.** It needs **Open an app's console** or
+  **Open a database console**, which are sensitive permissions.
+- **An app with [replicas](/guides/configure/resources-and-replicas)** asks which one to open.
 
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| No **Console** in the app's sidebar | The **Console** switch is off, the app is not running, or you lack `open_app_console`. |
-| `cd` has no effect on the next command | Expected in **Shell**: every line is a separate exec. Chain with `&&`. |
-| `top` or `vim` draws nothing | Same reason. Use **Attach** on a container started with a TTY. |
-| **No shell in this container** | A distroless or scratch image. Run a binary that exists in it. |
-
-More in [Servers and agents](/troubleshooting/servers-and-agents).
-
-## Next steps
-
-<Cards>
-  <Card icon={<HardDrive className="text-blue-400" />} title="Persistent storage" description="The disk an app keeps between deploys" href="/guides/data/persistent-storage" />
-  <Card icon={<Timer className="text-blue-400" />} title="Cron jobs" description="The scheduled version of the same exec" href="/guides/observability/cron-jobs" />
-  <Card icon={<ScrollText className="text-blue-400" />} title="Logs" description="Usually the answer, without a shell" href="/guides/observability/logs" />
-</Cards>
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).

@@ -1,75 +1,56 @@
 ---
 title: Monitoring
-description: Live CPU, memory, disk and network for every server, app and database.
+description: See whether your servers and apps are OK, and what uses CPU and memory.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { Bell, ScrollText, Gauge, SlidersHorizontal } from "lucide-react";
-
-Deplo keeps one live metrics stream open to each server's agent, for the machine and every
-container on it. The last **16 minutes** stay in memory, so charts are full the moment a page
-opens. Per-app monitoring has no switch to turn on.
-
-A server with an old agent falls back to polling, with fewer samples.
-[`DEPLO_MONITORING_FORCE_POLL=1`](/reference/environment-variables) forces the whole fleet onto it.
+Live CPU, memory, disk and network for every server, app and database. Nothing to turn on.
 
 ## Where to look
 
-| Page | Shows |
+| Where | What you see |
 | --- | --- |
-| **Monitoring** in the sidebar (on a phone, under **More**) | Whether every server is fine, then one server's CPU, memory, disk and network |
-| An app's **Monitoring** tab | That app's CPU, memory, disk and network, and which of its services uses the most |
+| **Monitoring** in the sidebar (on a phone, under **More**) | Whether every server is fine, then one server's charts |
+| An app's **Monitoring** tab | That app's charts, and which of its services uses the most |
 | A database's **Monitoring** tab | The same for the database |
 
-The **Monitoring** page, top to bottom:
+## Check your servers
 
-- **The status card** says **All servers are fine**, or how many need attention and why:
-  `eu-2 is offline`, `eu-3 is almost out of disk`, `eu-4 is low on memory`, `eu-5 is very busy`.
-  Click a name to open that server.
-- **The server picker** switches server. It has a search box, so it works with hundreds of them.
-- **Four tabs: CPU, Memory, Disk, Network.** Each shows the value now and its recent trend. The
-  chart below is the tab you pick, with three numbers under it, such as **Used**, **Free** and
-  **Highest**.
-- **On the Disk tab**, instance admins see a ring of what takes the disk: the biggest apps and
-  databases by the data they keep, what a cleanup would free, the system, and what is free. Sizes
-  are measured every few minutes. **Clean up** frees that space right away; Deplo already does it
-  every night and as soon as the disk passes 85%.
-- **Using the most CPU** or **memory** lists the six apps and databases on that server using the
-  most. Instance admins only, since a server holds every team's apps. **All apps** opens the
-  server's **Apps** tab.
+<Steps>
+<Step>
 
-**See all servers** opens the whole list:
+### Read the status card
 
-- ordered **worst first** by CPU, memory or disk, whichever is fullest, with a search box;
-- **click a row** to open that server;
-- **Agent outdated** marks a server behind the current agent, and an info marker one that samples
-  through `docker stats`, which costs more CPU;
-- **Manage** opens the server's page, for instance admins only. An app's or database's tab names
-  its server with the same button.
+The top of **Monitoring** says **All servers are fine**, or which ones need attention and why:
+`eu-2 is offline`, `eu-3 is almost out of disk`. Click a name to open that server.
 
-## Reading the numbers
+A server needs attention when it is offline, or when its CPU, memory or disk reach **90%**.
 
-Every figure matches what the machine reports in a shell. Sizes are **binary** (KiB, MiB, GiB),
-like `df`, `free`, `htop` and `docker`.
+</Step>
+<Step>
 
-### A server
+### Pick a server and a chart
 
-| Reading | What it means |
-| --- | --- |
-| **CPU** | Share of the whole machine. Time waiting on a disk counts as idle, as in `htop`. |
-| **Memory** | Total minus available, the `used` column of `free`. |
-| **Disk** | The filesystem holding the agent's data directory, as `df` reports it. |
-| **Network** | Real interfaces only. Docker bridges are left out so bytes are not counted twice. |
+Switch server with the server picker. Then pick **CPU**, **Memory**, **Disk** or **Network**: each
+shows the value now, its trend, and numbers like **Used**, **Free** and **Highest**.
 
-**Memory reads higher than in `htop`, and both are right.** `free` and Deplo count cache that
-cannot be reclaimed as used; `htop` counts all cache as free.
+</Step>
+<Step>
 
-A server **needs attention** when it is offline, or when its CPU, memory or disk reach **90%**. A
-busy moment at 85% is normal work and stays quiet.
+### See what uses the most
 
-### An app or a database
+**Using the most CPU** or **memory** lists the six apps and databases using the most on that
+server. Instance admins only. **All apps** opens the server's **Apps** tab.
+
+</Step>
+</Steps>
+
+**See all servers** lists every server, fullest first. **Agent outdated** marks a server whose
+agent needs an update.
+
+## Check one app
 
 <Image
   src={`${basePath}/screenshots/monitoring/02-app.png`}
@@ -79,6 +60,24 @@ busy moment at 85% is normal work and stays quiet.
   className="w-full rounded-lg"
 />
 
+An app's or a database's **Monitoring** tab has the same four charts:
+
+| Chart | Shows |
+| --- | --- |
+| **CPU** | Share of what the app may use: its limit when set, otherwise the whole server. Like `0.6% of the server, 0.05 of 8 cores` |
+| **Memory** | Used, against the limit or the server's memory |
+| **Disk** | Bytes read and written per second |
+| **Network** | Bytes received and sent per second |
+
+**Limit** shows the limit that applies, or **None**. **Change** opens
+[resources](/guides/configure/resources-and-replicas).
+
+Under the chart:
+
+- **Services using the most CPU** (or **memory**) lists every service of the app, busiest first. A
+  word appears when one is not simply up: `starting`, `restarting`, `unhealthy` or `stopped`.
+- **Moves between servers** are listed with their time, and marked on the chart.
+
 <Image
   src={`${basePath}/screenshots/monitoring/03-database.png`}
   alt="The same charts for a database container"
@@ -87,67 +86,11 @@ busy moment at 85% is normal work and stays quiet.
   className="w-full rounded-lg"
 />
 
-The tab has the same shape as the **Monitoring** page: four tabs (**CPU**, **Memory**, **Disk**,
-**Network**), one chart for the tab you pick, and three numbers under it.
-
-| Reading | What it means |
-| --- | --- |
-| **CPU** | Share of what the app may use: its [resource limit](/advanced/resource-limits) when set, otherwise the whole server. `0.6% of the server, 0.05 of 8 cores`. It never goes past 100%. |
-| **Memory** | Used, against the resource limit when set, otherwise the server's RAM. |
-| **Disk** | Bytes read and written per second. **Clean up** sits here for instance admins. |
-| **Network** | Bytes received and sent per second. With `network_mode: host` the traffic counts on the server's chart instead. |
-| **Limit** | The limit that applies, or **None**. **Change** opens the resource limits. |
-
-Under the chart:
-
-- **Moves between servers** are listed with their time, and marked on the chart.
-- **Services using the most CPU** (or **memory**) lists every service of the app, busiest first,
-  when it has more than one. A dot gives its state; a word appears only when it is not simply up
-  (`starting`, `restarting`, `unhealthy`, `stopped`), and `restarted 3 times` in amber after a
-  restart.
-
-## Save metrics on server
-
-One instance-wide switch in the **Monitoring options** menu (three dots, top right of the
-**Monitoring** page), **on by default**. Needs `manage_monitoring`.
-
-On, charts survive a reload. Off, the stored history is dropped and charts start empty every time.
-Live charts work either way. The history lives in the panel's memory, so a panel restart clears
-it too.
-
-## Alerts that come from metrics
-
-The same stream raises these [alerts](/guides/observability/notifications-and-alerts):
-**Server running hot**, **Server disk almost full**, **Server offline** / **Server back online**,
-**Server cannot run apps**, **App keeps restarting** and **App ran out of memory**.
-
 ## Good to know
 
-- **The fleet page needs whole-team access.** A member limited to one folder sees **Outside your
-  access**.
-- **A gap in a chart means no data arrived**, usually a reconnect. It never means zero.
-- **An app with [replicas](/advanced/replicas)** shows one total, with every replica in the
-  services list.
-- **`view_metrics`** (**View monitoring**) is its own capability, grantable per folder.
+- **Memory can read higher than in `htop`.** Both are right: they count the cache differently.
+- **A gap in a chart means no data arrived**, never zero.
+- **Get told instead of watching.** A server running hot, almost out of disk or offline, and an app
+  that keeps restarting or runs out of memory send [alerts](/guides/observability/notifications-and-alerts).
 
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| Dashes, or a fleet row reading **No data** | The stream is not connected. Check that server's health. |
-| A service's dot is grey with no word | Its agent is too old to report a state. Grey never means healthy. |
-| A running service never shows `unhealthy` or `starting` | Neither the image nor the app defines a health check. [Add a health check](/guides/observability/health-checks). |
-| An app shows nothing | It is stopped, or its server's agent is not reporting. |
-| Charts empty after a panel restart | The history is in memory and starts again. |
-| A number does not match a shell | Check the unit: binary sizes, and an app's CPU is a share of the server or of its limit, while `docker stats` counts one core as 100%. |
-
-More in [Servers and agents](/troubleshooting/servers-and-agents).
-
-## Next steps
-
-<Cards>
-  <Card icon={<Bell className="text-blue-400" />} title="Notifications and alerts" description="Get told when a metric alert fires" href="/guides/observability/notifications-and-alerts" />
-  <Card icon={<ScrollText className="text-blue-400" />} title="Logs" description="What a container printed, not what it used" href="/guides/observability/logs" />
-  <Card icon={<Gauge className="text-blue-400" />} title="Resource limits" description="Cap what a container can use" href="/advanced/resource-limits" />
-  <Card icon={<SlidersHorizontal className="text-blue-400" />} title="Server" description="Concurrency, cleanup, maintenance" href="/operations/servers" />
-</Cards>
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).

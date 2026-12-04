@@ -1,20 +1,21 @@
 ---
 title: Logs
-description: Live container output and build output, with no SSH.
+description: See what your app prints, live, and the output of every build.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { Activity, Terminal, Bell } from "lucide-react";
-
-What your containers print, live, plus the output of every build. No `docker logs`, no SSH.
-
-- **Runtime logs** stream from the agent while the page is open.
-- **Build logs** are saved, so they survive a reload and a panel restart. Capped at 20,000
-  lines of 4,000 characters each.
+See what your apps and databases print, live, and the full output of every build. No SSH needed.
 
 ## Where to look
+
+| Where | What you see |
+| --- | --- |
+| **Logs** in the sidebar (on a phone, under **More**) | A picker of every app and database you can read. It remembers your last choice |
+| An app's **Logs** tab | What the app prints while it runs. **View build logs** opens the last deployment |
+| A deployment's page | The output of that one build |
+| A database's **Logs** tab | The database engine's output |
 
 <Image
   src={`${basePath}/screenshots/logs/01-picker.png`}
@@ -32,14 +33,20 @@ What your containers print, live, plus the output of every build. No `docker log
   className="w-full rounded-lg"
 />
 
-| Surface | What is there |
-| --- | --- |
-| **Logs** in the sidebar (on a phone, under **More**) | A picker of every app and database you can read. It remembers your last choice |
-| An app's **Logs** tab | Runtime output only. **View build logs** opens the last deployment |
-| A deployment's page | The output of that one build |
-| A database's **Logs** tab | The engine's output |
+## Filter, copy and download
 
-## The pane
+The toolbar above the log:
+
+| Control | What it does |
+| --- | --- |
+| Container | Which container of the stack you watch. Shown only when there is more than one |
+| **Search logs** | Keeps the lines that contain a text, like `timeout` |
+| Level | Keeps `error`, `warn`, `info`, `debug` or `success` lines. Works with any app: Deplo reads the level from each line. Build logs add `command` |
+| Time range | The last 30 minutes, hour, day or 7 days (the default). **Show timestamps** and **Format** are here too |
+| Pause | Stops auto-scroll. New lines keep arriving |
+| Clear, Copy, Download | Empty the pane, copy it, or save it as a `.log` file named after the container |
+| Reconnect | Follow the log again, for example after a redeploy |
+| Display | Text size and line spacing |
 
 <Image
   src={`${basePath}/screenshots/logs/02-app-logs.png`}
@@ -49,70 +56,15 @@ What your containers print, live, plus the output of every build. No `docker log
   className="w-full rounded-lg"
 />
 
-| Control | What it does |
-| --- | --- |
-| Container | Which container of the stack you watch. Shown only when there is more than one |
-| Search logs | Keep lines containing a text |
-| Level | `info`, `warn`, `error`, `debug`, `success`, or **All levels**. Deplo detects the level of each line, so it works with any software. Build logs add `command` |
-| Time range | Last 30 minutes, hour, day or 7 days (the default). **Show timestamps** and **Format** live here too |
-| Pause | Stops **auto-scroll**, not the stream |
-| Clear, Copy, Download | Empty the pane, copy it, or save it as `<container>.log` |
-| Reconnect | Reopen a stream that `ended` or `failed` |
-| Display | Text size and line spacing |
-
-The stream's state sits next to the toolbar: `connecting`, `streaming`, `reattaching`,
-`ended` or `failed`. A chip explains what the stream cannot: **Stopped**, **No container**,
-**12 restarts**, **Unhealthy**, **Not running** or **3/5 up**. Click it for details.
-
-## Retention
-
-How far back the time range reaches is an instance setting: **Settings -> Deplo -> Advanced ->
-Log search range**. Default **7** days, from 1 to 90, instance admins only. Above 7, the range
-menu gains a **Last N days** entry.
-
-It does not make the server keep more. Each container keeps its latest **100 MB** of output
-(five 20 MB files, compressed), and the oldest lines make room. A Compose service with its own
-`logging:` keeps it. For long retention, ship logs to a tool built for it.
-
-## Restart loop protection
-
-**After 10 restarts in 30 minutes**, Deplo stops a crashing container so it cannot burn CPU and
-fill the disk. Then:
-
-- the Logs page says **Stopped**, with a **Start** button for when you have fixed it;
-- the app or database turns red, **App keeps restarting** goes out, and **Activity** records it;
-- in a Compose stack, only the looping service stops. The others keep serving.
-
-A deploy resets the count, and restarts spread wider than 30 minutes never add up.
-
-To let a container keep crashing, turn **Restart loop protection** off in the app's or
-database's **Settings -> Advanced**. It applies at once, with no redeploy.
+When the app is not running normally, a chip next to the toolbar says why, like **Not running**,
+**Unhealthy** or **12 restarts**. Click it for details.
 
 ## Good to know
 
-- **This is a live tail with filters, not a log search engine.**
-- **A crash loop still streams.** You see each attempt's output.
-- **An app with [replicas](/advanced/replicas)** is one stream, each line tagged with its replica:
-  `web-1`, `web-2`.
-- **`view_logs` is its own capability**, grantable per folder. Without it, an app shows a closed
-  state, not an empty pane.
+- **Only what the app prints is captured**, on stdout and stderr. An app that writes its log to a
+  file shows an empty pane.
+- **A crashing app still shows each attempt's output**, so you can read why it fails.
+- **An app with [replicas](/guides/configure/resources-and-replicas)** is one log, each line
+  tagged with its replica: `web-1`, `web-2`.
 
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| Empty pane, app running | The app writes to a file. Only stdout and stderr are captured. |
-| **No logs yet**, with **View build logs** | No container: the app never deployed, or the stack is gone. Read the build. |
-| **Not running** | The container exists but is stopped. Start it, or read the last build. |
-| **Stopped**, after repeated crashes | Restart loop protection. Fix what the logs show, then **Start**. |
-| The state reads `ended` | The container was recreated. Press **Reconnect**. |
-
-More in [Deploys and builds](/troubleshooting/deploys-and-builds).
-
-## Next steps
-
-<Cards>
-  <Card icon={<Activity className="text-blue-400" />} title="Monitoring" description="CPU, memory and metrics over time" href="/guides/observability/monitoring" />
-  <Card icon={<Terminal className="text-blue-400" />} title="Console" description="A shell into the container" href="/guides/observability/console" />
-  <Card icon={<Bell className="text-blue-400" />} title="Notifications and alerts" description="Get pinged instead of watching the tail" href="/guides/observability/notifications-and-alerts" />
-</Cards>
+Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).

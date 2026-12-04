@@ -1,32 +1,22 @@
 ---
 title: Notifications and alerts
-description: Get told when a deploy fails, a backup does not run, a server goes offline, or an API token is created.
+description: Send alerts to Slack, Discord, email or your phone, and choose which ones.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { Activity, Users, ShieldCheck } from "lucide-react";
+Get told when something happens: a deploy failed, a backup did not run, a server went offline.
+Each team has its own channels, in **Settings -> Notifications**. It needs **Manage notifications**.
 
-Get told when something happens: a deploy failed, a backup did not run, a server went offline,
-somebody created an API token.
+## Add a channel
 
-- **A channel** is where a message goes. Twelve kinds, as many of each as you like.
-- **Each channel has its own alert selection.** A team chat room can get every deploy result
-  while an on-call phone gets only failures. A new channel starts with sensible defaults.
+<Steps>
+<Step>
 
-Notifications are per team: another team's failures go to its own channels. The capability is
-`manage_notifications`.
+### Pick the kind
 
-## Channels
-
-<Image
-  src={`${basePath}/screenshots/notifications-and-alerts/01-channels.png`}
-  alt="The alert channels of a team, each with its own on/off"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+**Settings -> Notifications -> Add channel**, then pick where messages go.
 
 <Image
   src={`${basePath}/screenshots/notifications-and-alerts/02-add-channel.png`}
@@ -36,34 +26,53 @@ Notifications are per team: another team's failures go to its own channels. The 
   className="w-full rounded-lg"
 />
 
-**Settings -> Notifications -> Add channel.**
+</Step>
+<Step>
+
+### Fill it in
 
 | Kind | What it needs |
 | --- | --- |
-| **Discord**, **Webhook** | A webhook URL |
 | **Slack** | An incoming webhook URL |
+| **Discord**, **Webhook** | A webhook URL |
 | **Microsoft Teams** | A Power Automate workflow URL |
 | **Telegram** | A bot token and a chat id |
 | **Email** | A recipient, a from address, and your SMTP server or a Resend API key |
-| **Browser push** | Nothing: turning it on asks the browser for permission, once per device |
+| **Browser push** | Nothing: the browser asks for permission, once per device |
 
-Save, then **Send a test**. Secrets are write-only: a field left blank keeps what is stored.
+URLs must be public HTTPS, and the SMTP host public too: an address on your LAN is refused.
 
-**Every URL must be public HTTPS, and the SMTP host public too.** Private and internal addresses
-are refused, so a webhook on your LAN does not work.
+</Step>
+<Step>
 
-## Alerts on your phone
+### Save and test
 
-Browser push needs the panel on HTTPS. On a phone, install Deplo first:
+Save, then **Send a test**.
+
+</Step>
+</Steps>
+
+Add as many channels as you like, of any kind.
+
+<Image
+  src={`${basePath}/screenshots/notifications-and-alerts/01-channels.png`}
+  alt="The alert channels of a team, each with its own on/off"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Get alerts on your phone
+
+The panel must be on HTTPS.
 
 <Steps>
 <Step>
 
 ### Install Deplo
 
-Open Deplo in the phone's browser, tap **More** in the tab bar, then **Install Deplo** under
-**This phone**. On an iPhone: Safari's **Share** button, **Add to Home Screen**, then open Deplo
-from the home screen.
+Open Deplo in the phone's browser, tap **More**, then **Install Deplo** under **This phone**. On an
+iPhone: Safari's **Share** button, **Add to Home Screen**, then open Deplo from the home screen.
 
 </Step>
 <Step>
@@ -75,56 +84,32 @@ Same place: **More -> This phone -> Notifications on this phone**. It covers the
 </Step>
 </Steps>
 
-- **The first device creates the team's Browser push channel** with the default alerts. That
-  takes `manage_notifications`; without it the row reads **Ask an admin to turn on phone alerts**.
-- **Every member turns it on per device**, up to 10 browsers each. A member limited to some apps
-  only gets alerts about those.
-- **Turned off in Notifications settings** means the channel exists but is off.
+Every member turns it on per device, and gets alerts only about the apps they can reach. The first
+device creates the team's **Browser push** channel, which needs **Manage notifications**.
 
 ## Pick what each channel is told about
 
-Open the channel and use its alert picker: a search box, a category list, **Reset to defaults**
-and **Unselect all**. The 47 alerts:
+Each channel has its own alerts: a team chat can get every deploy, an on-call phone only failures.
+A new channel starts with sensible defaults. Open the channel and use its alert picker, or
+**Reset to defaults**.
 
-| Category | Alerts |
+| Area | For example |
 | --- | --- |
-| **Deployments** | Deployment failed, Deployment succeeded, Deployment interrupted, Git connection stopped working, Git provider is missing access |
-| **Apps** | App keeps restarting, [App stopped answering, App still not answering](/guides/observability/health-checks#when-an-app-stops-answering), App ran out of memory, [Security update available](/guides/observability/security-updates#alerts) |
+| **Deployments** | Deployment failed, Deployment succeeded, Git connection stopped working |
+| **Apps** | App keeps restarting, App stopped answering, App ran out of memory, [Security update available](/guides/observability/security-updates) |
 | **Cron jobs** | Cron job failed, Cron job finished |
-| **Databases** | Database ready, Database setup failed, Database rebuilt, Database deleted |
-| **Backups & restore** | Backup failed, Backup finished, Restore finished, Restore failed |
-| **Servers** | Server offline, Server back online, Server cannot run apps, Server identity changed, [Server copied](/concepts/servers-and-the-agent#how-a-server-is-known), Server unusable until it updates, Server running hot, Server disk almost full, Server agent key not renewed, Cleanup failed, Leftover containers |
-| **This Deplo instance** | Deplo update available, Deplo security fix, [Deplo updated itself](/operations/update#automatic-updates), [Automatic update stopped](/operations/update#automatic-updates) |
-| **Security & team** | Member joined, Member removed, Member access changed, API token created, API token revoked, Two-factor requirement changed, Team owner changed, Repeated failed sign-ins |
+| **Databases** | Database ready, Database setup failed |
+| **Backups & restore** | Backup failed, Restore finished |
+| **Servers** | Server offline, Server running hot, Server disk almost full |
+| **This Deplo instance** | Deplo update available, Deplo security fix. These reach every team |
+| **Security & team** | Member joined, API token created, Repeated failed sign-ins |
 | **Domains & TLS** | Certificate expiring, Domain points elsewhere |
 
-**This Deplo instance** alerts reach every team. **Deplo security fix** repeats every 3 days
-until the instance is [updated](/operations/update#when-a-new-version-is-out), **Deplo update
-available** every week.
+## Good to know
 
-A condition that lasts is announced once, then again only after a cooldown: 30 minutes for most,
-an hour for **Server running hot** and **Server disk almost full**.
+- **A problem that lasts alerts once**, then again after a while.
+- **Secrets are write-only.** A field left blank keeps what is stored.
+- **Alerts are not [Activity](/guides/team/activity).** An alert goes out right away; Activity is
+  the record you look up later.
 
-## Alerts are not the activity trail
-
-- **An alert interrupts.** It goes to a channel right away, because somebody should look.
-- **[Activity](/guides/team/activity) is looked up later**: who did what, and when. It is never
-  delivered anywhere.
-
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| The test works, real alerts never arrive | The channel's alert selection does not include them, or it reads **No alerts picked**. |
-| **Needs setup** on a channel | A required field is empty. Open it and fill it in. |
-| The test fails | The message names the cause: a rejected certificate, a refused connection, a name that does not resolve. |
-| Saving is refused | The URL is not public HTTPS, or it resolves to a private address. |
-| Email never arrives | Check the SMTP host, port and credentials, and whether your provider needs a verified sender. |
-
-## Next steps
-
-<Cards>
-  <Card icon={<Activity className="text-blue-400" />} title="Monitoring" description="Where the server alerts come from" href="/guides/observability/monitoring" />
-  <Card icon={<Users className="text-blue-400" />} title="Activity" description="The audit trail of the team" href="/guides/team/activity" />
-  <Card icon={<ShieldCheck className="text-blue-400" />} title="Capabilities" description="The full list, including manage_notifications" href="/reference/capabilities" />
-</Cards>
+Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).

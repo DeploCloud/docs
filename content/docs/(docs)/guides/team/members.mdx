@@ -1,25 +1,22 @@
 ---
-title: Members
-description: Add people to a team, give them a role, and remove them later.
+title: Members and roles
+description: Add people to a team with a role, change what they can do, and remove them.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-import { ShieldCheck, History, KeyRound, Settings } from "lucide-react";
+A person joins a team as a **member** with a **role**, which says what they can do. Members live
+in **Settings -> Members**, roles in **Settings -> Roles**. Deplo sends no email invites.
 
-A person joins a team as a **member** with a **role**, a named set of
-[capabilities](/reference/capabilities). Deplo sends no email invites: you add somebody who
-already has an account, or an instance admin creates a **registration link** for them.
-
-## Add somebody who already has an account
+## Add a member
 
 <Steps>
 <Step>
 
-### Open members settings
+### Open Members
 
-Open **Settings -> Members**, then **Add member**.
+**Settings -> Members -> Add member**.
 
 <Image
   src={`${basePath}/screenshots/team-members/01-members-list.png`}
@@ -32,125 +29,159 @@ Open **Settings -> Members**, then **Add member**.
 </Step>
 <Step>
 
-### Search, pick, assign
+### Pick the person and a role
 
 Search by username, pick them, choose the role, then **Add to team**.
-
-<Image
-  src={`${basePath}/screenshots/team-members/02-add-member.png`}
-  alt="The Add a member dialog, picking a registered user by username"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
 
 </Step>
 </Steps>
 
-Your team shows up in their team switcher immediately.
-
 ## Invite somebody new
 
-This needs an instance admin.
+Somebody with no account yet needs an instance admin.
 
 <Steps>
 <Step>
 
 ### Start the registration
 
-Click **Create a new user** in the **Add member** dialog, or **Register user** in
-**Settings -> Users**. Then choose where they land:
-
-- **They join your teams**: tick each team and pick **Member** or **Viewer**. From **Members**,
-  the current team is already ticked.
-- **They get their own team**: they name and own a new team when they open the link.
+**Create a new user** in the **Add member** dialog. Pick where they land: your teams as **Member**
+or **Viewer**, or a new team of their own.
 
 </Step>
 <Step>
 
 ### Get the link
 
-Click **Generate link**. **It works once and expires in 24 hours.** Send it over a channel you
-trust: they pick a username, an email and a password.
+Click **Generate link** and send it over a channel you trust. **It works once and expires in 24
+hours.** Unused links wait under **Pending registration links** in **Settings -> Users**.
 
 </Step>
 </Steps>
 
-Unused links wait under **Pending registration links** in **Settings -> Users**, where you can
-copy one again or revoke it.
+## Roles
 
-## Roles and limited access
+| Role | Can |
+| --- | --- |
+| **Owner** | Everything. It cannot be edited |
+| **Member** | Deploy and manage apps, domains and variables |
+| **Viewer** | Read everything, change nothing |
+
+Editing a role changes everyone who holds it. When access is set at several levels, the most
+specific wins: an app, then its environment, folder, project, and the role last.
+
+To change one person's access, open them, then **Role & permissions**: pick another role, or tick
+and untick single permissions for them only. Their row then reads **More than role** or **Less than
+role**.
+
+## Build a role
+
+<Steps>
+<Step>
+
+### Start it
+
+**Settings -> Roles -> New role**, then **Start from scratch** or from an existing role. Give it
+a **Name**.
 
 <Image
-  src={`${basePath}/screenshots/team-members/03-table-view.png`}
-  alt="The same members as a table, role per person at a glance"
+  src={`${basePath}/screenshots/roles/01-roles-list.png`}
+  alt="Every role of the team with its permission count and how many members hold it"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
 />
 
-Each row shows the member's role and how many permissions they hold. The badges:
+</Step>
+<Step>
 
-| Badge | Meaning |
-| --- | --- |
-| **Primary owner** | The team's founder. Nobody can remove, demote or edit them, not even an instance admin. |
-| **Limited access** | Their role reaches only part of the team. See [Build a role](/guides/roles-and-permissions/roles#limit-where-it-works). |
-| **More than role** / **Less than role** | Somebody gave this one person extra access, or took some away, on top of their role. |
+### Limit where it works
 
-Open a member to see three tabs:
+Under **Access**, untick what it should not reach: projects, environments, folders or apps. Its
+members then show **Limited access** and lose team-wide pages like Members and Roles.
 
-- **Role & permissions**: the role, then where they can work and what they can do. Untick
-  to take something away from this one person, tick to give them extra. The role and
-  everyone else holding it stay as they are. Picking a role again resets them to it.
-- **Activity**: what they did. See [Activity](/guides/team/activity#one-person).
-- **Advanced**: transfer team ownership, or remove them.
+</Step>
+<Step>
 
-Instance admin and the server grants belong to the account, not the team: an instance admin
-changes them with **Manage account**, which opens **Settings -> Users**.
+### Tick the permissions
 
-### Transfer ownership
+**Sensitive** ones can destroy data or hand over access. You can only give what you hold yourself.
 
-Only the primary owner can, to another member of the team: from that member's **Advanced**
-tab, or from **Settings -> General -> Danger zone**. Confirm with your password, your
-two-factor code if you have one, and their username. You stay an owner, and only the new
-primary owner can hand it back.
+<Image
+  src={`${basePath}/screenshots/roles/02-role-detail.png`}
+  alt="One role open: name, two-factor requirement and the capabilities it grants"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
 
-## Remove somebody
+</Step>
+<Step>
 
-From the member's **Advanced** tab, click **Remove**. Only an owner can remove another owner,
-and nobody can remove themselves or the primary owner.
+### Save
 
-- **They lose this team at once**: in the panel, over the API and through their tokens. Their
-  account and their other teams are not touched.
-- **Every folder share and per-project or per-app grant** they had here is revoked, so adding
-  them back later starts clean.
-- **Folders they owned pass to the primary owner**, so they do not vanish from the Overview.
-  [Activity](/guides/team/activity) records the hand-over.
+Turn on **Require two-factor authentication** if you want it, then **Create role**.
+
+</Step>
+</Steps>
+
+## Share a folder
+
+A share gives somebody access inside one folder, replacing their role there: a **Viewer** can
+deploy everything in `Marketing`, and nothing elsewhere.
+
+<Steps>
+<Step>
+
+### Open the folder menu
+
+On the Overview, open the folder's menu, then **Share folder**.
+
+<Image
+  src={`${basePath}/screenshots/folder-shares/01-folder-menu.png`}
+  alt="The folder menu on the overview, where the folder share lives"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Pick the person and what they can do
+
+Under **Add someone**, pick them. Under **What can they do?**, untick what they should not get,
+then **Share**.
+
+<Image
+  src={`${basePath}/screenshots/folder-shares/02-share-dialog.png`}
+  alt="The folder share dialog: who gets the grant and what it replaces inside that folder"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+</Steps>
+
+**A folder is private.** Only its owner, the people it is shared with and team admins see it. An app
+moved into a folder disappears from everyone else's Overview.
+
+## Remove a member
+
+Open the member, then **Advanced -> Remove**. They lose the team at once, API tokens included.
+Their account and other teams stay.
+
+When somebody leaves the company:
+
+1. If they are the **primary owner**, who created the team, open the new owner and use
+   **Advanced -> Transfer ownership** first.
+2. Remove them. Folders they owned pass to the primary owner.
+3. Check [Activity](/guides/team/activity#one-person) for what they did recently.
 
 ## Good to know
 
-- **A team always keeps somebody who can manage it.** No role edit or removal can leave zero
-  holders of `manage_members`, `manage_roles` or `manage_team`.
-- **Teams are isolated.** Adding somebody here gives them nothing elsewhere.
-- **Servers are shared between teams.** An instance admin picks which teams may deploy to each
-  server.
+- **Nobody can remove or demote the primary owner**, not even an instance admin.
+- **Teams are separate.** Adding somebody here gives them nothing in another team.
 
-## Troubleshooting
-
-- **The user search finds nobody**: they have no account on this instance yet. Use a
-  registration link.
-- **A registration link says used or expired**: create a new one.
-- **They are in the team but see nothing**: the team or their role
-  [requires two-factor](/guides/team/account-security#when-your-team-requires-two-factor) and
-  they have not set it up, or their role reaches almost nothing.
-
-See [Sign-in and access](/troubleshooting/sign-in-and-access) for more.
-
-## Next steps
-
-<Cards>
-  <Card icon={<ShieldCheck className="text-blue-400" />} title="Roles and permissions" description="Capabilities, folder shares, the owner role" href="/guides/roles-and-permissions" />
-  <Card icon={<History className="text-blue-400" />} title="Activity" description="Who did what, and when" href="/guides/team/activity" />
-  <Card icon={<KeyRound className="text-blue-400" />} title="Account security" description="Password, two-factor, passkeys" href="/guides/team/account-security" />
-  <Card icon={<Settings className="text-blue-400" />} title="Instance administration" description="Users, registration links, servers" href="/operations/instance-administration" />
-</Cards>
+Something wrong? See [Sign-in and access](/troubleshooting/sign-in-and-access).
