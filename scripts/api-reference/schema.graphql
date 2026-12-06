@@ -1020,25 +1020,6 @@ input CertificateAccessInput {
   teamIds: [String!]!
 }
 
-"""
-One server's Let's Encrypt account, read from that host's own proxy configuration. `email` is null when Deplo cannot manage certificates there; `unavailable` says why, in the host's own words.
-"""
-type CertificateAccount {
-  """
-  How many of the uploaded certificates (see `certificates`) this host's proxy holds.
-  """
-  customCertificates: Int
-  email: String
-
-  """
-  Whole days until the first of those expires, negative once one has, null when there are none. Nothing renews an uploaded certificate.
-  """
-  expiresInDays: Int
-  serverId: String
-  serverName: String
-  unavailable: String
-}
-
 """A certificate and the private key it was issued for, as PEM text."""
 input CertificateInput {
   """
@@ -2390,6 +2371,14 @@ type Deployment {
   startedAt: String
   status: DeploymentStatus
   url: String
+
+  """What GitHub said when it held this deployment up."""
+  waitReason: String
+
+  """
+  While `queued` because GitHub held it up: when the queue starts it again by itself. A cancel drops the wait.
+  """
+  waitUntil: String
 }
 
 enum DeploymentEnvironment {
@@ -2822,6 +2811,30 @@ input ExecDatabaseConsoleInput {
 type ExecResult {
   detach: Boolean
   output: String
+}
+
+"""A feature still in testing that the Extensions switch turns on."""
+type ExtensionFeature {
+  description: String
+  key: String
+  label: String
+
+  """Why Extensions cannot be turned off right now."""
+  lockedOn: String
+
+  """What stops working when Extensions go off while it is in use."""
+  offConsequence: String
+
+  """What uses it now, e.g. "2 apps"; null when nothing does."""
+  usage: String
+}
+
+"""
+One instance switch for every feature still in testing. Off until an instance admin turns it on.
+"""
+type Extensions {
+  enabled: Boolean
+  features: [ExtensionFeature!]
 }
 
 """
@@ -4432,7 +4445,7 @@ type Mutation {
   panelDns: PanelDns
 
   """
-  Read how the panel is served off the proxy that publishes it, live. A mutation despite writing nothing, for the same reason serverCertificateAccounts is one: it dials a server.
+  Read how the panel is served off the proxy that publishes it, live. A mutation despite writing nothing, because it dials a server.
   """
   panelHttps: PanelHttps
 
@@ -4803,11 +4816,6 @@ type Mutation {
     """
     newTeam: Boolean
   ): MigrationPlan
-
-  """
-  Read the Let's Encrypt account email off every server's proxy, live. Per host, because the address is a flag in each host's own stack file and a fleet installed over time can genuinely disagree with itself. A host Deplo cannot manage reports why instead of an address.
-  """
-  serverCertificateAccounts: [CertificateAccount!]
   setAppAutoDeploy(id: String!, value: Boolean!): App
 
   """
@@ -4898,11 +4906,6 @@ type Mutation {
   setCanaryReleases(enabled: Boolean!): UpdateInfo
 
   """
-  Point every manageable server's certificates at this account email, where Let's Encrypt sends expiry and revocation notices. Each host's proxy is recreated to pick it up, one host at a time, so routing there is interrupted for a few seconds; certificates already issued keep working. Servers Deplo cannot manage are skipped and reported as skipped, never counted as done.
-  """
-  setCertificateEmail(email: String!): [CertificateAccount!]
-
-  """
   Choose which teams may use a certificate. Refused, naming them, when a team still has domains it serves. Returns the whole list.
   """
   setCertificateTeams(access: CertificateAccessInput!, id: String!): [Certificate!]
@@ -4954,6 +4957,11 @@ type Mutation {
   Set the git branch an environment builds from (empty ⇒ the app's default branch).
   """
   setEnvironmentBranch(branch: String!, id: ID!): Boolean
+
+  """
+  Turn every Extension on or off. Off is refused while a feature still needs it (`lockedOn`).
+  """
+  setExtensions(enabled: Boolean!): Extensions
 
   """
   Set a folder's accent colour (hex, e.g. #3b82f6), or clear it back to the default when color is omitted/null.
@@ -5031,11 +5039,6 @@ type Mutation {
   Turn saving server metrics on the control plane on or off. Turning it off also drops the buffered history.
   """
   setSaveMetrics(enabled: Boolean!): MonitoringSettings
-
-  """
-  Turn security update checks on or off for the whole instance. On, Deplo sends OSV.dev the name and version of each package the team's images contain, never an app name or anything that identifies this Deplo. Recorded in Activity.
-  """
-  setSecurityUpdatesEnabled(enabled: Boolean!): SecurityUpdatesStatus
 
   """
   Choose which kind of address (ipv4 | ipv6), read automatically, the generated .deplo.site domains of apps on this server carry; omit the family to go back to automatic. Clears a typed address (setServerPreferredAddress). Every generated name already on the server is renamed at once, and the count of apps whose names moved is returned: each answers on its new name after its next deploy. Refused when the server has no address of that kind.
@@ -5887,6 +5890,9 @@ type Query {
   """The environments of a Project container, in display order."""
   environments(projectId: ID!): [Environment!]
 
+  """The Extensions switch and the features it turns on."""
+  extensions: Extensions
+
   """
   The fleet's agent versions, and whether Deplo is still rolling an update out to them.
   """
@@ -6061,6 +6067,11 @@ type Query {
   registries: [Registry!]
 
   """
+  The update of Deplo under way, or null. A second update is refused until it ends or stalls.
+  """
+  runningDeploUpdate: RunningDeploUpdate
+
+  """
   Find anything by name, slug or id across EVERY team the caller can reach - the one read in Deplo that is not scoped to the active team. Each hit says which team it is in. Separators and case are ignored, so "better auth" finds `better-auth-docs`. Hits from the active team come first, then the closest match. Teams the caller cannot enter right now (an unmet two-factor policy, a narrowed token) contribute nothing rather than failing the search.
   """
   search(
@@ -6077,12 +6088,12 @@ type Query {
   searchUsers(query: String!): [UserSearchResult!]
 
   """
-  The security updates of one app (`appId`) or managed database (`databaseId`) in the active team. Null when it is out of reach or the instance turned checks off.
+  The security updates of one app (`appId`) or managed database (`databaseId`) in the active team. Null when it is out of reach.
   """
   securityUpdates(appId: ID, databaseId: ID): SecurityUpdates
 
   """
-  Every app and database in the active team with security updates to apply, most urgent first. Empty when the instance turned checks off.
+  Every app and database in the active team with security updates to apply, most urgent first.
   """
   securityUpdatesOverview: [SecuritySubject!]
   securityUpdatesStatus: SecurityUpdatesStatus
@@ -6383,6 +6394,25 @@ input RoleScopeInput {
   environmentIds: [String!]
   folderIds: [String!]
   projectIds: [String!]
+}
+
+"""
+The update of Deplo under way. It ends when the new version boots, or when the old one comes back.
+"""
+type RunningDeploUpdate {
+  """Who clicked Update; null for the automatic updates."""
+  actor: String
+
+  """Developer mode's commit being built, abbreviated."""
+  commit: String
+  logPath: String
+
+  """Started by the signed-in user."""
+  mine: Boolean
+
+  """Running well past the time it takes, so Update is offered again."""
+  stalled: Boolean
+  version: String
 }
 
 """One container of an app, as the host actually has it now."""
@@ -6831,10 +6861,8 @@ type SecurityUpdates {
   updates: [SecurityUpdate!]
 }
 
-"""The instance-wide switch and the health of the last checks."""
+"""The health of the last checks, which are always on."""
 type SecurityUpdatesStatus {
-  enabled: Boolean
-
   """Since when OSV.dev could not be reached; null while checks succeed."""
   failingSince: String
   lastCheckedAt: String
@@ -7752,6 +7780,11 @@ type UpdateInfo {
   """`next` is an update stop on the way to `latest`."""
   nextIsStop: Boolean
   publishedAt: String
+
+  """
+  When Check now may ask GitHub again: a minute after the last answer, or when GitHub's limit resets.
+  """
+  retryAt: String
 
   """
   The release that fixes a known security flaw this instance has, as the newest release declares it. Null when this instance has none.

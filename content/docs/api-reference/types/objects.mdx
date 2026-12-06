@@ -465,19 +465,6 @@ A TLS certificate an instance admin uploaded. Deplo installs it on every server 
 | `teamIds` | `[String!]` |  |
 | `usedBy` | [`[CertificateUse!]`](/api-reference/types/objects#certificateuse) | The domains set to their own certificate that this one serves. |
 
-### CertificateAccount
-
-One server's Let's Encrypt account, read from that host's own proxy configuration. `email` is null when Deplo cannot manage certificates there; `unavailable` says why, in the host's own words.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `customCertificates` | `Int` | How many of the uploaded certificates (see `certificates`) this host's proxy holds. |
-| `email` | `String` |  |
-| `expiresInDays` | `Int` | Whole days until the first of those expires, negative once one has, null when there are none. Nothing renews an uploaded certificate. |
-| `serverId` | `String` |  |
-| `serverName` | `String` |  |
-| `unavailable` | `String` |  |
-
 ### CertificateUse
 
 A domain served with this certificate.
@@ -1104,6 +1091,8 @@ A single build + release of an app.
 | `startedAt` | `String` | When the build was claimed off the queue and started running - the origin `buildDurationMs` is measured from, and what a live build timer counts up from. Null while still queued. |
 | `status` | [`DeploymentStatus`](/api-reference/types/enums#deploymentstatus) |  |
 | `url` | `String` |  |
+| `waitReason` | `String` | What GitHub said when it held this deployment up. |
+| `waitUntil` | `String` | While `queued` because GitHub held it up: when the queue starts it again by itself. A cancel drops the wait. |
 
 ### DestinationRemovalImpact
 
@@ -1314,6 +1303,28 @@ Output of an exec'd console command.
 | --- | --- | --- |
 | `detach` | `Boolean` |  |
 | `output` | `String` |  |
+
+### ExtensionFeature
+
+A feature still in testing that the Extensions switch turns on.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `description` | `String` |  |
+| `key` | `String` |  |
+| `label` | `String` |  |
+| `lockedOn` | `String` | Why Extensions cannot be turned off right now. |
+| `offConsequence` | `String` | What stops working when Extensions go off while it is in use. |
+| `usage` | `String` | What uses it now, e.g. "2 apps"; null when nothing does. |
+
+### Extensions
+
+One instance switch for every feature still in testing. Off until an instance admin turns it on.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `enabled` | `Boolean` |  |
+| `features` | [`[ExtensionFeature!]`](/api-reference/types/objects#extensionfeature) |  |
 
 ### FleetAgent
 
@@ -2179,6 +2190,19 @@ The projects, folders and apps a role reaches. A folder brings its whole subtree
 | `folderIds` | `[String!]` |  |
 | `projectIds` | `[String!]` |  |
 
+### RunningDeploUpdate
+
+The update of Deplo under way. It ends when the new version boots, or when the old one comes back.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `actor` | `String` | Who clicked Update; null for the automatic updates. |
+| `commit` | `String` | Developer mode's commit being built, abbreviated. |
+| `logPath` | `String` |  |
+| `mine` | `Boolean` | Started by the signed-in user. |
+| `stalled` | `Boolean` | Running well past the time it takes, so Update is offered again. |
+| `version` | `String` |  |
+
 ### RuntimeContainer
 
 One container of an app, as the host actually has it now.
@@ -2487,11 +2511,10 @@ The security updates of one app or database, from the package lists of the image
 
 ### SecurityUpdatesStatus
 
-The instance-wide switch and the health of the last checks.
+The health of the last checks, which are always on.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `enabled` | `Boolean` |  |
 | `failingSince` | `String` | Since when OSV.dev could not be reached; null while checks succeed. |
 | `lastCheckedAt` | `String` |  |
 
@@ -2950,6 +2973,7 @@ Result of checking the upstream GitHub repository for a newer Deplo release.
 | `next` | `String` | The version Update installs: `latest`, or the update stop this instance has to pass first. Null when there is nothing to install. |
 | `nextIsStop` | `Boolean` | `next` is an update stop on the way to `latest`. |
 | `publishedAt` | `String` |  |
+| `retryAt` | `String` | When Check now may ask GitHub again: a minute after the last answer, or when GitHub's limit resets. |
 | `securityFix` | `String` | The release that fixes a known security flaw this instance has, as the newest release declares it. Null when this instance has none. |
 | `stop` | [`UpdateStop`](/api-reference/types/objects#updatestop) | The update stop between this instance and `latest`, while it has not passed it. Before any newer release requires it, this release itself while it is a stop not passed yet. |
 | `strandedServers` | [`[StrandedServer!]`](/api-reference/types/objects#strandedserver) | Offline servers whose agent is older than the minimum the `next` Deplo supports. They cannot update while offline, so they stay unusable until they come back and their agent updates. Empty when there is no update or the release does not say. |

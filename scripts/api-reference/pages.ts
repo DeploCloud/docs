@@ -213,7 +213,6 @@ export const EXAMPLES: {
     ServerHostInfo: "{ osPretty kernel arch cpuCores timezone }",
     ServerReadinessReport: "{ verdict summary checks { label severity } }",
     ServerRestartReport: "{ restarted skipped failures { name error } }",
-    CertificateAccount: "{ serverName email unavailable }",
     ServerCertificate: "{ id subject domains expiresInDays }",
     RecognizedFramework: "{ id name buildCommand startCommand defaultPort }",
     HostPortCheck: "{ checked inUse reason }",
@@ -1244,7 +1243,7 @@ Deplo reads the packages of every image it runs and matches them against OSV.dev
     sections: [
       { title: "Reading", ops: [q("securityUpdates"), q("securityUpdatesOverview")] },
       { title: "Ignoring", ops: [m("ignoreSecurityUpdate"), m("unignoreSecurityUpdate")] },
-      { title: "The instance switch", ops: [q("securityUpdatesStatus"), m("setSecurityUpdatesEnabled")] },
+      { title: "Status", ops: [q("securityUpdatesStatus")] },
     ],
     seeAlso: [{ title: "Security updates", description: "The dashboard guide", href: "/guides/observability/security-updates" }],
   },
@@ -1318,7 +1317,7 @@ A registry credential lets a server pull a private image for an app deployed fro
   {
     slug: "servers",
     title: "Servers",
-    description: "The fleet: enrolling and removing machines, their role, teams and settings, health checks, maintenance and the Let's Encrypt account.",
+    description: "The fleet: enrolling and removing machines, their role, teams and settings, health checks and maintenance.",
     intro: `
 A server is a machine running the Deplo agent. Servers are the one resource shared across teams, so most writes here are **instance admin**.
 
@@ -1343,11 +1342,6 @@ A server's \`role\` is \`everything\`, \`build\`, \`storage\` or \`import\`. The
       {
         title: "Maintenance",
         ops: [m("retryServerAgentUpdate"), q("fleetAgents"), m("restartServerTraefik"), m("restartServerWorkloads"), m("restartDeploPanel"), m("retryNetworkIsolation"), m("dismissNetworkIsolationNotice")],
-      },
-      {
-        title: "Let's Encrypt account",
-        intro: `The email each server's proxy registers its Let's Encrypt account with, read from and written to every host, so both are mutations. Your own certificates are not per server: see [Custom certificates](/api-reference/domains#custom-certificates).`,
-        ops: [m("serverCertificateAccounts"), m("setCertificateEmail")],
       },
     ],
     seeAlso: [
@@ -1418,13 +1412,14 @@ The panel publishes itself through its host's proxy, so the address it answers o
       { title: "Settings", ops: [q("instanceSettings"), m("setLogMaxDays"), m("welcomeSeen"), m("finishSetup")] },
       { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelHttps"), m("setPanelFallback")] },
       { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("replacePanelTunnelToken"), m("disablePanelTunnel")] },
-      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind"), m("setCanaryReleases")] },
+      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), q("runningDeploUpdate"), m("leaveServerBehind"), m("setCanaryReleases")] },
       {
         title: "Automatic updates",
         intro: `On by default for stable releases: three checks an hour apart, from \`hour\` in \`timezone\`. \`updateInfo.automatic\` says when \`next\` installs itself, or why it waits.`,
         ops: [m("setAutoUpdates"), m("postponeAutoUpdate"), m("adoptAutoUpdateTimezone")],
       },
       { title: "Usage reports", ops: [q("usageReport"), m("setUsageReportsEnabled")] },
+      { title: "Extensions", ops: [q("extensions"), m("setExtensions")] },
       {
         title: "Moving Deplo to another machine",
         intro: `The old Deplo mints a move code with \`createMoveCode\`; a fresh Deplo on the new machine connects with it and starts the copy. The calls keyed by the move's \`id\` are public on purpose: the copy signs everyone out, so the progress page cannot lean on a session.`,
