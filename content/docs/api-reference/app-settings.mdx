@@ -17,12 +17,12 @@ Change where the app is built from: another repository or branch, a different im
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `input` | [`UpdateSourceInput!`](/api-reference/types/inputs#updatesourceinput) |  |
 | `input.compose` | `String` |  |
 | `input.dockerImage` | `String` |  |
 | `input.repo` | [`GitRepoInput`](/api-reference/types/inputs#gitrepoinput) |  |
-| `input.serverId` | `String` |  |
+| `input.serverId` | `ID` |  |
 | `input.source` | [`DeploySource!`](/api-reference/types/enums#deploysource) | One of `COMPOSE`, `DOCKER_IMAGE`, `GIT`, `GITHUB`, `UPLOAD`. |
 
 ```graphql
@@ -48,8 +48,8 @@ Move the app to another server: it is redeployed there and its data copied first
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
-| `serverId` | `String!` |  |
+| `id` | `ID!` |  |
+| `serverId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -71,17 +71,17 @@ Save the app's build settings: method, commands, port, root directory, runtime v
 | `build` | [`BuildConfigInput!`](/api-reference/types/inputs#buildconfiginput) |  |
 | `build.buildCache` | `Boolean` | Reuse the owning server's Docker layer cache between builds of this app (default true). False rebuilds every layer from scratch each time. |
 | `build.buildCommand` | `String` |  |
-| `build.buildMethod` | `String` | auto (Deplo picks: the Dockerfile, else the compose file, else Railpack, on every deploy), railpack, dockerfile or compose. |
+| `build.buildMethod` | [`BuildMethodChoice`](/api-reference/types/enums#buildmethodchoice) | One of `auto`, `compose`, `dockerfile`, `railpack`. |
 | `build.includeFilesOutsideRoot` | `Boolean` |  |
 | `build.installCommand` | `String` |  |
 | `build.outputDir` | `String` |  |
 | `build.port` | `Int` |  |
 | `build.rootDir` | `String` |  |
 | `build.runtimeVersion` | `String` |  |
-| `build.settings` | `JSON` |  |
+| `build.settings` | [`BuildMethodSettingsInput`](/api-reference/types/inputs#buildmethodsettingsinput) |  |
 | `build.skipUnchangedDeployments` | `Boolean` |  |
 | `build.startCommand` | `String` |  |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -115,28 +115,6 @@ query {
 }
 ```
 
-### `setAppBuildServer`
-
-Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
-
-Choose which server BUILDS this app. Null buildServerId is Automatic (a build-only server if the fleet has one this team can reach and its architecture matches, otherwise build where the app runs); passing the app's own server id means 'always build here'. buildFallback decides what happens when that host cannot compile: try the fleet's build fallbacks and then the app's own server (the default), or fail the deploy. Changing either never starts a deploy.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `buildFallback` | `Boolean` |  |
-| `buildServerId` | `String` |  |
-| `id` | `String!` |  |
-
-```graphql
-mutation {
-  setAppBuildServer(id: "prj_9f1c2ab7d3e4f5a6", buildServerId: "srv_9f1c2ab7d3e4f5a6", buildFallback: true) {
-    id
-    buildServerId
-    buildFallback
-  }
-}
-```
-
 ### `clearAppBuildCache`
 
 Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
@@ -145,7 +123,7 @@ Clear this app's build cache: the next deployment builds from scratch instead of
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -159,26 +137,6 @@ mutation {
 }
 ```
 
-### `setAppComposeUpArgs`
-
-Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
-
-Set (or clear, with null) the extra flags appended to this app's `docker compose up`. Rejects anything that isn't a plain flag, and any flag that would choose the project, stack file or env-file.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `id` | `String!` |  |
-| `value` | `String` |  |
-
-```graphql
-mutation {
-  setAppComposeUpArgs(id: "prj_9f1c2ab7d3e4f5a6", value: "--remove-orphans") {
-    id
-    composeUpArgs
-  }
-}
-```
-
 ### `renderComposeStack`
 
 Any signed-in principal. Returns `String`.
@@ -187,57 +145,11 @@ Render the docker-compose stack an app would deploy.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
-  renderComposeStack(appId: "prj_9f1c2ab7d3e4f5a6")
-}
-```
-
-### `setAppAutoDeploy`
-
-Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
-
-Turn automatic deploys on push on or off.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `id` | `String!` |  |
-| `value` | `Boolean!` |  |
-
-```graphql
-mutation {
-  setAppAutoDeploy(id: "prj_9f1c2ab7d3e4f5a6", value: true) {
-    id
-    slug
-    name
-    status
-    productionUrl
-  }
-}
-```
-
-### `setAppRollbackKeep`
-
-Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
-
-How many previous deployments this app can be rolled back to (0-20, default 3). It is retention: the app's server keeps this many of its images behind the running one. Takes effect on the next sweep - lowering it removes nothing now, and raising it cannot bring back images already removed.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `count` | `Int!` |  |
-| `id` | `String!` |  |
-
-```graphql
-mutation {
-  setAppRollbackKeep(count: 5, id: "prj_9f1c2ab7d3e4f5a6") {
-    id
-    slug
-    name
-    status
-    productionUrl
-  }
+  renderComposeStack(id: "id_9f1c2ab7d3e4f5a6")
 }
 ```
 
@@ -251,7 +163,7 @@ Save the app's per-app resource caps (RAM/CPU/PIDs/disk/...). Applied on the nex
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `limits` | [`ResourceLimitsInput!`](/api-reference/types/inputs#resourcelimitsinput) |  |
 | `limits.cpuMilli` | `Int` |  |
 | `limits.cpuShares` | `Int` |  |
@@ -289,7 +201,7 @@ Save the app's health check, or send no input to turn it off. Applied on the nex
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `input` | [`HealthCheckInput`](/api-reference/types/inputs#healthcheckinput) |  |
 | `input.command` | `String` |  |
 | `input.intervalS` | `Int!` |  |
@@ -308,75 +220,6 @@ mutation {
   ) {
     id
     healthCheck { type path }
-  }
-}
-```
-
-### `setAppRestartLoopGuard`
-
-Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
-
-Turn restart loop protection on or off for one app. Applies at once - there is nothing to redeploy.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `id` | `String!` |  |
-| `value` | `Boolean!` |  |
-
-```graphql
-mutation {
-  setAppRestartLoopGuard(id: "prj_9f1c2ab7d3e4f5a6", value: true) {
-    id
-    slug
-    name
-    status
-    productionUrl
-  }
-}
-```
-
-### `setAppRestartWhenUnresponsive`
-
-Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
-
-Turn automatic restart on or off for one app: on, the server agent restarts it when it stops answering. Applies from the next deploy.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `id` | `String!` |  |
-| `value` | `Boolean!` |  |
-
-```graphql
-mutation {
-  setAppRestartWhenUnresponsive(id: "prj_9f1c2ab7d3e4f5a6", value: true) {
-    id
-    slug
-    name
-    status
-    productionUrl
-  }
-}
-```
-
-### `setAppScreenshots`
-
-Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
-
-Turn deployment screenshots on or off for one app. Off stops taking them and deletes every saved one; on takes the next at the next deploy.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `id` | `String!` |  |
-| `value` | `Boolean!` |  |
-
-```graphql
-mutation {
-  setAppScreenshots(id: "prj_9f1c2ab7d3e4f5a6", value: true) {
-    id
-    slug
-    name
-    status
-    productionUrl
   }
 }
 ```
@@ -410,10 +253,10 @@ Replace the host ports an app publishes. Needs the publish-ports grant, and is r
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `ports` | [`[PublishedPortInput!]!`](/api-reference/types/inputs#publishedportinput) |  |
-| `ports.id` | `String` |  |
-| `ports.protocol` | `String` |  |
+| `ports.id` | `ID` |  |
+| `ports.protocol` | [`PortProtocol`](/api-reference/types/enums#portprotocol) | One of `tcp`, `udp`. |
 | `ports.published` | `Int!` |  |
 | `ports.target` | `Int!` |  |
 
@@ -434,17 +277,17 @@ Replace an app's volumes (named, app-files, and host bind mounts). Compose-stack
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `volumes` | [`[VolumeInput!]!`](/api-reference/types/inputs#volumeinput) |  |
 | `volumes.hostPath` | `String` |  |
-| `volumes.id` | `String` |  |
+| `volumes.id` | `ID` |  |
 | `volumes.mountPath` | `String!` |  |
 | `volumes.name` | `String` |  |
 | `volumes.projectPath` | `String` |  |
 | `volumes.propagation` | [`MountPropagation`](/api-reference/types/enums#mountpropagation) | One of `rshared`, `rslave`. |
 | `volumes.readOnly` | `Boolean` |  |
 | `volumes.service` | `String` |  |
-| `volumes.type` | [`VolumeKind`](/api-reference/types/enums#volumekind) | One of `app`, `host`, `named`, `service`. |
+| `volumes.type` | [`VolumeKind`](/api-reference/types/enums#volumekind) | One of `app`, `host`, `named`. |
 
 ```graphql
 mutation {
@@ -467,7 +310,7 @@ Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `labels` | [`[TraefikLabelInput!]!`](/api-reference/types/inputs#traefiklabelinput) |  |
 | `labels.key` | `String!` |  |
 | `labels.value` | `String!` |  |
@@ -491,48 +334,36 @@ mutation {
 
 Both apply from the next deploy. Replicas are refused with a Volume, a Bind or a published host port, and sticky sessions need more than one replica.
 
-### `setAppReplicas`
+### `updateAppSettings`
 
 Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
 
-Run a single-image app as 1 to 10 replicas on its server. Refused with a Volume, a Bind or a published host port. Applies from the next deploy.
+Change any of an App's settings in one call. Settings apply in the order listed in AppSettingsInput; if one is refused, the ones before it stay applied.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
-| `value` | `Int!` |  |
+| `id` | `ID!` |  |
+| `input` | [`AppSettingsInput!`](/api-reference/types/inputs#appsettingsinput) |  |
+| `input.autoDeploy` | `Boolean` | Deploy on every push to the App's branch. |
+| `input.buildFallback` | `Boolean` | When the build server cannot compile: try the fleet's build fallbacks and then the App's own server (true, the default), or fail the deploy. |
+| `input.buildServerId` | `ID` | Which server BUILDS this App. Null is Automatic (a build-only server if the fleet has one this team can reach and its architecture matches, otherwise where the App runs); the App's own server id means 'always build here'. Never starts a deploy. |
+| `input.composeUpArgs` | `String` | Extra flags appended to this App's `docker compose up`, null clears them. Refuses anything that isn't a plain flag, and any flag that would choose the project, stack file or env-file. |
+| `input.consoleEnabled` | `Boolean` | The container console. Off closes the sessions already open and hides the console everywhere. |
+| `input.deployHookEnabled` | `Boolean` | The deploy hook. Off, the endpoint refuses every call, whatever URL or API token it carries. |
+| `input.framework` | `String` | Correct the framework Deplo recognised (a catalog id such as "vite"), or null to trust detection again. Survives every later deploy's re-detection. |
+| `input.replicas` | `Int` | Run a single-image App as 1 to 10 replicas. Refused with a Volume, a Bind or a published host port. Applies from the next deploy. |
+| `input.restartLoopGuard` | `Boolean` | Restart loop protection. Applies at once. |
+| `input.restartWhenUnresponsive` | `Boolean` | Restart the App when it stops answering. Applies from the next deploy. |
+| `input.rollbackKeep` | `Int` | How many previous deployments the App can be rolled back to (0-20, default 3): the server keeps this many images behind the running one. Lowering it removes nothing now; raising it cannot bring back images already removed. |
+| `input.screenshots` | `Boolean` | Deployment screenshots. Off stops taking them and deletes every saved one. |
+| `input.stickySessions` | `Boolean` | Keep each visitor on the same replica with a cookie. Needs more than one replica. Applies from the next deploy. |
 
 ```graphql
 mutation {
-  setAppReplicas(id: "prj_9f1c2ab7d3e4f5a6", value: 1) {
+  updateAppSettings(id: "prj_9f1c2ab7d3e4f5a6", input: { buildServerId: "srv_9f1c2ab7d3e4f5a6", buildFallback: true, autoDeploy: true }) {
     id
-    slug
-    name
-    status
-    productionUrl
-  }
-}
-```
-
-### `setAppStickySessions`
-
-Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
-
-Keep each visitor on the same replica with a cookie. Needs more than one replica, set on the App or in a compose stack's own YAML. Applies from the next deploy.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `id` | `String!` |  |
-| `value` | `Boolean!` |  |
-
-```graphql
-mutation {
-  setAppStickySessions(id: "ses_9f1c2ab7d3e4f5a6", value: true) {
-    id
-    slug
-    name
-    status
-    productionUrl
+    buildServerId
+    buildFallback
   }
 }
 ```
@@ -549,7 +380,7 @@ Read the file a File storage entry points at (Settings -> Storage). A path that 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 | `path` | `String!` |  |
 
 ```graphql
@@ -570,15 +401,15 @@ Write the file a File storage entry points at. Answers its path.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
 | `content` | `String!` |  |
+| `id` | `ID!` |  |
 | `path` | `String!` |  |
 
 ```graphql
 mutation {
   writeAppFile(
-    appId: "prj_9f1c2ab7d3e4f5a6"
     content: "port: 3000\n"
+    id: "prj_9f1c2ab7d3e4f5a6"
     path: "config/app.yml"
   )
 }

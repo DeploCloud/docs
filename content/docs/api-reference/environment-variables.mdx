@@ -21,7 +21,7 @@ Env vars of a single project (requires manage_env).
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 
 ```graphql
 query {
@@ -64,7 +64,7 @@ Create or update an env var, then return the stored entity.
 | Argument | Type | Description |
 | --- | --- | --- |
 | `input` | [`UpsertEnvInput!`](/api-reference/types/inputs#upsertenvinput) |  |
-| `input.appId` | `String!` |  |
+| `input.appId` | `ID!` |  |
 | `input.key` | `String!` |  |
 | `input.note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
 | `input.targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) | One of `preview`, `production`. |
@@ -93,19 +93,19 @@ Add or update several variables at once, leaving the others alone. Every entry l
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
 | `entries` | [`[EnvEntryInput!]!`](/api-reference/types/inputs#enventryinput) |  |
 | `entries.key` | `String!` |  |
 | `entries.note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
 | `entries.secret` | `Boolean` | Store it as a secret. Left out stores it plain; a name already holding a secret is skipped either way. |
 | `entries.value` | `String!` |  |
+| `id` | `ID!` |  |
 | `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) | One of `preview`, `production`. |
 
 ```graphql
 mutation {
   addEnv(
-    appId: "prj_9f1c2ab7d3e4f5a6"
     entries: [{ key: "NODE_ENV", value: "production" }]
+    id: "env_9f1c2ab7d3e4f5a6"
   ) {
     added
     skippedSecrets
@@ -121,7 +121,7 @@ Rename an env var's key in place, then return the stored entity.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `newKey` | `String!` |  |
 
 ```graphql
@@ -144,7 +144,7 @@ Delete an env var. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -160,13 +160,13 @@ Replace an app's whole env set from the .env editor (upsert the given entries, d
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
 | `defaultTargets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) | One of `preview`, `production`. |
 | `entries` | [`[EnvEntryInput!]!`](/api-reference/types/inputs#enventryinput) |  |
 | `entries.key` | `String!` |  |
 | `entries.note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
 | `entries.secret` | `Boolean` | Store it as a secret. Left out stores it plain; a name already holding a secret is skipped either way. |
 | `entries.value` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -186,8 +186,8 @@ Bulk-import a .env-style blob. Every line lands as plain, so a key that already 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
 | `blob` | `String!` |  |
+| `id` | `ID!` |  |
 | `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) | One of `preview`, `production`. |
 
 ```graphql
@@ -207,7 +207,7 @@ Make a variable Secret without changing its stored value or scope.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -223,7 +223,7 @@ Set or remove (null or empty) a variable's note, secrets included. A note is not
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `note` | `String` |  |
 
 ```graphql
@@ -246,7 +246,7 @@ Hide a name the app's .env.example asks for. It comes back when the file drops t
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -281,7 +281,7 @@ Every team shared variable as seen from one app, with its opt-in (link) state.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 
 ```graphql
 query {
@@ -303,9 +303,9 @@ Create or update a shared variable; returns the saved entity.
 | Argument | Type | Description |
 | --- | --- | --- |
 | `input` | [`SaveSharedVarInput!`](/api-reference/types/inputs#savesharedvarinput) |  |
-| `input.appIds` | `[String!]` | The per-app links, as a whole set. OMIT to leave the existing links untouched - that is what preserves setSharedVarAppLink's app-side toggle. |
+| `input.appIds` | `[ID!]` | The per-app links, as a whole set. OMIT to leave the existing links untouched - that is what preserves setSharedVarAppLink's app-side toggle. |
 | `input.environmentIds` | `[ID!]!` |  |
-| `input.id` | `String` |  |
+| `input.id` | `ID` |  |
 | `input.key` | `String!` |  |
 | `input.note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
 | `input.projectIds` | `[ID!]!` |  |
@@ -335,9 +335,9 @@ Link or unlink a shared variable to one app. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 | `linked` | `Boolean!` |  |
-| `varId` | `String!` |  |
+| `varId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -353,7 +353,7 @@ Delete a shared variable. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -369,7 +369,7 @@ Make a variable Secret without changing its stored value or scope.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -385,7 +385,7 @@ Set or remove (null or empty) a shared variable's note, secrets included. A note
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `note` | `String` |  |
 
 ```graphql

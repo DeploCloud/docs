@@ -7,14 +7,26 @@ description: "Every input object a mutation or query argument takes, with its fi
 
 Every input type in the schema, A to Z. A `!` on the type means the field is required.
 
+### AccessTargetInput
+
+One capability set, applied to every target named here. Send several to give different targets different sets.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `appIds` | `[ID!]` |  |
+| `capabilities` | [`[Capability!]!`](/api-reference/types/enums#capability) |  |
+| `folderIds` | `[ID!]` |  |
+| `projectIds` | `[ID!]` |  |
+
 ### AddMemberInput
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `role` | [`Role`](/api-reference/types/enums#role) | One of `member`, `owner`, `viewer`. |
-| `roleId` | `String` |  |
-| `userId` | `String!` |  |
+| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | One of `member`, `owner`, `viewer`. |
+| `roleId` | `ID` |  |
+| `teamId` | `ID` | Another team than the active one. Only an instance admin may name one, with a roleId. |
+| `userId` | `ID!` |  |
 
 ### AddRegistryInput
 
@@ -38,7 +50,7 @@ Register a remote server. Provisioned by a call-home bootstrap (no SSH-in): you 
 | `importOnly` | `Boolean` |  |
 | `name` | `String!` |  |
 | `storageOnly` | `Boolean` |  |
-| `teamIds` | `[String!]` |  |
+| `teamIds` | `[ID!]` |  |
 
 ### AppEnvInput
 
@@ -48,7 +60,7 @@ An initial environment variable for a new app.
 | --- | --- | --- |
 | `key` | `String!` |  |
 | `note` | `String` | What the variable is for, at most 1000 characters. Anyone who can see the variable can read it. |
-| `type` | `String` | "plain" or "secret". Omitted is plain - nothing is typed secret on your behalf; a secret is write-only from the moment it lands. |
+| `type` | [`EnvVarType`](/api-reference/types/enums#envvartype) | Omitted is plain - nothing is typed secret on your behalf; a secret is write-only from the moment it lands. One of `plain`, `secret`. |
 | `value` | `String!` |  |
 
 ### AppPreviewSettingsInput
@@ -60,13 +72,33 @@ An initial environment variable for a new app.
 | `buildDrafts` | `Boolean` | Build a pull request that is still a draft. |
 | `comment` | `Boolean` | Post the preview URL as a comment on the pull request. |
 | `enabled` | `Boolean` |  |
-| `forkPolicy` | `String` | deny \| approve \| allow. |
+| `forkPolicy` | [`PreviewForkPolicy`](/api-reference/types/enums#previewforkpolicy) | One of `allow`, `approve`, `deny`. |
 | `https` | `Boolean` | Serve previews over HTTPS. Needs a preview domain. |
 | `maxActive` | `Int` |  |
 | `port` | `Int` | Container port. Empty => the app's build port. |
-| `requiredLabels` | `String` | Newline-separated labels a pull request must carry. Empty => no filter. |
-| `serverId` | `String` | Where previews run. Empty => the app's own server. |
+| `requiredLabels` | `[String!]` | Labels a pull request must carry. Empty => no filter. |
+| `serverId` | `ID` | Where previews run. Empty => the app's own server. |
 | `ttlDays` | `Int` |  |
+
+### AppSettingsInput
+
+An App's settings, one field each. Only the fields sent change; a field sent as null clears it where that is allowed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `autoDeploy` | `Boolean` | Deploy on every push to the App's branch. |
+| `buildFallback` | `Boolean` | When the build server cannot compile: try the fleet's build fallbacks and then the App's own server (true, the default), or fail the deploy. |
+| `buildServerId` | `ID` | Which server BUILDS this App. Null is Automatic (a build-only server if the fleet has one this team can reach and its architecture matches, otherwise where the App runs); the App's own server id means 'always build here'. Never starts a deploy. |
+| `composeUpArgs` | `String` | Extra flags appended to this App's `docker compose up`, null clears them. Refuses anything that isn't a plain flag, and any flag that would choose the project, stack file or env-file. |
+| `consoleEnabled` | `Boolean` | The container console. Off closes the sessions already open and hides the console everywhere. |
+| `deployHookEnabled` | `Boolean` | The deploy hook. Off, the endpoint refuses every call, whatever URL or API token it carries. |
+| `framework` | `String` | Correct the framework Deplo recognised (a catalog id such as "vite"), or null to trust detection again. Survives every later deploy's re-detection. |
+| `replicas` | `Int` | Run a single-image App as 1 to 10 replicas. Refused with a Volume, a Bind or a published host port. Applies from the next deploy. |
+| `restartLoopGuard` | `Boolean` | Restart loop protection. Applies at once. |
+| `restartWhenUnresponsive` | `Boolean` | Restart the App when it stops answering. Applies from the next deploy. |
+| `rollbackKeep` | `Int` | How many previous deployments the App can be rolled back to (0-20, default 3): the server keeps this many images behind the running one. Lowering it removes nothing now; raising it cannot bring back images already removed. |
+| `screenshots` | `Boolean` | Deployment screenshots. Off stops taking them and deletes every saved one. |
+| `stickySessions` | `Boolean` | Keep each visitor on the same replica with a cookie. Needs more than one replica. Applies from the next deploy. |
 
 ### BuildConfigInput
 
@@ -76,16 +108,28 @@ Partial build configuration; only the provided fields are changed.
 | --- | --- | --- |
 | `buildCache` | `Boolean` | Reuse the owning server's Docker layer cache between builds of this app (default true). False rebuilds every layer from scratch each time. |
 | `buildCommand` | `String` |  |
-| `buildMethod` | `String` | auto (Deplo picks: the Dockerfile, else the compose file, else Railpack, on every deploy), railpack, dockerfile or compose. |
+| `buildMethod` | [`BuildMethodChoice`](/api-reference/types/enums#buildmethodchoice) | One of `auto`, `compose`, `dockerfile`, `railpack`. |
 | `includeFilesOutsideRoot` | `Boolean` |  |
 | `installCommand` | `String` |  |
 | `outputDir` | `String` |  |
 | `port` | `Int` |  |
 | `rootDir` | `String` |  |
 | `runtimeVersion` | `String` |  |
-| `settings` | `JSON` |  |
+| `settings` | [`BuildMethodSettingsInput`](/api-reference/types/inputs#buildmethodsettingsinput) |  |
 | `skipUnchangedDeployments` | `Boolean` |  |
 | `startCommand` | `String` |  |
+
+### BuildMethodSettingsInput
+
+The options of the chosen build method; the others are ignored.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `composeFile` | `String` |  |
+| `dockerBuildStage` | `String` |  |
+| `dockerContextPath` | `String` |  |
+| `dockerfilePath` | `String` |  |
+| `staticSinglePageApp` | `Boolean` |  |
 
 ### CertificateAccessInput
 
@@ -94,7 +138,7 @@ Which teams may serve their domains with a certificate.
 | Field | Type | Description |
 | --- | --- | --- |
 | `allTeams` | `Boolean!` |  |
-| `teamIds` | `[String!]!` |  |
+| `teamIds` | `[ID!]!` |  |
 
 ### CertificateInput
 
@@ -110,8 +154,8 @@ A certificate and the private key it was issued for, as PEM text.
 | Field | Type | Description |
 | --- | --- | --- |
 | `compose` | `String` | A link to a compose file in that repository. Alone, it names the repository too. |
-| `connectionId` | `String` | Create it through this git connection. |
-| `installationId` | `String` | Create it on this GitHub account. |
+| `connectionId` | `ID` | Create it through this git connection. |
+| `installationId` | `ID` | Create it on this GitHub account. |
 | `name` | `String!` |  |
 | `owner` | `String!` | The CloneDestination's ownerId. |
 | `private` | `Boolean!` |  |
@@ -122,10 +166,10 @@ A certificate and the private key it was issued for, as PEM text.
 | Field | Type | Description |
 | --- | --- | --- |
 | `compose` | `String!` |  |
-| `environmentId` | `String` |  |
-| `folderId` | `String` |  |
-| `projectId` | `String` |  |
-| `serverId` | `String` |  |
+| `environmentId` | `ID` |  |
+| `folderId` | `ID` |  |
+| `projectId` | `ID` |  |
+| `serverId` | `ID` |  |
 
 ### ConnectGitProviderInput
 
@@ -134,7 +178,7 @@ A certificate and the private key it was issued for, as PEM text.
 | `allowPrivateEndpoint` | `Boolean` | Allow an address inside the deployment, for a git server on your own network. Instance-admin only; refused otherwise. |
 | `baseUrl` | `String!` | Origin of the git host. A bare domain becomes https://; a path or embedded credentials are refused. |
 | `label` | `String!` |  |
-| `provider` | `String!` | gitlab \| bitbucket \| gitea \| git. |
+| `provider` | [`GitConnectionProvider!`](/api-reference/types/enums#gitconnectionprovider) | One of `bitbucket`, `git`, `gitea`, `gitlab`. |
 | `token` | `String!` | Access token. Write-only. |
 | `username` | `String` | Basic-auth username for the clone. Defaults per provider. |
 
@@ -143,11 +187,11 @@ A certificate and the private key it was issued for, as PEM text.
 | Field | Type | Description |
 | --- | --- | --- |
 | `deploy` | `Boolean` | Request the first deployment. Defaults to false; a token also needs deploy_apps. |
-| `environmentId` | `String` |  |
-| `folderId` | `String` |  |
+| `environmentId` | `ID` |  |
+| `folderId` | `ID` |  |
 | `name` | `String` | The new App name. Omitted uses the template name. |
-| `projectId` | `String` |  |
-| `serverId` | `String` |  |
+| `projectId` | `ID` |  |
+| `serverId` | `ID` |  |
 | `templateSlug` | `String!` | The catalog template slug from templateVariants. |
 | `variantSlug` | `String` | The variant slug. Omitted uses the "default" variant. |
 
@@ -159,7 +203,7 @@ A certificate and the private key it was issued for, as PEM text.
 | `autoDomain` | `String` | The hostname for the generated address. Empty string: no generated address at all. |
 | `autoDomainPath` | `String` |  |
 | `build` | [`BuildConfigInput`](/api-reference/types/inputs#buildconfiginput) |  |
-| `buildServerId` | `String` | Where the app COMPILES, when that is not where it runs. Omitted is Automatic - a build-only server if the fleet has one. |
+| `buildServerId` | `ID` | Where the app COMPILES, when that is not where it runs. Omitted is Automatic - a build-only server if the fleet has one. |
 | `compose` | `String` |  |
 | `composePort` | `Int` |  |
 | `composeService` | `String` |  |
@@ -167,27 +211,27 @@ A certificate and the private key it was issued for, as PEM text.
 | `deploy` | `Boolean` | Whether to start the first deployment. Defaults to true. |
 | `dockerImage` | `String` |  |
 | `env` | [`[AppEnvInput!]`](/api-reference/types/inputs#appenvinput) |  |
-| `environmentId` | `String` |  |
+| `environmentId` | `ID` |  |
 | `extraDomains` | [`[ExtraDomainInput!]`](/api-reference/types/inputs#extradomaininput) |  |
-| `folderId` | `String` |  |
+| `folderId` | `ID` |  |
 | `logo` | `String` |  |
 | `logoFromTemplate` | `Boolean` | The logo above is a template's own. Deplo reads it once for the plate that keeps a monochrome mark visible on both themes. |
 | `mounts` | [`[MountInput!]`](/api-reference/types/inputs#mountinput) |  |
 | `name` | `String!` |  |
-| `projectId` | `String` |  |
+| `projectId` | `ID` |  |
 | `renameClashes` | `Boolean` | Rename a service whose name a neighbour on the destination network already answers to (`db` becomes `db-2`), carrying its references, instead of refusing the stack. See `composeNameClashes`. |
 | `repo` | [`GitRepoInput`](/api-reference/types/inputs#gitrepoinput) |  |
-| `serverId` | `String` |  |
-| `sharedVarIds` | `[String!]` | Shared variables to link to the new app, so its FIRST deploy already carries them (ADR-0012: linking is the injection, and it is opt-in). |
+| `serverId` | `ID` |  |
+| `sharedVarIds` | `[ID!]` | Shared variables to link to the new app, so its FIRST deploy already carries them (ADR-0012: linking is the injection, and it is opt-in). |
 | `source` | [`DeploySource!`](/api-reference/types/enums#deploysource) | One of `COMPOSE`, `DOCKER_IMAGE`, `GIT`, `GITHUB`, `UPLOAD`. |
 
-### CreateBackupInput
+### CreateBackupScheduleInput
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appId` | `String` |  |
-| `databaseId` | `String` |  |
-| `destinationId` | `String!` |  |
+| `appId` | `ID` |  |
+| `databaseId` | `ID` |  |
+| `destinationId` | `ID!` |  |
 | `name` | `String!` |  |
 | `retentionCount` | `Int!` |  |
 | `schedule` | `String!` |  |
@@ -235,9 +279,9 @@ A certificate and the private key it was issued for, as PEM text.
 | `path` | `String` |  |
 | `provider` | [`S3Provider`](/api-reference/types/enums#s3provider) | One of `AWS`, `BACKBLAZE_B2`, `CLOUDFLARE_R2`, `DIGITALOCEAN`, `MINIO`, `OTHER`, `WASABI`. |
 | `region` | `String` |  |
-| `s3ExtraArgs` | `String` |  |
+| `s3ExtraArgs` | `String` | Experimental: advanced per-store quirk flags, as typed. |
 | `secretKey` | `String` |  |
-| `serverId` | `String` |  |
+| `serverId` | `ID` |  |
 
 ### CreateRoleInput
 
@@ -253,15 +297,15 @@ A certificate and the private key it was issued for, as PEM text.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appIds` | `[String!]` |  |
+| `appIds` | `[ID!]` |  |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
 | `expiresAt` | `String` |  |
-| `folderIds` | `[String!]` |  |
+| `folderIds` | `[ID!]` |  |
 | `instanceAdmin` | `Boolean` |  |
 | `mcpAgent` | `String` | The agent this token is for, as the connect wizard names it ("claude-code", "cursor", ...). |
 | `name` | `String!` |  |
-| `projectIds` | `[String!]` |  |
-| `teamIds` | `[String!]` |  |
+| `projectIds` | `[ID!]` |  |
+| `teamIds` | `[ID!]` |  |
 
 ### CronJobEnvInput
 
@@ -285,10 +329,10 @@ Every field is optional so one input serves create and edit; create requires nam
 | `keepRuns` | `Int` | 10 to 500. |
 | `maxAttempts` | `Int` | 1 to 4. 1 means no retry. |
 | `name` | `String` |  |
-| `overlap` | `String` | skip \| allow. |
+| `overlap` | [`CronOverlap`](/api-reference/types/enums#cronoverlap) | One of `allow`, `skip`. |
 | `schedule` | `String` | 5-field cron. |
 | `service` | `String` | Empty => the target's own container. |
-| `shell` | `String` | sh \| bash. |
+| `shell` | [`CronShell`](/api-reference/types/enums#cronshell) | One of `bash`, `sh`. |
 | `timeoutSeconds` | `Int` | Per attempt, 1s to 24h. |
 | `timezone` | `String` | IANA zone, e.g. Europe/Rome. |
 | `user` | `String` |  |
@@ -311,7 +355,7 @@ One config file to write next to the database's stack and bind-mount into its co
 | `deleteCreatedApps` | `Boolean` |  |
 | `deleteFoundedTeams` | `Boolean` |  |
 | `deleteOwnedWorkspaces` | `Boolean` |  |
-| `userId` | `String!` |  |
+| `userId` | `ID!` |  |
 
 ### DeploMoveServerMapInput
 
@@ -374,7 +418,7 @@ Partial domain edit; only the provided fields are changed. Null clears an overri
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 | `command` | `String!` |  |
 | `containerName` | `String` |  |
 
@@ -383,7 +427,7 @@ Partial domain edit; only the provided fields are changed. Null clears an overri
 | Field | Type | Description |
 | --- | --- | --- |
 | `command` | `String!` |  |
-| `databaseId` | `String!` |  |
+| `databaseId` | `ID!` |  |
 
 ### ExtraDomainInput
 
@@ -401,12 +445,12 @@ An extra (non-primary) routed host: the compose service + port it targets, its h
 | Field | Type | Description |
 | --- | --- | --- |
 | `branch` | `String!` |  |
-| `connectionId` | `String` | A git connection (any other host) that authenticates the clone and carries the push webhook. |
-| `installationId` | `String` | A GitHub App installation that authenticates the clone. |
-| `provider` | `String!` | github \| gitlab \| bitbucket \| gitea \| git. Anything else is stored as git. |
+| `connectionId` | `ID` | A git connection (any other host) that authenticates the clone and carries the push webhook. |
+| `installationId` | `ID` | A GitHub App installation that authenticates the clone. |
+| `provider` | [`GitProviderKind!`](/api-reference/types/enums#gitproviderkind) | One of `bitbucket`, `git`, `gitea`, `github`, `gitlab`. |
 | `repo` | `String!` |  |
 | `submodules` | `Boolean` |  |
-| `triggerType` | `String` | "push" or "tag". |
+| `triggerType` | [`GitTrigger`](/api-reference/types/enums#gittrigger) | One of `push`, `tag`. |
 | `url` | `String!` |  |
 | `watchPaths` | `[String!]` |  |
 
@@ -431,10 +475,10 @@ Where one service lands. `serviceId` is the `sourceId` a scan reports. Omit `bui
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `buildServerId` | `String` |  |
+| `buildServerId` | `ID` |  |
 | `exposedPort` | `Int` | A database's host port. Omit the field to keep the port it had over there (what the import has always done); send null to publish nothing; send a number to publish there instead - which is how a review resolves a port something else already holds on the target server. Ignored for anything that is not a database. |
-| `serverId` | `String!` |  |
-| `serviceId` | `String!` |  |
+| `serverId` | `ID!` |  |
+| `serviceId` | `ID!` |  |
 
 ### MigrationQueuedTeamInput
 
@@ -446,18 +490,18 @@ Where one service lands. `serviceId` is the `sourceId` a scan reports. Omit `bui
 | `orgName` | `String` |  |
 | `servers` | [`[MigrationServerChoiceInput!]`](/api-reference/types/inputs#migrationserverchoiceinput) |  |
 | `targets` | [`[MigrationRunTargetInput!]!`](/api-reference/types/inputs#migrationruntargetinput) |  |
-| `teamId` | `String` | The Deplo team it lands in. Omit to have one created for it now, named by `newTeamName`. |
+| `teamId` | `ID` | The Deplo team it lands in. Omit to have one created for it now, named by `newTeamName`. |
 
 ### MigrationRunTargetInput
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `buildServerId` | `String` |  |
+| `buildServerId` | `ID` |  |
 | `exposedPort` | `Int` | A database's host port. THREE values, and the difference matters: omitted keeps the source's own, `null` publishes nothing, a number publishes there. |
-| `projectId` | `String!` |  |
+| `projectId` | `ID!` |  |
 | `projectName` | `String!` | Shown while the run works through it, so the runner needs no second read of the API for a name. |
-| `serverId` | `String` |  |
-| `serviceId` | `String!` | Empty picks the project itself, so a project with nothing in it still comes across. |
+| `serverId` | `ID` |  |
+| `serviceId` | `ID!` | Empty picks the project itself, so a project with nothing in it still comes across. |
 
 ### MigrationServerChoiceInput
 
@@ -492,16 +536,33 @@ A config file a template materialises into its stack at deploy.
 | `content` | `String!` |  |
 | `filePath` | `String!` |  |
 
-### NodeGrantInput
+### NotificationChannelInput
 
-One capability set, applied to every node named here. Send several to give different nodes different sets.
+A channel's settings. Only `kind` is required; send the fields that kind uses.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appIds` | `[String!]` |  |
-| `capabilities` | [`[Capability!]!`](/api-reference/types/enums#capability) |  |
-| `folderIds` | `[String!]` |  |
-| `projectIds` | `[String!]` |  |
+| `alerts` | [`[NotificationAlert!]`](/api-reference/types/enums#notificationalert) |  |
+| `emailFrom` | `String` |  |
+| `emailProvider` | [`EmailProvider`](/api-reference/types/enums#emailprovider) | One of `resend`, `smtp`. |
+| `enabled` | `Boolean` |  |
+| `kind` | [`NotificationChannelKind!`](/api-reference/types/enums#notificationchannelkind) | One of `discord`, `email`, `msteams`, `push`, `slack`, `telegram`, `webhook`. |
+| `name` | `String` |  |
+| `secrets` | [`NotificationChannelSecretsInput`](/api-reference/types/inputs#notificationchannelsecretsinput) |  |
+| `smtpHost` | `String` |  |
+| `smtpPort` | `Int` |  |
+| `smtpUser` | `String` |  |
+| `target` | `String` |  |
+| `url` | `String` |  |
+
+### NotificationChannelSecretsInput
+
+Write-only. Leave one out to keep the stored value.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `secret` | `String` |  |
+| `secret2` | `String` |  |
 
 ### PublishedPortInput
 
@@ -509,8 +570,8 @@ A host port an app publishes.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | `String` |  |
-| `protocol` | `String` |  |
+| `id` | `ID` |  |
+| `protocol` | [`PortProtocol`](/api-reference/types/enums#portprotocol) | One of `tcp`, `udp`. |
 | `published` | `Int!` |  |
 | `target` | `Int!` |  |
 
@@ -519,8 +580,8 @@ A host port an app publishes.
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `role` | [`Role!`](/api-reference/types/enums#role) | One of `member`, `owner`, `viewer`. |
-| `teamId` | `String!` |  |
+| `rank` | [`MemberRank!`](/api-reference/types/enums#memberrank) | One of `member`, `owner`, `viewer`. |
+| `teamId` | `ID!` |  |
 
 ### ResourceLimitsInput
 
@@ -547,10 +608,10 @@ The nodes a role reaches. Ticking a project, one of its environments or a folder
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appIds` | `[String!]` |  |
-| `environmentIds` | `[String!]` |  |
-| `folderIds` | `[String!]` |  |
-| `projectIds` | `[String!]` |  |
+| `appIds` | `[ID!]` |  |
+| `environmentIds` | `[ID!]` |  |
+| `folderIds` | `[ID!]` |  |
+| `projectIds` | `[ID!]` |  |
 
 ### SaveSharedVarInput
 
@@ -558,9 +619,9 @@ Create (omit id) or update (provide id) one shared variable. It must be shared w
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appIds` | `[String!]` | The per-app links, as a whole set. OMIT to leave the existing links untouched - that is what preserves setSharedVarAppLink's app-side toggle. |
+| `appIds` | `[ID!]` | The per-app links, as a whole set. OMIT to leave the existing links untouched - that is what preserves setSharedVarAppLink's app-side toggle. |
 | `environmentIds` | `[ID!]!` |  |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `key` | `String!` |  |
 | `note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
 | `projectIds` | `[ID!]!` |  |
@@ -571,15 +632,14 @@ Create (omit id) or update (provide id) one shared variable. It must be shared w
 
 ### SetMemberAccessInput
 
-Deliberately carries no teamId: the active team is the caller's, and an id here would be a way to write another team's memberships.
-
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `grants` | [`[NodeGrantInput!]`](/api-reference/types/inputs#nodegrantinput) |  |
 | `granular` | `Boolean!` |  |
-| `roleId` | `String!` |  |
-| `userId` | `String!` |  |
+| `roleId` | `ID!` |  |
+| `targets` | [`[AccessTargetInput!]`](/api-reference/types/inputs#accesstargetinput) |  |
+| `teamId` | `ID` | Another team than the active one. Only an instance admin may name one. |
+| `userId` | `ID!` |  |
 
 ### SetServerTeamsInput
 
@@ -588,24 +648,14 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | Field | Type | Description |
 | --- | --- | --- |
 | `allTeams` | `Boolean!` |  |
-| `serverId` | `String!` |  |
-| `teamIds` | `[String!]` |  |
-
-### SetUserTeamAccessInput
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `grants` | [`[NodeGrantInput!]`](/api-reference/types/inputs#nodegrantinput) |  |
-| `granular` | `Boolean!` |  |
-| `roleId` | `String!` |  |
-| `teamId` | `String!` |  |
-| `userId` | `String!` |  |
+| `serverId` | `ID!` |  |
+| `teamIds` | `[ID!]` |  |
 
 ### ShellLabelInput
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 | `containerName` | `String` |  |
 
 ### TraefikLabelInput
@@ -615,11 +665,11 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | `key` | `String!` |  |
 | `value` | `String!` |  |
 
-### UpdateBackupInput
+### UpdateBackupScheduleInput
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `destinationId` | `String!` |  |
+| `destinationId` | `ID!` |  |
 | `name` | `String!` |  |
 | `retentionCount` | `Int!` |  |
 | `schedule` | `String!` |  |
@@ -654,9 +704,9 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `role` | [`Role`](/api-reference/types/enums#role) | One of `member`, `owner`, `viewer`. |
-| `roleId` | `String` |  |
-| `userId` | `String!` |  |
+| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | One of `member`, `owner`, `viewer`. |
+| `roleId` | `ID` |  |
+| `userId` | `ID!` |  |
 
 ### UpdateRoleInput
 
@@ -665,7 +715,7 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
 | `clearScope` | `Boolean` |  |
 | `description` | `String` |  |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `name` | `String!` |  |
 | `requireTwoFactor` | `Boolean` |  |
 | `scope` | [`RoleScopeInput`](/api-reference/types/inputs#rolescopeinput) |  |
@@ -677,7 +727,7 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | `compose` | `String` |  |
 | `dockerImage` | `String` |  |
 | `repo` | [`GitRepoInput`](/api-reference/types/inputs#gitrepoinput) |  |
-| `serverId` | `String` |  |
+| `serverId` | `ID` |  |
 | `source` | [`DeploySource!`](/api-reference/types/enums#deploysource) | One of `COMPOSE`, `DOCKER_IMAGE`, `GIT`, `GITHUB`, `UPLOAD`. |
 
 ### UpdateTeamInput
@@ -691,15 +741,15 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appIds` | `[String!]` |  |
+| `appIds` | `[ID!]` |  |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
 | `expiresAt` | `String` |  |
-| `folderIds` | `[String!]` |  |
-| `id` | `String!` |  |
+| `folderIds` | `[ID!]` |  |
+| `id` | `ID!` |  |
 | `instanceAdmin` | `Boolean` |  |
 | `name` | `String!` |  |
-| `projectIds` | `[String!]` |  |
-| `teamIds` | `[String!]` |  |
+| `projectIds` | `[ID!]` |  |
+| `teamIds` | `[ID!]` |  |
 
 ### UpdateUserAdminInput
 
@@ -711,26 +761,18 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | `isInstanceAdmin` | `Boolean!` |  |
 | `newPassword` | `String` |  |
 | `suspended` | `Boolean!` |  |
-| `userId` | `String!` |  |
+| `userId` | `ID!` |  |
 
 ### UpsertEnvInput
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 | `key` | `String!` |  |
 | `note` | `String` | At most 1000 characters. Left out keeps the stored note; an empty string removes it. |
 | `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) | One of `preview`, `production`. |
 | `type` | [`EnvVarType!`](/api-reference/types/enums#envvartype) | One of `plain`, `secret`. |
 | `value` | `String!` |  |
-
-### UserTeamInput
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `roleId` | `String` |  |
-| `teamId` | `String!` |  |
-| `userId` | `String!` |  |
 
 ### VolumeInput
 
@@ -739,11 +781,11 @@ A persistent volume mounted into an app.
 | Field | Type | Description |
 | --- | --- | --- |
 | `hostPath` | `String` |  |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `mountPath` | `String!` |  |
 | `name` | `String` |  |
 | `projectPath` | `String` |  |
 | `propagation` | [`MountPropagation`](/api-reference/types/enums#mountpropagation) | One of `rshared`, `rslave`. |
 | `readOnly` | `Boolean` |  |
 | `service` | `String` |  |
-| `type` | [`VolumeKind`](/api-reference/types/enums#volumekind) | One of `app`, `host`, `named`, `service`. |
+| `type` | [`VolumeKind`](/api-reference/types/enums#volumekind) | One of `app`, `host`, `named`. |

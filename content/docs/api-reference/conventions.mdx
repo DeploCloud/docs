@@ -84,7 +84,7 @@ Lists come back whole, newest first unless the page says otherwise, filtered to 
 
 ## Subscriptions
 
-Five subscriptions stream over **Server-Sent Events**, not WebSockets. Each fires once immediately with the current snapshot, then on every change, so a client tracks state with no polling.
+Subscriptions stream over **Server-Sent Events**, not WebSockets. Each fires once immediately with the current snapshot, then on every change, so a client tracks state with no polling.
 
 ```bash
 curl -N https://deplo.example.com/api/graphql \
@@ -94,12 +94,17 @@ curl -N https://deplo.example.com/api/graphql \
   -d '{"query":"subscription { appStatus(slug: \"shop\") { status latestDeployment { status } } }"}'
 ```
 
+{/* generated: subscriptions */}
 | Subscription | Emits | Page |
 | --- | --- | --- |
-| `appStatus(slug)` | The app, on every power or deployment change | [Apps](/api-reference/apps) |
-| `databaseStatus(id)` | The database, on every status change | [Databases](/api-reference/databases) |
-| `activeDeployments` | How many deployments are in flight in the team | [Deployments](/api-reference/deployments) |
-| `activeMigration` | The migration in flight, or the finished run until its report is closed | [Migration](/api-reference/migration) |
+| `activeDeployments` | Emits how many deployments are in flight (queued or building) across the active team, counting only the apps the caller can reach. | [Deployments](/api-reference/deployments) |
+| `activeMigration` | Emits the migration this team currently has in flight - or, once it is done, the finished run until somebody closes its report - or null. | [Migration and takeover](/api-reference/migration) |
+| `appStatus(slug)` | Emits the app whenever its status (power / deployment) changes. | [Apps](/api-reference/apps) |
+| `appsStatus(slugs)` | appStatus for a whole list on one stream: emits each app once, then again whenever one of them changes. | [Apps](/api-reference/apps) |
+| `databaseStatus(id)` | Emits the database whenever its status changes (provisioning -> running, start/stop, redeploy, ...). | [Databases](/api-reference/databases) |
+| `databasesStatus(ids)` | databaseStatus for a whole list on one stream: emits each database once, then again whenever one of them changes. | [Databases](/api-reference/databases) |
+| `shellPulse` | Fires once with the in-flight deployment count, then whenever that count moves or something in the active team changes. | [Deployments](/api-reference/deployments) |
+{/* end generated */}
 
 ## See also
 

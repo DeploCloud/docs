@@ -153,7 +153,7 @@ export const EXAMPLES: {
     MigrationServerChoiceInput: `{ from: "<source server id>", to: "srv_9f1c2ab7d3e4f5a6" }`,
     MigrationPlacementInput: `{ serviceId: "<service id from the scan>", serverId: "srv_9f1c2ab7d3e4f5a6" }`,
     MigrationRunTargetInput: `{ projectId: "<project id from the scan>", projectName: "shop", serviceId: "<service id from the scan>", serverId: "srv_9f1c2ab7d3e4f5a6" }`,
-    NodeGrantInput: `{ folderIds: ["fld_9f1c2ab7d3e4f5a6"], capabilities: [deploy_apps, view_logs] }`,
+    AccessTargetInput: `{ folderIds: ["fld_9f1c2ab7d3e4f5a6"], capabilities: [deploy_apps, view_logs] }`,
     RoleScopeInput: `{ projectIds: ["prc_9f1c2ab7d3e4f5a6"] }`,
     GitRepoInput: `{ provider: "github", repo: "acme/shop", branch: "main", url: "https://github.com/acme/shop", installationId: "ghi_9f1c2ab7d3e4f5a6" }`,
     ExtraDomainInput: `{ service: "api", port: 4000, path: "/api" }`,
@@ -251,7 +251,7 @@ export const EXAMPLES: {
     ServerMetricsHistory: "{ ts cpu memPct }",
     DeleteUserImpact: "{ username tokenCount soloTeams { name appCount } blockedReason }",
     DeleteUserResult: "{ username teamsDeleted appsDeleted }",
-    FolderGrant: "{ userId username capabilities isOwner }",
+    FolderAccess: "{ userId username capabilities isOwner }",
     FolderShareCandidate: "{ userId username name }",
     AppSharedVar: "{ id key linked inScope }",
     AppEnvGroup: "{ app { slug } vars { key type } }",
@@ -438,8 +438,8 @@ export const EXAMPLES: {
     dataLoss
   }
 }`,
-    moveMigrationServiceData: `mutation {
-  moveMigrationServiceData(
+    moveMigrationItemData: `mutation {
+  moveMigrationItemData(
     input: { url: "https://dokploy.example.com", apiKey: "<source panel api key>" }
     runId: "run_9f1c2ab7d3e4f5a6"
     sourceKind: "postgres"
@@ -505,8 +505,8 @@ export const EXAMPLES: {
     volumes { type name mountPath }
   }
 }`,
-    setAppBuildServer: `mutation {
-  setAppBuildServer(id: "prj_9f1c2ab7d3e4f5a6", buildServerId: "srv_9f1c2ab7d3e4f5a6", buildFallback: true) {
+    updateAppSettings: `mutation {
+  updateAppSettings(id: "prj_9f1c2ab7d3e4f5a6", input: { buildServerId: "srv_9f1c2ab7d3e4f5a6", buildFallback: true, autoDeploy: true }) {
     id
     buildServerId
     buildFallback
@@ -623,8 +623,8 @@ export const EXAMPLES: {
     reorderMyTeams: `mutation {
   reorderMyTeams(teamIds: ["team_9f1c2ab7d3e4f5a6", "team_0a1b2c3d4e5f6a7b"])
 }`,
-    setFolderGrant: `mutation {
-  setFolderGrant(folderId: "fld_9f1c2ab7d3e4f5a6", userId: "user_9f1c2ab7d3e4f5a6", capabilities: ["deploy_apps", "view_logs"]) {
+    setFolderAccess: `mutation {
+  setFolderAccess(folderId: "fld_9f1c2ab7d3e4f5a6", userId: "user_9f1c2ab7d3e4f5a6", capabilities: [deploy_apps, view_logs]) {
     userId
     capabilities
   }
@@ -655,18 +655,6 @@ export const EXAMPLES: {
 }`,
     generateAvailableDbPort: `mutation {
   generateAvailableDbPort(serverId: "srv_9f1c2ab7d3e4f5a6")
-}`,
-    setAppFramework: `mutation {
-  setAppFramework(id: "prj_9f1c2ab7d3e4f5a6", framework: "vite") {
-    id
-    framework
-  }
-}`,
-    setAppComposeUpArgs: `mutation {
-  setAppComposeUpArgs(id: "prj_9f1c2ab7d3e4f5a6", value: "--remove-orphans") {
-    id
-    composeUpArgs
-  }
 }`,
     updateAppLogo: `mutation {
   updateAppLogo(id: "prj_9f1c2ab7d3e4f5a6", logo: "data:image/png;base64,…") {
@@ -783,7 +771,6 @@ export const EXAMPLES: {
     createDestination: "Add a backup destination: an S3-compatible bucket, or a folder on one of the team's servers. Test it with `testDestination` before trusting it.",
     redeploy: "Build and release the app again from its current source and settings. Returns the queued deployment.",
     renameApp: "Rename an app. The slug, and with it the auto domain, stays as it is.",
-    setAppAutoDeploy: "Turn automatic deploys on push on or off.",
     setDatabaseRunning: "Start (`running: true`) or stop the database container.",
     startApp: "Start a stopped app from its last deployment.",
     stopApp: "Stop the app's containers without deleting anything.",
@@ -934,7 +921,7 @@ Everything here is gated on **instance admin**, except the two public mutations 
       {
         title: "Team access",
         intro: `A person's role in any team, from the instance-admin user editor. \`allTeamsForAdmin\` feeds the team picker.`,
-        ops: [q("allTeamsForAdmin"), m("addUserToTeam"), m("setUserTeamAccess"), m("removeUserFromTeam")],
+        ops: [q("allTeamsForAdmin")],
       },
       {
         title: "Registration links",
@@ -959,7 +946,7 @@ A **folder** groups apps in the overview and can be shared with a member at a ca
       {
         title: "Folder sharing",
         intro: `A grant is bounded by both the granter's and the grantee's capabilities. Only the folder's owner or a team admin may hand one out.`,
-        ops: [q("folderGrants"), q("folderShareCandidates"), q("grantableFolderCapabilities"), m("setFolderGrant"), m("removeFolderGrant")],
+        ops: [q("folderAccess"), q("folderShareCandidates"), q("shareableFolderCapabilities"), m("setFolderAccess"), m("removeFolderAccess")],
       },
       { title: "Projects", ops: [q("projects"), q("project"), m("createProject"), m("renameProject"), m("setProjectColor"), m("reorderProjects"), m("deleteProject")] },
       {
@@ -1007,7 +994,7 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
         title: "Renaming, moving and deleting",
         ops: [m("renameApp"), m("reorderApps"), m("transferAppToTeam"), m("deleteApp"), m("deleteApps")],
       },
-      { title: "Logo and framework", ops: [m("updateAppLogo"), m("detectAppLogo"), m("findAppLogo"), m("setAppFramework")] },
+      { title: "Logo and framework", ops: [m("updateAppLogo"), m("findAppLogo")] },
       { title: "Subscription", ops: [s("appStatus"), s("appsStatus")] },
     ],
     seeAlso: [
@@ -1026,16 +1013,16 @@ Every write here changes what the **next** deploy renders. None of them starts a
     sections: [
       {
         title: "Source and build",
-        ops: [m("updateAppSource"), m("moveAppToServer"), m("updateAppBuild"), q("buildServerChoices"), m("setAppBuildServer"), m("clearAppBuildCache"), m("setAppComposeUpArgs"), m("renderComposeStack"), m("setAppAutoDeploy"), m("setAppRollbackKeep")],
+        ops: [m("updateAppSource"), m("moveAppToServer"), m("updateAppBuild"), q("buildServerChoices"), m("clearAppBuildCache"), m("renderComposeStack")],
       },
       {
         title: "Runtime",
-        ops: [m("updateAppResources"), m("updateAppHealthCheck"), m("setAppRestartLoopGuard"), m("setAppRestartWhenUnresponsive"), m("setAppScreenshots"), q("hostPortsInUse"), m("setAppPorts"), m("setAppVolumes"), m("setAppTraefikLabels")],
+        ops: [m("updateAppResources"), m("updateAppHealthCheck"), q("hostPortsInUse"), m("setAppPorts"), m("setAppVolumes"), m("setAppTraefikLabels")],
       },
       {
         title: "Replicas",
         intro: `Both apply from the next deploy. Replicas are refused with a Volume, a Bind or a published host port, and sticky sessions need more than one replica.`,
-        ops: [m("setAppReplicas"), m("setAppStickySessions")],
+        ops: [m("updateAppSettings")],
       },
       {
         title: "Config files",
@@ -1071,7 +1058,7 @@ A rollback re-runs the image an earlier build already produced, no rebuild. Only
       {
         title: "Deploy hook",
         intro: `The hook URL carries its own token. Calling it still needs an API token with \`deploy_apps\`; see [REST endpoints](/api-reference/rest#deploy-hook) for the request.`,
-        ops: [m("revealAppDeployHook"), m("rotateAppDeployHook"), m("setAppDeployHookEnabled")],
+        ops: [m("revealAppDeployHook"), m("rotateAppDeployHook")],
       },
       { title: "Subscriptions", ops: [s("activeDeployments"), s("shellPulse")] },
     ],
@@ -1169,7 +1156,7 @@ Basic auth is a separate grant, \`manage_basic_auth\`. A login applies to every 
 A managed database is provisioned and versioned the same way an app is, and reachable from apps in the same environment as \`db-<slug>\`. Backups are on [Backups](/api-reference/backups), the console on [Console and logs](/api-reference/console-and-logs).
 
 <Callout type="warn" title="Three recreates, one of them destructive">
-  \`restartDatabase\` stops and starts the container. \`redeployDatabase\` re-renders the compose from current settings and keeps the data. \`rebuildDatabase\` tears down the data volume too and re-provisions an **empty** instance.
+  \`restartDatabase\` stops and starts the container. \`redeployDatabase\` re-renders the compose from current settings and keeps the data. \`wipeDatabase\` tears down the data volume too and re-provisions an **empty** instance.
 </Callout>
 `,
     sections: [
@@ -1180,7 +1167,7 @@ A managed database is provisioned and versioned the same way an app is, and reac
       },
       {
         title: "Running and recreating",
-        ops: [m("setDatabaseRunning"), m("restartDatabase"), m("redeployDatabase"), m("rebuildDatabase"), m("setDatabaseRestartLoopGuard"), m("deleteDatabase")],
+        ops: [m("setDatabaseRunning"), m("restartDatabase"), m("redeployDatabase"), m("wipeDatabase"), m("setDatabaseRestartLoopGuard"), m("deleteDatabase")],
       },
       {
         title: "Credentials",
@@ -1214,7 +1201,7 @@ The console and the log viewer are byte streams, so they are REST, not GraphQL: 
 Opening an app console needs \`open_app_console\`; a database console needs \`open_database_console\`. Both are arbitrary code execution inside the container.
 `,
     sections: [
-      { title: "App", ops: [q("consoleInfo"), q("shellLabel"), m("execConsole"), q("logsInfo"), m("setConsoleEnabled")] },
+      { title: "App", ops: [q("consoleInfo"), q("shellLabel"), m("execConsole"), q("logsInfo")] },
       { title: "Database", ops: [q("databaseConsoleInfo"), q("databaseShellLabel"), m("execDatabaseConsole"), q("databaseLogsInfo")] },
     ],
     seeAlso: [
@@ -1247,7 +1234,7 @@ Deplo reads the packages of every image it runs and matches them against OSV.dev
     sections: [
       { title: "Reading", ops: [q("securityUpdates"), q("securityUpdatesOverview")] },
       { title: "Ignoring", ops: [m("ignoreSecurityUpdate"), m("unignoreSecurityUpdate")] },
-      { title: "The instance switch", ops: [q("securityUpdatesStatus"), m("setSecurityUpdatesEnabled")] },
+      { title: "The instance switch", ops: [q("securityUpdatesStatus")] },
     ],
     seeAlso: [{ title: "Security updates", description: "The dashboard guide", href: "/guides/observability/security-updates" }],
   },
@@ -1265,10 +1252,10 @@ Downloading an artifact and restoring from an uploaded file are byte streams, so
 </Callout>
 `,
     sections: [
-      { title: "Schedules", ops: [q("backups"), m("createBackup"), m("updateBackup"), m("toggleBackup"), m("deleteBackup")] },
+      { title: "Schedules", ops: [q("backupSchedules"), m("createBackupSchedule"), m("updateBackupSchedule"), m("setBackupScheduleEnabled"), m("deleteBackupSchedule")] },
       {
         title: "Runs and artifacts",
-        ops: [q("backupRuns"), q("backupArtifactCount"), m("runBackup"), m("runAppBackup"), m("runDatabaseBackup"), m("cancelBackupRun"), m("restoreBackup"), m("deleteBackupRun"), m("deleteBackupArtifacts")],
+        ops: [q("backupRuns"), q("backupArtifactCount"), m("runBackupSchedule"), m("runAppBackup"), m("runDatabaseBackup"), m("cancelBackupRun"), m("restoreBackup"), m("deleteBackupRun"), m("deleteBackupArtifacts")],
       },
       {
         title: "Destinations",
@@ -1297,7 +1284,7 @@ The webhook receivers themselves are REST: see [REST endpoints](/api-reference/r
       {
         title: "GitHub Apps",
         intro: `\`startGithubConnect\` returns what the browser posts to GitHub. GitHub then sends the user back through the callback endpoint; there is no mutation to finish the flow.`,
-        ops: [q("githubApps"), q("githubInstallations"), q("githubRepos"), q("githubBranches"), m("startGithubConnect"), m("removeGithubApp")],
+        ops: [q("githubApps"), m("startGithubConnect"), m("removeGithubApp")],
       },
     ],
     seeAlso: [
@@ -1346,11 +1333,6 @@ A server's \`role\` is \`everything\`, \`build\`, \`storage\` or \`import\`. The
       {
         title: "Maintenance",
         ops: [m("retryServerAgentUpdate"), q("fleetAgents"), m("restartServerTraefik"), m("restartServerWorkloads"), m("restartDeploPanel"), m("retryNetworkIsolation"), m("dismissNetworkIsolationNotice")],
-      },
-      {
-        title: "Let's Encrypt account",
-        intro: `The email each server's proxy registers its Let's Encrypt account with, read from and written to every host, so both are mutations. Your own certificates are not per server: see [Custom certificates](/api-reference/domains#custom-certificates).`,
-        ops: [m("serverCertificateAccounts"), m("setCertificateEmail")],
       },
     ],
     seeAlso: [
@@ -1403,7 +1385,7 @@ One read-only query. Nothing writes to the trail directly; every mutation that c
     intro: `
 Deplo sweeps every server nightly, and early when its disk passes 85%; nothing about it is configurable. A sweep is allow-listed: it never prunes containers, named volumes or anything in use, so a stopped app and its data survive. The outcome lands in Activity.
 `,
-    sections: [{ title: "Operations", ops: [m("runDockerCleanupNow")] }],
+    sections: [{ title: "Operations", ops: [m("runCleanupNow")] }],
     seeAlso: [{ title: "Cleanup", description: "The dashboard guide", href: "/operations/servers/cleanup" }],
   },
   {
@@ -1421,13 +1403,14 @@ The panel publishes itself through its host's proxy, so the address it answers o
       { title: "Settings", ops: [q("instanceSettings"), m("setLogMaxDays"), m("welcomeSeen"), m("finishSetup")] },
       { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelHttps"), m("setPanelFallback")] },
       { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("replacePanelTunnelToken"), m("disablePanelTunnel")] },
-      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), m("leaveServerBehind"), m("setCanaryReleases")] },
+      { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), q("runningDeploUpdate"), m("setCanaryReleases")] },
       {
         title: "Automatic updates",
         intro: `On by default for stable releases: three checks an hour apart, from \`hour\` in \`timezone\`. \`updateInfo.automatic\` says when \`next\` installs itself, or why it waits.`,
         ops: [m("setAutoUpdates"), m("postponeAutoUpdate"), m("adoptAutoUpdateTimezone")],
       },
       { title: "Usage reports", ops: [q("usageReport"), m("setUsageReportsEnabled")] },
+      { title: "Experimental features", ops: [q("experimentalFeatures"), m("setExperimentalFeatures")] },
       {
         title: "Moving Deplo to another machine",
         intro: `The old Deplo mints a move code with \`createMoveCode\`; a fresh Deplo on the new machine connects with it and starts the copy. The calls keyed by the move's \`id\` are public on purpose: the copy signs everyone out, so the progress page cannot lean on a session.`,
@@ -1469,7 +1452,7 @@ The source's API key rides every call in \`MigrationSourceInput\` and is stored 
       { title: "History", ops: [q("migrationRuns"), q("migrationRun"), q("migrationSession"), s("activeMigration")] },
       {
         title: "Moving data",
-        ops: [m("planMigrationDataMove"), m("moveMigrationServiceData"), q("dataRecopySource"), m("deployWithoutMigratedData"), m("startWithoutMigratedData")],
+        ops: [m("planMigrationDataMove"), m("moveMigrationItemData"), q("dataRecopySource"), m("deployWithoutMigratedData"), m("startWithoutMigratedData")],
       },
       {
         title: "Source machines",

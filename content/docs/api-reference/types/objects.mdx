@@ -7,16 +7,16 @@ description: "Every object a query, mutation or subscription can return, with it
 
 Every object type in the schema, A to Z. Pick fields from these tables when you write a selection set. A field that takes arguments lists them in its description.
 
-### AccessNodeGrant
+### AccessTarget
 
-A capability set attached to one project, folder or app. It REPLACES the team role's set inside that node, and may grant more than the role does.
+A capability set attached to one project, folder or app. It REPLACES the team role's set inside it, and may allow more than the role does.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `kind` | [`AccessNodeKind`](/api-reference/types/enums#accessnodekind) |  |
+| `kind` | [`AccessTargetKind`](/api-reference/types/enums#accesstargetkind) |  |
 | `name` | `String` |  |
-| `nodeId` | `ID` |  |
+| `targetId` | `ID` |  |
 
 ### Activity
 
@@ -25,7 +25,7 @@ A single audit-log event in the active team's timeline.
 | Field | Type | Description |
 | --- | --- | --- |
 | `actor` | `String` |  |
-| `actorProvider` | `String` | The git host `actor` is a login on, when a webhook push wrote this row (`github`, `gitlab`, `bitbucket`, `gitea`). Null for a person on this instance and for an actor with no host, like `system`. |
+| `actorProvider` | [`GitProviderKind`](/api-reference/types/enums#gitproviderkind) | The git host `actor` is a login on, when a webhook push wrote this row (`github`, `gitlab`, `bitbucket`, `gitea`). Null for a person on this instance and for an actor with no host, like `system`. |
 | `actorUser` | [`VarAuthor`](/api-reference/types/objects#varauthor) |  |
 | `actorUserId` | `ID` |  |
 | `appId` | `ID` |  |
@@ -46,18 +46,26 @@ A newly registered server + its one-time agent install command.
 | `installCommand` | `String` | Paste-on-the-server command to provision the agent. Shown once; embeds a single-use token. |
 | `server` | [`Server`](/api-reference/types/objects#server) |  |
 
+### ApiContext
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
+| `teamId` | `ID` |  |
+| `via` | `String` | `cookie`, `token` or `anonymous`. |
+
 ### ApiToken
 
 A PERSONAL API token: it belongs to the person who minted it, and nobody else can list, edit or revoke it. Only the prefix is ever exposed - the raw token is shown once at creation and only its hash is persisted.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appIds` | `[String!]` | Individually-named apps in the scope. |
+| `appIds` | `[ID!]` | Individually-named apps in the scope. |
 | `capabilities` | `[String!]` | What this token itself may do. Its effective power is this set intersected with what its creator can still do in the team, so a token can never outlive the access of the member who minted it. |
 | `createdAt` | `String` |  |
 | `expired` | `Boolean` | Whether the expiry above has passed. Answered by the server, so a client with a wrong clock cannot disagree about whether a credential still works. |
 | `expiresAt` | `String` | When this token stops working. Null means never, which is what a token minted before expiries existed still is. An expired token resolves to nothing everywhere - the API, MCP and deploy hooks alike. |
-| `folderIds` | `[String!]` | Whole folders in the scope: every app in them and in the folders nested under them. Most apps live in a folder, so this is usually the level a scope is drawn at. |
+| `folderIds` | `[ID!]` | Whole folders in the scope: every app in them and in the folders nested under them. Most apps live in a folder, so this is usually the level a scope is drawn at. |
 | `id` | `ID` |  |
 | `instanceAdmin` | `Boolean` | The token may administer the whole instance (users, servers and the global environment), not just its team. Mutually exclusive with a project scope. |
 | `lastUsedAt` | `String` |  |
@@ -65,9 +73,9 @@ A PERSONAL API token: it belongs to the person who minted it, and nobody else ca
 | `name` | `String` |  |
 | `oauthClientName` | `String` | Set when this token was minted by connecting an AI client over OAuth rather than from the tokens page. `updateToken` re-authors it like any other: the client sees the new permissions on its next call. |
 | `prefix` | `String` |  |
-| `projectIds` | `[String!]` | Whole projects in the scope: every app in them, now and later. Naming one narrows the token inside that team, so the team-wide permissions it holds (managing members, roles, databases) stop applying there. |
+| `projectIds` | `[ID!]` | Whole projects in the scope: every app in them, now and later. Naming one narrows the token inside that team, so the team-wide permissions it holds (managing members, roles, databases) stop applying there. |
 | `scoped` | `Boolean` | Whether this token is limited at all. False means every team its owner may use API tokens in, and everything in it. |
-| `teamIds` | `[String!]` | Whole teams in the scope: every project and every app in them. |
+| `teamIds` | `[ID!]` | Whole teams in the scope: every project and every app in them. |
 
 ### App
 
@@ -80,6 +88,7 @@ A deployable application owned by a team.
 | `buildServerId` | `ID` | The server that BUILDS this app's image, when that is not `serverId`. Null is Automatic: a build-only server if the fleet has one this team can reach and its architecture matches, otherwise build where the app runs. Setting it to `serverId` means 'always build on this app's own server'. Ignored by a compose stack and a docker-image source, neither of which Deplo builds. |
 | `compose` | `String` | The authored compose file. Its inline values are masked unless you can configure the app. |
 | `composeUpArgs` | `String` | Extra flags this app appends to the `docker compose up` that brings it up, or null for the untouched command. Additive only - the flags that choose the project, stack file or env-file are refused. |
+| `consoleEnabled` | `Boolean` | Whether members holding open_app_console may open a shell. |
 | `createdAt` | `String` |  |
 | `dataCopyError` | `String` | Why this app's data did not arrive, when a migration tried to copy it and could not. Empty for every app that was never migrated and every copy that worked. While it is set, deploying and starting this app are refused - its volumes are empty or half written - and `deployWithoutMigratedData` is how someone accepts that and unblocks it. |
 | `deployHookEnabled` | `Boolean` | Whether this app's deploy hook answers. The hook URL itself is never a field - read it back with revealAppDeployHook. |
@@ -87,7 +96,7 @@ A deployable application owned by a team.
 | `dockerImage` | `String` |  |
 | `domainCount` | `Int` |  |
 | `folderId` | `ID` |  |
-| `framework` | `String` | The JavaScript framework backing this app ("nextjs", "astro", "nestjs", ...), or null when none was found or the app doesn't build with Railpack. Detected on every deploy, unless setAppFramework has corrected it - in which case that choice is what this returns. |
+| `framework` | `String` | The JavaScript framework backing this app ("nextjs", "astro", "nestjs", ...), or null when none was found or the app doesn't build with Railpack. Detected on every deploy, unless updateAppSettings has corrected it - in which case that choice is what this returns. |
 | `frameworkDetected` | `String` | What the LAST DEPLOY actually read from the source, ignoring any correction. Equals `framework` unless the user overrode it. |
 | `healthCheck` | [`HealthCheck`](/api-reference/types/objects#healthcheck) | The health check baked into this app's compose, or null when it has none. |
 | `id` | `ID` |  |
@@ -180,7 +189,7 @@ An ephemeral deploy of one App for one open pull request, running as its own sta
 | `latestDeploymentId` | `ID` |  |
 | `prNumber` | `Int` |  |
 | `pullRequestUrl` | `String` |  |
-| `status` | `String` | blocked \| queued \| building \| active \| error \| idle \| evicted \| offline. `offline`: its server stopped; the next push or a redeploy places it again. |
+| `status` | [`AppPreviewStatus`](/api-reference/types/enums#apppreviewstatus) | blocked \| queued \| building \| active \| error \| idle \| evicted \| offline. `offline`: its server stopped; the next push or a redeploy places it again. |
 | `title` | `String` |  |
 | `updatedAt` | `String` |  |
 | `url` | `String` |  |
@@ -198,14 +207,14 @@ Everything the Pull requests page renders in one read: whether previews can work
 | `buildDrafts` | `Boolean` |  |
 | `comment` | `Boolean` |  |
 | `enabled` | `Boolean` |  |
-| `forkPolicy` | `String` |  |
+| `forkPolicy` | [`PreviewForkPolicy`](/api-reference/types/enums#previewforkpolicy) |  |
 | `githubSettingsUrl` | `String` |  |
 | `https` | `Boolean` |  |
 | `maxActive` | `Int` |  |
 | `port` | `Int` |  |
 | `previews` | [`[AppPreview!]`](/api-reference/types/objects#apppreview) |  |
 | `requiredLabels` | `[String!]` |  |
-| `serverId` | `String` |  |
+| `serverId` | `ID` |  |
 | `ttlDays` | `Int` |  |
 | `unavailable` | `String` | null => previews work. Otherwise the ONE reason they cannot: not-github \| no-installation \| app-needs-update \| disabled. |
 
@@ -235,7 +244,7 @@ A shared variable as seen from one app. `linked` is the explicit opt-in (the onl
 | `linked` | `Boolean` | The app opted in - the var injects on its next deploy. |
 | `masked` | `Boolean` |  |
 | `note` | `String` | What the variable is for. Plain text, readable by anyone who can see the variable. |
-| `scope` | `String` | The most specific covering scope: teamWide \| environment \| project. |
+| `scope` | [`SharedVarScope`](/api-reference/types/enums#sharedvarscope) | The most specific covering scope: teamWide \| environment \| project. |
 | `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) |  |
 | `type` | [`EnvVarType`](/api-reference/types/enums#envvartype) |  |
 | `updatedAt` | `String` |  |
@@ -316,30 +325,6 @@ Deplo installs new stable versions by itself, at night, when nothing is running.
 | `timezone` | `String` |  |
 | `timezoneSource` | [`AutoUpdateTimezoneSource`](/api-reference/types/enums#autoupdatetimezonesource) |  |
 
-### Backup
-
-A scheduled backup of a database or project to a backup destination.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `appId` | `ID` |  |
-| `createdAt` | `String` |  |
-| `databaseId` | `ID` |  |
-| `databaseName` | `String` |  |
-| `destinationId` | `ID` |  |
-| `destinationName` | `String` |  |
-| `enabled` | `Boolean` |  |
-| `id` | `ID` |  |
-| `lastRunAt` | `String` |  |
-| `lastStatus` | [`BackupStatus`](/api-reference/types/enums#backupstatus) |  |
-| `name` | `String` |  |
-| `retentionCount` | `Int` | How many backups this schedule keeps at its destination. A count, not a window in days. |
-| `schedule` | `String` | Cron expression. |
-| `serviceName` | `String` |  |
-| `targetKind` | [`BackupTargetKind`](/api-reference/types/enums#backuptargetkind) |  |
-| `teamId` | `ID` |  |
-| `timezone` | `String` | IANA zone the cron is read in. UTC for older schedules. |
-
 ### BackupDestination
 
 Where a team's backup artifacts are kept: an S3-compatible bucket, or a directory on a server in the fleet. Secrets are masked and the recovery key is never a field - it has its own mutation, which records who took it.
@@ -363,7 +348,7 @@ Where a team's backup artifacts are kept: an S3-compatible bucket, or a director
 | `recoveryKeySavedAt` | `String` |  |
 | `region` | `String` |  |
 | `resolvedPath` | `String` |  |
-| `s3ExtraArgs` | `String` | Advanced per-store quirk flags, as typed. Null when none. A server whose agent is too old ignores them and Deplo says so. |
+| `s3ExtraArgs` | `String` | Experimental: advanced per-store quirk flags, as typed. Null when none. A server whose agent is too old ignores them and Deplo says so. |
 | `serverId` | `ID` |  |
 | `serverName` | `String` |  |
 | `status` | [`DestinationStatus`](/api-reference/types/enums#destinationstatus) |  |
@@ -393,7 +378,6 @@ One executed backup - a single dump+upload artifact, and the source for an in-pl
 | Field | Type | Description |
 | --- | --- | --- |
 | `appId` | `ID` |  |
-| `backupId` | `ID` | The owning schedule, or null for an ad-hoc run. |
 | `databaseId` | `ID` |  |
 | `destinationId` | `ID` |  |
 | `error` | `String` |  |
@@ -401,12 +385,37 @@ One executed backup - a single dump+upload artifact, and the source for an in-pl
 | `heldMs` | `Float` | How long the App was paused so its data could be copied consistently, in milliseconds. Null when it was not paused. |
 | `id` | `ID` |  |
 | `objectKey` | `String` | Object key of the stored artifact. |
+| `scheduleId` | `ID` | The owning schedule, or null for an ad-hoc run. |
 | `sizeBytes` | `Float` |  |
 | `startedAt` | `String` |  |
 | `status` | [`BackupRunStatus`](/api-reference/types/enums#backuprunstatus) |  |
 | `targetKind` | [`BackupTargetKind`](/api-reference/types/enums#backuptargetkind) |  |
 | `teamId` | `ID` |  |
 | `verified` | `Boolean` | Whether Deplo recorded a checksum when it wrote this artifact, and can therefore prove on restore that the file has not been replaced. False for runs taken before integrity checking shipped. |
+
+### BackupSchedule
+
+A scheduled backup of a database or project to a backup destination.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `appId` | `ID` |  |
+| `createdAt` | `String` |  |
+| `databaseId` | `ID` |  |
+| `databaseName` | `String` |  |
+| `destinationId` | `ID` |  |
+| `destinationName` | `String` |  |
+| `enabled` | `Boolean` |  |
+| `id` | `ID` |  |
+| `lastRunAt` | `String` |  |
+| `lastStatus` | [`BackupStatus`](/api-reference/types/enums#backupstatus) |  |
+| `name` | `String` |  |
+| `retentionCount` | `Int` | How many backups this schedule keeps at its destination. A count, not a window in days. |
+| `schedule` | `String` | Cron expression. |
+| `serviceName` | `String` |  |
+| `targetKind` | [`BackupTargetKind`](/api-reference/types/enums#backuptargetkind) |  |
+| `teamId` | `ID` |  |
+| `timezone` | `String` | IANA zone the cron is read in. UTC for older schedules. |
 
 ### BasicAuthUser
 
@@ -456,27 +465,14 @@ A TLS certificate an instance admin uploaded. Deplo installs it on every server 
 | `expired` | `Boolean` |  |
 | `expiresInDays` | `Int` | Whole days left, negative once expired. Nothing renews it. |
 | `fingerprint` | `String` | Its SHA-256 fingerprint. |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `issuer` | `String` | Who signed it. |
 | `keptOn` | `[String!]` | Servers whose proxy held it before this list existed. It stays on them until it is deleted, serving whatever it served there. |
 | `notAfter` | `String` | Expires at (ISO-8601). |
 | `notBefore` | `String` | Valid from (ISO-8601). |
 | `subject` | `String` | Its common name, or its first domain when it carries none. |
-| `teamIds` | `[String!]` |  |
+| `teamIds` | `[ID!]` |  |
 | `usedBy` | [`[CertificateUse!]`](/api-reference/types/objects#certificateuse) | The domains set to their own certificate that this one serves. |
-
-### CertificateAccount
-
-One server's Let's Encrypt account, read from that host's own proxy configuration. `email` is null when Deplo cannot manage certificates there; `unavailable` says why, in the host's own words.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `customCertificates` | `Int` | How many of the uploaded certificates (see `certificates`) this host's proxy holds. |
-| `email` | `String` |  |
-| `expiresInDays` | `Int` | Whole days until the first of those expires, negative once one has, null when there are none. Nothing renews an uploaded certificate. |
-| `serverId` | `String` |  |
-| `serverName` | `String` |  |
-| `unavailable` | `String` |  |
 
 ### CertificateUse
 
@@ -484,10 +480,27 @@ A domain served with this certificate.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appId` | `String` |  |
+| `appId` | `ID` |  |
 | `appName` | `String` |  |
 | `domain` | `String` |  |
 | `teamName` | `String` |  |
+
+### CleanupRun
+
+One sweep on one server. Its outcome lands in Activity: what was reclaimed, or why it failed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `actor` | `String` |  |
+| `error` | `String` |  |
+| `finishedAt` | `String` |  |
+| `id` | `ID` |  |
+| `reclaimedBytes` | `Float` |  |
+| `serverId` | `ID` |  |
+| `serverName` | `String` |  |
+| `startedAt` | `String` |  |
+| `status` | [`CleanupRunStatus`](/api-reference/types/enums#cleanuprunstatus) |  |
+| `trigger` | [`CleanupTrigger`](/api-reference/types/enums#cleanuptrigger) |  |
 
 ### CloneDestination
 
@@ -496,14 +509,14 @@ An account or group on one of the team's git connections where Deplo can create 
 | Field | Type | Description |
 | --- | --- | --- |
 | `avatarUrl` | `String` |  |
-| `connectionId` | `String` |  |
-| `installationId` | `String` |  |
+| `connectionId` | `ID` |  |
+| `installationId` | `ID` |  |
 | `key` | `String` |  |
 | `login` | `String` |  |
 | `needs` | `String` | github-sign-in \| github-permissions, or null when a repository can be created here now. |
-| `ownerId` | `String` | Pass it back as cloneRepository's owner. |
+| `ownerId` | `ID` | Pass it back as cloneRepository's owner. |
 | `personal` | `Boolean` |  |
-| `provider` | `String` | github \| gitlab \| bitbucket \| gitea. |
+| `provider` | [`GitProviderKind`](/api-reference/types/enums#gitproviderkind) |  |
 | `providerLabel` | `String` |  |
 | `settingsUrl` | `String` | Where to grant the missing GitHub App permissions. |
 
@@ -522,11 +535,11 @@ The new repository: create the app from it as from any other repository.
 | --- | --- | --- |
 | `branch` | `String` |  |
 | `composeFile` | `String` |  |
-| `connectionId` | `String` |  |
+| `connectionId` | `ID` |  |
 | `fullName` | `String` |  |
-| `installationId` | `String` |  |
+| `installationId` | `ID` |  |
 | `port` | `Int` | The port the app answers on, when its framework says. |
-| `provider` | `String` |  |
+| `provider` | [`GitProviderKind`](/api-reference/types/enums#gitproviderkind) |  |
 | `startCommand` | `String` | A production start command, when the project's own `start` runs a development server. |
 | `url` | `String` |  |
 
@@ -678,17 +691,17 @@ A command run inside one container of an App or a Database, on a cron schedule, 
 | `id` | `ID` |  |
 | `keepRuns` | `Int` |  |
 | `lastRunAt` | `String` |  |
-| `lastStatus` | `String` |  |
+| `lastStatus` | [`CronRunStatus`](/api-reference/types/enums#cronrunstatus) |  |
 | `lastSuccessAt` | `String` | The last time it actually worked. Separate from lastRunAt so a job quietly skipped for a week (its container is stopped) is visible. |
 | `maxAttempts` | `Int` | Launches per scheduled fire. 1 means no retry. |
 | `name` | `String` |  |
 | `nextRunAt` | `String` | Computed, never stored, from the clock of whoever asked. Null while the job is disabled. It is a snapshot, not a countdown: re-read it rather than letting an old answer age into the past. |
-| `overlap` | `String` | skip \| allow - what happens when the previous run is still going. |
+| `overlap` | [`CronOverlap`](/api-reference/types/enums#cronoverlap) |  |
 | `running` | `Boolean` | A run of this job is in flight. Not the same as lastStatus, which is written when a run SETTLES and so never says `running`. |
 | `schedule` | `String` | 5-field cron. |
 | `service` | `String` | Compose service to run in. Null means the target's own container - the only possibility for a database. Never a container name: a redeploy mints new ones, so it is resolved live before every attempt. |
-| `shell` | `String` | sh \| bash. |
-| `targetKind` | `String` | app \| database. |
+| `shell` | [`CronShell`](/api-reference/types/enums#cronshell) |  |
+| `targetKind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 | `timeoutSeconds` | `Int` | Per ATTEMPT - it is the agent's exec deadline. timeout x attempts is capped at 24 hours. |
 | `timezone` | `String` | IANA zone the schedule is read in. NOT UTC unless you say so. |
 | `updatedAt` | `String` |  |
@@ -706,7 +719,7 @@ Everything a Cron jobs page renders in one read.
 | `primaryService` | `String` | Where a job that names no service runs: the service the app's domain routes to, else the first declared. Null for a database. |
 | `services` | `[String!]` | Compose services a job can target. Empty for a database. |
 | `targetId` | `ID` |  |
-| `targetKind` | `String` |  |
+| `targetKind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 
 ### CronRun
 
@@ -727,10 +740,10 @@ One scheduled fire of a cron job, retries included.
 | `retrying` | `Boolean` | Running, but waiting out a retry backoff rather than executing. |
 | `scheduledFor` | `String` |  |
 | `startedAt` | `String` |  |
-| `status` | `String` | running \| succeeded \| failed \| timedout \| skipped \| lost \| server_lost. `skipped` never started (the container was stopped, or the previous run was still going), `lost` means the outcome is unknown - the agent restarted mid-run - and `server_lost` means the server running it stopped. None of the three is retried; run a lost one again with runCronJobNow. |
+| `status` | [`CronRunStatus`](/api-reference/types/enums#cronrunstatus) | `skipped` never started (the container was stopped, or the previous run was still going), `lost` means the outcome is unknown - the agent restarted mid-run - and `server_lost` means the server running it stopped. None of the three is retried; run a lost one again with runCronJobNow. |
 | `stderr` | `String` |  |
 | `stdout` | `String` | Last 16 KiB - the tail. |
-| `trigger` | `String` | schedule \| manual. |
+| `trigger` | [`CronTrigger`](/api-reference/types/enums#crontrigger) |  |
 
 ### Database
 
@@ -742,7 +755,7 @@ A provisioned database container owned by a team. The connection string is maske
 | `createdAt` | `String` |  |
 | `customCommand` | `String` | Expert override: replaces the container command verbatim (redis's default command carries --requirepass - omit it and auth is off). Null unless you can configure databases: a command can carry a password. |
 | `customImage` | `String` | Expert override: the full image ref replacing the derived engine image; the version field is inert while set. |
-| `dataCopyError` | `String` | Why this database's data did not arrive, when a migration tried to copy it and could not. Empty in the common case. While it is set, restarting and redeploying are refused: an engine started on the emptied volume initialises a NEW database over the old one's place. `startWithoutMigratedData` accepts that; `rebuildDatabase` also clears it, since a factory reset makes the empty volume the intended state. |
+| `dataCopyError` | `String` | Why this database's data did not arrive, when a migration tried to copy it and could not. Empty in the common case. While it is set, restarting and redeploying are refused: an engine started on the emptied volume initialises a NEW database over the old one's place. `startWithoutMigratedData` accepts that; `wipeDatabase` also clears it, since a factory reset makes the empty volume the intended state. |
 | `dbName` | `String` |  |
 | `environmentId` | `ID` | The Environment this database lives in, which is also the network it answers on. Null => the team's top level. |
 | `exposedPort` | `Int` |  |
@@ -915,7 +928,7 @@ A database on one of the old Deplo's servers, by the address it answers at there
 | Field | Type | Description |
 | --- | --- | --- |
 | `host` | `String` | Unique per server only: two databases with the same one cannot land on one server here. |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `name` | `String` |  |
 
 ### DeploMovePreview
@@ -926,7 +939,7 @@ What a Deplo move would bring here, read from the old Deplo. Nothing has changed
 | --- | --- | --- |
 | `canStart` | `Boolean` |  |
 | `counts` | [`DeploMoveCounts`](/api-reference/types/objects#deplomovecounts) |  |
-| `id` | `String` | The move's id. It is also the key to its public progress page, /moving/&lt;id>. |
+| `id` | `ID` | The move's id. It is also the key to its public progress page, /moving/&lt;id>. |
 | `peerUrl` | `String` |  |
 | `problems` | `[String!]` | Everything that blocks the move with each server's `target`, each naming its server. startDeploMove refuses while any remains; a database clash goes with a map that separates them. |
 | `servers` | [`[DeploMovePreviewServer!]`](/api-reference/types/objects#deplomovepreviewserver) |  |
@@ -947,10 +960,9 @@ One of the old Deplo's servers, as a move would take it. It stays with the old D
 | `databaseHosts` | [`[DeploMoveDatabaseHost!]`](/api-reference/types/objects#deplomovedatabasehost) | Its databases. A map that lands two with the same `host` on one server here is refused. |
 | `databases` | `Int` |  |
 | `enrolled` | `Boolean` | False for a server that never finished connecting. |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `isPanelHost` | `Boolean` | The machine the old Deplo itself runs on. |
 | `name` | `String` |  |
-| `port` | `Int` | Deprecated: Always null: every server agent links in to Deplo (ADR-0040), so Deplo connects to no port. Goes in the next release. |
 | `problem` | `String` | What keeps the move from starting because of this server, in one sentence. |
 | `reachable` | `Boolean` | The old Deplo reached it just now. Its apps' data can only be copied while it does. |
 | `role` | [`DeploMoveServerRole`](/api-reference/types/enums#deplomoveserverrole) |  |
@@ -971,9 +983,9 @@ Where one of the old Deplo's servers landed here.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | `String` | The old Deplo's server id. |
+| `id` | `ID` | The old Deplo's server id. |
 | `name` | `String` |  |
-| `targetId` | `String` | The server here that takes its place. Null: not copied. |
+| `targetId` | `ID` | The server here that takes its place. Null: not copied. |
 | `targetName` | `String` |  |
 
 ### DeploMoveStatus
@@ -989,7 +1001,7 @@ A Deplo move into this Deplo, as its progress page shows it. Read by its id alon
 | `createdAt` | `String` |  |
 | `error` | `String` | Why the move stopped, or a note left by a cancel or by finishing without the old Deplo. Empty otherwise. |
 | `finishedAt` | `String` |  |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `needsAdminSignIn` | `Boolean` | The copy landed, so cancelling, finishing or skipping needs an instance admin signed in here, and the viewer is not one. |
 | `peerUrl` | `String` | The old Deplo's address. |
 | `rowsCopied` | `Int` |  |
@@ -1015,7 +1027,7 @@ One of this Deplo's own servers, as a place an old server can land.
 | --- | --- | --- |
 | `address` | `String` |  |
 | `canHostWorkloads` | `Boolean` | It runs apps and databases: not a storage, build or migration-source server. |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `isThisMachine` | `Boolean` | The machine this Deplo itself runs on. |
 | `name` | `String` |  |
 
@@ -1026,7 +1038,7 @@ One app or database the move deploys here and fills with its data, databases fir
 | Field | Type | Description |
 | --- | --- | --- |
 | `error` | `String` | Why it failed or was left out, or for a copied one what was not copied. Empty otherwise. |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `kind` | [`DeploMoveWorkloadKind`](/api-reference/types/enums#deplomoveworkloadkind) |  |
 | `name` | `String` |  |
 | `state` | [`DeploMoveWorkloadState`](/api-reference/types/enums#deplomoveworkloadstate) |  |
@@ -1088,7 +1100,7 @@ A single build + release of an app.
 | `commitSignature` | [`CommitSignature`](/api-reference/types/enums#commitsignature) | GitHub's verdict on the commit's signature. Null when it is unsigned, or the repository is not on GitHub. |
 | `createdAt` | `String` |  |
 | `creator` | `String` |  |
-| `creatorProvider` | `String` | The git host `creator` is a login on, when a webhook push started this build (`github`, `gitlab`, `bitbucket`, `gitea`). Null when somebody on this instance ran it. |
+| `creatorProvider` | [`GitProviderKind`](/api-reference/types/enums#gitproviderkind) | The git host `creator` is a login on, when a webhook push started this build (`github`, `gitlab`, `bitbucket`, `gitea`). Null when somebody on this instance ran it. |
 | `creatorUser` | [`VarAuthor`](/api-reference/types/objects#varauthor) |  |
 | `deployKey` | `String` | The stack this build owns: the app slug for production, `<slug>__pr-<n>` for a pull request preview. |
 | `environment` | [`DeploymentEnvironment`](/api-reference/types/enums#deploymentenvironment) |  |
@@ -1104,6 +1116,8 @@ A single build + release of an app.
 | `startedAt` | `String` | When the build was claimed off the queue and started running - the origin `buildDurationMs` is measured from, and what a live build timer counts up from. Null while still queued. |
 | `status` | [`DeploymentStatus`](/api-reference/types/enums#deploymentstatus) |  |
 | `url` | `String` |  |
+| `waitReason` | `String` | What GitHub said when it held this deployment up. |
+| `waitUntil` | `String` | While `queued` because GitHub held it up: when the queue starts it again by itself. A cancel drops the wait. |
 
 ### DestinationRemovalImpact
 
@@ -1156,7 +1170,7 @@ An app or database and the bytes its data keeps on disk.
 | `engine` | `String` |  |
 | `href` | `String` |  |
 | `id` | `ID` |  |
-| `kind` | `String` | "app" or "database". |
+| `kind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 | `logo` | `String` |  |
 | `logoTone` | `String` |  |
 | `name` | `String` |  |
@@ -1189,23 +1203,6 @@ A DNS provider account the caller connected for automatic DNS. Its API token bel
 | `name` | `String` |  |
 | `slug` | `String` |  |
 
-### DockerCleanupRun
-
-One sweep on one server. Its outcome lands in Activity: what was reclaimed, or why it failed.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `actor` | `String` |  |
-| `error` | `String` |  |
-| `finishedAt` | `String` |  |
-| `id` | `ID` |  |
-| `reclaimedBytes` | `Float` |  |
-| `serverId` | `ID` |  |
-| `serverName` | `String` |  |
-| `startedAt` | `String` |  |
-| `status` | [`DockerCleanupRunStatus`](/api-reference/types/enums#dockercleanuprunstatus) |  |
-| `trigger` | [`DockerCleanupTrigger`](/api-reference/types/enums#dockercleanuptrigger) |  |
-
 ### Domain
 
 A routable hostname attached to an app (Traefik router).
@@ -1232,7 +1229,7 @@ A routable hostname attached to an app (Traefik router).
 | `securityHeaders` | `Boolean` | Adds nosniff, same-origin framing and a strict referrer policy to every response. On for a domain added since the setting existed. |
 | `service` | `String` |  |
 | `serviceName` | `String` |  |
-| `source` | `String` |  |
+| `source` | [`DomainSource`](/api-reference/types/enums#domainsource) |  |
 | `ssl` | `Boolean` |  |
 | `status` | [`DomainStatus`](/api-reference/types/enums#domainstatus) | DNS verification state. Only `valid` is confirmed: `cloudflare` means the host is proxied and its origin cannot be checked from DNS, so it is routed but unverified. A `misconfigured` host is off the router unless `proxied` declares another proxy answers for it. See the DomainStatus enum. |
 | `stripPrefix` | `Boolean` |  |
@@ -1279,7 +1276,7 @@ A per-Project, first-class isolated deploy target (Development/Preview/Productio
 | `gitBranch` | `String` |  |
 | `id` | `ID` |  |
 | `isDefault` | `Boolean` |  |
-| `kind` | `String` |  |
+| `kind` | [`EnvironmentKind`](/api-reference/types/enums#environmentkind) |  |
 | `name` | `String` |  |
 | `position` | `Int` |  |
 | `projectId` | `ID` |  |
@@ -1314,6 +1311,28 @@ Output of an exec'd console command.
 | --- | --- | --- |
 | `detach` | `Boolean` |  |
 | `output` | `String` |  |
+
+### ExperimentalFeature
+
+A feature still in testing that the experimental features switch turns on.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `description` | `String` |  |
+| `key` | `String` |  |
+| `label` | `String` |  |
+| `lockedOn` | `String` | Why experimental features cannot be turned off right now. |
+| `offConsequence` | `String` | What stops working when experimental features go off while it is in use. |
+| `usage` | `String` | What uses it now, e.g. "2 apps"; null when nothing does. |
+
+### ExperimentalFeatures
+
+One instance switch for every feature still in testing. Off until an instance admin turns it on.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `enabled` | `Boolean` |  |
+| `features` | [`[ExperimentalFeature!]`](/api-reference/types/objects#experimentalfeature) |  |
 
 ### FleetAgent
 
@@ -1388,9 +1407,9 @@ A team-wide grouping of apps on the Overview. Apps reference their folder via `A
 | `teamId` | `ID` |  |
 | `updatedAt` | `String` |  |
 
-### FolderGrant
+### FolderAccess
 
-A user's access to a folder: the owner (isOwner=true, implicit) or a grantee the owner has shared it with, plus their effective capabilities.
+A user's access to a folder: the owner (isOwner=true, implicit) or a member the owner has shared it with, plus their effective capabilities.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -1405,7 +1424,7 @@ A user's access to a folder: the owner (isOwner=true, implicit) or a grantee the
 
 ### FolderShareCandidate
 
-A team member who could be granted access to a folder (used to populate the Share dialog's picker).
+A team member the folder could be shared with (used to populate the Share dialog's picker).
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -1443,7 +1462,7 @@ A team's stored credentials for one git host that is not GitHub. The token is ne
 | `id` | `ID` |  |
 | `label` | `String` |  |
 | `lastCheckedAt` | `String` |  |
-| `provider` | `String` | gitlab \| bitbucket \| gitea \| git. |
+| `provider` | [`GitConnectionProvider`](/api-reference/types/enums#gitconnectionprovider) |  |
 | `tokenExpiresAt` | `String` |  |
 | `username` | `String` |  |
 
@@ -1500,19 +1519,6 @@ An open pull request on the app's repository.
 | `title` | `String` |  |
 | `updatedAt` | `String` |  |
 
-### GithubRepo
-
-A repository the installation can list and clone.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `defaultBranch` | `String` |  |
-| `fullName` | `String` |  |
-| `name` | `String` |  |
-| `private` | `Boolean` |  |
-| `updatedAt` | `String` |  |
-| `url` | `String` |  |
-
 ### GitProvider
 
 A git host Deplo can connect to, other than GitHub (beta).
@@ -1522,7 +1528,7 @@ A git host Deplo can connect to, other than GitHub (beta).
 | `defaultBaseUrl` | `String` |  |
 | `defaultUsername` | `String` |  |
 | `hasApi` | `Boolean` |  |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `label` | `String` |  |
 | `tokenHelpUrl` | `String` | Where to create the token. Pass the connection's own baseUrl for a self-hosted host. Arguments: `baseUrl: String`. |
 | `tokenScopes` | `String` | The scopes to tick when creating the token, as one line. |
@@ -1603,7 +1609,7 @@ Settings that belong to this Deplo instance rather than to a team or a host: the
 | Field | Type | Description |
 | --- | --- | --- |
 | `build` | `String` | The running build as the update log names it: v1.2.3, or v1.2.3 (dev abc1234) when developer mode built it. |
-| `deploHostId` | `String` |  |
+| `deploHostId` | `ID` |  |
 | `deploHostIp` | `String` | The IPv4 an A record for the panel's domain should point at. |
 | `deploHostName` | `String` |  |
 | `logMaxDays` | `Int` | How far back the log viewer's time range may reach, in days. Instance-wide because the logs live on the host, which several teams share. It bounds what may be ASKED for and nothing else: docker rotates its json-file logs by size, so no setting here makes the host actually hold that much. |
@@ -1611,7 +1617,7 @@ Settings that belong to this Deplo instance rather than to a team or a host: the
 | `panelFallbackUrl` | `String` | The generated address the panel also answers on, over https (https://deplo-&lt;hexip>.deplo.site). On unless an instance admin turned it off: it is the way back in when the panel's domain, its DNS or its certificate stops working, and it resolves to this server with nothing to set up. Null only when Deplo cannot work out an address of its own that anyone else could reach. |
 | `panelTunnelHostname` | `String` | The address a Cloudflare Tunnel serves the panel on, or null while none does. While one does, the panel's address and its HTTPS are the tunnel's to change. |
 | `panelUrl` | `String` | The address Deplo uses for itself right now. Every install command, deploy hook URL and invite link is built from it. |
-| `panelUrlSource` | `String` | `stored` (set here), `environment` (DEPLO_PUBLIC_URL, set at install time) or `request` (derived from the browser's own host, which is a guess). |
+| `panelUrlSource` | [`PanelUrlSource`](/api-reference/types/enums#panelurlsource) | `stored` (set here), `environment` (DEPLO_PUBLIC_URL, set at install time) or `request` (derived from the browser's own host, which is a guess). |
 | `storedPanelUrl` | `String` |  |
 | `usageReportLastSentAt` | `String` | When the last Usage report left, or null when none ever has. |
 | `usageReportsEnabled` | `Boolean` | Whether this instance sends Deplo one anonymous Usage report a day: versions, counts and feature switches, keyed by a random instance id, never a hostname, address, name or email. On by default; any instance admin may turn it off, and nothing more is sent from that moment. |
@@ -1622,7 +1628,7 @@ Settings that belong to this Deplo instance rather than to a team or a host: the
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `level` | `String` |  |
+| `level` | [`LogLevel`](/api-reference/types/enums#loglevel) |  |
 | `text` | `String` |  |
 | `ts` | `String` |  |
 
@@ -1673,7 +1679,7 @@ A user's membership in the active team (no email exposed).
 | `isPrimaryOwner` | `Boolean` |  |
 | `membershipId` | `ID` |  |
 | `name` | `String` |  |
-| `role` | [`Role`](/api-reference/types/enums#role) | The member's RANK (only `owner` outranks). For what to show, read `roleName`. |
+| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | Only `owner` outranks. For what to show, read `roleName`. |
 | `roleId` | `ID` | The assigned team role, or null when the member holds a hand-picked capability set. |
 | `roleName` | `String` | The assigned role's name, or null for a custom set. |
 | `userId` | `ID` |  |
@@ -1706,15 +1712,15 @@ An already-imported service whose data can still be moved over from the panel.
 | `notes` | `[String!]` |  |
 | `path` | `String` |  |
 | `running` | `Boolean` | Still up over there. Moving the data stops it, which is the point of a cutover. |
-| `sourceId` | `String` |  |
+| `sourceId` | `ID` |  |
 | `sourceKind` | `String` |  |
 | `sourceName` | `String` |  |
 | `sourceReachable` | `Boolean` | Whether the machine holding this data ANSWERS Deplo right now - a live Hello, not the stored status, which can be minutes old. False means the copy cannot start at all, and the caller must not begin it: one unreachable machine is one refusal, not one failure per service. |
-| `sourceServerId` | `String` |  |
-| `targetId` | `String` |  |
-| `targetKind` | `String` |  |
+| `sourceServerId` | `ID` |  |
+| `targetId` | `ID` |  |
+| `targetKind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 | `targetName` | `String` |  |
-| `targetServerId` | `String` |  |
+| `targetServerId` | `ID` |  |
 | `volumes` | [`[MigrationDataVolume!]`](/api-reference/types/objects#migrationdatavolume) |  |
 
 ### MigrationDataVolume
@@ -1762,9 +1768,28 @@ What an import would do, read from the source instance without writing anything.
 | Field | Type | Description |
 | --- | --- | --- |
 | `exists` | `Boolean` | An environment of that name is already in the matching project - the panel's `production` maps onto the one every Deplo project starts with. |
+| `items` | [`[MigrationPlanItem!]`](/api-reference/types/objects#migrationplanitem) |  |
 | `name` | `String` |  |
-| `services` | [`[MigrationPlanService!]`](/api-reference/types/objects#migrationplanservice) |  |
-| `sourceId` | `String` |  |
+| `sourceId` | `ID` |  |
+
+### MigrationPlanItem
+
+One thing on the panel (an application, a compose stack, or a database) as it would land here.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `buildsFromSource` | `Boolean` | Whether Deplo would ever compile this. False for a compose stack, a prebuilt image and a database - all of them deploy as they are, so a build server would have nothing to do for them. |
+| `domains` | `[String!]` | The hostnames that would come across. The panel's generated throwaway hosts (traefik.me, sslip.io, nip.io, deplo.site) are already dropped - Deplo mints its own. |
+| `engine` | `String` | Deplo's own engine id for a database (`mongo` over there is `mongodb` here), so a client can show the engine's brand mark. Null for anything that is not a database Deplo has. |
+| `exposedPort` | `Int` | The host port this database publishes over there, so a review can say what will be published and offer another port when that one is taken here. Describes the SOURCE: it is reported whether or not the caller holds the publish-ports grant, and null only for something that is not a database or publishes nothing. |
+| `kind` | `String` | What it is over there: application, compose, or one of the panel's database engines. |
+| `logo` | `String` | The icon this service would arrive with, as an inline data-URI, or null when it has none. Already validated against what Deplo will store, so a client can render it as-is. |
+| `name` | `String` |  |
+| `notes` | `[String!]` | What will not come across, or will need a look afterwards. |
+| `sourceId` | `ID` |  |
+| `sourceServerId` | `ID` | The panel's server it runs on. Empty string means the panel's own host, which has no server row over there. |
+| `status` | [`MigrationPlanStatus`](/api-reference/types/enums#migrationplanstatus) |  |
+| `targetKind` | `String` | app or database, or null when Deplo has no equivalent. |
 
 ### MigrationPlanMember
 
@@ -1787,7 +1812,7 @@ Someone in the team or organization the token reads. Empty when the token belong
 | `environments` | [`[MigrationPlanEnvironment!]`](/api-reference/types/objects#migrationplanenvironment) |  |
 | `exists` | `Boolean` |  |
 | `name` | `String` |  |
-| `sourceId` | `String` |  |
+| `sourceId` | `ID` |  |
 
 ### MigrationPlanServer
 
@@ -1796,31 +1821,12 @@ One machine behind the source instance. The FIRST entry is always the host the s
 | Field | Type | Description |
 | --- | --- | --- |
 | `cloudflare` | `Boolean` | That address resolves into Cloudflare's proxy ranges, so it answers as the proxy: no agent can ever be dialled on it, and the machine's own IP has to be given instead. |
-| `deploServerId` | `String` | The Deplo server at that same address, or null when Deplo has no agent there. Data cannot be copied off a machine Deplo cannot reach: a volume is read by the agent ON its host, and agents cannot dial each other. |
+| `deploServerId` | `ID` | The Deplo server at that same address, or null when Deplo has no agent there. Data cannot be copied off a machine Deplo cannot reach: a volume is read by the agent ON its host, and agents cannot dial each other. |
 | `deploServerName` | `String` |  |
 | `deploServerOnline` | `Boolean` | Whether that server's agent answers. A row a failed attempt left behind sits at the same address and is matched all the same, so this - not the id - is what says the machine is ready to be read. |
 | `ipAddress` | `String` |  |
 | `name` | `String` |  |
-| `sourceId` | `String` |  |
-
-### MigrationPlanService
-
-One service on the panel (an application, a compose stack, or a database) as it would land here.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `buildsFromSource` | `Boolean` | Whether Deplo would ever compile this. False for a compose stack, a prebuilt image and a database - all of them deploy as they are, so a build server would have nothing to do for them. |
-| `domains` | `[String!]` | The hostnames that would come across. The panel's generated throwaway hosts (traefik.me, sslip.io, nip.io, deplo.site) are already dropped - Deplo mints its own. |
-| `engine` | `String` | Deplo's own engine id for a database (`mongo` over there is `mongodb` here), so a client can show the engine's brand mark. Null for anything that is not a database Deplo has. |
-| `exposedPort` | `Int` | The host port this database publishes over there, so a review can say what will be published and offer another port when that one is taken here. Describes the SOURCE: it is reported whether or not the caller holds the publish-ports grant, and null only for something that is not a database or publishes nothing. |
-| `kind` | `String` | What it is over there: application, compose, or one of the panel's database engines. |
-| `logo` | `String` | The icon this service would arrive with, as an inline data-URI, or null when it has none. Already validated against what Deplo will store, so a client can render it as-is. |
-| `name` | `String` |  |
-| `notes` | `[String!]` | What will not come across, or will need a look afterwards. |
-| `sourceId` | `String` |  |
-| `sourceServerId` | `String` | The panel's server it runs on. Empty string means the panel's own host, which has no server row over there. |
-| `status` | [`MigrationPlanStatus`](/api-reference/types/enums#migrationplanstatus) |  |
-| `targetKind` | `String` | app or database, or null when Deplo has no equivalent. |
+| `sourceId` | `ID` |  |
 
 ### MigrationProjectResult
 
@@ -1841,8 +1847,8 @@ The panel service a blocked app or database was imported from. Its key is NOT he
 | Field | Type | Description |
 | --- | --- | --- |
 | `platform` | `String` |  |
-| `runId` | `String` |  |
-| `sourceId` | `String` |  |
+| `runId` | `ID` |  |
+| `sourceId` | `ID` |  |
 | `sourceKind` | `String` |  |
 | `sourceName` | `String` |  |
 | `sourceUrl` | `String` |  |
@@ -1874,23 +1880,23 @@ One import, kept after the tab that started it is gone. The API key is stored en
 | `failed` | `Int` |  |
 | `finishedAt` | `String` |  |
 | `heartbeatAt` | `String` | When the control plane driving this run last said it was alive, or null while nothing has picked it up. A run is a row that says `running` whether or not anybody is driving it, so this is the only honest answer to "is it actually doing something": older than 90 seconds (or null) means no runner has it, and the next tick anywhere on the instance will take it over. |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `items` | [`[MigrationRunItem!]`](/api-reference/types/objects#migrationrunitem) | The report. Only loaded by the single-run query. |
 | `lastPath` | `String` | The last thing this run touched, as `Project / Environment / service`. Filled in only by the live `activeMigration` feed - the history list leaves it null, because a finished run says where it got to with its whole report. It is the only record of a run's POSITION that survives the tab: the loop lives in the browser, and so does the plan that knew how many projects there were. |
 | `manual` | `Int` | Lines for your information. What keeps an app from running is counted in `blocking` instead. |
 | `members` | [`[MigrationInvite!]`](/api-reference/types/objects#migrationinvite) | The people the panel listed on this team, as the run recorded them - who was added, and who was handed a link. Only the session query loads them. |
 | `orgName` | `String` |  |
-| `phase` | `String` | `config` \| `data` \| `done`. Which half the run is in - the two count different things, so their step numbers are not one scale. |
+| `phase` | [`MigrationRunPhase`](/api-reference/types/enums#migrationrunphase) | `config` \| `data` \| `done`. Which half the run is in - the two count different things, so their step numbers are not one scale. |
 | `platform` | [`MigrationPlatform`](/api-reference/types/enums#migrationplatform) | Which product this run read. Decided once, when it connected. |
-| `sessionId` | `String` | The runs of ONE walk of the wizard share this: several teams of the same panel are several runs, brought over one after another by the control plane. Null on runs made before the queue left the browser. |
+| `sessionId` | `ID` | The runs of ONE walk of the wizard share this: several teams of the same panel are several runs, brought over one after another by the control plane. Null on runs made before the queue left the browser. |
 | `skipped` | `Int` |  |
 | `sourceUrl` | `String` |  |
 | `startedAt` | `String` |  |
-| `status` | `String` | running \| done \| failed. A run left open by a closed tab is failed as `Interrupted` by the next one. |
+| `status` | [`MigrationRunStatus`](/api-reference/types/enums#migrationrunstatus) | running \| done \| failed. A run left open by a closed tab is failed as `Interrupted` by the next one. |
 | `stepLabel` | `String` |  |
 | `stopRequested` | `Boolean` | Somebody asked it to stop. The runner notices between steps - never mid-call, because a call already sent finishes on the far side whatever this row says. |
 | `teamAvatarUrl` | `String` |  |
-| `teamId` | `String` | The Deplo team this run landed in. |
+| `teamId` | `ID` | The Deplo team this run landed in. |
 | `teamName` | `String` |  |
 | `teamSlug` | `String` |  |
 | `totalSteps` | `Int` |  |
@@ -1906,8 +1912,8 @@ One import, kept after the tab that started it is gone. The API key is stored en
 | `path` | `String` | Where it was over there: `Project / Environment / service`. |
 | `sourceKind` | `String` |  |
 | `sourceName` | `String` |  |
-| `targetId` | `String` |  |
-| `targetKind` | `String` |  |
+| `targetId` | `ID` |  |
+| `targetKind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 
 ### MigrationSourceTeam
 
@@ -1917,7 +1923,7 @@ Which team of the panel one token reads. A token belongs to exactly one team on 
 | --- | --- | --- |
 | `otherTeams` | `[String!]` | The panel's other teams, by name, so the ones no token covers yet can be named. Null means the panel cannot say - always the case on Coolify, whose team listing is filtered down to the token's own team. |
 | `platform` | [`MigrationPlatform`](/api-reference/types/enums#migrationplatform) |  |
-| `teamId` | `String` | The team's own id over there, which is how two tokens of ONE team are told apart from two tokens of two teams. Null when the panel would not say. |
+| `teamId` | `ID` | The team's own id over there, which is how two tokens of ONE team are told apart from two tokens of two teams. Null when the panel would not say. |
 | `teamName` | `String` |  |
 
 ### MonitoringSettings
@@ -1937,6 +1943,27 @@ A fresh move code. This is the only time it is returned: Deplo keeps only its ha
 | --- | --- | --- |
 | `code` | `String` | The `dmove_...` code to paste on the new Deplo. It lets that Deplo read every secret and every app's data, so treat it like the keys to the whole instance. |
 | `expiresAt` | `String` | When the code stops working if no new Deplo has used it. Once used, it lives until the copy finishes or is cancelled. |
+
+### NotificationChannel
+
+Where a team is told about deploys and alerts. Which fields matter depends on `kind`; a credential is never returned, only whether one is set.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `alerts` | [`[NotificationAlert!]`](/api-reference/types/enums#notificationalert) |  |
+| `emailFrom` | `String` |  |
+| `emailProvider` | [`EmailProvider`](/api-reference/types/enums#emailprovider) |  |
+| `enabled` | `Boolean` |  |
+| `id` | `ID` |  |
+| `kind` | [`NotificationChannelKind`](/api-reference/types/enums#notificationchannelkind) |  |
+| `name` | `String` |  |
+| `secret2Set` | `Boolean` | Whether `secret2` is stored: the Resend API key. |
+| `secretSet` | `Boolean` | Whether `secret` is stored: the Telegram bot token or the SMTP password. |
+| `smtpHost` | `String` |  |
+| `smtpPort` | `Int` |  |
+| `smtpUser` | `String` |  |
+| `target` | `String` | The address (email) or chat id (telegram). |
+| `url` | `String` | The webhook URL (discord, slack, msteams, webhook). Masked for an API token; saving the mask back keeps the stored one. |
 
 ### OverviewAppState
 
@@ -2019,7 +2046,7 @@ The Cloudflare Tunnel the panel can be served through: a connector on the panel'
 | `enabled` | `Boolean` |  |
 | `error` | `String` | Why Cloudflare could not be asked how the tunnel is doing. |
 | `hostname` | `String` |  |
-| `status` | `String` | What Cloudflare says, live: `healthy`, `degraded`, `down`, `inactive` (never connected), or `unknown` when it could not be asked. Null while the tunnel is off. |
+| `status` | [`PanelTunnelStatus`](/api-reference/types/enums#paneltunnelstatus) | What Cloudflare says, live: `healthy`, `degraded`, `down`, `inactive` (never connected), or `unknown` when it could not be asked. Null while the tunnel is off. |
 | `unavailable` | `String` | Why a tunnel cannot be turned on here: the server running Deplo is not added, or its proxy is not one Deplo installed. |
 | `warning` | `String` | Something the change just made could not finish, such as deleting the old tunnel in Cloudflare. |
 
@@ -2030,7 +2057,7 @@ A WebAuthn credential on this account. Carries no key material: the public key a
 | Field | Type | Description |
 | --- | --- | --- |
 | `createdAt` | `String` |  |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `kind` | [`PasskeyKind`](/api-reference/types/enums#passkeykind) |  |
 | `name` | `String` | The label shown in the list, e.g. "Chrome on macOS". |
 | `usableHere` | `Boolean` | False for a credential minted for a different address of this panel: the browser will not offer it here, so the only thing to do with it is remove it. |
@@ -2042,7 +2069,7 @@ A preview-only variable override. Write-only, like every stored secret: the valu
 | Field | Type | Description |
 | --- | --- | --- |
 | `key` | `String` |  |
-| `type` | `String` |  |
+| `type` | [`EnvVarType`](/api-reference/types/enums#envvartype) |  |
 | `updatedAt` | `String` |  |
 
 ### Project
@@ -2071,7 +2098,7 @@ A host port an app publishes, for what the proxy cannot route - a game server, a
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `ID` |  |
-| `protocol` | `String` |  |
+| `protocol` | [`PortProtocol`](/api-reference/types/enums#portprotocol) |  |
 | `published` | `Int` | The port on the host. |
 | `target` | `Int` | The port inside the container. |
 
@@ -2083,7 +2110,7 @@ What Deplo read in a repository before an app exists for it: the JavaScript fram
 | --- | --- | --- |
 | `buildCommand` | `String` | The repository's own build script, spelled for its lockfile's package manager (e.g. "pnpm run build"). |
 | `defaultPort` | `Int` | The port this framework's production server binds when nothing tells it otherwise - what a new app's container port defaults to. |
-| `id` | `String` | Stable framework id, e.g. "nextjs" - also the key for its brand mark. Null for a repo with no framework Deplo knows. |
+| `id` | `ID` | Stable framework id, e.g. "nextjs" - also the key for its brand mark. Null for a repo with no framework Deplo knows. |
 | `name` | `String` | Display name, e.g. "Next.js". |
 | `startCommand` | `String` | The FRAMEWORK's own production start, for one no builder derives a start for (SvelteKit on adapter-node, AdonisJS). Never the repo's `start` script, which is as often its dev server. |
 | `staticOutput` | `String` | The directory to SERVE, for a framework whose production artifact is a directory no builder serves (Gatsby, Eleventy, Docusaurus, and an Angular workspace, whose path carries its project's name). |
@@ -2165,7 +2192,7 @@ One workload that could not be restarted, and why.
 | Field | Type | Description |
 | --- | --- | --- |
 | `error` | `String` | The failure, verbatim from the host. |
-| `kind` | `String` | "app" or "database". |
+| `kind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 | `name` | `String` |  |
 
 ### RoleScope
@@ -2174,10 +2201,23 @@ The projects, folders and apps a role reaches. A folder brings its whole subtree
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appIds` | `[String!]` |  |
-| `environmentIds` | `[String!]` |  |
-| `folderIds` | `[String!]` |  |
-| `projectIds` | `[String!]` |  |
+| `appIds` | `[ID!]` |  |
+| `environmentIds` | `[ID!]` |  |
+| `folderIds` | `[ID!]` |  |
+| `projectIds` | `[ID!]` |  |
+
+### RunningDeploUpdate
+
+The update of Deplo under way. It ends when the new version boots, or when the old one comes back.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `actor` | `String` | Who clicked Update; null for the automatic updates. |
+| `commit` | `String` | Developer mode's commit being built, abbreviated. |
+| `logPath` | `String` |  |
+| `mine` | `Boolean` | Started by the signed-in user. |
+| `stalled` | `Boolean` | Running well past the time it takes, so Update is offered again. |
+| `version` | `String` |  |
 
 ### RuntimeContainer
 
@@ -2254,7 +2294,7 @@ A cron job a search matched, with the app or database it runs on.
 | `id` | `ID` |  |
 | `name` | `String` |  |
 | `schedule` | `String` |  |
-| `targetKind` | `String` |  |
+| `targetKind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 | `targetName` | `String` |  |
 | `targetRef` | `String` | The app's SLUG or the database's ID - the deep link, either way. |
 | `team` | [`SearchTeam`](/api-reference/types/objects#searchteam) |  |
@@ -2292,7 +2332,7 @@ An environment a search matched, with the project it is in.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `ID` |  |
-| `kind` | `String` |  |
+| `kind` | [`EnvironmentKind`](/api-reference/types/enums#environmentkind) |  |
 | `name` | `String` |  |
 | `projectId` | `ID` |  |
 | `projectName` | `String` |  |
@@ -2408,7 +2448,7 @@ An app or database with security updates to apply.
 | `databaseType` | [`DatabaseType`](/api-reference/types/enums#databasetype) |  |
 | `exploited` | `Int` |  |
 | `id` | `ID` |  |
-| `kind` | `String` | `app` or `database`. |
+| `kind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 | `logo` | `String` |  |
 | `logoTone` | `String` |  |
 | `name` | `String` |  |
@@ -2420,7 +2460,6 @@ One known vulnerability in a package an app or database runs.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `actionable` | `Boolean` | Deprecated: Use `counted`, which it always equals. |
 | `conditional` | `Boolean` | True when the flaw needs the package set up a certain way: its CVSS attack complexity is high. A conditional critical flaw is listed as `high`. |
 | `counted` | `Boolean` | True when it is critical or already used in attacks, in the app's own dependencies or the software its image ships. Only these count in `count` and send alerts. |
 | `cve` | `String` |  |
@@ -2444,7 +2483,7 @@ One known vulnerability in a package an app or database runs.
 | `service` | `String` | The compose service it was found in; empty for a single-container app. |
 | `summary` | `String` |  |
 | `via` | `[String!]` | Who pulls the package in, from its parent up to the app's own dependency; empty for a direct one or when Deplo cannot tell. An indirect one is fixed with an override. |
-| `vulnId` | `String` | The OSV id, for example GHSA-xvch-5gv4-984h or GO-2024-2687. |
+| `vulnId` | `ID` | The OSV id, for example GHSA-xvch-5gv4-984h or GO-2024-2687. |
 
 ### SecurityUpdateGroup
 
@@ -2487,11 +2526,10 @@ The security updates of one app or database, from the package lists of the image
 
 ### SecurityUpdatesStatus
 
-The instance-wide switch and the health of the last checks.
+The health of the last checks, which are always on.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `enabled` | `Boolean` |  |
 | `failingSince` | `String` | Since when OSV.dev could not be reached; null while checks succeed. |
 | `lastCheckedAt` | `String` |  |
 
@@ -2501,12 +2539,11 @@ A connected host running deployments (reached via its agent).
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `agentPort` | `Int` | Always null: Deplo connects to no server's agent. Deprecated: Always null: every server agent links in to Deplo (ADR-0040), so Deplo connects to no port. Goes in the next release. |
 | `agentUpdate` | [`ServerAgentUpdate`](/api-reference/types/objects#serveragentupdate) | Deplo's update of this server's agent, while one is in flight or has failed. Null otherwise. Requires instanceAdmin. |
 | `agentUsable` | `Boolean` | Whether this Deplo talks to the server's agent at all. False when the agent is older than the minimum this version of Deplo supports, which it updates on its own; when the server has not connected to Deplo yet, which it does by itself once it can; or when it can never connect (its agent too old to, or left behind at an update stop on a version Deplo never read), which only reinstalling its server agent fixes. Everything on the server is refused meanwhile, though its apps keep running. True while it is not provisioned yet. |
 | `agentVersion` | `String` | The agent binary version last reported by this server on its last Hello. Null until the server's agent has called home and been provisioned. |
 | `allTeams` | `Boolean` | True (the default) when every team may target this server. False restricts it to `teams` (Settings -> Servers -> Team access). |
-| `buildFallback` | `Boolean` | Whether this host compiles for an app whose own build server could not be reached. On by default for the Deplo host and off for every other server, until setServerBuildFallback says otherwise. An app opts out of the whole chain with setAppBuildServer's buildFallback. |
+| `buildFallback` | `Boolean` | Whether this host compiles for an app whose own build server could not be reached. On by default for the Deplo host and off for every other server, until setServerBuildFallback says otherwise. An app opts out of the whole chain with updateAppSettings' buildFallback. |
 | `connectedFrom` | `String` | Where this server's agent link last came from, as the panel's proxy saw it. Information only: a server is known by its agent's key, never by an address, and two servers may share one (several machines behind one router). |
 | `cpuCores` | `Int` |  |
 | `createdAt` | `String` |  |
@@ -2526,7 +2563,7 @@ A connected host running deployments (reached via its agent).
 | `name` | `String` |  |
 | `preferredAddress` | `String` | The IPv4 or IPv6 an admin typed for this server's generated (.deplo.site) domains; null reads it automatically (generatedAddressFamily). setServerPreferredAddress changes it. |
 | `provisioned` | `Boolean` | True once the server's agent has called home and been trusted. |
-| `role` | `String` | What this server is for: "everything" (the default), "build" (Docker but no proxy; it compiles for other hosts and runs nothing), "storage" (no Docker; it only holds backups) or "import" (a MIGRATION SOURCE: another platform's host, registered by the import wizard to read its volumes, out of every deploy and build picker and swept by nothing). Only the build axis is changeable after installation; "import" is refused by setServerRole in both directions. |
+| `role` | [`ServerRole`](/api-reference/types/enums#serverrole) | What this server is for: everything (the default), build (Docker but no proxy; it compiles for other hosts and runs nothing), storage (no Docker; it only holds backups) or import (a MIGRATION SOURCE: another platform's host, registered by the import wizard to read its volumes, out of every deploy and build picker and swept by nothing). Only the build axis is changeable after installation; import is refused by setServerRole in both directions. |
 | `status` | [`ServerStatus`](/api-reference/types/enums#serverstatus) |  |
 | `statusCheckedAt` | `String` | When `status` was last OBSERVED (ISO) - by a live agent Hello, or, for a server whose agent links in, by its link staying away - or null if it never has been. Read it WITH `status`: the pair is a timestamped observation, not a standing claim, and a client that shows the status without qualifying its age is showing a value that may be hours old. Never fabricated - a probe that times out or is throttled writes nothing. |
 | `statusMessage` | `String` | Why `status` is not `online` - e.g. "The agent is up but Docker is unreachable". Null when online or never probed. Requires instanceAdmin. |
@@ -2558,7 +2595,7 @@ What takes a server's disk, measured at most every few minutes.
 | Field | Type | Description |
 | --- | --- | --- |
 | `cleanableBytes` | `Float` | What a cleanup would free now; null when unknown. |
-| `measuredAt` | `Float` | Epoch milliseconds. |
+| `measuredAt` | `String` |  |
 | `workloads` | [`[DiskWorkload!]`](/api-reference/types/objects#diskworkload) | Apps and databases keeping data, biggest first. |
 
 ### ServerHostInfo
@@ -2623,7 +2660,7 @@ One row of a server readiness report: a single thing Deplo could verify about th
 | `detail` | `String` | What we found. Drawn from a closed, curated set whenever it describes a failure, never a raw agent error (which would leak the pinned certificate fingerprint and the dial address). |
 | `group` | [`ServerReadinessGroup`](/api-reference/types/enums#serverreadinessgroup) |  |
 | `hint` | `String` | What to do about it. Null on a `pass` row. |
-| `id` | `String` | Stable row id, e.g. "docker.available" or "build.railpack". |
+| `id` | `ID` | Stable row id, e.g. "docker.available" or "build.railpack". |
 | `label` | `String` |  |
 | `severity` | [`ServerReadinessSeverity`](/api-reference/types/enums#serverreadinessseverity) |  |
 
@@ -2635,7 +2672,7 @@ A live, never-persisted answer to 'is this host set up to run deployments?'. Ass
 | --- | --- | --- |
 | `checkedAt` | `String` | When the probe STARTED (ISO). Never fabricated. |
 | `checks` | [`[ServerReadinessCheck!]`](/api-reference/types/objects#serverreadinesscheck) |  |
-| `serverId` | `String` |  |
+| `serverId` | `ID` |  |
 | `serverName` | `String` |  |
 | `summary` | `String` | One sentence for the banner. |
 | `verdict` | [`ServerReadinessVerdict`](/api-reference/types/enums#serverreadinessverdict) |  |
@@ -2732,7 +2769,7 @@ An app or database placed on a server, with its live status and usage.
 | `environment` | `String` |  |
 | `href` | `String` | Its page, or null when the viewer is not in the owning team. |
 | `id` | `ID` |  |
-| `kind` | `String` | "app" or "database". |
+| `kind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
 | `logo` | `String` |  |
 | `logoTone` | `String` |  |
 | `memUsed` | `Float` |  |
@@ -2812,7 +2849,7 @@ This Deplo's side of a Deplo move, as the old Deplo.
 | `createdAt` | `String` |  |
 | `expiresAt` | `String` | Set only while the code is armed: a bound code lives until the copy finishes or is cancelled. |
 | `finishedAt` | `String` | When the copy finished, once it is done. |
-| `id` | `String` |  |
+| `id` | `ID` |  |
 | `peerUrl` | `String` | The new Deplo's address, once one has connected with the code. |
 | `startedBy` | `String` |  |
 | `state` | [`SourceMoveState`](/api-reference/types/enums#sourcemovestate) |  |
@@ -2836,7 +2873,7 @@ The takeover this instance is in the middle of. Null on an ordinary install.
 | `dataLoss` | `[String!]` | Services of every finished run that arrived without their data. The cutover stops the old panel for good (its volumes stay on the disk, unread), so requestTakeover refuses unless acceptDataLoss says so. |
 | `error` | `String` | Why the last cutover rolled back, in the installer's words. Null unless the state is failed. |
 | `platform` | [`TakeoverPlatform`](/api-reference/types/enums#takeoverplatform) |  |
-| `runId` | `String` |  |
+| `runId` | `ID` |  |
 | `seenExternalRequest` | `Boolean` | Whether anything but the installer has ever reached this panel. False means its port is probably closed, not that nobody has looked. |
 | `state` | [`TakeoverState`](/api-reference/types/enums#takeoverstate) |  |
 
@@ -2885,7 +2922,7 @@ A team the viewer belongs to, carrying their role and the team size.
 | `memberCount` | `Int` |  |
 | `name` | `String` |  |
 | `plan` | [`TeamPlan`](/api-reference/types/enums#teamplan) |  |
-| `role` | `String` |  |
+| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) |  |
 | `slug` | `String` |  |
 
 ### TeamRole
@@ -2894,7 +2931,7 @@ A named capability set members of the active team can be assigned. Three default
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `builtinKey` | [`Role`](/api-reference/types/enums#role) | Set for one of the three default roles; null for a role the team created. |
+| `builtinKey` | [`DefaultRole`](/api-reference/types/enums#defaultrole) | Set for one of the three default roles; null for a role the team created. |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) | Exactly what a member holding this role can do. `view` is always included. |
 | `createdAt` | `String` |  |
 | `description` | `String` |  |
@@ -2950,6 +2987,7 @@ Result of checking the upstream GitHub repository for a newer Deplo release.
 | `next` | `String` | The version Update installs: `latest`, or the update stop this instance has to pass first. Null when there is nothing to install. |
 | `nextIsStop` | `Boolean` | `next` is an update stop on the way to `latest`. |
 | `publishedAt` | `String` |  |
+| `retryAt` | `String` | When Check now may ask GitHub again: a minute after the last answer, or when GitHub's limit resets. |
 | `securityFix` | `String` | The release that fixes a known security flaw this instance has, as the newest release declares it. Null when this instance has none. |
 | `stop` | [`UpdateStop`](/api-reference/types/objects#updatestop) | The update stop between this instance and `latest`, while it has not passed it. Before any newer release requires it, this release itself while it is a stop not passed yet. |
 | `strandedServers` | [`[StrandedServer!]`](/api-reference/types/objects#strandedserver) | Offline servers whose agent is older than the minimum the `next` Deplo supports. They cannot update while offline, so they stay unusable until they come back and their agent updates. Empty when there is no update or the release does not say. |
@@ -2962,20 +3000,9 @@ A release this instance must install, and whose conditions it must meet, before 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `leftBehind` | [`[UpdateStopServer!]`](/api-reference/types/objects#updatestopserver) | Deprecated: Always empty: no update stop waits on servers any more (ADR-0041). Goes in the next release. |
 | `reason` | `String` | One plain sentence saying why Update offers what it does. |
 | `version` | `String` |  |
 | `waiting` | `Boolean` | This instance runs the stop and its conditions do not hold yet, so Update offers nothing until they do. |
-| `waitingOn` | [`[UpdateStopServer!]`](/api-reference/types/objects#updatestopserver) | Deprecated: Always empty: no update stop waits on servers any more (ADR-0041). Goes in the next release. |
-
-### UpdateStopServer
-
-A server an update stop named. No stop names one any more: kept one release for older API clients.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `ID` |  |
-| `name` | `String` |  |
 
 ### UsageReportPreview
 
@@ -2983,7 +3010,7 @@ The Usage report this instance would send right now, built live from the same co
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `instanceId` | `String` | The random id the reports are keyed by - quote it to ask Deplo to erase them. Null until the first send mints one; turning the switch off clears it and the next on mints a fresh one. |
+| `instanceId` | `ID` | The random id the reports are keyed by - quote it to ask Deplo to erase them. Null until the first send mints one; turning the switch off clears it and the next on mints a fresh one. |
 | `json` | `String` | The whole document, pretty-printed JSON. |
 | `lastSentAt` | `String` |  |
 
@@ -3014,7 +3041,7 @@ Full per-user detail for the admin editor - the email IS included here.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `role` | [`Role`](/api-reference/types/enums#role) |  |
+| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) |  |
 | `teamAvatarUrl` | `String` |  |
 | `teamId` | `ID` |  |
 | `teamName` | `String` |  |
@@ -3058,12 +3085,12 @@ What one person can do in one team, as an instance admin sets it.
 | --- | --- | --- |
 | `baseCapabilities` | [`[Capability!]`](/api-reference/types/enums#capability) | The set on the membership - their own when they hold one, else their role's. |
 | `customCapabilities` | `Boolean` | That set is theirs, so saving their role no longer rewrites it. |
-| `granular` | `Boolean` | Their reach IS the nodes below: they touch those and nothing else, whatever their role reaches. Stored as the admin's choice, so deleting the last granted node doesn't silently turn it off. |
+| `granular` | `Boolean` | Their reach IS the targets below: they touch those and nothing else, whatever their role reaches. Stored as the admin's choice, so deleting the last target doesn't silently turn it off. |
 | `isFounder` | `Boolean` | The team's primary owner. Their access can't be changed by anyone, instance admins included. |
-| `nodes` | [`[AccessNodeGrant!]`](/api-reference/types/objects#accessnodegrant) |  |
-| `rank` | `String` | `owner` outranks everyone; anything else ranks as a member. |
+| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | Only `owner` outranks. |
 | `roleId` | `ID` |  |
 | `roleName` | `String` |  |
+| `targets` | [`[AccessTarget!]`](/api-reference/types/objects#accesstarget) |  |
 | `teamId` | `ID` |  |
 | `teamName` | `String` |  |
 
@@ -3110,7 +3137,7 @@ A persistent volume mounted into an app - a docker named volume, an app-files bi
 | `propagation` | [`MountPropagation`](/api-reference/types/enums#mountpropagation) |  |
 | `readOnly` | `Boolean` |  |
 | `service` | `String` |  |
-| `type` | `String` |  |
+| `type` | [`VolumeKind`](/api-reference/types/enums#volumekind) |  |
 
 ### WorkloadContainer
 

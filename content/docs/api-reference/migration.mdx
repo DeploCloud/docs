@@ -19,6 +19,8 @@ The source's API key rides every call in `MigrationSourceInput` and is stored on
 
 Needs `create_projects`, or instance admin. Returns [`MigrationSourceTeam`](/api-reference/types/objects#migrationsourceteam).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 WHICH team a token reads, without reading it all. A token covers one team of the panel, so bringing several over takes one token each, and this is what lets the wizard collect them without paying for a full scan per token. Refuses a token that cannot read values, exactly as the scan does. Writes nothing.
 
 | Argument | Type | Description |
@@ -43,6 +45,8 @@ mutation {
 ### `scanMigrationSource`
 
 Needs `create_projects`, or instance admin. Returns [`MigrationPlan`](/api-reference/types/objects#migrationplan).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Read a source panel and describe what an import would do. Works out which product it is when `kind` is omitted. Writes NOTHING, here or there. The per-service detail calls happen now, not at import time, so the preview can already say which hostname belongs to another team, which compose file needs a grant you do not hold, and what has no equivalent here. Answers about the request's team, which needs `create_projects` there - or, with `newTeam`, about a team not made yet, which an instance admin may ask from any team of theirs.
 
@@ -78,6 +82,8 @@ mutation {
 
 Needs `create_projects`. Returns `String`.
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Start a migration and hand it to the control plane. Returns the run id as soon as the plan is DURABLE, not when the migration is done: the loop lives here now, under the identity of whoever started it, so the tab can be closed, reloaded or replaced and the run does not notice. The panel's token is stored encrypted for the length of the run and wiped the moment it leaves `running` - a deliberate reversal of never storing it, made because the alternative is a migration that cannot survive a page reload.
 
 | Argument | Type | Description |
@@ -96,17 +102,17 @@ Start a migration and hand it to the control plane. Returns the run id as soon a
 | `queued.orgName` | `String` |  |
 | `queued.servers` | [`[MigrationServerChoiceInput!]`](/api-reference/types/inputs#migrationserverchoiceinput) |  |
 | `queued.targets` | [`[MigrationRunTargetInput!]!`](/api-reference/types/inputs#migrationruntargetinput) |  |
-| `queued.teamId` | `String` | The Deplo team it lands in. Omit to have one created for it now, named by `newTeamName`. |
+| `queued.teamId` | `ID` | The Deplo team it lands in. Omit to have one created for it now, named by `newTeamName`. |
 | `servers` | [`[MigrationServerChoiceInput!]`](/api-reference/types/inputs#migrationserverchoiceinput) |  |
 | `servers.from` | `String!` |  |
 | `servers.to` | `String!` |  |
 | `targets` | [`[MigrationRunTargetInput!]!`](/api-reference/types/inputs#migrationruntargetinput) |  |
-| `targets.buildServerId` | `String` |  |
+| `targets.buildServerId` | `ID` |  |
 | `targets.exposedPort` | `Int` | A database's host port. THREE values, and the difference matters: omitted keeps the source's own, `null` publishes nothing, a number publishes there. |
-| `targets.projectId` | `String!` |  |
+| `targets.projectId` | `ID!` |  |
 | `targets.projectName` | `String!` | Shown while the run works through it, so the runner needs no second read of the API for a name. |
-| `targets.serverId` | `String` |  |
-| `targets.serviceId` | `String!` | Empty picks the project itself, so a project with nothing in it still comes across. |
+| `targets.serverId` | `ID` |  |
+| `targets.serviceId` | `ID!` | Empty picks the project itself, so a project with nothing in it still comes across. |
 
 ```graphql
 mutation {
@@ -122,6 +128,8 @@ mutation {
 ### `beginMigration`
 
 Needs `create_projects`. Returns `String`.
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Open an import run and return its id. Any run this team left open (a closed tab) is closed as failed first, so the history never shows two live imports.
 
@@ -141,6 +149,8 @@ mutation {
 
 Needs `create_projects`. Returns [`MigrationProjectResult`](/api-reference/types/objects#migrationprojectresult).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Import ONE project from the source panel into the active team: its environments, apps, compose stacks, databases, variables, domains, config files, volumes, resource limits, basic-auth users and crons. Nothing is deployed - the source instance is still answering those hostnames. Anything already here is skipped by name, so running it again resumes an interrupted import instead of duplicating it. One object failing never stops the rest: it becomes a line in the report.
 
 | Argument | Type | Description |
@@ -150,16 +160,16 @@ Import ONE project from the source panel into the active team: its environments,
 | `input.kind` | [`MigrationPlatform`](/api-reference/types/enums#migrationplatform) | Read the panel as this product. Omit it and Deplo works out which it is from the address and the token. One of `coolify`, `deplo`, `dokploy`. |
 | `input.url` | `String!` | The panel's address. Deplo appends the API path itself, so paste the address you open in a browser. |
 | `placements` | [`[MigrationPlacementInput!]`](/api-reference/types/inputs#migrationplacementinput) | Where each service lands, one entry per service. Wins over `servers`, which stays the fallback for anything not listed here. Both are about where a service RUNS; where its data is READ FROM is derived from that machine's own address and is never a caller's choice. A server this team cannot deploy to is refused into a report line, never used. |
-| `placements.buildServerId` | `String` |  |
+| `placements.buildServerId` | `ID` |  |
 | `placements.exposedPort` | `Int` | A database's host port. Omit the field to keep the port it had over there (what the import has always done); send null to publish nothing; send a number to publish there instead - which is how a review resolves a port something else already holds on the target server. Ignored for anything that is not a database. |
-| `placements.serverId` | `String!` |  |
-| `placements.serviceId` | `String!` |  |
-| `projectId` | `String!` | The panel's `projectId` to import. |
-| `runId` | `String!` |  |
+| `placements.serverId` | `ID!` |  |
+| `placements.serviceId` | `ID!` |  |
+| `projectId` | `ID!` | The panel's `projectId` to import. |
+| `runId` | `ID!` |  |
 | `servers` | [`[MigrationServerChoiceInput!]`](/api-reference/types/inputs#migrationserverchoiceinput) |  |
 | `servers.from` | `String!` |  |
 | `servers.to` | `String!` |  |
-| `serviceIds` | `[String!]` | Which of the project's services to import, by their id over there (the `sourceId` a scan reports). Omit to import all of them. A service left out is left out silently - it is a choice, not an outcome, so it produces no report line. An environment nothing was picked from is not created. |
+| `serviceIds` | `[ID!]` | Which of the project's services to import, by their id over there (the `sourceId` a scan reports). Omit to import all of them. A service left out is left out silently - it is a choice, not an outcome, so it produces no report line. An environment nothing was picked from is not created. |
 
 ```graphql
 mutation {
@@ -182,6 +192,8 @@ mutation {
 
 Instance admin only. Returns [`[MigrationInvite!]`](/api-reference/types/objects#migrationinvite).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Bring the source team's people over. Someone who already has a Deplo account is added to this team; everyone else gets a single-use registration link to send them. Passwords cannot travel in either direction, and everyone arrives as a plain member whatever they were over there - the report says who was an owner or admin so it can be granted on purpose.
 
 | Argument | Type | Description |
@@ -190,7 +202,7 @@ Bring the source team's people over. Someone who already has a Deplo account is 
 | `input.apiKey` | `String!` | The panel's API key or token. Dokploy: Settings -> Profile -> API/CLI. Coolify: Keys & Tokens -> API tokens, with `root` ticked - a narrower token cannot read values or stop a service, and Deplo refuses it at Connect. Use an owner's or admin's either way: a plain member's is refused. Another Deplo: an API token there, limited to the one team, with Reveal secret values, Start & stop apps and Start & stop databases. Stored encrypted only for as long as the migration needs it, then wiped. |
 | `input.kind` | [`MigrationPlatform`](/api-reference/types/enums#migrationplatform) | Read the panel as this product. Omit it and Deplo works out which it is from the address and the token. One of `coolify`, `deplo`, `dokploy`. |
 | `input.url` | `String!` | The panel's address. Deplo appends the API path itself, so paste the address you open in a browser. |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -210,11 +222,13 @@ mutation {
 
 Needs `create_projects`. Returns `Boolean`.
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Close the run and settle its totals. Idempotent - a finished run is left alone.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -226,11 +240,13 @@ mutation {
 
 Needs `create_projects`. Returns `Boolean`.
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Close a run somebody stopped part-way, WITHOUT finishing it - the migration sources keep their agents, because re-running is how a stopped migration is resumed.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -241,6 +257,8 @@ mutation {
 ### `abandonMigration`
 
 Needs `create_projects`, or instance admin. Returns `Int`.
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Leaving the wizard behind: take Deplo's agent back off the machines it registered to read, exactly the way finishing does. No-op while a run is in flight (it owns those agents) and after one whose volume copy failed (the bytes are still over there). Returns how many sources it is removing.
 
@@ -254,11 +272,13 @@ mutation {
 
 Needs `create_projects`. Returns [`MigrationRevertResult`](/api-reference/types/objects#migrationrevertresult).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Remove everything this run CREATED in Deplo - apps, databases, and the projects it made. Anything it merely reused is left alone, and the source is not restarted. Each delete keeps its own capability gate, so what the actor may not remove comes back in `failed`.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -275,11 +295,13 @@ mutation {
 
 Needs `create_projects`. Returns `Boolean`.
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 "I am done looking at this run": the migration wizard stops opening on it and shows an empty connect form again. Pressing Finish on the report is what sends it.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -292,6 +314,8 @@ mutation {
 ### `migrationRuns`
 
 Needs `create_projects`. Returns [`[MigrationRun!]`](/api-reference/types/objects#migrationrun).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 This team's import history, newest first. Without the per-run report - read one run for that.
 
@@ -311,11 +335,13 @@ query {
 
 Needs `create_projects`. Returns [`MigrationRun`](/api-reference/types/objects#migrationrun).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 One import with its full report.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 query {
@@ -333,11 +359,13 @@ query {
 
 Instance admin only. Returns [`[MigrationRun!]`](/api-reference/types/objects#migrationrun).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Every team of ONE walk of the wizard, oldest first, with the people each run brought over. A panel with three teams is three runs, started one after another by the control plane - this is what makes them one migration on screen again after the tab that began them is gone. A team still waiting its turn is in here with status `queued`.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `runId` | `String!` | Any run of the session. |
+| `runId` | `ID!` | Any run of the session. |
 
 ```graphql
 query {
@@ -354,6 +382,8 @@ query {
 ### `activeMigration`
 
 Any signed-in principal. Returns [`MigrationRun`](/api-reference/types/objects#migrationrun).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Emits the migration this team currently has in flight - or, once it is done, the finished run until somebody closes its report - or null. Fires once immediately, then whenever a run starts, moves on or ends - it is what the header chip and the wizard's panel read. Deliberately NOT gated on `create_projects`: "somebody is moving a platform into this team right now" is a warning every member needs.
 
@@ -375,6 +405,8 @@ subscription {
 
 Needs `create_projects`. Returns [`[MigrationDataService!]`](/api-reference/types/objects#migrationdataservice).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 The services THIS RUN imported whose DATA can still be moved, with each volume paired to the Deplo one that would receive it (paired by container path, the only identity the two platforms share). Reads both sides and writes nothing. Scoped to the run because the copy WIPES its target before writing: what a service became is a fact the run recorded, never a name that happens to match.
 
 | Argument | Type | Description |
@@ -383,7 +415,7 @@ The services THIS RUN imported whose DATA can still be moved, with each volume p
 | `input.apiKey` | `String!` | The panel's API key or token. Dokploy: Settings -> Profile -> API/CLI. Coolify: Keys & Tokens -> API tokens, with `root` ticked - a narrower token cannot read values or stop a service, and Deplo refuses it at Connect. Use an owner's or admin's either way: a plain member's is refused. Another Deplo: an API token there, limited to the one team, with Reveal secret values, Start & stop apps and Start & stop databases. Stored encrypted only for as long as the migration needs it, then wiped. |
 | `input.kind` | [`MigrationPlatform`](/api-reference/types/enums#migrationplatform) | Read the panel as this product. Omit it and Deplo works out which it is from the address and the token. One of `coolify`, `deplo`, `dokploy`. |
 | `input.url` | `String!` | The panel's address. Deplo appends the API path itself, so paste the address you open in a browser. |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -401,9 +433,11 @@ mutation {
 }
 ```
 
-### `moveMigrationServiceData`
+### `moveMigrationItemData`
 
 Needs `create_projects`. Returns [`MigrationDataMoveResult`](/api-reference/types/objects#migrationdatamoveresult).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Cut ONE service's data over: STOP it on the panel (and leave it stopped - a volume read while its container writes cannot be trusted), then copy every paired volume into the app or database imported from it. A database is started again afterwards and checked, so the report says the engine reads the copied data rather than only that bytes moved. Additionally gated on `restore_backups` on the target, which is what overwriting a resource's data already requires. NEITHER side is taken from the caller: the volumes are derived from the service and the app, and the host the data is read from is derived from that machine's address - naming either would be an instruction to copy any volume on any host over any other one.
 
@@ -413,13 +447,13 @@ Cut ONE service's data over: STOP it on the panel (and leave it stopped - a volu
 | `input.apiKey` | `String!` | The panel's API key or token. Dokploy: Settings -> Profile -> API/CLI. Coolify: Keys & Tokens -> API tokens, with `root` ticked - a narrower token cannot read values or stop a service, and Deplo refuses it at Connect. Use an owner's or admin's either way: a plain member's is refused. Another Deplo: an API token there, limited to the one team, with Reveal secret values, Start & stop apps and Start & stop databases. Stored encrypted only for as long as the migration needs it, then wiped. |
 | `input.kind` | [`MigrationPlatform`](/api-reference/types/enums#migrationplatform) | Read the panel as this product. Omit it and Deplo works out which it is from the address and the token. One of `coolify`, `deplo`, `dokploy`. |
 | `input.url` | `String!` | The panel's address. Deplo appends the API path itself, so paste the address you open in a browser. |
-| `runId` | `String!` |  |
-| `sourceId` | `String!` |  |
+| `runId` | `ID!` |  |
+| `sourceId` | `ID!` |  |
 | `sourceKind` | `String!` |  |
 
 ```graphql
 mutation {
-  moveMigrationServiceData(
+  moveMigrationItemData(
     input: { url: "https://dokploy.example.com", apiKey: "<source panel api key>" }
     runId: "run_9f1c2ab7d3e4f5a6"
     sourceKind: "postgres"
@@ -440,8 +474,8 @@ Where a workload whose data did not come across was imported from, so the copy c
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
-| `kind` | `String!` |  |
+| `id` | `ID!` |  |
+| `kind` | [`WorkloadKind!`](/api-reference/types/enums#workloadkind) | One of `app`, `database`. |
 
 ```graphql
 query {
@@ -462,7 +496,7 @@ Accept that the data a migration or a move could not copy is not coming, and dep
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -484,7 +518,7 @@ Accept that the data a migration could not copy is not coming, and let this data
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -508,13 +542,15 @@ The agent an import needs on the source machine is registered as a migration sou
 
 Instance admin only. Returns `String`.
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Point Deplo at where a machine of this panel really is, and remember it for the next attempt. Its agent links in, so the address is saved without Deplo contacting the machine. Returns null. The source server row is removed at the end of every migration, which is why this is remembered against the SOURCE rather than against that row.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `address` | `String!` |  |
-| `serverId` | `String!` |  |
-| `sourceId` | `String!` | The panel's own machine id. Empty string for the host the panel itself runs on. |
+| `serverId` | `ID!` |  |
+| `sourceId` | `ID!` | The panel's own machine id. Empty string for the host the panel itself runs on. |
 | `url` | `String!` |  |
 
 ```graphql
@@ -532,11 +568,13 @@ mutation {
 
 Needs `create_projects`. Returns `Int`.
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Point a migration at another team: the machines Deplo installed its agent on to READ the panel are granted to the team it now lands in. Called right after switching, since every lookup that reads a source is team-scoped. Refused while a run is in flight in the team being left. Returns how many machines moved.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `fromTeamId` | `String!` |  |
+| `fromTeamId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -568,6 +606,8 @@ A takeover runs after a migration finished on the same machine: the installer st
 
 Instance admin only. Returns [`Takeover`](/api-reference/types/objects#takeover).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 The takeover in progress, or null. The screen that replaces the dashboard reads its own state server-side; this is the poll behind the buttons, and only an instance admin has any.
 
 ```graphql
@@ -585,6 +625,8 @@ query {
 
 Instance admin only. Returns [`TakeoverPreflight`](/api-reference/types/objects#takeoverpreflight).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Null when this panel's own machine is not a server Deplo knows about, which is the one case where none of it can be measured.
 
 ```graphql
@@ -601,6 +643,8 @@ query {
 
 Instance admin only. Returns [`Takeover`](/api-reference/types/objects#takeover).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Hand the machine to Deplo. The installer is waiting for this: it stops the other platform, inherits its certificates, moves Traefik onto 80/443 and the dashboard onto 3000, and then takes the other platform off the disk for good.
 
 | Argument | Type | Description |
@@ -608,7 +652,7 @@ Hand the machine to Deplo. The installer is waiting for this: it stops the other
 | `acceptDataLoss` | `Boolean` | The operator accepts that the services `dataLoss` names lose their data: their copy failed, and the cutover stops the old panel for good. Refused without it while `dataLoss` is not empty. |
 | `discardData` | `Boolean` | A clean install: nothing is brought across, and the other platform is deleted with everything on it. There is no run to check and nothing can be recovered. |
 | `noOtherTeams` | `Boolean` | The operator says this panel has no team left to bring over. Required only when the migration itself says one is still owed, because a token reads a single team and the cutover stops the panel for good. |
-| `runId` | `String` | The migration that finished. Required unless `discardData` says nothing is being brought across. |
+| `runId` | `ID` | The migration that finished. Required unless `discardData` says nothing is being brought across. |
 
 ```graphql
 mutation {
@@ -623,6 +667,8 @@ mutation {
 ### `cancelTakeover`
 
 Instance admin only. Returns [`TakeoverCancelResult`](/api-reference/types/objects#takeovercancelresult).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Back out. Starts again everything the migration stopped on the other platform, undoes what it created here, and tells the installer to uninstall Deplo. The panel's API token is wiped when a run ends, so one has to be handed over again.
 

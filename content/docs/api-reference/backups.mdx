@@ -15,25 +15,24 @@ Downloading an artifact and restoring from an uploaded file are byte streams, so
 
 ## Schedules
 
-### `backups`
+### `backupSchedules`
 
-Any signed-in principal. Returns [`[Backup!]`](/api-reference/types/objects#backup).
+Any signed-in principal. Returns [`[BackupSchedule!]`](/api-reference/types/objects#backupschedule).
 
 All backup schedules in the active team, newest first.
 
 ```graphql
 query {
-  backups {
+  backupSchedules {
     id
     name
-    schedule
-    enabled
-    lastStatus
+    createdAt
+    appId
   }
 }
 ```
 
-### `createBackup`
+### `createBackupSchedule`
 
 Needs `manage_backups`. Returns `Boolean`.
 
@@ -41,10 +40,10 @@ Create a backup schedule. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `input` | [`CreateBackupInput!`](/api-reference/types/inputs#createbackupinput) |  |
-| `input.appId` | `String` |  |
-| `input.databaseId` | `String` |  |
-| `input.destinationId` | `String!` |  |
+| `input` | [`CreateBackupScheduleInput!`](/api-reference/types/inputs#createbackupscheduleinput) |  |
+| `input.appId` | `ID` |  |
+| `input.databaseId` | `ID` |  |
+| `input.destinationId` | `ID!` |  |
 | `input.name` | `String!` |  |
 | `input.retentionCount` | `Int!` |  |
 | `input.schedule` | `String!` |  |
@@ -53,13 +52,13 @@ Create a backup schedule. Returns true.
 
 ```graphql
 mutation {
-  createBackup(
-    input: { name: "orders nightly", databaseId: "db_9f1c2ab7d3e4f5a6", destinationId: "dst_9f1c2ab7d3e4f5a6", schedule: "0 3 * * *", retentionCount: 7 }
+  createBackupSchedule(
+    input: { destinationId: "dst_9f1c2ab7d3e4f5a6", name: "shop", retentionCount: 7, schedule: "0 3 * * *" }
   )
 }
 ```
 
-### `updateBackup`
+### `updateBackupSchedule`
 
 Needs `manage_backups`. Returns `Boolean`.
 
@@ -67,9 +66,9 @@ Edit a backup schedule's name, destination, cron and retention. The target it ba
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
-| `input` | [`UpdateBackupInput!`](/api-reference/types/inputs#updatebackupinput) |  |
-| `input.destinationId` | `String!` |  |
+| `id` | `ID!` |  |
+| `input` | [`UpdateBackupScheduleInput!`](/api-reference/types/inputs#updatebackupscheduleinput) |  |
+| `input.destinationId` | `ID!` |  |
 | `input.name` | `String!` |  |
 | `input.retentionCount` | `Int!` |  |
 | `input.schedule` | `String!` |  |
@@ -77,14 +76,14 @@ Edit a backup schedule's name, destination, cron and retention. The target it ba
 
 ```graphql
 mutation {
-  updateBackup(
+  updateBackupSchedule(
     id: "brun_9f1c2ab7d3e4f5a6"
-    input: { name: "orders nightly", destinationId: "dst_9f1c2ab7d3e4f5a6", schedule: "0 4 * * *", retentionCount: 14 }
+    input: { destinationId: "dst_9f1c2ab7d3e4f5a6", name: "shop", retentionCount: 7, schedule: "0 3 * * *" }
   )
 }
 ```
 
-### `toggleBackup`
+### `setBackupScheduleEnabled`
 
 Needs `manage_backups`. Returns `Boolean`.
 
@@ -93,15 +92,15 @@ Enable or disable a backup schedule. Returns true.
 | Argument | Type | Description |
 | --- | --- | --- |
 | `enabled` | `Boolean!` |  |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
-  toggleBackup(enabled: true, id: "brun_9f1c2ab7d3e4f5a6")
+  setBackupScheduleEnabled(enabled: true, id: "brun_9f1c2ab7d3e4f5a6")
 }
 ```
 
-### `deleteBackup`
+### `deleteBackupSchedule`
 
 Needs `manage_backups`. Returns `Boolean`.
 
@@ -109,11 +108,11 @@ Delete a backup schedule. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
-  deleteBackup(id: "brun_9f1c2ab7d3e4f5a6")
+  deleteBackupSchedule(id: "brun_9f1c2ab7d3e4f5a6")
 }
 ```
 
@@ -127,8 +126,8 @@ Recorded backup runs for one target (an app OR a database), newest first. Pass e
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String` |  |
-| `databaseId` | `String` |  |
+| `appId` | `ID` |  |
+| `databaseId` | `ID` |  |
 
 ```graphql
 query {
@@ -150,7 +149,7 @@ How many stored backup artifacts (successful runs) one target has. Deleting the 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `targetId` | `String!` |  |
+| `targetId` | `ID!` |  |
 | `targetKind` | [`BackupTargetKind!`](/api-reference/types/enums#backuptargetkind) | One of `app`, `database`. |
 
 ```graphql
@@ -159,7 +158,7 @@ query {
 }
 ```
 
-### `runBackup`
+### `runBackupSchedule`
 
 Needs `manage_backups`. Returns `Boolean`.
 
@@ -167,11 +166,11 @@ Run a backup schedule manually now. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
-  runBackup(id: "brun_9f1c2ab7d3e4f5a6")
+  runBackupSchedule(id: "brun_9f1c2ab7d3e4f5a6")
 }
 ```
 
@@ -183,14 +182,14 @@ Run an ad-hoc backup of an app now (no owning schedule). Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
-| `destinationId` | `String!` |  |
+| `destinationId` | `ID!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
   runAppBackup(
-    appId: "prj_9f1c2ab7d3e4f5a6"
     destinationId: "dst_9f1c2ab7d3e4f5a6"
+    id: "brun_9f1c2ab7d3e4f5a6"
   )
 }
 ```
@@ -203,8 +202,8 @@ Run an ad-hoc backup of a database now (no owning schedule). Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `databaseId` | `String!` |  |
-| `destinationId` | `String!` |  |
+| `databaseId` | `ID!` |  |
+| `destinationId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -223,7 +222,7 @@ Stop a backup that is running: the record settles as canceled and the dump is ab
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -239,7 +238,7 @@ Restore a backup run in place (overwrites the live target). Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -251,11 +250,11 @@ mutation {
 
 Needs `delete_backups`. Returns `Boolean`.
 
-Permanently delete ONE backup: the artifact at its destination and the run record together. Not the schedule (see deleteBackup) and not the target's whole history (see deleteBackupArtifacts). Returns true.
+Permanently delete ONE backup: the artifact at its destination and the run record together. Not the schedule (see deleteBackupSchedule) and not the target's whole history (see deleteBackupArtifacts). Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `runId` | `String!` |  |
+| `runId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -265,13 +264,13 @@ mutation {
 
 ### `deleteBackupArtifacts`
 
-Any signed-in principal. Returns `Int`.
+Needs `delete_backups`. Returns `Int`.
 
 Delete ALL of a live target's backup artifacts (across every destination it ran to) plus their run records; needs delete_backups. deleteApp and deleteDatabase already take a target's backups with it. Returns the number removed. Throws if any destination's sweep failed.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `targetId` | `String!` |  |
+| `targetId` | `ID!` |  |
 | `targetKind` | [`BackupTargetKind!`](/api-reference/types/enums#backuptargetkind) | One of `app`, `database`. |
 
 ```graphql
@@ -334,9 +333,9 @@ Add a backup destination: an S3-compatible bucket, or a folder on one of the tea
 | `input.path` | `String` |  |
 | `input.provider` | [`S3Provider`](/api-reference/types/enums#s3provider) | One of `AWS`, `BACKBLAZE_B2`, `CLOUDFLARE_R2`, `DIGITALOCEAN`, `MINIO`, `OTHER`, `WASABI`. |
 | `input.region` | `String` |  |
-| `input.s3ExtraArgs` | `String` |  |
+| `input.s3ExtraArgs` | `String` | Experimental: advanced per-store quirk flags, as typed. |
 | `input.secretKey` | `String` |  |
-| `input.serverId` | `String` |  |
+| `input.serverId` | `ID` |  |
 
 ```graphql
 mutation {
@@ -359,7 +358,7 @@ Probe the destination through its agent - for a bucket, head/write/remove; for a
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -401,7 +400,7 @@ The STORED result of this destination's last connection test - reading it never 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 query {
@@ -425,7 +424,7 @@ What deleting this destination would destroy. Read by the confirm dialog, so it 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 query {
@@ -445,7 +444,7 @@ Fetch a server destination's recovery key, and mark it saved. This hands over th
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -466,7 +465,7 @@ Delete the destination, and with it every schedule and run record that points at
 | Argument | Type | Description |
 | --- | --- | --- |
 | `deleteArtifacts` | `Boolean` |  |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {

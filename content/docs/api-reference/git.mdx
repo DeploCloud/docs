@@ -15,6 +15,8 @@ The webhook receivers themselves are REST: see [REST endpoints](/api-reference/r
 
 Any signed-in principal. Returns [`[GitProvider!]`](/api-reference/types/objects#gitprovider).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Git hosts other than GitHub that Deplo can connect to. Static catalogue.
 
 ```graphql
@@ -31,6 +33,8 @@ query {
 ### `gitConnections`
 
 Any signed-in principal. Returns [`[GitConnection!]`](/api-reference/types/objects#gitconnection).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 The active team's git connections, newest first.
 
@@ -49,11 +53,11 @@ query {
 
 Any signed-in principal. Returns [`[GitRepoSummary!]`](/api-reference/types/objects#gitreposummary).
 
-Repositories a git connection can reach. Empty for plain git.
+Repositories a git connection or a GitHub installation can reach. Empty for plain git.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `connectionId` | `String!` |  |
+| `connectionId` | `ID!` | A git connection's id, or a GitHub installation's. |
 
 ```graphql
 query {
@@ -69,11 +73,11 @@ query {
 
 Any signed-in principal. Returns `[String!]`.
 
-Branch names of a repository a git connection can reach.
+Branch names of a repository a git connection or a GitHub installation can reach.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `connectionId` | `String!` |  |
+| `connectionId` | `ID!` | A git connection's id, or a GitHub installation's. |
 | `fullName` | `String!` |  |
 
 ```graphql
@@ -86,6 +90,8 @@ query {
 
 Needs `manage_git`. Returns [`GitConnection`](/api-reference/types/objects#gitconnection).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Store credentials for a git host, after proving the token works against it.
 
 | Argument | Type | Description |
@@ -94,7 +100,7 @@ Store credentials for a git host, after proving the token works against it.
 | `input.allowPrivateEndpoint` | `Boolean` | Allow an address inside the deployment, for a git server on your own network. Instance-admin only; refused otherwise. |
 | `input.baseUrl` | `String!` | Origin of the git host. A bare domain becomes https://; a path or embedded credentials are refused. |
 | `input.label` | `String!` |  |
-| `input.provider` | `String!` | gitlab \| bitbucket \| gitea \| git. |
+| `input.provider` | [`GitConnectionProvider!`](/api-reference/types/enums#gitconnectionprovider) | One of `bitbucket`, `git`, `gitea`, `gitlab`. |
 | `input.token` | `String!` | Access token. Write-only. |
 | `input.username` | `String` | Basic-auth username for the clone. Defaults per provider. |
 
@@ -115,11 +121,13 @@ mutation {
 
 Needs `manage_git`. Returns [`GitConnection`](/api-reference/types/objects#gitconnection).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Rename a git connection or rotate its token.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `input` | [`UpdateGitConnectionInput!`](/api-reference/types/inputs#updategitconnectioninput) |  |
 | `input.label` | `String` |  |
 | `input.token` | `String` | A replacement token. Omit to keep the stored one. |
@@ -140,11 +148,13 @@ mutation {
 
 Needs `manage_git`. Returns [`GitConnection`](/api-reference/types/objects#gitconnection).
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Ask the provider who the stored token belongs to and record the answer.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -161,11 +171,13 @@ mutation {
 
 Needs `manage_git`. Returns `Int`.
 
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
 Disconnect a git provider. Returns how many apps were unlinked (their auto-deploy is turned off).
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -213,62 +225,6 @@ query {
 }
 ```
 
-### `githubInstallations`
-
-Any signed-in principal. Returns [`[GithubInstallation!]`](/api-reference/types/objects#githubinstallation).
-
-Installations of the active team's connected Apps.
-
-```graphql
-query {
-  githubInstallations {
-    id
-    accountLogin
-    accountType
-  }
-}
-```
-
-### `githubRepos`
-
-Any signed-in principal. Returns [`[GithubRepo!]`](/api-reference/types/objects#githubrepo).
-
-Repositories accessible to a GitHub App installation.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `installationId` | `String!` |  |
-
-```graphql
-query {
-  githubRepos(installationId: "ghi_9f1c2ab7d3e4f5a6") {
-    fullName
-    defaultBranch
-    private
-  }
-}
-```
-
-### `githubBranches`
-
-Any signed-in principal. Returns `[String!]`.
-
-Branch names for a repo accessible to an installation.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `fullName` | `String!` |  |
-| `installationId` | `String!` |  |
-
-```graphql
-query {
-  githubBranches(
-    fullName: "acme/shop"
-    installationId: "ghi_9f1c2ab7d3e4f5a6"
-  )
-}
-```
-
 ### `startGithubConnect`
 
 Needs `manage_git`. Returns [`GithubConnectStart`](/api-reference/types/objects#githubconnectstart).
@@ -298,7 +254,7 @@ Disconnect a GitHub App and its installations. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {

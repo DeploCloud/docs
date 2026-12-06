@@ -159,7 +159,7 @@ mutation {
 
 Instance admin only. Returns [`PanelHttps`](/api-reference/types/objects#panelhttps).
 
-Read how the panel is served off the proxy that publishes it, live. A mutation despite writing nothing, for the same reason serverCertificateAccounts is one: it dials a server.
+Read how the panel is served off the proxy that publishes it, live. A mutation despite writing nothing, because it dials a server.
 
 ```graphql
 mutation {
@@ -385,25 +385,19 @@ mutation {
 }
 ```
 
-### `leaveServerBehind`
+### `runningDeploUpdate`
 
-Instance admin only. Returns [`UpdateInfo`](/api-reference/types/objects#updateinfo).
+Instance admin only. Returns [`RunningDeploUpdate`](/api-reference/types/objects#runningdeploupdate).
 
-Refused: no update stop waits on servers any more, so there is no server to leave behind.
-
-**Deprecated.** Always refused: no update stop waits on servers any more (ADR-0041). Goes in the next release.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `id` | `String!` |  |
+The update of Deplo under way, or null. A second update is refused until it ends or stalls.
 
 ```graphql
-mutation {
-  leaveServerBehind(id: "srv_9f1c2ab7d3e4f5a6") {
-    current
-    latest
-    next
-    updateAvailable
+query {
+  runningDeploUpdate {
+    actor
+    commit
+    logPath
+    mine
   }
 }
 ```
@@ -534,6 +528,44 @@ mutation {
 }
 ```
 
+## Experimental features
+
+### `experimentalFeatures`
+
+Instance admin only. Returns [`ExperimentalFeatures`](/api-reference/types/objects#experimentalfeatures).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+The experimental features switch and the features it turns on.
+
+```graphql
+query {
+  experimentalFeatures {
+    enabled
+  }
+}
+```
+
+### `setExperimentalFeatures`
+
+Instance admin only. Returns [`ExperimentalFeatures`](/api-reference/types/objects#experimentalfeatures).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+Turn every experimental feature on or off. Off is refused while a feature still needs it (`lockedOn`).
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `enabled` | `Boolean!` |  |
+
+```graphql
+mutation {
+  setExperimentalFeatures(enabled: true) {
+    enabled
+  }
+}
+```
+
 ## Moving Deplo to another machine
 
 The old Deplo mints a move code with `createMoveCode`; a fresh Deplo on the new machine connects with it and starts the copy. The calls keyed by the move's `id` are public on purpose: the copy signs everyone out, so the progress page cannot lean on a session.
@@ -627,7 +659,7 @@ Public on purpose: the id is unguessable and the copy signs everyone out, so the
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 query {
@@ -670,7 +702,7 @@ Start a connected move: everything here is replaced by a copy of the old Deplo, 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `map` | [`[DeploMoveServerMapInput!]`](/api-reference/types/inputs#deplomoveservermapinput) | Where each old server lands here. Every one but a migration source needs a server here, and one holding apps or databases needs one that runs apps. |
 | `map.from` | `String!` | The old Deplo's server id. |
 | `map.to` | `String` | A server id here, from the preview's `choices`. Ignored for a migration source. |
@@ -694,7 +726,7 @@ Resume a failed move: the copy again if it never landed, else every app or datab
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -715,9 +747,9 @@ Leave out an app or database that failed to copy, so the move can finish without
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `kind` | [`DeploMoveWorkloadKind!`](/api-reference/types/enums#deplomoveworkloadkind) | One of `app`, `database`. |
-| `workloadId` | `String!` |  |
+| `workloadId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -742,7 +774,7 @@ Finish a stopped move when the old Deplo is gone for good: every app or database
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -763,7 +795,7 @@ Abandon a move any time before it is done, even while it runs: the old Deplo sta
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -802,7 +834,7 @@ Hand instance ownership to another instance admin. Owner-only; requires the call
 | --- | --- | --- |
 | `code` | `String` |  |
 | `password` | `String!` |  |
-| `userId` | `String!` |  |
+| `userId` | `ID!` |  |
 
 ```graphql
 mutation {

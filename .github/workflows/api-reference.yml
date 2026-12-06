@@ -1,0 +1,28 @@
+name: API reference
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    name: Schema matches the latest Deplo release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo DeploCloud/deplo --limit 1 --json tagName -q '.[0].tagName')
+          echo "Latest Deplo release: $tag"
+          curl -fsSL "https://raw.githubusercontent.com/DeploCloud/deplo/$tag/lib/graphql/schema.graphql" -o /tmp/release.graphql
+          diff -u /tmp/release.graphql scripts/api-reference/schema.graphql || {
+            echo "::error::scripts/api-reference/schema.graphql differs from Deplo $tag. Regenerate: scripts/api-reference/README.md"
+            exit 1
+          }

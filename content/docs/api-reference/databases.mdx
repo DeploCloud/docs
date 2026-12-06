@@ -8,7 +8,7 @@ description: "Managed Postgres, MySQL, MariaDB, MongoDB, Redis and ClickHouse: r
 A managed database is provisioned and versioned the same way an app is, and reachable from apps in the same environment as `db-<slug>`. Backups are on [Backups](/api-reference/backups), the console on [Console and logs](/api-reference/console-and-logs).
 
 <Callout type="warn" title="Three recreates, one of them destructive">
-  `restartDatabase` stops and starts the container. `redeployDatabase` re-renders the compose from current settings and keeps the data. `rebuildDatabase` tears down the data volume too and re-provisions an **empty** instance.
+  `restartDatabase` stops and starts the container. `redeployDatabase` re-renders the compose from current settings and keeps the data. `wipeDatabase` tears down the data volume too and re-provisions an **empty** instance.
 </Callout>
 
 ## Reading
@@ -45,7 +45,7 @@ One database by id, or null.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 query {
@@ -69,7 +69,7 @@ Live container state for a database, straight from the owning agent. Polled by t
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `databaseId` | `String!` |  |
+| `databaseId` | `ID!` |  |
 
 ```graphql
 query {
@@ -126,7 +126,7 @@ Edit a database's public exposure (publish/unpublish + host port) and, optionall
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `input` | [`UpdateDatabaseInput!`](/api-reference/types/inputs#updatedatabaseinput) |  |
 | `input.exposedPort` | `Int` |  |
 | `input.exposedPublicly` | `Boolean!` |  |
@@ -157,7 +157,7 @@ Save the database's expert overrides: custom image, custom command, and/or engin
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `input` | [`UpdateDatabaseImageInput!`](/api-reference/types/inputs#updatedatabaseimageinput) |  |
 | `input.customCommand` | `String` |  |
 | `input.customImage` | `String` |  |
@@ -185,7 +185,7 @@ Save the database's per-container resource limits. Applied on the next redeploy 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `limits` | [`ResourceLimitsInput!`](/api-reference/types/inputs#resourcelimitsinput) |  |
 | `limits.cpuMilli` | `Int` |  |
 | `limits.cpuShares` | `Int` |  |
@@ -225,7 +225,7 @@ Replace the database's config files (whole set - an omitted file is removed) and
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `mounts` | [`[DatabaseMountInput!]!`](/api-reference/types/inputs#databasemountinput) |  |
 | `mounts.content` | `String!` |  |
 | `mounts.filePath` | `String!` |  |
@@ -256,7 +256,7 @@ Rename a database - its DISPLAY name only. The container's identity (compose pro
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `name` | `String!` |  |
 
 ```graphql
@@ -276,7 +276,7 @@ Set the database's display logo (an image data-URI), or clear it with null to fa
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `logo` | `String` |  |
 
 ```graphql
@@ -335,7 +335,7 @@ Start (`running: true`) or stop the database container.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `running` | `Boolean!` |  |
 
 ```graphql
@@ -355,7 +355,7 @@ Restart the database container (stop + start) without re-rendering its compose. 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -379,7 +379,7 @@ Re-render the database's compose from its current settings (resource limits, ima
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `pull` | `Boolean` |  |
 
 ```graphql
@@ -396,7 +396,7 @@ mutation {
 }
 ```
 
-### `rebuildDatabase`
+### `wipeDatabase`
 
 Needs `delete_databases`. Returns [`Database`](/api-reference/types/objects#database).
 
@@ -404,11 +404,11 @@ DESTRUCTIVE factory reset: tear down the database container AND its data volume,
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
-  rebuildDatabase(id: "db_9f1c2ab7d3e4f5a6") {
+  wipeDatabase(id: "db_9f1c2ab7d3e4f5a6") {
     id
     name
     type
@@ -428,7 +428,7 @@ Turn restart loop protection on or off for one database. Applies at once - there
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `value` | `Boolean!` |  |
 
 ```graphql
@@ -446,7 +446,7 @@ Delete its stored backups, then stop and destroy the database's container + data
 | Argument | Type | Description |
 | --- | --- | --- |
 | `force` | `Boolean` |  |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -466,7 +466,7 @@ Reveal the full (unmasked) connection string for a database.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -482,7 +482,7 @@ Rotate the database's engine password (auto-generated when none is given) and re
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 | `password` | `String` |  |
 
 ```graphql
@@ -503,7 +503,7 @@ What transferring this database to another team would change, and which of the v
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 query {
@@ -524,8 +524,8 @@ Hand this database, with its data, to another team the viewer belongs to. It lan
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
-| `teamId` | `String!` |  |
+| `id` | `ID!` |  |
+| `teamId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -543,7 +543,7 @@ Which apps a database is connected to, and which it could be.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `databaseId` | `String!` |  |
+| `databaseId` | `ID!` |  |
 
 ```graphql
 query {
@@ -566,7 +566,7 @@ The team's databases seen from one app, reachable ones first. Empty without mana
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 
 ```graphql
 query {
@@ -587,7 +587,7 @@ Where a database created for this app would go. Null without create_databases, o
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 
 ```graphql
 query {
@@ -608,7 +608,7 @@ Create a database on the app's own server and Environment, and connect it as `ke
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
+| `appId` | `ID!` |  |
 | `input` | [`CreateDatabaseForAppInput!`](/api-reference/types/inputs#createdatabaseforappinput) |  |
 | `input.dbName` | `String` |  |
 | `input.exposedPort` | `Int` |  |
@@ -646,8 +646,8 @@ Give an app a variable whose value is this database's connection string, derived
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
-| `databaseId` | `String!` |  |
+| `appId` | `ID!` |  |
+| `databaseId` | `ID!` |  |
 | `key` | `String!` |  |
 
 ```graphql
@@ -668,8 +668,8 @@ Stop every variable of the app that comes from this database following it. They 
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `appId` | `String!` |  |
-| `databaseId` | `String!` |  |
+| `appId` | `ID!` |  |
+| `databaseId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -688,7 +688,7 @@ Disconnect a database from every app connected to it, so its environment can cha
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `databaseId` | `String!` |  |
+| `databaseId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -704,7 +704,7 @@ Stop a variable following its database. It keeps the value it resolves to now, a
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -728,7 +728,7 @@ Emits the database whenever its status changes (provisioning -> running, start/s
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 subscription {
@@ -747,7 +747,7 @@ databaseStatus for a whole list on one stream: emits each database once, then ag
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `ids` | `[String!]!` |  |
+| `ids` | `[ID!]!` |  |
 
 ```graphql
 subscription {

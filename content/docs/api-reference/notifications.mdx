@@ -11,26 +11,43 @@ A channel is a webhook (Slack, Discord, a generic URL) with its own set of subsc
 
 ### `notificationChannels`
 
-Any signed-in principal. Returns `JSON`.
+Any signed-in principal. Returns [`[NotificationChannel!]`](/api-reference/types/objects#notificationchannel).
 
 The active team's configured channels, each with its own subscribed alerts. Needs `manage_notifications`: a channel carries the webhook URL, which is the credential for the room it posts in, so an API token reads it masked. Saving the mask back keeps the stored URL.
 
 ```graphql
 query {
-  notificationChannels
+  notificationChannels {
+    id
+    name
+    url
+    alerts
+  }
 }
 ```
 
 ### `saveNotificationChannel`
 
-Any signed-in principal. Returns `JSON`.
+Needs `manage_notifications`. Returns [`NotificationChannel`](/api-reference/types/objects#notificationchannel).
 
 Create a channel (omit id) or replace one. Returns the saved channel.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `id` | `ID` |  |
-| `input` | `JSON!` |  |
+| `input` | [`NotificationChannelInput!`](/api-reference/types/inputs#notificationchannelinput) |  |
+| `input.alerts` | [`[NotificationAlert!]`](/api-reference/types/enums#notificationalert) |  |
+| `input.emailFrom` | `String` |  |
+| `input.emailProvider` | [`EmailProvider`](/api-reference/types/enums#emailprovider) | One of `resend`, `smtp`. |
+| `input.enabled` | `Boolean` |  |
+| `input.kind` | [`NotificationChannelKind!`](/api-reference/types/enums#notificationchannelkind) | One of `discord`, `email`, `msteams`, `push`, `slack`, `telegram`, `webhook`. |
+| `input.name` | `String` |  |
+| `input.secrets` | [`NotificationChannelSecretsInput`](/api-reference/types/inputs#notificationchannelsecretsinput) |  |
+| `input.smtpHost` | `String` |  |
+| `input.smtpPort` | `Int` |  |
+| `input.smtpUser` | `String` |  |
+| `input.target` | `String` |  |
+| `input.url` | `String` |  |
 
 ```graphql
 mutation {
@@ -42,7 +59,7 @@ mutation {
 
 ### `testNotificationChannel`
 
-Any signed-in principal. Returns `Boolean`.
+Needs `manage_notifications`. Returns `Boolean`.
 
 Send a one-off test alert through one channel, using its saved config.
 
@@ -58,7 +75,7 @@ mutation {
 
 ### `deleteNotificationChannel`
 
-Any signed-in principal. Returns `Boolean`.
+Needs `manage_notifications`. Returns `Boolean`.
 
 Remove a channel. Its subscribed alerts go with it.
 

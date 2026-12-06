@@ -51,17 +51,18 @@ query {
 
 ### `addExistingMember`
 
-Needs `manage_members`. Returns [`Member`](/api-reference/types/objects#member).
+Needs `manage_members`, or instance admin. Returns [`Member`](/api-reference/types/objects#member).
 
-Add an already-registered user to the active team.
+Add an already-registered user to the active team or, for an instance admin, the team named by teamId.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `input` | [`AddMemberInput!`](/api-reference/types/inputs#addmemberinput) |  |
 | `input.capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `input.role` | [`Role`](/api-reference/types/enums#role) | One of `member`, `owner`, `viewer`. |
-| `input.roleId` | `String` |  |
-| `input.userId` | `String!` |  |
+| `input.rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | One of `member`, `owner`, `viewer`. |
+| `input.roleId` | `ID` |  |
+| `input.teamId` | `ID` | Another team than the active one. Only an instance admin may name one, with a roleId. |
+| `input.userId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -85,9 +86,9 @@ Change a member's role and/or capabilities.
 | --- | --- | --- |
 | `input` | [`UpdateMemberInput!`](/api-reference/types/inputs#updatememberinput) |  |
 | `input.capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `input.role` | [`Role`](/api-reference/types/enums#role) | One of `member`, `owner`, `viewer`. |
-| `input.roleId` | `String` |  |
-| `input.userId` | `String!` |  |
+| `input.rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | One of `member`, `owner`, `viewer`. |
+| `input.roleId` | `ID` |  |
+| `input.userId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -103,18 +104,19 @@ mutation {
 
 ### `setMemberAccess`
 
-Needs `manage_members`. Returns [`[UserTeamAccess!]`](/api-reference/types/objects#userteamaccess).
+Needs `manage_members`, or instance admin. Returns [`[UserTeamAccess!]`](/api-reference/types/objects#userteamaccess).
 
-Set one member's role and per-node overrides in the ACTIVE team. The team is the caller's own - there is no id to pass, which is what keeps it from reaching another one.
+Set one member's role and per-target access, in the active team or, for an instance admin, the team named by teamId. Whole-set replace: targets not sent are removed.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `input` | [`SetMemberAccessInput!`](/api-reference/types/inputs#setmemberaccessinput) |  |
 | `input.capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `input.grants` | [`[NodeGrantInput!]`](/api-reference/types/inputs#nodegrantinput) |  |
 | `input.granular` | `Boolean!` |  |
-| `input.roleId` | `String!` |  |
-| `input.userId` | `String!` |  |
+| `input.roleId` | `ID!` |  |
+| `input.targets` | [`[AccessTargetInput!]`](/api-reference/types/inputs#accesstargetinput) |  |
+| `input.teamId` | `ID` | Another team than the active one. Only an instance admin may name one. |
+| `input.userId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -130,13 +132,14 @@ mutation {
 
 ### `removeMember`
 
-Needs `manage_members`. Returns `Boolean`.
+Needs `manage_members`, or instance admin. Returns `Boolean`.
 
-Remove a member from the active team. Returns true.
+Remove a member from the active team or, for an instance admin, the team named by teamId. Their per-target access in that team goes with them. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `userId` | `String!` |  |
+| `teamId` | `ID` | Another team than the active one. Only an instance admin may name one. |
+| `userId` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -205,7 +208,7 @@ Rename and/or re-scope a role. Every member holding it gets the new capability s
 | `input.capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
 | `input.clearScope` | `Boolean` |  |
 | `input.description` | `String` |  |
-| `input.id` | `String!` |  |
+| `input.id` | `ID!` |  |
 | `input.name` | `String!` |  |
 | `input.requireTwoFactor` | `Boolean` |  |
 | `input.scope` | [`RoleScopeInput`](/api-reference/types/inputs#rolescopeinput) |  |
@@ -226,7 +229,7 @@ Restore a default role to exactly what Deplo ships, for its members too. Returns
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {
@@ -242,7 +245,7 @@ Delete a custom role. Refuses while any member still holds it. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `id` | `String!` |  |
+| `id` | `ID!` |  |
 
 ```graphql
 mutation {

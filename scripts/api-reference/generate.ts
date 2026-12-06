@@ -291,6 +291,8 @@ function fieldDoc(desc: string | null | undefined, t: GraphQLInputType): string 
   return [desc ?? "", hint].filter(Boolean).join(" ");
 }
 
+const EXPERIMENTAL = "Experimental:";
+
 function renderOp(kind: OpKind, name: string): string {
   const root = ROOTS[kind];
   const field = root?.getFields()[name];
@@ -301,7 +303,12 @@ function renderOp(kind: OpKind, name: string): string {
   out.push("");
   out.push(`${gateLine(kind, name)}. Returns ${typeRef(field.type)}.`);
   out.push("");
-  const doc = prose(override ?? field.description);
+  const experimental = field.description?.startsWith(EXPERIMENTAL);
+  if (experimental) {
+    out.push(`**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.`);
+    out.push("");
+  }
+  const doc = prose(override ?? (experimental ? field.description!.slice(EXPERIMENTAL.length).trim() : field.description));
   if (doc) {
     out.push(doc);
     out.push("");
@@ -445,7 +452,7 @@ function renderEnums(): string {
     out.push(`### ${t.name}`, "");
     if (t.description) out.push(prose(t.description), "");
     if (t.name === "Capability") {
-      out.push("The 44 capabilities, one action each. What each one grants is on [Capabilities](/reference/capabilities).", "");
+      out.push(`The ${t.getValues().length} capabilities, one action each. What each one grants is on [Capabilities](/reference/capabilities).`, "");
     }
     out.push("| Value | Description |");
     out.push("| --- | --- |");
@@ -486,4 +493,18 @@ for (const page of PAGES) writeFileSync(join(OUT, `${page.slug}.mdx`), renderPag
 writeFileSync(join(OUT, "types/objects.mdx"), renderObjects());
 writeFileSync(join(OUT, "types/inputs.mdx"), renderInputs());
 writeFileSync(join(OUT, "types/enums.mdx"), renderEnums());
+
+// The subscription table in conventions.mdx, between its two generated markers.
+const SUBS = /(\{\/\* generated: subscriptions \*\/\}\n)(?:[\s\S]*?\n)?(\{\/\* end generated \*\/\})/;
+const conventions = join(OUT, "conventions.mdx");
+const subRows = Object.values(ROOTS.subscription?.getFields() ?? {}).map((f) => {
+  const slug = seen.get(`subscription.${f.name}`)!;
+  const page = PAGES.find((p) => p.slug === slug)!;
+  const args = f.args.length ? `(${f.args.map((a) => a.name).join(", ")})` : "";
+  const emits = (f.description ?? "").replace(/^Experimental:\s*/, "").split(/(?<=\.)\s/)[0];
+  return `| \`${f.name}${args}\` | ${cell(emits)} | [${page.title}](/api-reference/${slug}) |`;
+});
+const before = readFileSync(conventions, "utf8");
+if (!SUBS.test(before)) throw new Error("conventions.mdx lost its subscription markers");
+writeFileSync(conventions, before.replace(SUBS, `$1| Subscription | Emits | Page |\n| --- | --- | --- |\n${subRows.join("\n")}\n$2`));
 console.log(`${seen.size - UNLISTED.length} operations on ${PAGES.length} pages, ${UNLISTED.length} unlisted, plus 3 type pages`);
