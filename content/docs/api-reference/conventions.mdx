@@ -11,7 +11,7 @@ Every example in this reference is a bare document with inline values, so it pas
 
 ```json
 {
-  "query": "mutation Redeploy($id: String!) { redeploy(appId: $id) { id status } }",
+  "query": "mutation Redeploy($id: ID!) { redeploy(id: $id) { id status } }",
   "variables": { "id": "prj_9f1c2ab7d3e4f5a6" }
 }
 ```
@@ -22,12 +22,18 @@ The schema itself is served by introspection at the endpoint, and published as `
 
 Every entity has an opaque `id`. Its prefix hints at the type (`prj_` for an app, `db_` for a database, `srv_` for a server, `dpl_` for a deployment, `fld_` for a folder, `prc_` for a project, `environ_` for an environment, `dom_` for a domain, `tok_` for a token, `team_` for a team), but it is informational: never parse an id or branch on its prefix, since a prefix can change and the `prj_` of an app is older than the word App. Apps, teams, projects and environments also have a `slug`, unique inside their parent, which is what `app(slug:)` and `X-Deplo-Team` take. The ids in the examples are made up.
 
+Every id, as an argument or a field, is typed `ID`, so declare id variables as `ID!`. A mutation that acts on an App, a database or a server takes its `id`; one that creates or changes something inside it names the parent instead, like `addDomain(appId:)`.
+
+## Dates
+
+Every date and time is a `String` in ISO 8601, in UTC: `2026-12-06T21:40:00.000Z`.
+
 ## Return shapes
 
 - A mutation returns the entity it changed, so a client needs no second fetch.
 - Deletes and toggles return `Boolean`. Bulk operations return `Int`, the number affected.
 - A reveal returns a `String`: `revealConnection`, `rotateDatabasePassword`, `revealAppDeployHook`, `revealBasicAuthPassword`, `revealRegistrationLink`. Reveals are mutations, never queries, so nothing caches or prefetches a secret.
-- A few operations that only read are mutations anyway, because they dial a server: `serverCertificateAccounts`, `panelHttps`, `panelDns`, `checkServerHostInfo`, `checkServerReadiness`, `testDestination`.
+- A few operations that only read are mutations anyway, because they dial a server: `panelHttps`, `panelDns`, `checkServerHostInfo`, `checkServerReadiness`, `testDestination`.
 
 <Callout type="info" title="A verdict is a return value, not an error">
   Where an operation asks another system whether something works, the answer is in the payload and a failure resolves normally: `testDestination` answers `report.ok: false`, `checkServerHealth` answers a server with `status: error`. A client that treats "the request succeeded" as "the thing it tested works" reports success over a failed check.
