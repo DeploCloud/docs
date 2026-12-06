@@ -8,7 +8,7 @@ description: "App-level variables and the team-owned shared variables that link 
 A variable is `plain` or `secret` and applies to one or more `targets` (`production`, `preview`). A shared variable is owned by the team and **linked** into apps; the link is what injects it.
 
 <Callout type="warn" title="A secret variable is write-only and immutable">
-  Once a row is `secret`, `upsertEnv`, `renameEnv` and `saveSharedVar` refuse it, `setAppEnv` skips it, and `importEnv` counts it in `skippedSecrets` instead of writing over it. Rotating one is delete + create, and no mutation turns a secret back into a plain variable. The reverse (`plain` to `secret`) is always allowed.
+  Once a row is `secret`, `upsertEnv`, `renameEnv` and `saveSharedVar` refuse it, `setAppEnv` skips it, and `addEnv` counts it in `skippedSecrets` instead of writing over it. Rotating one is delete + create, and no mutation turns a secret back into a plain variable. The reverse (`plain` to `secret`) is always allowed.
 </Callout>
 
 ## App variables
@@ -103,10 +103,7 @@ Add or update several variables at once, leaving the others alone. Every entry l
 
 ```graphql
 mutation {
-  addEnv(
-    entries: [{ key: "NODE_ENV", value: "production" }]
-    id: "env_9f1c2ab7d3e4f5a6"
-  ) {
+  addEnv(id: "prj_9f1c2ab7d3e4f5a6", entries: [{ key: "API_URL", value: "https://api.example.com" }, { key: "LOG_LEVEL", value: "info" }], targets: [production]) {
     added
     skippedSecrets
   }
@@ -175,27 +172,6 @@ mutation {
     entries: [{ key: "NODE_ENV", value: "production" }, { key: "PORT", value: "3000" }]
     defaultTargets: [production, preview]
   )
-}
-```
-
-### `importEnv`
-
-Needs `manage_env`. Returns [`EnvImportResult`](/api-reference/types/objects#envimportresult).
-
-Bulk-import a .env-style blob. Every line lands as plain, so a key that already exists as a secret is skipped rather than downgraded.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `blob` | `String!` |  |
-| `id` | `ID!` |  |
-| `targets` | [`[EnvTarget!]`](/api-reference/types/enums#envtarget) | One of `preview`, `production`. |
-
-```graphql
-mutation {
-  importEnv(appId: "prj_9f1c2ab7d3e4f5a6", blob: "API_URL=https://api.example.com\nLOG_LEVEL=info", targets: [production]) {
-    added
-    skippedSecrets
-  }
 }
 ```
 

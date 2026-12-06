@@ -632,8 +632,8 @@ export const EXAMPLES: {
     setPreviewEnvVar: `mutation {
   setPreviewEnvVar(appId: "prj_9f1c2ab7d3e4f5a6", key: "API_URL", value: "https://staging-api.example.com")
 }`,
-    importEnv: `mutation {
-  importEnv(appId: "prj_9f1c2ab7d3e4f5a6", blob: "API_URL=https://api.example.com\\nLOG_LEVEL=info", targets: [production]) {
+    addEnv: `mutation {
+  addEnv(id: "prj_9f1c2ab7d3e4f5a6", entries: [{ key: "API_URL", value: "https://api.example.com" }, { key: "LOG_LEVEL", value: "info" }], targets: [production]) {
     added
     skippedSecrets
   }
@@ -1098,11 +1098,11 @@ A preview is a short-lived deployment of one pull request, on its own hostname. 
 A variable is \`plain\` or \`secret\` and applies to one or more \`targets\` (\`production\`, \`preview\`). A shared variable is owned by the team and **linked** into apps; the link is what injects it.
 
 <Callout type="warn" title="A secret variable is write-only and immutable">
-  Once a row is \`secret\`, \`upsertEnv\`, \`renameEnv\` and \`saveSharedVar\` refuse it, \`setAppEnv\` skips it, and \`importEnv\` counts it in \`skippedSecrets\` instead of writing over it. Rotating one is delete + create, and no mutation turns a secret back into a plain variable. The reverse (\`plain\` to \`secret\`) is always allowed.
+  Once a row is \`secret\`, \`upsertEnv\`, \`renameEnv\` and \`saveSharedVar\` refuse it, \`setAppEnv\` skips it, and \`addEnv\` counts it in \`skippedSecrets\` instead of writing over it. Rotating one is delete + create, and no mutation turns a secret back into a plain variable. The reverse (\`plain\` to \`secret\`) is always allowed.
 </Callout>
 `,
     sections: [
-      { title: "App variables", ops: [q("env"), q("allAppEnv"), m("upsertEnv"), m("addEnv"), m("renameEnv"), m("deleteEnv"), m("setAppEnv"), m("importEnv"), m("makeEnvSecret"), m("setEnvNote"), m("dismissEnvExampleKey")] },
+      { title: "App variables", ops: [q("env"), q("allAppEnv"), m("upsertEnv"), m("addEnv"), m("renameEnv"), m("deleteEnv"), m("setAppEnv"), m("makeEnvSecret"), m("setEnvNote"), m("dismissEnvExampleKey")] },
       {
         title: "Shared variables",
         ops: [q("sharedVars"), q("sharedVarsForApp"), m("saveSharedVar"), m("setSharedVarAppLink"), m("deleteSharedVar"), m("makeSharedVarSecret"), m("setSharedVarNote")],
