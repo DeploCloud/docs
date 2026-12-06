@@ -35,14 +35,37 @@ Every entity has an opaque `id` with a type prefix: `prj_` for an app, `db_` for
 
 ## Errors
 
-Errors come back in the standard `errors[]` array. The `message` is safe to show a user: `You don't have permission to deploy`, `Not authorized to resolve deleteApp`, `An API token can't access your account settings`. Internal errors are masked; a stack trace never leaks.
+Errors come back in the standard `errors[]` array. Branch on `extensions.code`: it is part of the [contract](/api-reference/stability). The `message` is safe to show a user, but its wording can change in any release. Internal errors are masked; a stack trace never leaks.
 
 ```json
 {
   "data": { "deleteApp": null },
-  "errors": [{ "message": "You don't have permission to delete apps", "path": ["deleteApp"] }]
+  "errors": [
+    {
+      "message": "You don't have permission to delete apps",
+      "path": ["deleteApp"],
+      "extensions": { "code": "FORBIDDEN" }
+    }
+  ]
 }
 ```
+
+| `code` | Meaning | What to do |
+| --- | --- | --- |
+| `UNAUTHENTICATED` | No valid session or token | Send a valid token |
+| `FORBIDDEN` | The caller lacks the permission, or the team is out of reach | Ask for the permission |
+| `TWO_FACTOR_REQUIRED` | The team requires two-factor authentication | Turn it on in **Settings -> Security** |
+| `NOT_FOUND` | The id or slug names nothing the caller can see | Check the id |
+| `BAD_INPUT` | An argument is missing, malformed or refused | Fix the request |
+| `CONFLICT` | The name or address is already taken | Pick another one |
+| `RATE_LIMITED` | Too many attempts | Wait and retry |
+| `SERVER_UNREACHABLE` | The server the request needs is offline | Retry once it is back |
+| `SERVER_OUTDATED` | The server's agent is too old for this | Update the server |
+| `GITHUB_LIMITED` | GitHub's rate limit is used up; `extensions.retryAt` says when it resets | Retry after `retryAt` |
+| `UNAVAILABLE` | Deplo is moving or a download is down | Retry in a minute |
+| `INTERNAL` | Something broke inside Deplo | Retry, then report it |
+
+A new code can be added in any release, so treat a code you do not know like `INTERNAL`.
 
 Validation happens **after** authorization: a caller refused for the wrong permission is refused before an argument is read.
 
@@ -78,4 +101,5 @@ curl -N https://deplo.example.com/api/graphql \
   <Card title="Authentication" description="Credentials, the team header, the gate line on every operation" href="/api-reference/authentication" />
   <Card title="Object types" description="What every operation returns" href="/api-reference/types/objects" />
   <Card title="REST endpoints" description="What stays outside GraphQL, and why" href="/api-reference/rest" />
+  <Card title="Stability" description="What the API promises, and how a name is deprecated" href="/api-reference/stability" />
 </Cards>
