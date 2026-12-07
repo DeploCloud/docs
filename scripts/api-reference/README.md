@@ -22,6 +22,4 @@ cd ../deplo-docs
 bun scripts/api-reference/generate.ts
 ```
 
-The `API reference` workflow fails when `schema.graphql` differs from the newest Deplo release, pre-releases included, so copy it from a tagged checkout.
-
 The generator fails if an operation in the schema is on no page, or on two. Add new operations to `pages.ts` and run again. `dump-gates.ts` imports `@/lib/graphql/schema` from the deplo checkout it is run in, which is why step 1 runs from there.
