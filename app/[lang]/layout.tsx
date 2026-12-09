@@ -1,12 +1,11 @@
 import "../global.css";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { ClipboardFallback } from "@/components/clipboard-fallback";
 import { DocsRootProvider } from "@/components/docs-root-provider";
 import Script from "next/script";
-import { htmlLang, i18n, isLang } from "@/lib/i18n";
+import { asLang, htmlLang, i18n, isLang } from "@/lib/i18n";
 import { messages, translator } from "@/lib/messages";
 
 const funnelDisplay = Funnel_Display({
@@ -33,8 +32,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
-  const { lang } = await params;
-  if (!isLang(lang)) notFound();
+  const lang = asLang((await params).lang);
   const locales = i18n.languages.map((locale) => ({ locale, name: messages[locale].displayName }));
 
   return (

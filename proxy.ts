@@ -15,4 +15,4 @@ export function proxy(request: NextRequest) {
 }
 
 // Files (a dot in the path, `.mdx` included), the search API and Next's own routes skip it.
-export const config = { matcher: ["/((?!api/|_next/|llms\\.mdx|.*\\.).*)"] };
+export const config = { matcher: ["/", "/((?!api/|_next/|llms\\.mdx|.*\\.).*)"] };
