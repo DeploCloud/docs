@@ -131,6 +131,9 @@ commit.** An English-only edit leaves the other languages stale, and nothing fla
 - **UI text** (labels outside the pages) is in `messages/<locale>.json`, keyed by the English
   text; fumadocs-ui reads its own keys from the same files.
 - The proxy (`proxy.ts`) sets no cookie: deplo.build promises its visitors none.
+- **An English URL opens in the visitor's language**: `browserLanguage()` in the root layout
+  takes the language switcher's last pick (local storage, shared with the site) or the browser's.
+  In the browser on purpose: Cloudflare keeps one body per URL.
 
 ## Search (Ctrl+K)
 

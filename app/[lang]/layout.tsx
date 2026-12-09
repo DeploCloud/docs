@@ -7,6 +7,7 @@ import { DocsRootProvider } from "@/components/docs-root-provider";
 import Script from "next/script";
 import { asLang, htmlLang, i18n, isLang } from "@/lib/i18n";
 import { messages, translator } from "@/lib/messages";
+import { browserLanguage } from "@/lib/browser-language";
 
 const funnelDisplay = Funnel_Display({
   variable: "--font-funnel-display",
@@ -47,6 +48,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         strategy="afterInteractive"
       />
       <body className="flex min-h-screen flex-col font-sans">
+        <script dangerouslySetInnerHTML={{ __html: browserLanguage(process.env.NEXT_BASE_PATH) }} />
         <DocsRootProvider
           i18n={{
             locale: lang,
