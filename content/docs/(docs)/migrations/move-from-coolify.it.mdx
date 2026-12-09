@@ -1,0 +1,87 @@
+---
+title: Passa da Coolify
+description: Porta un'installazione Coolify su Deplo, dati inclusi.
+---
+
+<Callout type="info" title="Beta">
+  Questa funzionalità è in beta, sperimentale e soggetta a modifiche. Non è consigliata in
+  produzione. Provala e lascia il tuo feedback sul [nostro
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+I passaggi sono in [Migrazioni](/migrations). Questa pagina copre ciò che è specifico di Coolify.
+
+## Crea un token [#create-a-token]
+
+<Steps>
+<Step>
+
+### Attiva l'API [#turn-the-api-on]
+
+Nelle **Settings** di Coolify. Se accetta solo gli IP in elenco, aggiungi la macchina su cui gira
+Deplo.
+
+</Step>
+<Step>
+
+### Crea il token [#create-the-token]
+
+**Keys & Tokens -> API tokens**, da un account che è **admin** o **owner** del team. Spunta
+**`root`**.
+
+</Step>
+<Step>
+
+### Uno per team [#one-per-team]
+
+Un token vede solo il team in cui è stato creato. Cambia team in Coolify per il successivo.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Senza root, spunta prima deploy">
+  Il token allora richiede `deploy`, `read` e `read:sensitive`. Spunta prima `deploy`: Coolify
+  svuota l'elenco quando lo spunti.
+</Callout>
+
+Se **Collegamento** rifiuta un token, il messaggio indica cosa manca. Un token `root` di un admin
+funziona sempre.
+
+## Subentra su una macchina Coolify [#take-over-a-coolify-machine]
+
+Esegui l'installer di Deplo sulla macchina, come in
+[Subentra su questo server](/migrations#take-over-this-server). Al passo **Subentro**, spunta
+**Non ho altri team su questo Coolify** e scrivi `coolify`.
+
+Deplo rimuove Coolify, `/data/coolify` e la chiave SSH di Coolify. I volumi delle tue app e i backup
+dei database di Coolify in `/data/coolify/backups` restano sul disco.
+
+## Cosa diventa cosa [#what-lands-as-what]
+
+| Su Coolify | In Deplo |
+| --- | --- |
+| Application, `dockerfile` | App costruita dal suo repository, con quel Dockerfile |
+| Application, `nixpacks` o `static` | App costruita con **Railpack** |
+| Application, `dockerimage` | App che esegue quell'immagine |
+| Application, `dockercompose` | App Compose |
+| Service (con un clic) | App Compose |
+| PostgreSQL, MySQL, MariaDB, MongoDB, Redis, ClickHouse | Lo stesso database, con i suoi dati |
+| Persistent storage | Volume, con i suoi dati |
+| File storage | File in **Archiviazione** |
+| Variabili condivise | Variabili condivise allo stesso livello |
+| Domini, basic auth, limiti | Domini, **Accesso**, **Risorse** |
+| Scheduled tasks | Cron job |
+| Storage S3 e backup | Destinazioni dei backup e pianificazioni |
+
+## Cosa va controllato [#what-needs-a-look]
+
+- **Una variabile che Coolify mostra una sola volta** arriva come segreto. Se Coolify non dà il
+  valore, arriva vuota e il report la indica: compilala nelle **Variabili** dell'app.
+- **Un `$` che Coolify avrebbe espanso** arriva così come è scritto. Il report lo indica.
+- **Restano indietro**, e sono indicati nel report: i database KeyDB e Dragonfly, le variabili
+  `COOLIFY_*`, un backup di database conservato solo sul disco di Coolify, le label personalizzate,
+  le opzioni di docker run e i comandi pre e post deploy.
+
+Ciò che vale per tutte le sorgenti è in [Cosa va controllato](/migrations#what-needs-a-look).
+
+Qualcosa non va? Vedi [Migrazioni](/troubleshooting/migrations).

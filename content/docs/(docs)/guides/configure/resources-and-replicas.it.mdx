@@ -1,0 +1,121 @@
+---
+title: Risorse e repliche
+description: Limita la memoria e la CPU che un'App o un database possono usare, ed esegui più copie di un'App.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+I limiti impediscono a una sola App di mettere giù il suo server. Le repliche eseguono più copie di
+un'App, con i visitatori divisi tra loro.
+
+## Imposta un limite di memoria e CPU [#set-a-memory-and-cpu-limit]
+
+<Steps>
+<Step>
+
+### Apri Risorse [#open-resources]
+
+Apri l'App o il database, poi **Impostazioni -> Risorse**.
+
+</Step>
+<Step>
+
+### Scegli una taglia [#pick-a-size]
+
+**Nano** (256 MB, 0.25 CPU), **Micro** (512 MB, 0.5), **Piccola** (1 GB, 1), **Media** (2 GB, 2) o
+**Grande** (4 GB, 4). **Nessun limite** è il valore predefinito. Oppure scrivi tu **Limite di memoria**
+e **Limite di CPU**.
+
+<Image
+  src={`${basePath}/screenshots/resource-limits/01-size-tiles.png`}
+  alt="Le taglie con l'utilizzo in tempo reale e il limite suggerito"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Ogni campo mostra quanto usa l'App adesso e il suo picco recente. **Applica** inserisce una taglia suggerita.
+
+</Step>
+<Step>
+
+### Salva, poi rifai il deploy [#save-then-redeploy]
+
+**Salva** nella barra in basso. I limiti si applicano al deploy successivo.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Oltre il limite di memoria, l'App viene terminata e riavviata">
+Sembra un crash, senza errori nei log. Imposta il limite sopra il picco reale dell'App, e
+guarda il [Monitoraggio](/guides/observability/monitoring) prima di stringerlo.
+</Callout>
+
+## Limiti avanzati [#advanced-limits]
+
+<Image
+  src={`${basePath}/screenshots/resource-limits/02-advanced-limits.png`}
+  alt="Limiti avanzati: processi, file e disco oltre a memoria e CPU"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Campo | Cosa limita |
+| --- | --- |
+| **Memoria riservata** | RAM tenuta libera per lei quando il server è sotto carico |
+| **Limite di swap** | Memoria più swap |
+| **Quote CPU** | La sua parte di CPU quando il server è sotto carico. Predefinito `1024` |
+| **Core CPU fissi** | Su quali core gira, come `0-3` |
+| **Limite di processi** | Processi e thread |
+| **File aperti** | File aperti. Alzalo se compare "too many open files" |
+| **Processi per utente** | Processi per utente |
+| **Memoria condivisa** | `/dev/shm`, 64 MB di default. Alcuni database e Chromium ne vogliono di più |
+| **Quota disco** | I suoi file, non i suoi volumi. Funziona solo su alcuni server: lascialo vuoto a meno che il tuo lo supporti |
+| **Priorità OOM** | Chi viene terminato per primo quando il server finisce la memoria |
+
+## Esegui più repliche [#run-several-replicas]
+
+<Steps>
+<Step>
+
+### Imposta le repliche [#set-replicas]
+
+Apri l'App, poi **Impostazioni -> Avanzate -> Repliche**, e scegli da 1 a 10.
+
+</Step>
+<Step>
+
+### Rifai il deploy [#redeploy]
+
+Le copie partono al deploy successivo, tutte sul server dell'App. Un deploy usa per poco il doppio
+della memoria mentre si avviano.
+
+</Step>
+</Steps>
+
+**Un'App che tiene dati sul proprio disco esegue una sola copia.** Di più viene rifiutato quando l'App
+ha un Volume, un Bind o una [porta pubblicata](/guides/networking/published-ports). Tieni i dati in
+un [database](/guides/data/databases) per eseguirne di più.
+
+Un'App che ricorda un visitatore nella propria memoria ha bisogno di **Tieni ogni visitatore sulla
+stessa replica**, nello stesso posto. Compare con più di una replica.
+
+Un'App Compose imposta il numero nel proprio file:
+
+```yaml
+services:
+  web:
+    image: ghcr.io/acme/web:1.4.0
+    deploy:
+      replicas: 3
+```
+
+## Da sapere [#good-to-know]
+
+- **In un'App Compose, i limiti valgono per ogni servizio.** Un limite impostato dal file compose vince.
+- **MySQL e MariaDB vogliono circa 512 MB.** Con meno possono riavviarsi in loop.
+- **Le repliche non vengono aggiunte sotto carico.** Il numero è quello che imposti tu.
+
+Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

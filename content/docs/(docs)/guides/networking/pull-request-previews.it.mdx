@@ -1,0 +1,94 @@
+---
+title: Anteprime delle pull request
+description: Ogni pull request aperta riceve una sua copia in esecuzione dell'App, con un suo URL.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Chi fa la review clicca un link invece di fare il checkout di un branch. Ogni pull request aperta sul
+branch dell'App riceve una sua copia in esecuzione, rimossa quando la pull request si chiude. Il suo
+URL resta lo stesso tra una build e l'altra.
+
+| | URL dell'anteprima |
+| --- | --- |
+| Di default | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, HTTP semplice |
+| Con un **Dominio delle anteprime** | `blog-pr-42.preview.example.com`, HTTPS se lo attivi |
+
+## Attivale [#turn-it-on]
+
+Le anteprime richiedono un'App che fa il deploy da **GitHub**. Per le altre sorgenti le impostazioni
+compaiono, disattivate.
+
+<Steps>
+<Step>
+
+### Apri le impostazioni delle pull request [#open-pull-request-settings]
+
+Apri l'App, poi **Impostazioni -> Pull request**.
+
+</Step>
+<Step>
+
+### Attiva le anteprime [#turn-on-previews]
+
+Attiva **Deploy delle pull request**, poi **Salva** nella barra in basso.
+
+</Step>
+<Step>
+
+### Usa la tab [#use-the-tab]
+
+Sull'App compare una tab **Pull request**.
+
+</Step>
+</Steps>
+
+## Impostazioni [#settings]
+
+| Impostazione | Predefinito | Cosa fa |
+| --- | --- | --- |
+| **Dominio delle anteprime** | nessuno | Una base come `preview.example.com`, con un record DNS wildcard `*.preview.example.com` che punta al server |
+| **HTTPS** | disattivato | Un certificato per ogni anteprima. Richiede un dominio delle anteprime |
+| **Rifai la build a ogni commit** | attivo | Se disattivato, solo **Rifai il deploy dell'anteprima** fa la build dell'ultimo commit |
+| **Anteprime attive** | 3 | Quante ne girano insieme, da 1 a 50. Oltre il limite, una nuova ferma la meno attiva |
+| **Porta** | quella dell'App | La porta su cui risponde un'anteprima |
+| **Solo pull request con etichetta** | nessuna | Un'etichetta per riga. Ricevono un'anteprima solo le pull request che ne hanno una |
+| **Build delle bozze** | disattivato | Se disattivato, una bozza aspetta finché non è pronta per la review |
+| **Commenta sulla pull request** | attivo | Pubblica l'URL sulla pull request e lo tiene aggiornato |
+| **Elimina dopo** | 3 giorni | Giorni senza attività prima che un'anteprima venga distrutta, da 1 a 365 |
+| **Pull request da fork** | Aspetta l'approvazione | Oppure **Ignorale**, o **Fanne la build in automatico** |
+| **Server** | Come l'App | Dove girano le anteprime, spesso una macchina più economica |
+
+**Solo pull request con etichetta** e tutte le righe successive sono in **Avanzate**.
+
+## La tab Pull request [#the-pull-requests-tab]
+
+Ogni anteprima è una riga, con **Rifai il deploy dell'anteprima**, **Distruggi l'anteprima** e **Apri
+la pull request**. **Nuova anteprima** ne fa il deploy a mano, bozze comprese.
+
+<Image
+  src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
+  alt="I deploy delle anteprime nello storico, ognuno sull'URL della sua pull request"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Dentro un'anteprima sono impostate `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` e `DEPLO_PR_NUMBER`.
+
+## Pull request da fork [#fork-pull-requests]
+
+Un'anteprima da un fork non riceve nessuna delle variabili dell'App: dalle quello che le serve con un
+[override dell'anteprima](/guides/configure/environment-variables#which-value-wins) in chiaro. Di
+default aspetta su una riga segnata **Da approvare** finché qualcuno con **Gestire le anteprime delle
+pull request** non clicca **Controlla e fai il deploy**.
+
+## Da sapere [#good-to-know]
+
+- **Un'anteprima legge le variabili dell'App.** Un `DATABASE_URL` scritto a mano la fa puntare al
+  database di produzione: imposta prima un [override dell'anteprima](/guides/configure/environment-variables#which-value-wins).
+- **Disattivare le anteprime distrugge ogni anteprima attiva** e i suoi dati, dopo una conferma.
+- **Ogni anteprima è una copia in esecuzione** che usa la CPU e la memoria del server.
+
+Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

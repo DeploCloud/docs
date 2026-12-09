@@ -1,0 +1,102 @@
+---
+title: DNS automatico
+description: Collega una volta il tuo dominio su Cloudflare, e Deplo crea il record DNS di ogni dominio che aggiungi a un'App.
+---
+
+<Callout type="info" title="Beta">
+Questa funzione è in beta, sperimentale e soggetta a modifiche. Non è
+consigliata in produzione. Provala e condividi il tuo feedback sul
+[nostro GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Collega `example.com` una volta con un token API di Cloudflare. Da quel momento, aggiungere
+`app.example.com` a un'App crea il suo record DNS in Cloudflare, e rimuovere il dominio lo elimina.
+Per ora solo Cloudflare.
+
+## Collega un dominio [#connect-a-domain]
+
+Ti servono il dominio sul tuo account Cloudflare e un token API con:
+
+| Tipo    | Elemento          | Permesso                          |
+| ------- | ----------------- | --------------------------------- |
+| Zone    | DNS               | Edit                              |
+| Zone    | Zone              | Read                              |
+| Account | Cloudflare Tunnel | Edit (solo per Cloudflare Tunnel) |
+
+<Steps>
+<Step>
+
+### Apri la finestra [#open-the-dialog]
+
+**Impostazioni -> Generali**, poi **Collega un dominio** nella scheda **DNS automatico**.
+
+</Step>
+<Step>
+
+### Compilala [#fill-it-in]
+
+- **Provider DNS:** **Cloudflare**.
+- **Dominio:** `example.com`, esattamente come lo elenca Cloudflare. Copre ogni nome sotto di lui.
+- **Token API:** **Creane uno** apre il modulo dei token di Cloudflare con i permessi già compilati.
+
+</Step>
+<Step>
+
+### Chi può usarlo [#who-can-use-it]
+
+Disattivato, solo tu. Attivato, **Chiunque in questi team può usarlo** lo rende utilizzabile da ogni
+membro dei team selezionati che può gestire i domini, con il tuo token. Nessuno vede il token.
+
+</Step>
+<Step>
+
+### Collega [#connect]
+
+**Collega** controlla che il token raggiunga il dominio, poi lo salva.
+
+</Step>
+</Steps>
+
+**Modifica** nella scheda cambia i team o il token. **Scollega** rimuove il token.
+
+## Aggiungi un dominio [#add-a-domain]
+
+Apri l'App, **Domini -> Aggiungi dominio**, e scrivi un nome sotto un dominio collegato, come
+`app.example.com`. La finestra dice **Deplo gestisce il record DNS in example.com**, con due
+interruttori, entrambi disattivati di default:
+
+| Interruttore | Disattivato | Attivato |
+| --- | --- | --- |
+| **Passa dal proxy di Cloudflare** | Il record punta direttamente al server | I visitatori arrivano prima a Cloudflare, che nasconde l'indirizzo del server |
+| **Usa Cloudflare Tunnel** | Il record punta al server | Cloudflare raggiunge il server tramite una connessione che apre il server. Nessuna porta da aprire, HTTPS compreso |
+
+Clicca **Aggiungi dominio**. **Modifica** sulla riga cambia uno dei due interruttori in seguito.
+
+## Proxy di Cloudflare [#cloudflare-proxy]
+
+- **Sostituisce Dietro un proxy** in **Impostazioni avanzate**.
+- **Il certificato funziona come per qualsiasi dominio dietro proxy.** Vedi
+  [Certificati](/guides/networking/domains-and-https#certificates).
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+- **Il dominio non ha bisogno di un certificato.** I campi HTTPS e il redirect www sono nascosti.
+- **La riga mostra un badge Cloudflare Tunnel.**
+- **Il primo dominio in tunnel su un server riavvia il suo proxy** per qualche secondo.
+
+## Cosa elimina Deplo [#what-deplo-deletes]
+
+Solo i record che ha creato, quando rimuovi o rinomini il dominio o elimini l'App. Un record che era
+già in Cloudflare non viene mai toccato, e **Scollega** non elimina nulla.
+
+<Callout type="warn" title="Scollega mette in pausa i domini in tunnel">
+I domini serviti tramite un Cloudflare Tunnel smettono di rispondere mentre il loro dominio è
+scollegato. Collega di nuovo lo stesso dominio e rispondono subito.
+</Callout>
+
+## Da sapere [#good-to-know]
+
+- **www:** aggiungi `www.example.com` come dominio a sé. Il redirect www non crea il suo record.
+- **Ogni modifica è nell'Attività del team.**
+
+Qualcosa non va? Vedi [Domini e TLS](/troubleshooting/domains-and-tls).

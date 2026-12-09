@@ -1,0 +1,98 @@
+---
+title: Impostazioni di build
+description: Sistema una build che sceglie la cosa sbagliata o fallisce, con il metodo di build, i suoi comandi e la porta.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Deplo legge il tuo codice e ne fa la build da solo. Quando sbaglia qualcosa, cambialo nella scheda
+**Build**, in **Impostazioni -> Deploy** dell'App. Un'immagine Docker o un'App Compose incollata non
+ce l'hanno.
+
+## Cambia un'impostazione di build [#change-a-build-setting]
+
+<Steps>
+<Step>
+
+### Trova l'impostazione [#find-the-setting]
+
+| Il problema | L'impostazione |
+| --- | --- |
+| L'App sta in una sottocartella, come `apps/web` | **Cartella principale**, nella scheda **Sorgente** |
+| Deplo fa la build di un `Dockerfile` o di un file Compose che non vuoi | **Fai sempre la build con Railpack**, in **Avanzate** |
+| Il framework sbagliato | **Framework** |
+| Il passo di installazione, build o avvio è sbagliato | **Comando di installazione**, **Comando di build** o **Comando di avvio**, in **Avanzate** |
+| Un sito statico, servito da una cartella come `dist` | **Cartella di output**, più **Single-page application** per il routing lato client, in **Avanzate** |
+| La versione di Node.js sbagliata | **Versione di Node.js**, in **Avanzate** |
+| La versione sbagliata di un altro linguaggio | Una variabile come `RAILPACK_PYTHON_VERSION=3.13` |
+| L'App non riceve traffico | **Porta** |
+
+Un valore scritto a mano vince sul rilevamento. Vuoto torna al rilevamento.
+
+</Step>
+<Step>
+
+### Salva, poi rifai il deploy [#save-then-redeploy]
+
+**Salva** nella barra in basso. Salvare non fa il deploy: **Rifai il deploy** lo applica.
+
+</Step>
+</Steps>
+
+## Metodi di build [#build-methods]
+
+Tre tab in cima alla scheda **Build**:
+
+| Tab | Cosa fa |
+| --- | --- |
+| **Automatico** (predefinito) | Fa la build del tuo `Dockerfile` se c'è, altrimenti del tuo file Compose, altrimenti Railpack fa la build dell'App |
+| **Dockerfile** | Fa la build del tuo `Dockerfile` così com'è. **Percorso del Dockerfile**, **Contesto di build** e **Stage di build** per un solo stage di un file multi-stage, come `runtime` |
+| **Compose** | Fa la build e avvia il file Compose del tuo repository. Vedi [Docker Compose](/guides/deploy/compose) |
+
+La scheda dice cosa è stato usato l'ultima volta, come **Ultimo deploy: Railpack**.
+
+## La porta [#the-port]
+
+Deplo manda il traffico a una porta per App. La sceglie il framework:
+
+| Framework | Porta | | Framework | Porta |
+| --- | --- | --- | --- | --- |
+| Vite, Preact, Svelte | `4173` | | Astro | `4321` |
+| Angular | `4200` | | AdonisJS | `3333` |
+| Gatsby | `9000` | | Strapi | `1337` |
+| Eleventy, Vue | `8080` | | Tutto il resto | `3000` |
+
+Se l'App ascolta su un'altra porta, come `8080`, il deploy la trova, ci manda il traffico e la
+salva come **Porta**. Un'App che ascolta solo su `127.0.0.1` fallisce: falla ascoltare su `0.0.0.0`.
+
+## Cache della build [#build-cache]
+
+<Image
+  src={`${basePath}/screenshots/build-settings/03-build-cache.png`}
+  alt="La cache della build e dove gira la build, in Impostazioni -> Avanzate"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+**Impostazioni -> Avanzate**, la scheda **Build e trigger**. **Cache della build** è attiva di
+default, quindi solo la prima build è lenta.
+
+- **Svuota cache** fa ripartire da zero la build del prossimo deploy.
+- **Build su** fa la build su un altro server. Vedi [Server di build](/operations/servers/build-servers).
+
+## Screenshot dei deploy [#deployment-screenshots]
+
+Dopo ogni deploy, Deplo fotografa il sito per la scheda **Deploy di produzione**. Se un banner dei
+cookie lo copre, passa il mouse sull'immagine e clicca **Rifai lo screenshot**.
+
+Per disattivarli, usa **Impostazioni -> Avanzate -> Screenshot dei deploy**. Così elimini anche
+quelli salvati.
+
+## Da sapere [#good-to-know]
+
+- **Railpack legge le variabili `RAILPACK_*`** e un `railpack.json` nel repository.
+- **Il rilevamento gira a ogni deploy.** Un **Framework** che scegli tu resta.
+
+Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

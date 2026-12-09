@@ -1,0 +1,100 @@
+---
+title: Fai il deploy di un file Compose
+description: Incolla un docker-compose.yml ed esegui i suoi servizi come un'unica App, con domini, HTTPS, variabili e backup.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Incolla un `docker-compose.yml` per eseguire più container come un'unica App. Deplo aggiunge i
+domini, HTTPS, le variabili, l'archiviazione e i backup.
+
+Il file è nel tuo repository? [Fai il deploy del repository](/guides/deploy/from-git): Deplo legge il
+file a ogni deploy.
+
+## Fai il deploy di un file Compose [#deploy-a-compose-file]
+
+<Steps>
+<Step>
+
+### Scegli Compose [#pick-compose]
+
+**Aggiungi -> App -> Compose**, poi **Avanti**.
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
+  alt="Il passaggio della procedura guidata con la sorgente Compose"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Incolla il tuo file [#paste-your-file]
+
+Clicca **Scrivi il compose** e incollalo. Mentre scrivi, l'editor segnala cosa cambia Deplo, cosa
+richiede un permesso e cosa rifiuta.
+
+</Step>
+<Step>
+
+### Scegli il servizio che riceve il dominio [#pick-the-service-that-gets-the-domain]
+
+Deplo ne spunta uno e lo segna come **Principale**: un servizio con una porta da cui nessun altro
+servizio dipende, mai un database. Spunta ogni altro servizio che ha bisogno di un suo indirizzo.
+
+</Step>
+<Step>
+
+### Fai il deploy [#deploy]
+
+**Nome dell'App** viene dal primo servizio, il server è in **Avanzate**. Clicca **Deploy**.
+
+</Step>
+</Steps>
+
+Modifica il file in seguito in **Impostazioni -> Deploy**.
+
+## Cosa cambia o rifiuta Deplo [#what-deplo-changes-or-refuses]
+
+| Nel tuo file | Cosa succede |
+| --- | --- |
+| `ports:` | Richiede **Pubblicare porte** |
+| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` e altre chiavi a livello di host | Richiede **Collegare cartelle del server** |
+| Un percorso sul server, come `/srv/data` o `../data`, o un volume `external` | Richiede **Collegare cartelle del server**. Un percorso `./data` è la cartella dell'App, ed è libero |
+| Etichette `traefik.*` | Richiede **Configurare Traefik**. I domini funzionano anche senza |
+| `include:`, `extends:` da un altro file, `label_file:` | Rifiutati. Incolla quello che importano |
+| Un nome di servizio che un'altra App o un altro database dell'Environment usa, come `db` | **Nomi già in uso**: **Rinomina e fai il deploy** lo rinomina |
+| `container_name:`, `version:` | Rimossi |
+
+Un amministratore dell'istanza concede i tre permessi in **Impostazioni -> Utenti**. Vedi
+[Permessi](/reference/capabilities).
+
+**Un file Compose nel tuo repository** è più restrittivo: le `ports:` non vengono aperte, le chiavi
+che richiedono un permesso vengono rifiutate, e si tengono solo le etichette `traefik.*` di middleware.
+
+## In cosa è diversa un'App Compose [#how-a-compose-app-differs]
+
+- **Ogni dominio indica un servizio.** Cambialo in **Domini**.
+- **Niente rollback.** Per tornare indietro, modifica il file e **Rifai il deploy**.
+- **Un nuovo deploy scarica di nuovo ogni immagine**, quindi uno stack su `:latest` si aggiorna.
+- **Archiviazione e cron job indicano un servizio.**
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
+  alt="Impostazioni -> Deploy di un'App Compose in esecuzione, con 'Vedi il compose completo'"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Da sapere [#good-to-know]
+
+- **Due servizi sullo stesso hostname**, come una UI su `/` e la sua API su `/api`: in **Domini**,
+  aggiungi una seconda riga con lo stesso hostname e un **Percorso** `/api`.
+- **Opzioni compose aggiuntive**, in **Impostazioni -> Avanzate**, aggiunge opzioni come `--wait` a
+  `docker compose up`. `-p`, `-f`, `--env-file` e `--project-directory` vengono rifiutate.
+
+Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

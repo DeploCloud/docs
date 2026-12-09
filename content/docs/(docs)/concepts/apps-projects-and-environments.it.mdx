@@ -1,0 +1,98 @@
+---
+title: App, Project ed Environment
+description: Cosa sono un'App, una Cartella, un Project e un Environment, e quando usare ciascuno.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+import { HierarchyDiagram } from "@/components/diagrams/apps-projects-and-environments";
+
+Un'**App** è ciò che gira. Una **Cartella** raggruppa le app. Un **Project** è una cartella divisa
+in **Environment**, ognuno una copia isolata delle sue app. Niente di tutto questo è obbligatorio:
+un semplice elenco di app è una configurazione normale.
+
+<HierarchyDiagram />
+
+## Quale mi serve [#which-one-do-i-want]
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/01-overview.png`}
+  alt="La panoramica con app, cartelle e project uno accanto all'altro"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Situazione | Usa |
+| --- | --- |
+| Poche app, una per tipo | Niente. Lasciale al livello principale |
+| "Queste sei app sono del sito di marketing" | Una **Cartella** |
+| "Sara deve gestire quelle sei e nient'altro" | Una **Cartella**, condivisa con lei |
+| "Staging e produzione delle stesse tre app" | Un **Project** con due **Environment** |
+| "Ogni pull request deve avere la sua copia" | [Anteprime delle pull request](/guides/networking/pull-request-previews) |
+
+## App [#app]
+
+Ciò di cui fai il deploy: un repository, un'immagine, un archivio o un file Compose. Ha le sue
+impostazioni di build, domini, variabili, archiviazione e cronologia dei deploy, e sta in un solo
+posto: il livello principale, una Cartella o un Environment di un Project.
+
+Il suo **slug** viene ricavato dal nome quando la crei e non cambia mai; fa parte dell'indirizzo
+gratuito. Il nome visualizzato può cambiare. Per il significato del suo stato, vedi
+[Fai il deploy della tua prima app](/getting-started/first-app#good-to-know).
+
+## Cartella [#folder]
+
+Un gruppo di app con un nome, un colore e un proprietario. Le cartelle si possono annidare.
+Condividi una cartella con un membro per fargli gestire ciò che contiene: vedi
+[Membri](/guides/team/members).
+
+## Project [#project]
+
+Una cartella le cui app sono divise per Environment. Un Project non si annida mai in un altro e
+non contiene Cartelle. Non ha una pagina propria: lo sfogli nella Panoramica.
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
+  alt="Un project filtrato nella panoramica, con i suoi environment e le sue app"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Environment [#environment]
+
+Una copia delle app di un project, con i suoi container, indirizzi, branch git e variabili. Un
+nuovo Project parte con **Development**, **Preview** e **Production**. Rinominali o aggiungine
+altri, fino a dieci.
+
+Una [variabile condivisa](/guides/configure/environment-variables) limitata a un Environment viene
+suggerita alle sue app; ogni app deve comunque collegarla.
+
+## Quali app si raggiungono tra loro [#which-apps-can-reach-each-other]
+
+Le app e i database gestiti si raggiungono per nome, come `db-orders`:
+
+| Dove sono le due | Per nome |
+| --- | --- |
+| Stesso Environment, stesso server | Sì |
+| Entrambe fuori da qualsiasi project, stesso team, stesso server | Sì |
+| Stesso Environment, server diversi | No |
+| Environment, project o team diversi | No |
+
+**Una Cartella qui non cambia nulla.** Per tenere separate le app, mettile in Environment diversi.
+
+<Callout type="warn" title="Un'anteprima non raggiunge il tuo database">
+Un'anteprima di pull request ha una rete propria, quindi non raggiunge il database gestito del suo
+Environment. Metti un database nel file Compose, oppure usane uno con una
+[porta pubblicata](/guides/networking/published-ports).
+</Callout>
+
+## Da sapere [#good-to-know]
+
+- **Eliminare una cartella non elimina le sue app**, a meno che tu non scelga diversamente nella
+  conferma.
+- **Un'app spostata in un altro team** lascia indietro cartella, project e variabili condivise.
+  Vedi [Sposta un'app](/guides/configure/move).
+
+Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

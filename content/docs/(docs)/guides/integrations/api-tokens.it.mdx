@@ -1,0 +1,135 @@
+---
+title: Token API
+description: Crea un token per uno script o per la CI, usalo con curl, rigeneralo quando finisce in giro e revocalo.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Un token permette a uno script, a una pipeline di CI o a un client API di usare Deplo senza browser.
+I token stanno in **Impostazioni -> Token API**, sotto **Account**. Per un agente AI, usa invece il
+[server MCP](/guides/integrations/mcp-server): crea il token per te.
+
+<Image
+  src={`${basePath}/screenshots/api-tokens-and-oauth/01-tokens-list.png`}
+  alt="Impostazioni -> Token API: ogni token con i suoi permessi, l'ambito, l'ultimo utilizzo e la scadenza"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+- **Un token è tuo.** Solo tu puoi vederlo, modificarlo o revocarlo.
+- **Fa al massimo quello che puoi fare tu.** Se perdi un permesso, lo perdono anche i tuoi token.
+
+## Crea un token [#create-a-token]
+
+<Steps>
+<Step>
+
+### Scegli un template [#pick-a-template]
+
+**Impostazioni -> Token API -> Nuovo token**, poi un template o **Parti da zero**:
+
+| Template | Per |
+| --- | --- |
+| **Sola lettura** | Dashboard e report |
+| **Deploy hook e CI** | Una pipeline che fa il deploy |
+| **MCP e agenti AI** | Un agente che gestisce il team |
+| **Automazione delle App** | Uno script che crea, configura e pubblica App |
+| **Configurazione agente** | Un agente che configura un nuovo Deplo |
+| **Accesso root** | Tutto quello che puoi fare tu |
+
+<Image
+  src={`${basePath}/screenshots/api-tokens-and-oauth/02-new-token.png`}
+  alt="I template da cui può partire un nuovo token"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Imposta la scadenza e l'ambito [#set-the-expiry-and-the-scope]
+
+- **Scadenza**: **Tra 30 giorni**, **Tra 90 giorni** (il predefinito), **Tra un anno** o **Mai**.
+- **Scope**: spunta team, Project, cartelle o singole App. Se non spunti nulla raggiunge tutti i tuoi
+  team, compresi quelli in cui entrerai dopo.
+
+</Step>
+<Step>
+
+### Controlla i permessi [#check-the-permissions]
+
+Li spunta il template. Cambia quelli che ti servono; quelli sensibili sono segnalati.
+
+</Step>
+<Step>
+
+### Copialo [#copy-it]
+
+Clicca **Crea token** e copialo. Viene mostrato **una sola volta**.
+
+</Step>
+</Steps>
+
+## Usalo [#use-it]
+
+Mandalo come bearer token, e indica il team con il suo slug:
+
+```bash
+curl -s https://deplo.example.com/api/graphql \
+  -H "Authorization: Bearer <token>" \
+  -H "X-Deplo-Team: acme" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ apps { id name status } }"}'
+```
+
+Nella CI, anche il [deploy hook](/guides/configure/automatic-deployments) accetta un token. Tutto
+quello che un token può chiamare è nel [riferimento API](/api-reference).
+
+## Rigenera un token [#reroll-a-token]
+
+Quando un token è finito in giro, è andato perso o è scaduto:
+
+<Steps>
+<Step>
+
+### Aprilo [#open-it]
+
+**Impostazioni -> Token API**, apri il token, poi **Rigenera token**.
+
+</Step>
+<Step>
+
+### Scegli la nuova scadenza [#pick-the-new-expiry]
+
+Parte da adesso. Clicca **Rigenera**.
+
+</Step>
+<Step>
+
+### Copia il nuovo segreto [#copy-the-new-secret]
+
+Viene mostrato una volta, sotto **Token rigenerato**. Nome, permessi e ambito restano gli stessi.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Il vecchio segreto smette subito di funzionare">
+Non c'è sovrapposizione: aggiorna subito ogni posto che lo usa.
+</Callout>
+
+## Revoca un token [#revoke-a-token]
+
+Aprilo e clicca **Revoca token**. Smette subito di funzionare, ovunque.
+
+## Da sapere [#good-to-know]
+
+- **Un token scaduto resta nell'elenco**, segnato come **Scaduto**. Rigeneralo per riportarlo in vita.
+- **Limitato a un Project, una cartella o un'App?** Non può fare cose a livello di team come gestire
+  i membri. Per quello, limitalo all'intero team.
+- **Un team decide dove funzionano i tuoi token.** Raggiungono un team solo finché lì hai **Usare i
+  token API**.
+
+Qualcosa non va? Vedi [Accesso e permessi](/troubleshooting/sign-in-and-access).

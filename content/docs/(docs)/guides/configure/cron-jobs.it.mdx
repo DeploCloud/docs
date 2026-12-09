@@ -1,0 +1,120 @@
+---
+title: Cron job
+description: Esegui un comando a orari stabiliti nel container di un'App o di un database, e controlla se ha funzionato.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Una pulizia notturna, un report alle 6, `php artisan schedule:run`. Un cron job esegue un comando
+nel container in esecuzione dell'App, con le sue variabili, come l'utente del container.
+
+## Attiva i cron job [#turn-on-cron-jobs]
+
+I cron job sono disattivati di default, per ogni App e per ogni database.
+
+<Steps>
+<Step>
+
+### Attivali [#turn-it-on]
+
+Apri l'App o il database, poi **Impostazioni -> Avanzate**, e attiva **Cron job**.
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
+  alt="L'interruttore Cron job in Impostazioni -> Avanzate"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Apri la tab [#open-the-tab]
+
+Sull'App o sul database compare una tab **Cron job**.
+
+</Step>
+</Steps>
+
+Spegnere l'interruttore conserva tutti i job e non ne esegue nessuno.
+
+## Crea un job [#create-a-job]
+
+<Steps>
+<Step>
+
+### Apri Nuovo cron job [#open-new-cron-job]
+
+Nella tab **Cron job**, clicca **Nuovo cron job**.
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
+  alt="La finestra Nuovo cron job: pianificazione, fuso orario, prossima esecuzione e comando"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Compilalo [#fill-it-in]
+
+<TypeTable
+  type={{
+    Name: { type: "text", description: "Scegli tu, per l'elenco." },
+    Container: { type: "select", description: "Il servizio Compose in cui eseguirlo, per uno stack che ne ha diversi.", default: "the app's own" },
+    Schedule: { type: "cron expression", description: "Cinque campi, come 0 9 * * MON-FRI, oppure @hourly, @daily, @weekly.", default: "0 3 * * *" },
+    Timezone: { type: "zone", description: "Come Europe/Rome.", default: "yours" },
+    Command: { type: "text", description: "Eseguito dalla shell, quindi pipe e && funzionano. Niente di interattivo." },
+  }}
+/>
+
+**Avanzate** contiene la shell (`sh` o `bash`), il **Timeout (minuti)** (60 di default),
+**Tentativi**, **Esecuzioni conservate** e **Variabili** aggiuntive solo per questo job.
+
+</Step>
+<Step>
+
+### Crealo, poi provalo [#create-it-then-try-it]
+
+Clicca **Crea**, poi **Esegui ora** sul job per controllare che funzioni prima della prima esecuzione pianificata.
+
+</Step>
+</Steps>
+
+## Controlla se ha funzionato [#see-if-it-worked]
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
+  alt="I cron job di un'App con la loro pianificazione e l'ultimo risultato"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Apri un job per vedere le sue esecuzioni, ognuna con il suo output.
+
+| Stato | Cosa significa |
+| --- | --- |
+| **In esecuzione** | Sta girando ora. **Nuovo tentativo** tra un tentativo e l'altro |
+| **Riuscito** | È uscito con codice 0 |
+| **Non riuscito** | È uscito con un altro codice |
+| **Tempo scaduto** | Ha raggiunto il timeout. Alzalo in **Avanzate** se il comando richiede più tempo |
+| **Saltato** | Non è mai partito: il container era fermo, o l'ultima esecuzione era ancora in corso |
+| **Sconosciuto** | Deplo ne ha perso le tracce. Il comando potrebbe essere finito oppure no |
+| **Perso: il suo server si è fermato** | Il server si è fermato durante l'esecuzione, quindi potrebbe essere a metà. Deplo non lo riesegue mai: usa **Esegui ora** se è sicuro farlo |
+
+**Ferma questa esecuzione** ferma un comando in corso. Gli avvisi **Cron job non riuscito** e
+**Cron job completato** sono in [Notifiche](/guides/observability/notifications-and-alerts).
+
+## Da sapere [#good-to-know]
+
+- **Un job gira senza una shell di login.** Un comando che funziona nella
+  [Console](/guides/observability/console) qui potrebbe aver bisogno di un percorso assoluto.
+- **Il job segue il container**, quindi un nuovo deploy non lo rompe.
+- **Creare o eseguire un job richiede Gestire i cron job.**
+
+Qualcosa non va? Vedi [Server e agenti](/troubleshooting/servers-and-agents).

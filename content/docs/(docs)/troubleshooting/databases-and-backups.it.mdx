@@ -1,0 +1,118 @@
+---
+title: Dati, archiviazione e backup
+description: Risolvi dati delle App persi o non scrivibili, connessione e avvio dei database, e backup e ripristini non riusciti.
+---
+
+Trova ciò che vedi sull'App, sul database o sul backup, poi applica la soluzione accanto.
+
+## I dati spariscono a ogni deploy [#the-data-disappears-on-deploy]
+
+Un container parte vuoto a ogni deploy. Monta la cartella in cui l'App scrive come **Volume** in
+**Impostazioni -> Archiviazione**, poi rifai il deploy. Vedi [Archiviazione persistente](/guides/configure/storage).
+
+## Permission denied dentro il container [#permission-denied-inside-the-container]
+
+L'utente del container non è il proprietario della cartella.
+
+- **Un Volume:** fai creare la cartella all'immagine, con il suo utente.
+- **Un Bind:** correggi il proprietario della cartella sul server.
+
+Un **Bind** richiede **Collegare cartelle del server**, che un amministratore dell'istanza concede in **Impostazioni -> Utenti**.
+
+## Un'App non raggiunge il suo database [#an-app-cannot-reach-its-database]
+
+| Controllo | Soluzione |
+| --- | --- |
+| Stesso Environment, stesso server? | Solo allora l'App lo raggiunge per nome. Altrimenti sposta uno dei due, o attiva **Esponi pubblicamente** |
+| `DATABASE_URL comes from orders. orders runs on another server than blog and is not publicly reachable.` | Il deploy si ferma. Sposta uno accanto all'altro, o attiva **Esponi pubblicamente** |
+| La variabile è collegata? | Usa **Collega App** nella scheda **App collegate** del database. Un valore scritto o modificato a mano non segue una nuova password o un nuovo indirizzo |
+| Hai rifatto il deploy da allora? | Una variabile si applica al deploy successivo |
+| Il database è in esecuzione? | Lo dice il suo badge. Avvialo |
+
+Vedi [Database](/guides/data/databases) e [Impossibile risolvere l'host](/troubleshooting/deploys-and-builds#cannot-resolve-host).
+
+## L'autenticazione fallisce dopo Cambia password [#authentication-fails-after-rotate-password]
+
+L'App tiene la vecchia password finché non rifai il deploy. Una variabile collegata prende quella nuova
+a quel deploy; una scritta a mano va aggiornata prima.
+
+## La build non raggiunge il database [#the-build-cannot-reach-the-database]
+
+Una build non sta sulla rete privata dell'App. Attiva **Esponi pubblicamente**: la build riceve
+allora l'indirizzo pubblico.
+
+## Un database non si avvia [#a-database-does-not-start]
+
+- `Database is still provisioning - wait for it to finish before redeploying it.`: aspetta. Bloccato? Il
+  server non è riuscito a scaricare l'immagine, o è offline.
+- **Subito dopo averlo creato:** l'avviso `Database db-main could not be set up` dice perché.
+- **Dopo aver abbassato Versione:** il motore non sa leggere i dati più recenti. Ripristina un backup
+  sulla vecchia versione.
+- **Dopo un comando personalizzato su Redis:** tieni `--requirepass`, altrimenti resta senza password e
+  i suoi backup falliscono.
+- **Dopo uno spostamento:** `Moved db-main's data to edge-2, but its stack did not start there`. Rifai
+  il deploy del database.
+
+## Ricostruisci ha rimosso i dati [#a-rebuild-removed-the-data]
+
+**Ricostruisci** riparte con un database vuoto, e la stringa di connessione funziona ancora. Ripristina un
+backup. Per una modifica che tiene i dati, usa **Rifai il deploy**.
+
+## Un'impostazione del database viene rifiutata [#a-database-setting-is-refused]
+
+- **Elimina:** `db-main was NOT deleted` vuol dire che il server non ha confermato che i dati non ci
+  sono più, o che una destinazione dei backup non è raggiungibile. Server sparito per sempre? Spunta
+  **Eliminalo comunque da Deplo**.
+- **Environment:** bloccato finché ci sono App collegate. **Scollega tutte le App**, cambialo, poi
+  ricollegale.
+- **Un file di configurazione:** il suo percorso è dentro la cartella dei dati del motore. Scegli un
+  altro percorso.
+- **Trasferisci a un altro team:** `already has a database named "orders"`. Prima rinomina uno dei due.
+
+## Il test di una destinazione dei backup non riesce [#a-backup-destination-test-fails]
+
+**Log della connessione**, nel menu della destinazione, mostra il passaggio che non è riuscito.
+
+| Errore | Soluzione |
+| --- | --- |
+| `write probe to bucket "backups"` | La chiave è in sola lettura. Usane una che possa scrivere ed eliminare |
+| `reach bucket "backups"` | Controlla **Endpoint** e **Regione** |
+| `bucket "backups" does not exist` | Nome del bucket sbagliato, o una chiave limitata a un altro bucket |
+| `backup store path ... does not exist on this server` | Crea la cartella su quel server, o lascia vuoto **Cartella** |
+| `backup store path ... is not empty and holds no Deplo backups` | Punta **Cartella** a una cartella vuota |
+| `backup store path ... is not initialized for Deplo` | **Testa connessione** prepara la cartella |
+| Un indirizzo privato viene rifiutato | Un amministratore dell'istanza spunta **Questo bucket è sulla mia rete** |
+
+## Un backup non riesce [#a-backup-fails]
+
+- `eu-2 has 2.0 GB free, too little for this backup`: libera spazio su quel server, o scegli un'altra
+  destinazione.
+- `edge-2, this backup's destination, is offline`: riporta online il server, poi **Backup
+  adesso**.
+
+## Un backup pianificato non ha lasciato nessuna esecuzione [#a-scheduled-backup-left-no-run]
+
+- `Nothing to back up yet for web`: i suoi dati non contengono ancora nessun file. La prima esecuzione
+  dopo che ne scrive qualcuno lo prende.
+- `Skipped a backup of web: it is not running on eu-1 right now`: avviala.
+- **Un'esecuzione non è riuscita con `its archive holds no file of web's data`:** non c'è niente da
+  ripristinare. Le altre vengono conservate.
+
+## I dati non erano nel backup [#the-data-was-not-in-the-backup]
+
+Il backup di un'App contiene i suoi Volume e File, non un Bind e non i suoi database. Pianifica anche
+ogni database. Vedi [Backup e ripristino](/guides/data/backups-and-restore).
+
+## Un ripristino non riesce [#a-restore-fails]
+
+- `this backup is not the one Deplo wrote`: il file è cambiato da quando il backup è stato eseguito.
+  Scegli un altro punto di ripristino.
+- **Un file `.age`:** incolla la chiave di recupero della destinazione che l'ha scritto. Vedi
+  [Salva la chiave di recupero](/guides/data/backups-and-restore#save-the-recovery-key).
+- **Ripristina resta grigio:** scrivi esattamente il nome dell'App o del database.
+- **Un ripristino PostgreSQL non è riuscito:** non è cambiato nulla, il database è com'era. Eseguilo di nuovo.
+
+## I backup vecchi spariscono [#old-backups-are-disappearing]
+
+**Conserva** è un numero di backup, non di giorni. `Keep 7` conserva i sette backup più recenti e rimuove
+quelli più vecchi dopo ogni esecuzione riuscita.

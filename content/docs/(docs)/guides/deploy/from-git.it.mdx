@@ -1,0 +1,156 @@
+---
+title: Deploy da Git
+description: Fai il deploy di un repository da GitHub, GitLab, Bitbucket, Gitea o qualsiasi server Git, e rifallo a ogni push.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Collega un'App a un repository: Deplo ne fa la build, e ogni push sul branch rifà il deploy. Collega
+il tuo host Git una volta per team, in **Impostazioni -> Git**. Richiede **Gestire le connessioni Git**.
+
+## Collega il tuo host Git [#connect-your-git-host]
+
+<Tabs items={['GitHub', 'GitLab', 'Bitbucket', 'Gitea', 'Git URL']}>
+<Tab value="GitHub">
+
+<Steps>
+<Step>
+
+**Impostazioni -> Git -> Collega -> GitHub**, oppure **Collega GitHub** nella procedura guidata.
+
+</Step>
+<Step>
+
+Scegli **Account personale**, oppure **Organizzazione** e scrivi il suo nome come in `github.com/acme`.
+Collega di nuovo per ogni altro account o organizzazione.
+
+</Step>
+<Step>
+
+Su GitHub, crea la App e installala su **All repositories** o **Only select repositories**.
+
+</Step>
+</Steps>
+
+**Gestisci**, nel menu della App in **Impostazioni -> Git**, cambia quali repository vede.
+
+<Callout type="info" title="Permessi in attesa">
+Quando alla App manca un permesso, Deplo mostra **A Deplo mancano dei permessi su GitHub**. **Aggiorna
+su GitHub** apre la pagina per concederlo, ma GitHub tiene la modifica in attesa finché qualcuno non
+la accetta su ogni installazione. Accettala anche lì.
+</Callout>
+
+</Tab>
+<Tab value="GitLab">
+
+**Beta.** **Collega -> GitLab**, poi:
+
+- **Indirizzo**: `https://gitlab.com`, o il tuo, come `https://gitlab.example.com`.
+- **Token di accesso**: un access token personale o di progetto.
+
+</Tab>
+<Tab value="Bitbucket">
+
+**Beta.** **Collega -> Bitbucket**, poi:
+
+- **Indirizzo**: `https://bitbucket.org`.
+- **Token di accesso**: un access token di repository, progetto o workspace.
+
+</Tab>
+<Tab value="Gitea">
+
+**Beta.** **Collega -> Gitea**, Forgejo compreso, poi:
+
+- **Indirizzo**: la tua istanza, come `https://git.example.com`.
+- **Nome utente**: il nome del tuo account Gitea.
+- **Token di accesso**: un access token di Gitea.
+
+</Tab>
+<Tab value="Git URL">
+
+**Un repository pubblico** su qualsiasi server non ha bisogno di connessione: incolla il suo URL di
+clone nella procedura guidata.
+
+**Uno privato** su un altro server: **Collega -> Git**, con le credenziali con cui fai il clone.
+
+Non c'è un elenco dei repository né il deploy a ogni push: usa il
+[deploy hook](/guides/configure/automatic-deployments).
+
+</Tab>
+</Tabs>
+
+### Cosa serve al token [#what-the-token-needs]
+
+| Provider | Scope | Per |
+| --- | --- | --- |
+| GitLab | `read_repository` | Fare il clone del tuo codice |
+| GitLab | `api` | Elencare i tuoi progetti, deploy a ogni push |
+| Bitbucket | **Repositories: Read** | Elencare e clonare i tuoi repository |
+| Bitbucket | **Webhooks: Read and write** | Deploy a ogni push |
+| Gitea | `read:repository` | Elencare e clonare i tuoi repository |
+| Gitea | `write:repository` | Deploy a ogni push |
+
+## Fai il deploy di un repository [#deploy-a-repository]
+
+<Steps>
+<Step>
+
+### Scegli la sorgente [#pick-the-source]
+
+**Aggiungi -> App**, poi **GitHub** o **Git**. Su **Git**, scegli il **Provider**, oppure **URL del
+repository**.
+
+<Image
+  src={`${basePath}/screenshots/from-git/01-git-source.png`}
+  alt="Il passaggio con la sorgente Git"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Scegli il repository e il branch [#pick-the-repository-and-branch]
+
+Dall'elenco, oppure incolla un URL come `https://git.example.com/acme/site.git` e scrivi il
+**Branch di produzione**.
+
+</Step>
+<Step>
+
+### Controlla le impostazioni e fai il deploy [#check-the-settings-and-deploy]
+
+La procedura guidata mostra il **Nome dell'App**, il framework e il **Comando di build**. Un repository
+GitHub viene letto in anticipo; qualsiasi altro mostra **Rilevato durante la build**. **Avanzate**
+contiene il server, le variabili e la **Cartella principale**. Clicca **Deploy**.
+
+</Step>
+</Steps>
+
+Le **Anteprime delle pull request** richiedono GitHub. Vedi [Anteprime delle pull request](/guides/networking/pull-request-previews).
+
+## Cambia la sorgente in seguito [#change-the-source-later]
+
+**Impostazioni -> Deploy**, scheda **Sorgente**: cambia il repository, il branch, la **Cartella
+principale** o il tipo di sorgente. L'App mantiene i suoi domini, le variabili e i volumi. Salvare
+non fa il deploy: clicca **Rifai il deploy**.
+
+<Image
+  src={`${basePath}/screenshots/from-git/02-change-source-later.png`}
+  alt="Impostazioni -> Deploy: la sorgente di un'App in esecuzione"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Da sapere [#good-to-know]
+
+- **Un `Dockerfile` o un file Compose nel repository viene usato.** Vedi
+  [Impostazioni di build](/guides/configure/build-settings).
+- **Due App possono seguire due branch** dello stesso repository, come `main` e `staging`.
+- **Un nuovo repository su un host collegato** mostra una scheda **Nuovo repository rilevato** nella
+  Panoramica. **Importa** apre la procedura guidata con il repository già scelto.
+
+Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

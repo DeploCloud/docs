@@ -1,0 +1,119 @@
+---
+title: Server MCP
+description: Collega a Deplo un agente AI come Claude Code o Cursor, e scegli cosa può fare.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Un agente AI può fare il deploy di un'App, leggerne i log o riavviare un database al posto tuo.
+Deplo parla MCP su `https://deplo.example.com/api/mcp`. Collega un agente in **Impostazioni -> Agenti
+AI**, sotto **Account**.
+
+## Collega un agente [#connect-an-agent]
+
+<Steps>
+<Step>
+
+### Scegli l'agente [#pick-the-agent]
+
+Claude Code, Cursor, VS Code, Windsurf, Antigravity, Gemini CLI, Codex CLI, oppure **Altro** per
+qualsiasi client che parli Streamable HTTP. Se il team ha gli agenti AI disattivati, clicca prima
+**Attiva gli agenti AI per questo team**.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/01-agent-picker.png`}
+  alt="Impostazioni -> Agenti AI, passo 1: scegli l'agente che stai collegando"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Crea un token [#create-a-token]
+
+Scegli i **Permessi**, poi clicca **Crea token**:
+
+- **MCP e agenti AI**, il predefinito: legge il team, riavvia le App e ne rifà il deploy.
+- **Configurazione agente**: crea anche Project, App e database, per un agente che
+  [configura Deplo](/getting-started/agent-setup).
+
+**Accesso** lasciato vuoto raggiunge ogni team a cui puoi collegare agenti. **Scadenza** è di 90
+giorni di default.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/02-permissions.png`}
+  alt="Passo 2: il token che Deplo crea per l'agente, i suoi permessi, l'ambito e la scadenza"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Incolla la configurazione [#paste-the-config]
+
+Copia nell'agente quello che mostra la pagina. Per Claude Code è un solo comando:
+
+```bash
+claude mcp add --scope user --transport http Deplo https://deplo.example.com/api/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+Il token viene mostrato **una sola volta**. Ne stai sostituendo uno in Claude Code? Esegui prima
+`claude mcp remove Deplo -s user`.
+
+</Step>
+<Step>
+
+### Avvia l'agente [#start-the-agent]
+
+Deplo aspetta la sua prima chiamata: avvia l'agente, o chiedigli di elencare i suoi tool.
+
+</Step>
+</Steps>
+
+## Collega Claude o ChatGPT sul web [#connect-claude-or-chatgpt-on-the-web]
+
+Scegli **Claude** o **ChatGPT**. Non vogliono un token:
+
+1. Aggiungi `https://deplo.example.com/api/mcp` come connettore personalizzato. La pagina mostra dove.
+2. Accedi a Deplo quando ti viene chiesto. Nella schermata di consenso, restringi **Permessi** o
+   **Accesso** se vuoi, poi clicca **Autorizza**.
+
+Il pannello deve essere servito in HTTPS. Il token che viene creato compare in **Impostazioni ->
+Token API** con il nome del client. Per dare al client un token nuovo, scollegalo e collegalo di nuovo.
+
+## Scegli cosa può fare un agente [#choose-what-an-agent-may-do]
+
+Un agente funziona solo quando tutti e tre lo permettono:
+
+| Controllo | Dove | Quando è disattivato |
+| --- | --- | --- |
+| **Consenti agenti AI** | **Impostazioni -> Generali** del team. Richiede **Gestire le impostazioni del team** | Ogni agente si ferma in quel team |
+| **Collegare agenti AI** | Un permesso del tuo ruolo | Nessuno dei tuoi agenti raggiunge quel team |
+| I permessi del token | **Impostazioni -> Token API** | L'agente non può fare quell'azione |
+
+Un token non fa mai più di quanto possa fare il suo proprietario, e nessun tool mostra mai un segreto.
+
+I tool rischiosi sono segnalati così l'agente può chiederti prima. Se il tuo non lo fa, limita il suo
+token al solo Project o alla sola App che gli serve.
+
+## Vedi e rimuovi gli agenti collegati [#see-and-remove-connected-agents]
+
+- **Impostazioni -> Agenti AI -> N agenti collegati** elenca i tuoi, in ogni team. **Modifica** cambia
+  cosa può fare un agente, **Rimuovi** lo taglia fuori subito.
+- Anche **Impostazioni -> Token API** li elenca, con **Revoca token**.
+- Gli amministratori del team vedono solo i numeri, in **Impostazioni -> Membri**. Per tagliare fuori
+  gli agenti di qualcun altro, togligli **Collegare agenti AI** o rimuovilo dal team.
+
+## Da sapere [#good-to-know]
+
+- **Un agente, più team.** Raggiunge ogni team nel suo **Accesso**; nomina il team che intendi e
+  ci passa.
+- **Ogni tool**, con il permesso che richiede: [Tool MCP](/api-reference/mcp-tools).
+
+Qualcosa non va? Vedi [Accesso e permessi](/troubleshooting/sign-in-and-access).

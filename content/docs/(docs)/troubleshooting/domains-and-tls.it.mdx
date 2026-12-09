@@ -1,0 +1,152 @@
+---
+title: Domini e TLS
+description: Risolvi DNS, avvisi sui certificati, errori di Cloudflare, 404, loop di redirect e un pannello che non risponde.
+---
+
+Trova cosa dice la riga del dominio, il browser o Cloudflare, poi applica la soluzione accanto.
+
+## Il DNS è In attesa o Configurazione errata [#dns-is-pending-or-misconfigured]
+
+La riga del dominio indica il record da correggere, e Deplo ricontrolla da solo.
+
+| Stato | La riga dice | Soluzione |
+| --- | --- | --- |
+| **In attesa** | `This domain doesn't resolve yet.` | Crea il record A che mostra. Ancora in attesa? Non si è ancora propagato, o punta altrove |
+| **Configurazione errata** | `Its A record points at 198.51.100.7, not this server.` | Puntalo al server su cui gira l'App, non a quello del pannello |
+| **Configurazione errata**, accanto a un record A corretto | `Its AAAA record points at 2001:db8::99, not this server.` | Rimuovi l'AAAA, o puntalo all'IPv6 del server |
+
+```bash
+dig +short app.example.com        # A record
+dig +short AAAA app.example.com   # AAAA record
+```
+
+- **Dietro una CDN o un altro proxy?** Attiva **Dietro un proxy** nelle **Impostazioni avanzate** del dominio.
+- **`It keeps answering meanwhile.`** Un dominio che già serviva resta online mentre correggi il
+  record. L'avviso **Il dominio punta altrove** vuol dire la stessa cosa.
+
+Vedi [Stati DNS](/guides/networking/domains-and-https#dns-states).
+
+## Il browser mostra un avviso sul certificato [#the-browser-shows-a-certificate-warning]
+
+1. **Certificato** è **Let's Encrypt**, non **Nessuno (nessun certificato)**, nel gruppo **HTTPS**
+   del dominio.
+2. **La porta 80 è aperta.** Let's Encrypt fa la verifica da lì.
+3. **Il DNS punta al server dell'App**, record AAAA compreso.
+4. **Un indirizzo gratuito `deplo.site`** riceve un certificato solo su un IP pubblico.
+5. **Ancora lì?** Il browser potrebbe tenere il vecchio certificato: prova una finestra privata.
+
+L'indirizzo del pannello segue le stesse regole. Il suo indirizzo di riserva, dietro NAT o un firewall,
+serve un certificato autofirmato finché la porta 80 non si apre.
+
+## La pagina dice Questo sito non è attivo [#the-page-says-this-site-is-not-running]
+
+L'App è ferma, o il suo ultimo deploy non è riuscito. Avviala, o vedi
+[Deploy e build](/troubleshooting/deploys-and-builds).
+
+## Il dominio restituisce 404 [#the-domain-returns-404]
+
+La richiesta è arrivata al server, ma nessuna route corrisponde.
+
+- **L'App è ferma**, o gira su un server diverso da quello a cui punta il DNS.
+- **Lo stato non è Valido o Tramite proxy.** Correggi il DNS, o attiva **Dietro un proxy**.
+- **Un'App Compose:** il **Container** del dominio non è il servizio che lo serve.
+- **Due App su un solo hostname**, come `example.com/` e `example.com/api`: vince il percorso più lungo.
+  Controlla **Percorso interno** e **Rimuovi il percorso prima di inoltrare** su entrambe le righe.
+
+## Il dominio fa redirect in loop [#the-domain-redirects-in-a-loop]
+
+Di solito è la modalità **Flexible** di Cloudflare con un redirect HTTPS. Passa la zona a **Full (strict)**,
+poi clicca l'icona di aggiornamento sulla riga del dominio. Deplo segue la modalità di Cloudflare, e cambia
+anche il certificato da solo:
+
+| Modalità di Cloudflare | Certificato di Deplo |
+| --- | --- |
+| **Flexible** | **Nessuno** |
+| **Full** | **Let's Encrypt**, se non ne aveva |
+| **Full (strict)** | **Let's Encrypt** |
+
+**Attività** registra ogni cambio, come `Switched app.example.com to no certificate`.
+
+## Cloudflare mostra l'errore 522 [#cloudflare-shows-error-522]
+
+Cloudflare non raggiunge il server. Di solito il nome ha solo un record AAAA e il server non ha
+IPv6: aggiungi un record A con proxy. Le porte 80 e 443 chiuse sul server danno lo stesso errore.
+
+## Il DNS automatico rifiuta un dominio [#automatic-dns-refuses-a-domain]
+
+| Messaggio | Soluzione |
+| --- | --- |
+| `app.example.com is part of example.com in Cloudflare. Connect example.com instead.` | Collega il dominio esattamente come lo elenca Cloudflare |
+| `This token reaches example.com in another Cloudflare account.` | **Scollega** il dominio, poi ricollegalo con questo token |
+| `This token cannot manage Cloudflare Tunnels` | **Modifica** la connessione con un token che abbia **Cloudflare Tunnel: Edit** |
+| `app.example.com already has a A record in Cloudflare (203.0.113.99)` | Eliminalo in Cloudflare, o scegli un altro nome |
+| `app.example.com is not in a domain this Cloudflare token can reach.` | Aggiungi il dominio a Cloudflare, o dai al token accesso a quel dominio |
+
+- **Un collega non ha il DNS automatico:** il proprietario della connessione attiva **Chiunque in questi team può
+  usarlo** per quel team.
+- **Un record resta dopo aver rimosso il dominio:** un'altra riga sullo stesso nome, come
+  `app.example.com/api`, lo usa ancora.
+- **Usa Cloudflare Tunnel non ha cambiato il record:** Deplo cambia solo i record che ha creato lui.
+
+Vedi [DNS automatico](/guides/networking/automatic-dns).
+
+## Non si riesce ad aggiungere un hostname [#a-hostname-cannot-be-added]
+
+| Messaggio | Soluzione |
+| --- | --- |
+| `app.example.com is already routed by another team on this Deplo` | Un hostname appartiene a un solo team. Prima rimuovilo lì. Vale anche quando sposti un'App in un altro team |
+| `app.example.com is under another team's preview domain on this Deplo` | Lo stesso, per il dominio delle anteprime di un team |
+| `deplo.example.com is this Deplo's own address` | L'indirizzo del pannello non può servire un'App |
+| `This team has reached its limit of 50 Let's Encrypt domains` | Rimuovi un dominio che ne ha uno, o aggiungi questo senza certificato |
+| `belongs to other teams` | Lo copre il tuo certificato. Un amministratore dell'istanza aggiunge il tuo team sotto **Team**, sulla sua riga |
+
+## Il tuo certificato non viene servito [#your-own-certificate-is-not-served]
+
+- **Il browser riceve Let's Encrypt:** imposta il **Certificato** del dominio su **Il tuo certificato**.
+- `No certificate covers this domain yet`: nessuno di quelli condivisi con il tuo team lo nomina. Un wildcard copre
+  un livello: `*.example.com` copre `shop.example.com`, non `eu.shop.example.com`.
+- **È scaduto:** niente lo rinnova. Carica quello rinnovato con **Aggiungi certificato**.
+- **Non è stato possibile installarlo:** Attività indica il server. Aggiorna Docker Compose lì.
+- **Aggiungi certificato lo rifiuta:** è scaduto o non ancora valido, la chiave non corrisponde o ha una
+  passphrase, o la catena è nell'ordine sbagliato: prima il tuo, poi gli intermedi.
+- **Elimina viene rifiutato:** prima passa a un altro certificato i domini che nomina.
+
+Vedi [Indirizzo del pannello e certificati](/operations/panel-address-and-certificates#add-a-certificate).
+
+## Un indirizzo gratuito deplo.site manca o è cambiato [#a-free-deplosite-address-is-missing-or-changed]
+
+- **L'App non ne ha:** Deplo non ha trovato nessuna porta a cui instradare. **Aggiungi dominio**, poi **Genera**. Su un'App
+  Compose, scegli anche il container.
+- **Il suo nome è cambiato:** l'IP del server è cambiato. L'indirizzo gratuito si adegua dopo il prossimo deploy;
+  per i tuoi domini va aggiornato il record DNS.
+- **Risponde solo dal server:** il server è dietro NAT. Inoltragli le porte 80 e 443.
+
+## CORS, frame e il redirect www [#cors-frames-and-the-www-redirect]
+
+- **Una chiamata cross-site con cookie non riesce:** **Origini consentite** non manda cookie tra siti diversi.
+  Lascialo vuoto e imposta gli header CORS nell'App.
+- **Un altro sito non riesce a mostrare il tuo in un frame:** disattiva **Header di sicurezza**.
+- **Nessun redirect www nella finestra:** l'hostname non ha un gemello www o apex, come `app.example.com`.
+
+## Ogni App su un server smette di risolvere i nomi [#every-app-on-a-server-stops-resolving-names]
+
+Un'App Compose pubblica `53:53/udp`. Pubblicala invece su un solo indirizzo: `203.0.113.10:53:53/udp`.
+
+## Cloudflare Tunnel non si attiva o non si disattiva [#cloudflare-tunnel-cannot-be-turned-on-or-off]
+
+- **L'attivazione viene rifiutata, con il nome di un record DNS:** quell'indirizzo punta già altrove in
+  Cloudflare. Elimina il record, o scegli un altro indirizzo.
+- **La disattivazione non riesce:** il nuovo indirizzo non può rispondere da internet. Tieni il tunnel, o
+  scegli un dominio che raggiunga il server.
+- **Il tunnel resta in Cloudflare dopo averlo disattivato:** Attività dice cosa è rimasto. Eliminalo
+  sotto **Zero Trust -> Networks -> Tunnels**.
+
+## Il pannello non risponde [#the-panel-does-not-answer]
+
+Prova il suo indirizzo di riserva, come `https://deplo-cb00710a.deplo.site`. Se risponde, correggi l'indirizzo
+in **Impostazioni -> Deplo**, o dalla macchina: vedi
+[Recupero](/operations/recovery#fix-the-panel-address). Se tacciono entrambi, vedi
+[Server e agenti](/troubleshooting/servers-and-agents).
+
+**L'installer avvisa che il dominio non risolve ancora qui:** punta il suo record A al server,
+aspetta il DNS, poi esegui di nuovo l'installer.

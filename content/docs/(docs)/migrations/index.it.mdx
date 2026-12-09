@@ -1,0 +1,167 @@
+---
+title: Migrazioni
+description: Passa a Deplo da Dokploy, Coolify o un altro Deplo, dati inclusi.
+---
+
+<Callout type="info" title="Beta">
+  Questa funzionalità è in beta, sperimentale e soggetta a modifiche. Non è consigliata in
+  produzione. Provala e lascia il tuo feedback sul [nostro
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Una procedura guidata legge il tuo vecchio pannello tramite la sua API e lo ricrea in Deplo:
+project, app, database, domini, variabili, volumi, cron job e backup, dati inclusi.
+
+## Scegli una sorgente [#pick-a-source]
+
+| Provieni da | Cosa chiede la procedura guidata |
+| --- | --- |
+| [Dokploy](/migrations/move-from-dokploy) | Una chiave API per organizzazione |
+| [Coolify](/migrations/move-from-coolify) | Un token per team |
+| [Un altro Deplo](/migrations/move-from-another-deplo) | Un codice di trasferimento, o un token per team |
+
+## Scegli un percorso [#pick-a-route]
+
+| | Da un altro server | Subentra su questo server |
+| --- | --- | --- |
+| Deplo gira su | Una tua macchina | La macchina su cui gira il vecchio pannello |
+| Lo avvii da | **Impostazioni -> Deplo -> Migrazioni** | L'installer |
+| Le app finiscono su | Un server che scegli tu, per ogni app | Questa macchina |
+| Il vecchio pannello, dopo | Ancora lì, ancora tuo | Rimosso |
+
+Un altro Deplo segue sempre il primo percorso.
+
+## Prima di iniziare [#before-you-start]
+
+- **Fai uno snapshot di ogni macchina di origine.** Dopo un subentro, è l'unico modo per tornare
+  indietro.
+- **Accesso root su ogni macchina di origine**, per eseguire un comando. Non serve nessuna porta
+  aperta.
+- **Spazio libero sul disco dove arrivano le app**, abbastanza per tutti i loro dati.
+
+## Avvia la procedura guidata [#run-the-wizard]
+
+<Steps>
+<Step>
+
+### Collega [#connect]
+
+**Impostazioni -> Deplo -> Migrazioni -> Altri pannelli**. Inserisci il vecchio **Indirizzo del
+pannello**, come `http://203.0.113.10:3000`, e incolla una chiave per team. Ognuno finisce nel
+team con lo stesso nome, o in uno nuovo.
+
+</Step>
+<Step>
+
+### Installa [#install]
+
+Esegui ogni comando mostrato come root sulla sua macchina di origine. La riga passa da **In attesa
+dell'agente del server** a **Collegata**. Deplo rimuove di nuovo l'agente quando la migrazione
+finisce.
+
+</Step>
+<Step>
+
+### Rivedi [#review]
+
+Spunta cosa trasferire e scegli il server su cui ogni app gira e fa la build (**Build di tutto su**
+imposta tutte le build in una volta). Fai clic su **Avvia la migrazione**. Puoi chiudere la scheda:
+un indicatore su ogni pagina mostra l'avanzamento.
+
+</Step>
+<Step>
+
+### Persone [#people]
+
+I membri ricevono link di registrazione monouso ed entrano come membri semplici. Chi ha già un
+account qui viene aggiunto al team.
+
+</Step>
+<Step>
+
+### Deploy [#deploy]
+
+Nessun deploy viene fatto per te. Apri ogni app, controllala e fai clic su **Deploy**. Poi punta il
+DNS dei tuoi domini al nuovo server.
+
+</Step>
+</Steps>
+
+**Tutto ciò che spunti si ferma sul vecchio pannello** quando inizia la copia dei suoi dati.
+
+## Subentra su questo server [#take-over-this-server]
+
+<Steps>
+<Step>
+
+### Esegui l'installer sulla macchina del vecchio pannello [#run-the-installer-on-the-old-panels-machine]
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+Trova Dokploy o Coolify e chiede se Deplo può sostituirlo. Rispondi no e non viene installato
+nulla.
+
+</Step>
+<Step>
+
+### Apri l'indirizzo che mostra [#open-the-address-it-prints]
+
+Crea il tuo account, poi scegli **Porta qui i tuoi dati** o **Riparti da zero**. Riparti da zero
+elimina il vecchio pannello e tutto ciò che esegue, e non si può annullare.
+
+</Step>
+<Step>
+
+### Avvia la procedura guidata [#run-the-wizard-1]
+
+L'indirizzo del pannello è già compilato. Segui i [passaggi sopra](#run-the-wizard): tutto finisce
+su questa macchina.
+
+</Step>
+<Step>
+
+### Subentro [#take-over]
+
+Si apre quando tutti i team sono arrivati. Spunta le caselle che mostra e scrivi il nome del
+vecchio pannello. Deplo rimuove il vecchio pannello, lascia sul disco i dati delle tue app e passa
+a https da solo.
+
+</Step>
+</Steps>
+
+## Torna indietro [#back-out]
+
+- **Ferma e annulla**, in qualsiasi passo, rimuove ciò che la migrazione ha creato qui e riavvia sul
+  vecchio pannello ciò che era stato fermato.
+- **Una migrazione non riuscita non viene annullata.** Un'app i cui dati non sono arrivati rifiuta
+  il deploy finché non fai clic su **Copia di nuovo i dati** o **Fai comunque il deploy**.
+- **In un subentro, prima che le porte passino a Deplo**, **Annulla e rimuovi Deplo** riavvia il
+  vecchio pannello e disinstalla Deplo. Dopo, solo il tuo snapshot lo riporta indietro.
+
+## Cosa va controllato [#what-needs-a-look]
+
+Il report finale elenca ciò che non è stato trasferito. I casi più comuni:
+
+- **Password dei registry e deploy key git** non vengono mai trasferite. Aggiungi il registry in
+  [Immagine Docker](/guides/deploy/docker-image) e una [connessione Git](/guides/deploy/from-git).
+- **I valori che un'app ha salvato da sola**, come l'URL del sito memorizzato, mantengono il
+  vecchio indirizzo. Le stringhe di connessione a un database vengono riscritte.
+- **Gli hostname temporanei** (`sslip.io`, `traefik.me`, `nip.io`) ricevono un nuovo indirizzo
+  gratuito `deplo.site`. I tuoi domini vengono trasferiti così come sono.
+- **Uno stack che accede all'host** (`privileged`, `network_mode: host`, dispositivi) richiede
+  **Collegare cartelle del server**, altrimenti resta indietro.
+- **Più di una replica** arriva come una sola: aumenta **Repliche** nelle impostazioni **Avanzate**
+  dell'app.
+- **Lo stato fuori dall'app**: una voce cron dell'host, un'unità systemd, un file a cui non punta
+  nessun mount.
+
+## Da sapere [#good-to-know]
+
+- **Migrazioni passate**, in alto a destra nella scheda, conserva il report e il log di ogni
+  migrazione per 90 giorni.
+- **Gli header di sicurezza partono disattivati** sui domini di un'app trasferita. Attivali in
+  [Domini e HTTPS](/guides/networking/domains-and-https).
+
+Qualcosa non va? Vedi [Migrazioni](/troubleshooting/migrations).

@@ -1,0 +1,161 @@
+---
+title: Backup e ripristino
+description: Fai il backup di un'App o di un database a orari stabiliti, su S3 o su un altro server, e ripristinalo.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Fai il backup di un'App o di un database a orari stabiliti, su un bucket S3 o in una cartella di uno
+dei tuoi server. Tutto sta in **Archiviazione**, e nella tab **Backup** di ogni App e database.
+
+- **Il backup di un'App** contiene i suoi volumi e file, più il suo file compose e le variabili.
+  Mette in pausa l'App al massimo per un secondo.
+- **Il backup di un database** è un dump di quel database.
+
+## Aggiungi una destinazione [#add-a-destination]
+
+<Steps>
+<Step>
+
+### Apri Destinazioni [#open-destinations]
+
+Ogni team ha già una destinazione **This server**, una cartella che Deplo gestisce sul server dove
+gira Deplo. Usala, o aggiungine una tua: **Archiviazione -> Destinazioni -> Aggiungi destinazione**,
+poi scegli il tipo e dalle un **Nome**.
+
+</Step>
+<Step>
+
+### Compilala [#fill-it-in]
+
+<Tabs items={['Server', 'S3 bucket']}>
+<Tab value="Server">
+
+Una cartella su uno qualsiasi dei tuoi server. Lascia vuoto **Avanzate -> Cartella** e Deplo la gestisce.
+
+**Avanzate -> Cartella** è per un amministratore dell'istanza. La cartella deve già esistere su quel
+server ed essere vuota; Deplo la prepara al primo test o backup.
+
+</Tab>
+<Tab value="S3 bucket">
+
+| Campo | Cosa inserire |
+| --- | --- |
+| **Provider** | Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO o Altro compatibile S3 |
+| **Endpoint**, **Regione**, **Bucket** | Come li mostra il tuo provider. **Regione** è `auto` di default |
+| **Access Key ID**, **Secret Access Key** | Una chiave che può scrivere ed eliminare |
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### Provala [#test-it]
+
+**Testa connessione** nel menu della destinazione scrive ed elimina un piccolo file. Se fallisce,
+**Log della connessione** nello stesso menu mostra ogni passaggio.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/01-destinations.png`}
+  alt="Archiviazione -> Destinazioni: una destinazione S3 con il suo bucket, l'endpoint e l'avviso sulla chiave di recupero"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Salva la chiave di recupero [#save-the-recovery-key]
+
+I backup sono cifrati. Nel menu della destinazione, clicca **Scarica chiave di recupero** e tieni il
+file fuori da Deplo. Se perdi la macchina su cui gira Deplo, è l'unico modo per aprire i tuoi backup:
+
+```bash
+age -d -i deplo-recovery-key.txt backup.tar.gz.age > backup.tar.gz
+```
+
+## Pianifica un backup [#schedule-a-backup]
+
+<Steps>
+<Step>
+
+### Scegli di cosa fare il backup [#pick-what-to-back-up]
+
+**Archiviazione -> Backup -> Nuovo backup**, poi una **App** o un **Database**. Dalla tab **Backup**
+di un'App o di un database, usa **Fai il backup -> Nuova pianificazione**.
+
+</Step>
+<Step>
+
+### Scegli la destinazione e ogni quanto [#pick-the-destination-and-how-often]
+
+Al massimo ogni 15 minuti, nel **Fuso orario** che scegli. Il predefinito è ogni notte, tra le 03:00
+e le 03:59. I backup sullo stesso server girano uno alla volta.
+
+</Step>
+<Step>
+
+### Imposta Conserva [#set-keep]
+
+Quanti backup recenti tenere: `7` di default, fino a `365`.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/02-schedules.png`}
+  alt="Archiviazione -> Backup: ogni pianificazione, il suo obiettivo, la conservazione e l'ultima esecuzione"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+**Fai il backup -> Backup adesso** fa subito un backup.
+
+## Ripristina [#restore]
+
+Ogni backup riuscito è un punto di ripristino, in **Punti di ripristino** nella tab **Backup**.
+
+<Steps>
+<Step>
+
+### Scegli il punto di ripristino [#pick-the-restore-point]
+
+Apri il suo menu e clicca **Ripristina**.
+
+</Step>
+<Step>
+
+### Conferma [#confirm]
+
+Scrivi il nome dell'App o del database. Deplo sostituisce i dati attuali con il backup.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/03-app-backups.png`}
+  alt="La tab Backup di un'App: pianificazioni e punti di ripristino"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+<Callout type="warn" title="Un ripristino non si può annullare">
+I dati attuali vengono sostituiti. Fai prima un backup se potrebbero servirti.
+</Callout>
+
+- **Scarica** nello stesso menu salva il backup, decifrato, sul tuo computer.
+- **Fai il backup -> Ripristina da file** ripristina un file `.gz`, `.tgz` o `.age`. Per un file
+  `.age`, incolla la chiave di recupero.
+
+## Da sapere [#good-to-know]
+
+- **Il backup di un'App non include i suoi database.** Pianifica anche ogni database.
+- **Eliminare un'App o un database elimina i suoi backup.** Eliminare solo una pianificazione li conserva.
+- **Tieni una copia fuori dal server.** Una destinazione sullo stesso server si perde insieme a lui.
+
+Qualcosa non va? Vedi [Dati, archiviazione e backup](/troubleshooting/databases-and-backups).

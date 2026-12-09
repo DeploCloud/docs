@@ -1,0 +1,115 @@
+---
+title: Deploy automatici
+description: Fai il deploy a ogni push, a ogni nuovo tag o dalla CI con un deploy hook.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Un deploy può partire senza che nessuno clicchi. Cosa lo avvia dipende dalla sorgente:
+
+| Sorgente | Cosa avvia un deploy |
+| --- | --- |
+| GitHub, GitLab, Bitbucket o Gitea, collegato a Deplo | Un push, o un nuovo tag |
+| Un URL Git semplice, un caricamento, un'immagine Docker, un'App Compose incollata | Una chiamata al [deploy hook](#deploy-from-ci-with-a-deploy-hook), dalla CI o da uno script |
+
+## Deploy a ogni push [#deploy-on-push]
+
+<Image
+  src={`${basePath}/screenshots/automatic-deployments/01-branch-and-source.png`}
+  alt="Il repository e il branch di produzione da cui un push fa il deploy"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+<Steps>
+<Step>
+
+### Attivalo [#turn-it-on]
+
+**Impostazioni -> Deploy**, la scheda **Rilasci**: attiva **Deploy a ogni push**. L'interruttore si
+salva da solo.
+
+</Step>
+<Step>
+
+### Scegli cosa avvia il deploy [#pick-the-trigger]
+
+Apri il pannello **Trigger**. **Cosa avvia il deploy** può essere:
+
+- **Push sul branch** (predefinito): il branch indicato nella scheda **Sorgente**.
+- **Nuovo tag**: ogni nuovo tag, su qualsiasi branch.
+
+**Includi i submodule** clona anche i submodule del repository. **Salva** nella barra in basso.
+
+</Step>
+</Steps>
+
+## Percorsi osservati [#watch-paths]
+
+Per un monorepo: ogni App fa il deploy solo quando cambia il suo codice. Nel pannello **Trigger**,
+compila **Percorsi osservati (facoltativo)** con un glob per riga:
+
+```
+apps/web/**
+packages/ui/**
+```
+
+Un push fa il deploy solo se ha cambiato un file corrispondente. Vuoto, fa il deploy a ogni modifica.
+
+## Deploy dalla CI con un deploy hook [#deploy-from-ci-with-a-deploy-hook]
+
+<Steps>
+<Step>
+
+### Copia l'URL [#copy-the-url]
+
+**Impostazioni -> Avanzate**, la scheda **Build e trigger**, poi **Copia URL del deploy hook**. È
+attivo di default per ogni App che non fa il deploy da un repository collegato.
+
+<Image
+  src={`${basePath}/screenshots/automatic-deployments/02-deploy-hook.png`}
+  alt="L'URL del deploy hook con il comando per rigenerarlo"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Crea un token [#create-a-token]
+
+Crea un [token API](/guides/integrations/api-tokens) dal template **Deploy hook e CI**. L'URL da
+solo non fa il deploy di nulla.
+
+</Step>
+<Step>
+
+### Chiamalo [#call-it]
+
+Dalla tua CI, dopo che i test sono passati:
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer deplo_<token>" \
+  https://deplo.example.com/api/apps/prj_3f9a1c2b7d4e8a06/deploy-hook/q9Vx2LkP0aZ7mT4wR8sYbN1cE6dH3fJu
+```
+
+</Step>
+</Steps>
+
+| L'hook risponde | Significa |
+| --- | --- |
+| `401` o `403` | Il token è sbagliato, scaduto o non può fare il deploy, oppure l'hook è disattivato |
+| `404` | L'URL è stato rigenerato, o il token appartiene a un altro team |
+
+**Rigenera URL del deploy hook** invalida subito il vecchio URL. L'interruttore accanto disattiva l'hook.
+
+## Da sapere [#good-to-know]
+
+- **Un nuovo deploy manuale ignora il trigger e i percorsi osservati.**
+- **Due App possono osservare lo stesso repository**, su branch o percorsi diversi: una normale configurazione di staging.
+
+Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

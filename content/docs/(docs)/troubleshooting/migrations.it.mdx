@@ -1,0 +1,94 @@
+---
+title: Migrazioni
+description: Risolvi i problemi della procedura di migrazione da Dokploy, Coolify o un altro Deplo, del subentro e della copia dei dati.
+---
+
+<Callout type="info" title="Beta">
+  Questa funzione è attualmente in beta/sperimentale e può cambiare. Non è
+  consigliata in produzione. Provala e condividi il tuo feedback sul [nostro
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Trova il messaggio che mostrano la procedura, il report o l'installer. I passaggi sono in
+[Migrazioni](/migrations).
+
+## Il passaggio Collegamento rifiuta l'indirizzo del vecchio pannello [#connect-refuses-the-old-panels-address]
+
+| Cosa vedi | Cosa fare |
+| --- | --- |
+| Il certificato https `is not one this machine trusts` | Usa l'indirizzo http semplice del pannello, come `http://203.0.113.10:3000` |
+| `but nothing is running behind it` (un 502, o un 521 di Cloudflare) | Il vecchio pannello è giù dietro il suo proxy. Avvialo, o usa l'indirizzo diretto del pannello |
+| `already has a migration running in this team` | Una migrazione per team alla volta. Aspetta, o fermala sotto **Impostazioni -> Deplo -> Migrazioni** |
+
+## Dokploy rifiuta la API key o non trova nulla [#dokploy-refuses-the-api-key-or-finds-nothing]
+
+| Cosa vedi | Cosa fare |
+| --- | --- |
+| La scansione non trova nulla | Controlla l'indirizzo del pannello. La chiave legge solo l'organizzazione in cui è stata creata |
+| `Dokploy stopped accepting this API key` | Ha raggiunto il suo limite di richieste o è stata revocata. Alza o disattiva il limite sotto **Settings -> Profile -> API/CLI** in Dokploy, poi esegui di nuovo. Ciò che è già arrivato viene saltato |
+
+## Coolify rifiuta il token [#coolify-refuses-the-token]
+
+| Cosa vedi | Cosa fare |
+| --- | --- |
+| `Coolify's API is turned off on that instance` | Attivala nelle **Settings** di Coolify |
+| `Coolify only accepts API calls from an allowed IP` | Aggiungi l'indirizzo di questo Deplo a quella lista |
+| `This token cannot read values`, `cannot stop a service`, `does not carry the permissions this needs` | Crea un token con `root`, da un admin o un owner del team |
+| `Coolify refused the token` | È scaduto o è stato revocato. Creane uno nuovo sotto **Keys & Tokens** |
+| `Coolify kept rate limiting Deplo` | Qualcos'altro usa la sua API. Aspetta, poi esegui di nuovo |
+| `would not answer for the` team, project o environment `shared variables` | Quel Coolify è troppo vecchio per condividerle. Copia quelle variabili a mano |
+
+## Un altro Deplo rifiuta il codice o il token [#another-deplo-refuses-the-code-or-the-token]
+
+| Cosa vedi | Cosa fare |
+| --- | --- |
+| `This move code expired`, o `is already in use by another Deplo` | Un codice funziona una volta, per un'ora. Creane uno nuovo sul vecchio Deplo |
+| `That Deplo refused the token` | È scaduto, è stato revocato, o viene da un altro Deplo. Creane uno nuovo sul vecchio Deplo |
+| `This token cannot stop what it would move` | Aggiungi **Avviare e fermare le App** e **Avviare e fermare i database** al token |
+| `That Deplo is too old to hand itself over`, o `is newer than this one` | Aggiorna quello più vecchio sotto **Impostazioni -> Deplo -> Aggiornamenti**, poi ricollegati |
+
+## Una macchina di origine resta su In attesa dell'agente [#a-source-machine-is-stuck-on-waiting-for-the-agent]
+
+- **La riga non diventa mai Collegata:** il comando non è stato eseguito su quella macchina, o la macchina non
+  raggiunge questo Deplo. Vedi [Un server non si è ancora collegato a Deplo](/troubleshooting/servers-and-agents#a-server-hasnt-connected-to-deplo-yet).
+- **Questo indirizzo è di Cloudflare, non della macchina:** scrivi l'IP della macchina nella riga **Installazione**.
+- **L'aggiunta della macchina viene rifiutata:** il suo agente appartiene a un altro Deplo. Prima disinstalla quell'agente.
+- **Una macchina smette di rispondere a metà:** i suoi servizi sono indicati nel report e non possono
+  fare il deploy. Le altre macchine vengono comunque copiate.
+
+## Un volume arriva vuoto [#a-volume-arrives-empty]
+
+L'App si rifiuta di fare il deploy finché non clicchi **Copia di nuovo i dati** o **Fai comunque il deploy**.
+
+| Cosa vedi | Cosa fare |
+| --- | --- |
+| La copia si è fermata dopo 7 ore | Copia a mano un volume enorme su un collegamento lento |
+| `is also mounted by` un'altra App | Non è stato scritto nulla. Dai a ogni App la sua cartella, poi **Copia di nuovo i dati** |
+| Un mount di un singolo file viene rifiutato | Aggiorna l'agente del server di destinazione, poi **Copia di nuovo i dati** |
+| La revisione avvisa sul disco di destinazione | Ha meno di 5 GiB o del 10% liberi. Libera spazio, o scegli un altro server |
+| Il report elenca socket, pipe, file di dispositivo o symlink | Non vengono copiati. Ricreali se l'App ne ha bisogno |
+
+## Manca qualcosa dopo la migrazione [#something-is-missing-after-the-run]
+
+| Cosa vedi | Cosa fare |
+| --- | --- |
+| Uno stack importato non è stato creato, il report indica un permesso mancante | Un amministratore dell'istanza concede **Pubblicare porte** o **Collegare cartelle del server** in **Impostazioni -> Utenti**. Poi importa di nuovo |
+| Un'immagine da un registry privato non viene scaricata | Aggiungi il registry che il report indica. Vedi [Immagine Docker](/guides/deploy/docker-image) |
+| **Agente ancora installato** su una macchina di origine | Clicca **Rimuovi da Deplo**, o esegui su di essa, come root, il comando mostrato |
+
+## Il subentro si ferma [#the-takeover-stops]
+
+| Cosa vedi | Cosa fare |
+| --- | --- |
+| `install.sh --yes` chiede ancora se sostituire il vecchio pannello | `--yes` non risponde mai a questa domanda. Rispondi tu, o imposta `DEPLO_TAKEOVER=dokploy` o `DEPLO_TAKEOVER=coolify` |
+| L'installer stampa un comando `ssh -L` invece di un indirizzo | Apri il tunnel che stampa, come `ssh -L 3001:localhost:3001 root@203.0.113.10` |
+| **The server agent did not install** | Esegui di nuovo `/opt/deplo/install.sh`, o il comando sotto **Impostazioni -> Server** |
+| Lo spostamento delle porte non è riuscito | Il vecchio pannello è tornato sulle sue porte. Il passaggio indica cosa occupa la porta: liberala, poi **Riprova** |
+| Bloccato su **Spostamento delle porte** | Leggi `/var/log/deplo-takeover.log`, poi esegui di nuovo l'installer: il subentro riprende. Nel frattempo resta sull'indirizzo http |
+
+## Uno spostamento tra Deplo si ferma con alcune App non riuscite [#a-move-between-deplos-stops-with-some-apps-failed]
+
+- **Risolvi il motivo mostrato, poi Riprova.** Ripartono solo le App non riuscite e quelle in attesa.
+- **Una continua a non riuscire:** usa **Salta** e aggiungila a mano.
+- **Il vecchio Deplo sparisce a metà spostamento:** **Concludi senza il vecchio Deplo**. Le App i cui dati non
+  sono mai arrivati restano fuori.

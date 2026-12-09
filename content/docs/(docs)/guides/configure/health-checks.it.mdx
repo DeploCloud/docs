@@ -1,0 +1,98 @@
+---
+title: Health check e riavvii automatici
+description: Controlla che un'App risponda davvero, e lascia che Deplo la riavvii quando si ferma.
+---
+
+Deplo chiede a ogni App con un dominio se risponde ancora, e la riavvia quando non risponde.
+È attivo di default.
+
+## Imposta il tuo health check [#set-your-own-health-check]
+
+Il tuo controllo decide cosa significa "rispondere". Per un'App a immagine singola.
+
+<Steps>
+<Step>
+
+### Attivalo [#turn-it-on]
+
+Apri l'App, poi **Impostazioni -> Avanzate**, e attiva **Health check**.
+
+</Step>
+<Step>
+
+### Scegli il controllo [#pick-the-check]
+
+- **Richiesta HTTP**: un **Percorso**, come `/healthz`. Qualsiasi stato sotto 400 è funzionante.
+  Compila **Porta** solo se il controllo risponde su una porta diversa da quella dell'App.
+- **Comando**: una riga di shell che esce con 0 quando va tutto bene, come `pg_isready -U app`.
+
+</Step>
+<Step>
+
+### Imposta i tempi, poi salva [#set-the-timings-then-save]
+
+| Campo | Cosa significa | Predefinito |
+| --- | --- | --- |
+| **Intervallo** | Secondi tra un controllo e l'altro | 30 |
+| **Timeout** | Secondi che un controllo può durare, meno dell'intervallo | 5 |
+| **Tentativi** | Fallimenti di fila prima che l'App sia non funzionante | 3 |
+| **Periodo di avvio** | Secondi di tolleranza mentre l'App si avvia | 10 |
+
+**Salva**. Il controllo parte con il deploy successivo.
+
+</Step>
+</Steps>
+
+## Cosa viene controllato [#what-gets-checked]
+
+| L'App ha | Cosa chiede Deplo | Riavviata dopo |
+| --- | --- | --- |
+| Un dominio, nessun controllo suo | `GET /` ogni 30 secondi. Vale qualsiasi risposta, anche un `404` | 3 fallimenti di fila |
+| Un suo health check | Il tuo controllo | **Tentativi** fallimenti di fila |
+| Nessun dominio, nessun controllo | Niente | Solo un crash la riavvia |
+
+Dai a un worker senza dominio un controllo **Comando** perché venga riavviato quando si blocca.
+
+## Leggere il risultato [#reading-the-result]
+
+Lo stato compare sul badge dell'App, nella Panoramica e in
+[Monitoraggio](/guides/observability/monitoring).
+
+- **Funzionante**: l'ultimo controllo ha avuto risposta.
+- **Non funzionante**: in esecuzione, ma ha fallito abbastanza controlli di fila.
+- **Avvio**: dentro il periodo di avvio.
+
+<Callout type="warn" title="Errore non vuol dire non funzionante">
+**Errore** significa che l'ultimo deploy è fallito. Un'App può essere in Errore e funzionante allo
+stesso tempo, perché la versione precedente sta ancora servendo.
+</Callout>
+
+## Riavvii automatici [#automatic-restarts]
+
+Deplo riavvia un'App che va in crash o smette di rispondere, finché riavviarla chiaramente non serve:
+
+| L'App | Deplo smette di provare dopo | Poi |
+| --- | --- | --- |
+| È su ma non risponde | 5 riavvii in 30 minuti | L'App resta in esecuzione e mostra **Non risponde · riavvii in pausa** |
+| Va in crash | 10 riavvii in 30 minuti | L'App viene fermata. **Log** mostra **Ferma**, con un pulsante **Avvia** |
+
+I riavvii in pausa riprendono dopo il tuo prossimo deploy, un riavvio manuale, o 30 minuti senza
+controlli falliti. Un deploy fa anche ripartire il conteggio dei crash.
+
+Ricevi gli avvisi **L'App ha smesso di rispondere** al primo riavvio, **L'App ancora non risponde**
+quando i riavvii vanno in pausa, e **L'App continua a riavviarsi** quando un'App in crash viene fermata.
+[Attività](/guides/team/activity) registra ogni riavvio per mancata risposta, e ogni arresto.
+
+Entrambi gli interruttori sono in **Impostazioni -> Avanzate** dell'App:
+
+- **Riavvia quando smette di rispondere**: disattivalo per un'App pensata per rispondere lentamente.
+  Vale dal deploy successivo.
+- **Protezione dai riavvii in loop**, anche su un database: disattivala per lasciare che un container
+  continui ad andare in crash. Vale subito.
+
+## Da sapere [#good-to-know]
+
+- **Un'App non funzionante mantiene il suo traffico.** Un controllo non cambia mai il routing.
+- **Ogni replica viene controllata a sé.** Una replica bloccata si riavvia mentre le altre servono.
+
+Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

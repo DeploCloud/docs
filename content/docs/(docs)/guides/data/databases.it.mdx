@@ -1,0 +1,140 @@
+---
+title: Database
+description: Crea un Postgres, MySQL, MariaDB, MongoDB o Redis gestito su uno dei tuoi server e collegaci un'App.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Un database gestito su uno dei tuoi server: PostgreSQL, MySQL, MariaDB, MongoDB o Redis. Deplo lo
+crea e gli dà log, metriche, backup e una console. Stanno in **Archiviazione -> Database**. Per
+ClickHouse, usa il [template di ClickHouse](/guides/deploy/from-template).
+
+<Image
+  src={`${basePath}/screenshots/databases/01-storage-list.png`}
+  alt="Archiviazione -> Database: ogni database gestito con il suo motore e la sua stringa di connessione"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Crea un database [#create-a-database]
+
+<Steps>
+<Step>
+
+### Scegli il motore [#pick-the-engine]
+
+**Archiviazione -> Database -> Nuovo database**. Scrivi un **Nome**, poi scegli il **Motore** e la
+**Versione**.
+
+<Image
+  src={`${basePath}/screenshots/databases/02-create-dialog.png`}
+  alt="La finestra Crea database: motore, versione, credenziali ed Environment"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Imposta la password [#set-the-password]
+
+Lascia vuote le credenziali per averne di generate, o clicca **Genera**. Il nome utente e il nome
+del database non cambiano più dopo.
+
+</Step>
+<Step>
+
+### Scegli il server e l'Environment [#pick-the-server-and-the-environment]
+
+**Environment** è dove stanno le App che lo usano. Scegli **Nessun Environment** se non sono in un
+Project.
+
+</Step>
+<Step>
+
+### Facoltativo: porta del server [#optional-host-port]
+
+Attiva **Esponi pubblicamente** solo se qualcosa fuori dal server ne ha bisogno. Richiede **Pubblicare
+porte**, e può aspettare.
+
+</Step>
+</Steps>
+
+Clicca **Crea database**.
+
+## Collegaci un'App [#connect-an-app-to-it]
+
+Nella **Panoramica** del database, clicca **App collegate -> Collega App**, oppure sull'App,
+**Variabili -> Aggiungi -> Database**. L'App riceve una variabile con la stringa di connessione,
+tenuta aggiornata a ogni deploy:
+
+```
+DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
+```
+
+È `DATABASE_URL` per PostgreSQL, MySQL e MariaDB, `MONGODB_URI` per MongoDB e `REDIS_URL` per Redis.
+**Variabili -> Aggiungi -> Database -> Nuovo database** ne crea uno accanto all'App e lo collega in
+un colpo solo.
+
+## La panoramica [#the-overview]
+
+<Image
+  src={`${basePath}/screenshots/databases/03-database-overview.png`}
+  alt="La panoramica di un database: connessione, rete, stato, dati e backup"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+La scheda **Connessione** contiene la stringa di connessione (clicca per mostrarla) e due indirizzi:
+
+- **Interno:** per le App nello stesso Environment, sullo stesso server.
+- **Pubblico:** `203.0.113.10:25432`, quando **Esponi pubblicamente** è attivo. La password è la sua unica protezione.
+
+**Log**, **Monitoraggio** e **Backup** funzionano come per un'App. **Console** apre la shell del
+motore, come `psql` o `redis-cli`.
+
+## Azioni, e quali eliminano i dati [#actions-and-which-ones-delete-data]
+
+| Azione | Cosa fa | Dati |
+| --- | --- | --- |
+| **Avvia** / **Ferma** / **Riavvia** | Ciclo di vita del container | conservati |
+| **Rifai il deploy** | Ricrea il container con gli stessi dati | conservati |
+| **Ricostruisci** | **Impostazioni -> Avanzate -> Zona pericolosa**. Riparte con un database vuoto, stesse credenziali | **cancellati** |
+| **Elimina** | Rimuove il database, i suoi dati e **ogni backup che ha salvato** | **cancellati** |
+
+<Callout type="warn" title="Ricostruisci è un ripristino di fabbrica">
+La stringa di connessione continua a funzionare, quindi sembra tutto a posto e i dati non ci sono più.
+</Callout>
+
+## Impostazioni [#settings]
+
+<Image
+  src={`${basePath}/screenshots/databases/04-database-settings.png`}
+  alt="Le impostazioni del database, dove l'etichetta nella dashboard cambia senza toccare la stringa di connessione"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Pagina | Cosa c'è |
+| --- | --- |
+| **Generali** | Logo, nome visualizzato e la scheda **Server** |
+| **Connessione** | **Esponi pubblicamente** con la **Porta del server**, e **Cambia password** |
+| **Risorse** | Limiti di CPU e memoria |
+| **Avanzate** | Versione, immagine personalizzata, file di configurazione come `postgresql.conf`, cron job, Zona pericolosa |
+
+Per spostare un database su un altro server o team, vedi [Sposta](/guides/configure/move).
+
+## Da sapere [#good-to-know]
+
+- **Un'App raggiunge un database per nome solo nello stesso Environment, sullo stesso server.**
+  Altrove, attiva **Esponi pubblicamente**.
+- **Le anteprime delle pull request non ricevono la variabile.** Dagli un [override dell'anteprima](/guides/configure/environment-variables#which-value-wins).
+- **Un aggiornamento di versione major richiede un dump e un ripristino.** PostgreSQL si rifiuta di
+  avviare una nuova versione major su dati più vecchi.
+
+Qualcosa non va? Vedi [Dati, archiviazione e backup](/troubleshooting/databases-and-backups).
