@@ -1,0 +1,94 @@
+---
+title: Pull-Request-Vorschauen
+description: Jeder offene Pull Request bekommt seine eigene laufende Kopie der App, unter seiner eigenen URL.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Reviewer klicken einen Link, statt einen Branch auszuchecken. Jeder Pull Request, der gegen den Branch
+der App geöffnet wird, bekommt seine eigene laufende Kopie, die entfernt wird, wenn der Pull Request
+geschlossen wird. Seine URL bleibt über neue Builds hinweg gleich.
+
+| | Vorschau-URL |
+| --- | --- |
+| Standardmäßig | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, einfaches HTTP |
+| Mit einer **Vorschau-Domain** | `blog-pr-42.preview.example.com`, HTTPS, wenn du es einschaltest |
+
+## Einschalten [#turn-it-on]
+
+Vorschauen brauchen eine App, die von **GitHub** deployt. Bei anderen Quellen erscheinen die
+Einstellungen deaktiviert.
+
+<Steps>
+<Step>
+
+### Die Pull-Request-Einstellungen öffnen [#open-pull-request-settings]
+
+Öffne die App, dann **Einstellungen -> Pull-Requests**.
+
+</Step>
+<Step>
+
+### Vorschauen einschalten [#turn-on-previews]
+
+Schalte **Pull Requests deployen** ein, dann **Speichern** in der Leiste unten.
+
+</Step>
+<Step>
+
+### Den Tab nutzen [#use-the-tab]
+
+Auf der App erscheint ein Tab **Pull-Requests**.
+
+</Step>
+</Steps>
+
+## Einstellungen [#settings]
+
+| Einstellung | Standard | Was sie macht |
+| --- | --- | --- |
+| **Vorschau-Domain** | keine | Eine Basis wie `preview.example.com`, mit einem Wildcard-DNS-Eintrag `*.preview.example.com`, der auf den Server zeigt |
+| **HTTPS** | aus | Ein Zertifikat pro Vorschau. Braucht eine Vorschau-Domain |
+| **Bei jedem Commit neu bauen** | an | Wenn aus, baut nur **Vorschau erneut deployen** den neuesten Commit |
+| **Aktive Vorschauen** | 3 | Wie viele gleichzeitig laufen, 1 bis 50. Darüber hinaus stoppt eine neue die am wenigsten aktive |
+| **Port** | der der App | Der Port, auf dem eine Vorschau antwortet |
+| **Nur Pull Requests mit Label** | keins | Ein Label pro Zeile. Nur Pull Requests mit einem davon bekommen eine Vorschau |
+| **Entwürfe bauen** | aus | Wenn aus, wartet ein Entwurf, bis er bereit für das Review ist |
+| **Im Pull Request kommentieren** | an | Postet die URL im Pull Request und hält sie aktuell |
+| **Löschen nach** | 3 Tage | Tage ohne Aktivität, bevor eine Vorschau gelöscht wird, 1 bis 365 |
+| **Pull Requests aus Forks** | Auf Freigabe warten | Oder **Ignorieren**, oder **Automatisch bauen** |
+| **Server** | Wie die App | Wo Vorschauen laufen, oft eine günstigere Maschine |
+
+**Nur Pull Requests mit Label** und jede Zeile danach stehen unter **Erweitert**.
+
+## Der Tab Pull-Requests [#the-pull-requests-tab]
+
+Jede Vorschau ist eine Zeile, mit **Vorschau erneut deployen**, **Vorschau löschen** und **Pull Request
+öffnen**. **Neue Vorschau** deployt eine von Hand, Entwürfe inklusive.
+
+<Image
+  src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
+  alt="Vorschau-Deployments im Verlauf, jedes unter der URL seines Pull Requests"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+In einer Vorschau sind `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` und `DEPLO_PR_NUMBER` gesetzt.
+
+## Pull Requests aus Forks [#fork-pull-requests]
+
+Eine Vorschau aus einem Fork bekommt keine der Variablen der App: Gib ihr, was sie braucht, mit einem
+[Vorschau-Override](/guides/configure/environment-variables#which-value-wins) im Klartext.
+Standardmäßig wartet sie in einer Zeile mit **Freigabe nötig**, bis jemand mit **Pull-Request-Vorschauen
+verwalten** auf **Prüfen und deployen** klickt.
+
+## Gut zu wissen [#good-to-know]
+
+- **Eine Vorschau liest die Variablen der App.** Eine von Hand geschriebene `DATABASE_URL` lässt sie
+  auf die Produktionsdatenbank zeigen: Setze vorher einen [Vorschau-Override](/guides/configure/environment-variables#which-value-wins).
+- **Vorschauen auszuschalten löscht jede aktive Vorschau** und ihre Daten, nach einer Bestätigung.
+- **Jede Vorschau ist eine laufende Kopie**, die CPU und Arbeitsspeicher des Servers nutzt.
+
+Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.

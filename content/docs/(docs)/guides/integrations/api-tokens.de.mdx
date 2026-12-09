@@ -1,0 +1,136 @@
+---
+title: API-Tokens
+description: Einen Token für ein Skript oder die CI erstellen, ihn mit curl nutzen, ihn neu erzeugen, wenn er geleakt ist, und ihn widerrufen.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Mit einem Token kann ein Skript, eine CI-Pipeline oder ein API-Client Deplo ohne Browser nutzen.
+Tokens liegen unter **Einstellungen -> API-Tokens**, unter **Konto**. Für einen KI-Agenten nutze
+stattdessen den [MCP-Server](/guides/integrations/mcp-server): Er erstellt den Token für dich.
+
+<Image
+  src={`${basePath}/screenshots/api-tokens-and-oauth/01-tokens-list.png`}
+  alt="Einstellungen -> API-Tokens: jeder Token mit seinen Berechtigungen, Bereich, letzter Nutzung und Ablauf"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+- **Ein Token gehört dir.** Nur du kannst ihn sehen, bearbeiten oder widerrufen.
+- **Er kann höchstens, was du kannst.** Verlierst du eine Berechtigung, verlieren deine Tokens sie auch.
+
+## Einen Token erstellen [#create-a-token]
+
+<Steps>
+<Step>
+
+### Eine Vorlage wählen [#pick-a-template]
+
+**Einstellungen -> API-Tokens -> Neuer Token**, dann eine Vorlage oder **Von vorn beginnen**:
+
+| Vorlage | Für |
+| --- | --- |
+| **Nur lesen** | Dashboards und Berichte |
+| **Deploy-Hook und CI** | Eine Pipeline, die deployt |
+| **MCP und KI-Agenten** | Einen Agenten, der das Team steuert |
+| **App-Automatisierung** | Ein Skript, das Apps erstellt, konfiguriert und ausliefert |
+| **Agent-Einrichtung** | Einen Agenten, der ein neues Deplo einrichtet |
+| **Root-Zugriff** | Alles, was du kannst |
+
+<Image
+  src={`${basePath}/screenshots/api-tokens-and-oauth/02-new-token.png`}
+  alt="Die Vorlagen, von denen ein neuer Token ausgehen kann"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Ablauf und Bereich setzen [#set-the-expiry-and-the-scope]
+
+- **Läuft ab**: **In 30 Tagen**, **In 90 Tagen** (Standard), **In einem Jahr** oder **Nie**.
+- **Scope**: Hake Teams, Projects, Ordner oder einzelne Apps an. Ist nichts angehakt, erreicht er
+  alle deine Teams, auch die, denen du später beitrittst.
+
+</Step>
+<Step>
+
+### Die Berechtigungen prüfen [#check-the-permissions]
+
+Die Vorlage hakt sie an. Ändere, was du brauchst; heikle sind markiert.
+
+</Step>
+<Step>
+
+### Kopieren [#copy-it]
+
+Klicke auf **Token erstellen** und kopiere ihn. Er wird **einmal** angezeigt.
+
+</Step>
+</Steps>
+
+## Nutzen [#use-it]
+
+Schicke ihn als Bearer-Token und nenne das Team über seinen Slug:
+
+```bash
+curl -s https://deplo.example.com/api/graphql \
+  -H "Authorization: Bearer <token>" \
+  -H "X-Deplo-Team: acme" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ apps { id name status } }"}'
+```
+
+In der CI nimmt auch der [Deploy-Hook](/guides/configure/automatic-deployments) einen Token. Alles,
+was ein Token aufrufen kann, steht in der [API-Referenz](/api-reference).
+
+## Einen Token neu erzeugen [#reroll-a-token]
+
+Wenn ein Token geleakt, verloren gegangen oder abgelaufen ist:
+
+<Steps>
+<Step>
+
+### Öffnen [#open-it]
+
+**Einstellungen -> API-Tokens**, öffne den Token, dann **Token neu erzeugen**.
+
+</Step>
+<Step>
+
+### Den neuen Ablauf wählen [#pick-the-new-expiry]
+
+Er zählt ab jetzt. Klicke auf **Neu erzeugen**.
+
+</Step>
+<Step>
+
+### Das neue Secret kopieren [#copy-the-new-secret]
+
+Es wird einmal angezeigt, unter **Token neu erzeugt**. Name, Berechtigungen und Bereich bleiben gleich.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Das alte Secret funktioniert sofort nicht mehr">
+Es gibt keine Überschneidung: Aktualisiere sofort jede Stelle, die es nutzt.
+</Callout>
+
+## Einen Token widerrufen [#revoke-a-token]
+
+Öffne ihn und klicke auf **Token widerrufen**. Er funktioniert sofort nicht mehr, überall.
+
+## Gut zu wissen [#good-to-know]
+
+- **Ein abgelaufener Token bleibt in der Liste**, markiert als **Abgelaufen**. Erzeuge ihn neu, um
+  ihn zurückzuholen.
+- **Auf ein Project, einen Ordner oder eine App beschränkt?** Dann kann er nichts teamweit tun, wie
+  Mitglieder verwalten. Beschränke ihn dafür auf das ganze Team.
+- **Ein Team entscheidet, wo deine Tokens funktionieren.** Sie erreichen ein Team nur, solange du
+  dort **API-Tokens nutzen** hast.
+
+Etwas klappt nicht? Sieh unter [Anmeldung und Zugriff](/troubleshooting/sign-in-and-access) nach.

@@ -1,0 +1,115 @@
+---
+title: Automatische Deployments
+description: Bei jedem Push, bei einem neuen Tag oder aus der CI mit einem Deploy-Hook deployen.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Ein Deployment kann starten, ohne dass jemand klickt. Was es auslöst, hängt von der Quelle ab:
+
+| Quelle | Was ein Deployment auslöst |
+| --- | --- |
+| GitHub, GitLab, Bitbucket oder Gitea, mit Deplo verbunden | Ein Push oder ein neuer Tag |
+| Eine einfache Git-URL, ein Upload, ein Docker-Image, eine eingefügte Compose-App | Ein Aufruf des [Deploy-Hooks](#deploy-from-ci-with-a-deploy-hook), aus der CI oder einem Skript |
+
+## Bei Push deployen [#deploy-on-push]
+
+<Image
+  src={`${basePath}/screenshots/automatic-deployments/01-branch-and-source.png`}
+  alt="Das Repository und der Production-Branch, die bestimmen, was ein Push deployt"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+<Steps>
+<Step>
+
+### Einschalten [#turn-it-on]
+
+**Einstellungen -> Deployments**, Karte **Releases**: schalte **Bei Push deployen** ein. Der Schalter
+speichert sich selbst.
+
+</Step>
+<Step>
+
+### Auslöser wählen [#pick-the-trigger]
+
+Öffne das Panel **Auslöser**. **Deploy-Auslöser** ist:
+
+- **Bei Push auf den Branch** (Standard): der Branch auf der Karte **Quelle**.
+- **Bei neuem Tag**: jeder neue Tag, egal auf welchem Branch.
+
+**Submodule einbeziehen** klont auch die Submodule des Repositorys. **Speichern** in der Leiste unten.
+
+</Step>
+</Steps>
+
+## Überwachte Pfade [#watch-paths]
+
+Für ein Monorepo: Jede App deployt nur, wenn sich ihr eigener Code ändert. Fülle im Panel **Auslöser**
+**Überwachte Pfade (optional)** mit einem Glob pro Zeile:
+
+```
+apps/web/**
+packages/ui/**
+```
+
+Ein Push deployt nur, wenn er eine passende Datei geändert hat. Leer deployt bei jeder Änderung.
+
+## Aus der CI mit einem Deploy-Hook deployen [#deploy-from-ci-with-a-deploy-hook]
+
+<Steps>
+<Step>
+
+### URL kopieren [#copy-the-url]
+
+**Einstellungen -> Erweitert**, Karte **Build und Auslöser**, dann **Deploy-Hook-URL kopieren**. Der Hook ist
+für jede App standardmäßig an, die nicht aus einem verbundenen Repository deployt.
+
+<Image
+  src={`${basePath}/screenshots/automatic-deployments/02-deploy-hook.png`}
+  alt="Die Deploy-Hook-URL mit der Schaltfläche zum Neuerzeugen"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Token erstellen [#create-a-token]
+
+Erstelle einen [API-Token](/guides/integrations/api-tokens) aus der Vorlage **Deploy-Hook und CI**. Die
+URL allein deployt nichts.
+
+</Step>
+<Step>
+
+### Aufrufen [#call-it]
+
+Aus deiner CI, nachdem die Tests durchgelaufen sind:
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer deplo_<token>" \
+  https://deplo.example.com/api/apps/prj_3f9a1c2b7d4e8a06/deploy-hook/q9Vx2LkP0aZ7mT4wR8sYbN1cE6dH3fJu
+```
+
+</Step>
+</Steps>
+
+| Der Hook antwortet | Das heißt |
+| --- | --- |
+| `401` oder `403` | Der Token ist falsch, abgelaufen oder darf nicht deployen, oder der Hook ist aus |
+| `404` | Die URL wurde neu erzeugt, oder der Token gehört zu einem anderen Team |
+
+**Deploy-Hook-URL neu erzeugen** macht die alte URL sofort ungültig. Der Schalter daneben schaltet den Hook aus.
+
+## Gut zu wissen [#good-to-know]
+
+- **Ein manuelles erneutes Deployment ignoriert den Auslöser und die überwachten Pfade.**
+- **Zwei Apps können ein Repository überwachen**, auf verschiedenen Branches oder Pfaden: ein normales Staging-Setup.
+
+Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.

@@ -1,0 +1,98 @@
+---
+title: Health checks et redémarrages automatiques
+description: Vérifiez qu'une App répond vraiment, et laissez Deplo la redémarrer quand elle s'arrête.
+---
+
+Deplo demande à chaque App qui a un domaine si elle répond toujours, et la redémarre quand ce n'est pas le cas.
+C'est activé par défaut.
+
+## Définir votre propre health check [#set-your-own-health-check]
+
+Votre propre vérification décide de ce que "répondre" veut dire. Pour une App à image unique.
+
+<Steps>
+<Step>
+
+### Activez-le [#turn-it-on]
+
+Ouvrez l'App, puis **Paramètres -> Avancé**, et activez **Health check**.
+
+</Step>
+<Step>
+
+### Choisissez la vérification [#pick-the-check]
+
+- **Requête HTTP** : un **Chemin**, comme `/healthz`. Tout statut inférieur à 400 est sain. Remplissez **Port**
+  seulement si la vérification répond sur un autre port que celui de l'App.
+- **Commande** : une ligne de shell qui se termine avec 0 quand tout va bien, comme `pg_isready -U app`.
+
+</Step>
+<Step>
+
+### Réglez les délais, puis enregistrez [#set-the-timings-then-save]
+
+| Champ | Ce que cela signifie | Par défaut |
+| --- | --- | --- |
+| **Intervalle** | Secondes entre deux vérifications | 30 |
+| **Délai** | Secondes que peut durer une vérification, moins que l'intervalle | 5 |
+| **Tentatives** | Échecs d'affilée avant que l'App soit en erreur | 3 |
+| **Période de démarrage** | Secondes de grâce pendant que l'App démarre | 10 |
+
+**Enregistrer**. La vérification commence au prochain deploy.
+
+</Step>
+</Steps>
+
+## Ce qui est vérifié [#what-gets-checked]
+
+| L'App a | Ce que Deplo demande | Redémarrée après |
+| --- | --- | --- |
+| Un domaine, pas de vérification à elle | `GET /` toutes les 30 secondes. Toute réponse compte, un `404` aussi | 3 échecs d'affilée |
+| Son propre health check | Votre vérification | **Tentatives** échecs d'affilée |
+| Pas de domaine, pas de vérification | Rien | Seul un plantage la redémarre |
+
+Donnez une vérification **Commande** à un worker sans domaine pour qu'il soit redémarré quand il se bloque.
+
+## Lire le résultat [#reading-the-result]
+
+Le statut s'affiche sur le badge de l'App, dans la Vue d'ensemble et dans
+[Supervision](/guides/observability/monitoring).
+
+- **En bonne santé** : la dernière vérification a reçu une réponse.
+- **En erreur** : en cours d'exécution, mais elle a échoué à assez de vérifications d'affilée.
+- **Démarrage** : pendant la période de démarrage.
+
+<Callout type="warn" title="Erreur ne veut pas dire en mauvaise santé">
+**Erreur** signifie que le dernier deploy a échoué. Une App peut être en Erreur et en bonne santé à la fois, car la
+version précédente répond toujours.
+</Callout>
+
+## Redémarrages automatiques [#automatic-restarts]
+
+Deplo redémarre une App qui plante ou ne répond plus, jusqu'à ce que redémarrer n'aide clairement plus :
+
+| L'App | Deplo arrête d'essayer après | Ensuite |
+| --- | --- | --- |
+| Tourne mais ne répond pas | 5 redémarrages en 30 minutes | L'App continue de tourner et affiche **Ne répond pas · redémarrages en pause** |
+| Plante | 10 redémarrages en 30 minutes | L'App est arrêtée. **Logs** affiche **Arrêtée**, avec un bouton **Démarrer** |
+
+Les redémarrages en pause reprennent après votre prochain deploy, un redémarrage manuel, ou 30 minutes sans
+vérification échouée. Un deploy remet aussi à zéro le compte des plantages.
+
+Vous recevez les alertes **L'App ne répond plus** au premier redémarrage, **L'App ne répond toujours pas** quand
+les redémarrages se mettent en pause, et **L'App redémarre sans arrêt** quand une App qui plante est arrêtée.
+[Activité](/guides/team/activity) enregistre chaque redémarrage pour absence de réponse, et chaque arrêt.
+
+Les deux interrupteurs se trouvent dans **Paramètres -> Avancé** de l'App :
+
+- **Redémarrer quand elle ne répond plus** : désactivez-le pour une App censée être lente à répondre. Il
+  s'applique à partir du prochain deploy.
+- **Protection contre les redémarrages en boucle**, sur une base de données aussi : désactivez-la pour laisser un conteneur continuer à planter. Elle
+  s'applique immédiatement.
+
+## Bon à savoir [#good-to-know]
+
+- **Une App en erreur garde son trafic.** Une vérification ne change jamais le routage.
+- **Chaque réplique est vérifiée séparément.** Une réplique bloquée redémarre pendant que les autres répondent.
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

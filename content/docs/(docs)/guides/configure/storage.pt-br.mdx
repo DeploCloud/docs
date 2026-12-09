@@ -1,0 +1,94 @@
+---
+title: Armazenamento persistente
+description: Mantenha uploads, dados e arquivos de configuração entre deploys com um volume, um arquivo ou uma pasta do servidor.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Um contêiner começa vazio a cada deploy. Para manter uploads ou dados, monte armazenamento em
+**Configurações -> Armazenamento** da App.
+
+| Tipo | Para que serve |
+| --- | --- |
+| **Volume** | Uploads e dados. A escolha mais comum |
+| **File** | Um arquivo de configuração que você escreve no navegador, até 1 MiB |
+| **Bind** | Uma pasta que já existe no servidor. Exige **Vincular pastas do servidor** de um administrador da instância |
+
+## Adicionar armazenamento [#add-storage]
+
+<Steps>
+<Step>
+
+### Escolha o tipo [#pick-the-kind]
+
+**Configurações -> Armazenamento -> Adicionar armazenamento**, depois **Volume**, **File** ou **Bind**.
+
+<Image
+  src={`${basePath}/screenshots/persistent-storage/02-add-storage.png`}
+  alt="Configurações -> Armazenamento de uma App compilada ainda sem nada montado, onde se adiciona um volume, um arquivo ou uma pasta do servidor"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Preencha a origem [#fill-in-the-source]
+
+- **Volume:** um **Nome**, como `uploads`.
+- **File:** um **Caminho em Files**, como `config.toml`, e depois o conteúdo.
+- **Bind:** o **Caminho no servidor**, como `/srv/media`.
+
+</Step>
+<Step>
+
+### Defina o caminho dentro da App [#set-the-path-inside-the-app]
+
+Para uma App que o Deplo compila, `uploads` basta: vai parar em `/app/uploads`. Para uma imagem
+Docker ou um serviço Compose, digite o caminho completo, como `/var/lib/app`.
+
+Em uma App Compose, **Qual serviço usa esses dados?** escolhe o serviço.
+
+</Step>
+<Step>
+
+### Salve [#save]
+
+Clique em **Salvar**. O armazenamento é montado no próximo deploy.
+
+</Step>
+</Steps>
+
+Marque **Deixar a App ler, mas não alterar (ro)** para uma montagem somente leitura.
+
+## Linhas que você não adicionou [#rows-you-did-not-add]
+
+- **Do docker-compose.yml:** o que o seu arquivo compose monta. Mude isso no arquivo compose.
+- **Declarado pela imagem** ou **Sem nome no arquivo compose:** uma pasta onde a imagem guarda
+  dados, como `/var/lib/postgresql/data`. O Deplo a mantém como Volume para que sobreviva a um deploy.
+
+<Image
+  src={`${basePath}/screenshots/persistent-storage/01-app-storage.png`}
+  alt="Configurações -> Armazenamento de uma App Compose: as montagens que o próprio arquivo compose declara"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## O que excluir a App remove [#what-deleting-the-app-removes]
+
+| Tipo | Quando você exclui a App |
+| --- | --- |
+| **Volume** | Apagado |
+| **File** | Apagado |
+| **Bind** | Fica no servidor. Remova a pasta você mesmo |
+
+## Bom saber [#good-to-know]
+
+- **Um deploy nunca exclui dados.** Remover uma linha deixa de montá-la; os dados ficam.
+- **O backup de uma App inclui os Volumes e Files dela**, não um Bind. Veja [Backups](/guides/data/backups-and-restore).
+- **Para um banco de dados, crie um [banco de dados gerenciado](/guides/data/databases)**, não um Volume.
+
+Algo deu errado? Veja [Dados, armazenamento e backups](/troubleshooting/databases-and-backups).

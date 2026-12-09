@@ -1,0 +1,161 @@
+---
+title: Copias de seguridad y restauración
+description: Haz copias de seguridad programadas de una App o una base de datos, en S3 o en otro servidor, y restáuralas.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Haz copias de seguridad programadas de una App o una base de datos, en un bucket S3 o en una carpeta de uno de tus servidores.
+Todo está en **Almacenamiento**, y en la pestaña **Copias de seguridad** de cada App y base de datos.
+
+- **La copia de seguridad de una App** contiene sus volúmenes y archivos, además de su archivo compose y sus variables. Pausa
+  la App un segundo como mucho.
+- **La copia de seguridad de una base de datos** es un dump de esa base de datos.
+
+## Añade un destino [#add-a-destination]
+
+<Steps>
+<Step>
+
+### Abre Destinos [#open-destinations]
+
+Cada equipo ya tiene un destino **This server**, una carpeta que Deplo gestiona en el servidor
+donde corre Deplo. Úsalo, o añade uno propio: **Almacenamiento -> Destinos -> Añadir destino**, luego elige
+el tipo y dale un **Nombre**.
+
+</Step>
+<Step>
+
+### Rellénalo [#fill-it-in]
+
+<Tabs items={['Server', 'S3 bucket']}>
+<Tab value="Server">
+
+Una carpeta en cualquiera de tus servidores. Deja vacío **Avanzado -> Carpeta** y Deplo la gestiona.
+
+**Avanzado -> Carpeta** es para un administrador de la instancia. La carpeta ya debe existir en ese servidor y
+estar vacía; Deplo la prepara en la primera prueba o copia de seguridad.
+
+</Tab>
+<Tab value="S3 bucket">
+
+| Campo | Qué introducir |
+| --- | --- |
+| **Proveedor** | Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO u Otro compatible con S3 |
+| **Endpoint**, **Región**, **Bucket** | Tal como los muestra tu proveedor. **Región** es `auto` por defecto |
+| **Access Key ID**, **Secret Access Key** | Una clave que pueda escribir y eliminar |
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### Pruébalo [#test-it]
+
+**Probar conexión** en el menú del destino escribe y elimina un archivo pequeño. Si falla,
+**Registro de conexión** en el mismo menú muestra cada paso.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/01-destinations.png`}
+  alt="Almacenamiento -> Destinos: un destino S3 con su bucket, su endpoint y el aviso de la clave de recuperación"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Guarda la clave de recuperación [#save-the-recovery-key]
+
+Las copias de seguridad están cifradas. En el menú del destino, haz clic en **Descargar clave de recuperación** y guarda el archivo
+fuera de Deplo. Si pierdes la máquina donde corre Deplo, es la única forma de abrir tus copias de seguridad:
+
+```bash
+age -d -i deplo-recovery-key.txt backup.tar.gz.age > backup.tar.gz
+```
+
+## Programa una copia de seguridad [#schedule-a-backup]
+
+<Steps>
+<Step>
+
+### Elige de qué hacer la copia [#pick-what-to-back-up]
+
+**Almacenamiento -> Copias de seguridad -> Nueva copia**, luego una **App** o una **Base de datos**. Desde la pestaña **Copias de seguridad**
+de una App o una base de datos, usa **Hacer copia -> Nueva programación**.
+
+</Step>
+<Step>
+
+### Elige el destino y la frecuencia [#pick-the-destination-and-how-often]
+
+Cada 15 minutos como mucho, en la **Zona horaria** que elijas. Por defecto es cada noche, entre las 03:00 y
+las 03:59. Las copias de seguridad de un mismo servidor se ejecutan de una en una.
+
+</Step>
+<Step>
+
+### Define Conservar [#set-keep]
+
+Cuántas copias de seguridad recientes conservar: `7` por defecto, hasta `365`.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/02-schedules.png`}
+  alt="Almacenamiento -> Copias de seguridad: cada programación, su objetivo, la retención y la última ejecución"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+**Hacer copia -> Hacer copia ahora** hace una copia de seguridad al momento.
+
+## Restaura [#restore]
+
+Cada copia de seguridad correcta es un punto de restauración, en **Puntos de restauración** de la pestaña **Copias de seguridad**.
+
+<Steps>
+<Step>
+
+### Elige el punto de restauración [#pick-the-restore-point]
+
+Abre su menú y haz clic en **Restaurar**.
+
+</Step>
+<Step>
+
+### Confirma [#confirm]
+
+Escribe el nombre de la App o de la base de datos. Deplo reemplaza los datos actuales con la copia de seguridad.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/03-app-backups.png`}
+  alt="La pestaña Copias de seguridad de una App: programaciones y puntos de restauración"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+<Callout type="warn" title="Una restauración no se puede deshacer">
+Los datos actuales se reemplazan. Haz antes una copia de seguridad si puedes necesitarlos.
+</Callout>
+
+- **Descargar** en el mismo menú guarda la copia de seguridad, descifrada, en tu ordenador.
+- **Hacer copia -> Restaurar desde archivo** restaura un archivo `.gz`, `.tgz` o `.age`. Para un archivo `.age`,
+  pega la clave de recuperación.
+
+## A tener en cuenta [#good-to-know]
+
+- **La copia de seguridad de una App no incluye sus bases de datos.** Programa también cada base de datos.
+- **Eliminar una App o una base de datos elimina sus copias de seguridad.** Eliminar solo una programación las conserva.
+- **Guarda una copia fuera del servidor.** Un destino en el mismo servidor se pierde con él.
+
+¿Algo no va bien? Consulta [Datos, almacenamiento y copias de seguridad](/troubleshooting/databases-and-backups).

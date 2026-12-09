@@ -1,0 +1,169 @@
+---
+title: Migrations
+description: Passez à Deplo depuis Dokploy, Coolify ou un autre Deplo, données comprises.
+---
+
+<Callout type="info" title="Beta">
+  Cette fonctionnalité est en bêta, expérimentale et susceptible de changer. Elle n'est pas
+  recommandée en production. Essayez-la et donnez votre avis sur [notre
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Un assistant lit votre ancien panneau via son API et le recrée dans Deplo : Projects, Apps, bases
+de données, domaines, variables, volumes, tâches cron et sauvegardes, données comprises.
+
+## Choisir une source [#pick-a-source]
+
+| Vous venez de | Ce que demande l'assistant |
+| --- | --- |
+| [Dokploy](/migrations/move-from-dokploy) | Une clé d'API par organisation |
+| [Coolify](/migrations/move-from-coolify) | Un jeton par équipe |
+| [Un autre Deplo](/migrations/move-from-another-deplo) | Un code de transfert, ou un jeton par équipe |
+
+## Choisir un chemin [#pick-a-route]
+
+| | Depuis un autre serveur | Reprendre ce serveur |
+| --- | --- | --- |
+| Deplo tourne sur | Une machine à vous | La machine où tourne l'ancien panneau |
+| Vous le lancez depuis | **Paramètres -> Deplo -> Migrations** | L'installeur |
+| Les Apps arrivent sur | Un serveur que vous choisissez, App par App | Cette machine |
+| L'ancien panneau ensuite | Toujours là, toujours à vous | Supprimé |
+
+Un autre Deplo prend toujours le premier chemin.
+
+## Avant de commencer [#before-you-start]
+
+- **Faites un snapshot de chaque machine source.** Après une reprise, c'est le seul moyen de
+  revenir en arrière.
+- **Un accès root sur chaque machine source**, pour lancer une commande. Aucun port n'a besoin d'y
+  être ouvert.
+- **De l'espace disque libre là où arrivent les Apps**, assez pour toutes leurs données.
+
+## Lancer l'assistant [#run-the-wizard]
+
+<Steps>
+<Step>
+
+### Connexion [#connect]
+
+**Paramètres -> Deplo -> Migrations -> Autres panneaux**. Saisissez l'ancienne **Adresse du
+panneau**, comme `http://203.0.113.10:3000`, et collez une clé par équipe. Chacune arrive dans
+l'équipe du même nom, ou dans une nouvelle.
+
+</Step>
+<Step>
+
+### Installation [#install]
+
+Lancez chaque commande affichée en root sur sa machine source. La ligne passe de **En attente de
+l'agent du serveur** à **Connectée**. Deplo le retire de nouveau à la fin de la migration.
+
+</Step>
+<Step>
+
+### Vérification [#review]
+
+Cochez ce qui doit être transféré et choisissez le serveur sur lequel chaque App tourne et fait son
+build (**Tout compiler sur** règle tous les builds d'un coup). Cliquez sur **Lancer la migration**.
+Vous pouvez fermer l'onglet : un badge sur chaque page affiche la progression.
+
+</Step>
+<Step>
+
+### Personnes [#people]
+
+Les membres reçoivent des liens d'inscription à usage unique et rejoignent l'équipe comme simples
+membres. Quelqu'un qui a déjà un compte ici est ajouté à l'équipe.
+
+</Step>
+<Step>
+
+### Deploy [#deploy]
+
+Aucun deploy n'est fait pour vous. Ouvrez chaque App, vérifiez-la et cliquez sur **Faire le
+deploy**. Faites ensuite pointer le DNS de vos domaines vers le nouveau serveur.
+
+</Step>
+</Steps>
+
+**Chaque service que vous cochez s'arrête sur l'ancien panneau** quand la copie de ses données
+commence.
+
+## Reprendre ce serveur [#take-over-this-server]
+
+<Steps>
+<Step>
+
+### Lancer l'installeur sur la machine de l'ancien panneau [#run-the-installer-on-the-old-panels-machine]
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+Il détecte Dokploy ou Coolify et demande si Deplo peut le remplacer. Répondez non et rien n'est
+installé.
+
+</Step>
+<Step>
+
+### Ouvrir l'adresse qu'il affiche [#open-the-address-it-prints]
+
+Créez votre compte, puis choisissez **Récupérer vos données** ou **Repartir de zéro**. Repartir de
+zéro supprime l'ancien panneau et tout ce qu'il exécute, et ne peut pas être annulé.
+
+</Step>
+<Step>
+
+### Lancer l'assistant [#run-the-wizard-1]
+
+L'adresse du panneau est déjà remplie. Suivez les [étapes ci-dessus](#run-the-wizard) : tout
+arrive sur cette machine.
+
+</Step>
+<Step>
+
+### Reprise [#take-over]
+
+S'ouvre une fois que toutes les équipes sont arrivées. Cochez les cases affichées et tapez le nom de
+l'ancien panneau. Deplo supprime l'ancien panneau, garde les données de vos Apps sur le disque et
+passe en https tout seul.
+
+</Step>
+</Steps>
+
+## Revenir en arrière [#back-out]
+
+- **Arrêter et annuler**, à n'importe quelle étape, supprime ce que la migration a créé ici et
+  redémarre les services arrêtés sur l'ancien panneau.
+- **Une migration qui échoue n'est pas annulée.** Un service dont les données ne sont pas arrivées
+  refuse le deploy tant que vous ne cliquez pas sur **Copier à nouveau les données** ou **Faire le
+  deploy quand même**.
+- **Lors d'une reprise, avant que les ports ne basculent**, **Annuler et retirer Deplo** redémarre
+  l'ancien panneau et désinstalle Deplo. Ensuite, seul votre snapshot permet de revenir en arrière.
+
+## Ce qui demande un coup d'œil [#what-needs-a-look]
+
+Le rapport final liste ce qui n'a pas été transféré. Les cas habituels :
+
+- **Les mots de passe des registries et les clés de deploy git** ne sont jamais transférés. Ajoutez
+  le registry dans [Image Docker](/guides/deploy/docker-image) et une
+  [connexion Git](/guides/deploy/from-git).
+- **Les valeurs qu'une App a enregistrées elle-même**, comme une URL de site stockée, gardent
+  l'ancienne adresse. Les chaînes de connexion à une base de données sont réécrites.
+- **Les noms d'hôte temporaires** (`sslip.io`, `traefik.me`, `nip.io`) reçoivent une nouvelle
+  adresse gratuite `deplo.site`. Vos propres domaines sont transférés tels quels.
+- **Une stack qui accède à l'hôte** (`privileged`, `network_mode: host`, périphériques) a besoin de
+  **Lier des dossiers du serveur**, sinon elle reste en arrière.
+- **Plusieurs répliques** arrivent comme une seule : augmentez **Répliques** dans les paramètres
+  **Avancé** de l'App.
+- **L'état hors de l'App** : une entrée cron de l'hôte, une unité systemd, un fichier vers lequel
+  aucun montage ne pointe.
+
+## Bon à savoir [#good-to-know]
+
+- **Migrations passées**, en haut à droite de l'onglet, conserve le rapport et le log de chaque
+  migration pendant 90 jours.
+- **Les en-têtes de sécurité sont désactivés au départ** sur les domaines d'une App transférée.
+  Activez-les dans [Domaines et HTTPS](/guides/networking/domains-and-https).
+
+Un problème ? Consultez [Migrations](/troubleshooting/migrations).

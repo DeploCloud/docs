@@ -1,0 +1,110 @@
+---
+title: Atualizações de segurança
+description: Veja quais Apps têm falhas de segurança que podem ser corrigidas, e corrija ou ignore cada uma.
+---
+
+O Deplo verifica os pacotes de cada App e banco de dados em busca de falhas de segurança conhecidas,
+e diz o que atualizar. Vem ativado para todas as equipes, a não ser que um administrador da
+instância [o desative](/operations/anonymous-usage-statistics).
+
+## O que você vê [#what-you-see]
+
+- **Um banner na Visão geral da App**, como "2 atualizações de segurança disponíveis", com **Detalhes**.
+- **Um escudo no card da App**, ao lado do ponto de status. Os bancos de dados o ganham em
+  **Armazenamento**, as prévias de pull request na linha delas.
+- **Um aviso no topo da Visão geral** com o nome de cada App e banco de dados a atualizar. **Mostrar
+  estas Apps** filtra a grade.
+- **Um aviso ao lado do seu avatar**. **Dispensar** o oculta até aparecer algo novo.
+- **Detalhes** lista cada atualização e o que fazer. Também fica no menu da App (três pontos, no
+  canto superior direito) -> **Atualizações de segurança**.
+
+Só **Usada em ataques** (já explorada em ataques reais) e **Crítica** contam aqui. As **Importante**
+ficam listadas em **Menos urgentes**.
+
+## Como corrigir [#how-to-fix-it]
+
+Detalhes agrupa as atualizações em **Para aplicar**, **Aguardando os mantenedores da imagem**,
+**Menos urgentes**, **Só no build** e **Ignoradas**, com o que fazer:
+
+| O que Detalhes diz | O que fazer |
+| --- | --- |
+| Atualize minimist para 1.2.6 no seu código | Suba a versão no `package.json` e faça push |
+| Incluído por monaco-editor ← @payloadcms/ui: adicione um override para dompurify 3.4.17 | [Adicione um override](#add-an-override) e faça push |
+| Atualize @payloadcms/richtext-lexical: a correção de happy-dom é uma nova versão major, que um override poderia quebrar | Atualize o pacote que a sua App indica para uma versão que traga a correção |
+| Usado só para fazer o build da App: nunca roda | Nada urgente: vem de `devDependencies` |
+| Um build mais recente desta imagem corrige 3 falhas conhecidas: atualize para recebê-lo | Clique em **Atualizar**. Uma App faz deploy de novo com o novo build; um banco de dados pergunta antes, depois reinicia com os dados dele |
+| A versão 1.60.2 está disponível e corrige 2 falhas conhecidas | Mude a versão da imagem em **Configurações -> Deploys** |
+
+### Adicionar um override [#add-an-override]
+
+Um override faz todo pacote que inclui uma dependência usar a versão que você escolher. Adicione ao
+`package.json`, instale para o lockfile acompanhar, e faça push:
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+<Tab value="bun">
+
+```json title="package.json"
+{ "overrides": { "dompurify": "3.4.17" } }
+```
+
+Depois rode `bun install`.
+
+</Tab>
+<Tab value="pnpm">
+
+```json title="package.json"
+{ "pnpm": { "overrides": { "dompurify": "3.4.17" } } }
+```
+
+Depois rode `pnpm install`.
+
+</Tab>
+<Tab value="npm">
+
+```json title="package.json"
+{ "overrides": { "dompurify": "3.4.17" } }
+```
+
+Depois rode `npm install`.
+
+</Tab>
+</Tabs>
+
+## Ignorar uma atualização [#ignore-an-update]
+
+Para uma falha que a sua App não alcança, ou uma que a sua próxima versão corrige.
+
+<Steps>
+<Step>
+
+### Clique em Ignorar [#press-ignore]
+
+Em **Detalhes**, clique em **Ignorar** na atualização.
+
+</Step>
+<Step>
+
+### Diga o motivo e por quanto tempo [#say-why-and-for-how-long]
+
+Escreva o motivo, depois escolha 30, 90 ou 180 dias.
+
+</Step>
+</Steps>
+
+- Ela vai para **Ignoradas**, para de contar e nunca alerta até lá. A **Atividade** registra quem,
+  até quando e por quê.
+- Quando o prazo acaba, ela volta a contar. Uma falha **nova** no mesmo pacote aparece na hora.
+- **Parar de ignorar** a traz de volta na hora.
+
+Exige **Ignorar atualizações de segurança**. Os proprietários a têm; dê a uma função em
+[Configurações -> Funções](/guides/team/members#build-a-role).
+
+## Bom saber [#good-to-know]
+
+- **Atualização de segurança disponível** é um [alerta](/guides/observability/notifications-and-alerts),
+  ativado por padrão, para Apps e bancos de dados em execução.
+- **Logo depois de um deploy**, Detalhes mostra **Verificando o novo deploy** por cerca de um minuto.
+- **Só o que você escolheu é verificado**: as dependências da sua App e as imagens que você roda, não
+  os pacotes do sistema dentro de uma imagem.
+
+Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).

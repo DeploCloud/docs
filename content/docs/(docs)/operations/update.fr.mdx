@@ -1,0 +1,125 @@
+---
+title: Mise à jour
+description: Mettez à jour Deplo et ses serveurs en un clic, ou laissez Deplo se mettre à jour la nuit.
+---
+
+Une seule mise à jour fait avancer Deplo et l'agent de chaque serveur. Elle se trouve dans
+**Paramètres -> Deplo -> Mises à jour**, réservé aux administrateurs de l'instance.
+
+Vos Apps continuent de tourner. Seul le panneau est absent pendant environ une minute : pas de
+deploys, pas de logs.
+
+## Mettre à jour maintenant [#update-now]
+
+<Steps>
+<Step>
+
+### Ouvrir l'onglet Mises à jour [#open-the-updates-tab]
+
+**Paramètres -> Deplo -> Mises à jour**. Un badge dans la barre du haut signale une nouvelle version
+et ouvre cet onglet. Il devient rouge et affiche **Correctif de sécurité** quand la nouvelle version
+corrige une faille présente sur cette instance.
+
+</Step>
+<Step>
+
+### Lire les étapes avant de mettre à jour [#read-before-you-update]
+
+Une version qui demande une action de votre part l'indique sous **Avant de passer à v0.9.1**. Une
+telle version ne s'installe jamais toute seule.
+
+</Step>
+<Step>
+
+### Vérifier la version (facultatif) [#verify-the-release-optional]
+
+Chaque image Deplo est signée. Avec la [GitHub CLI](https://cli.github.com/) 2.49 ou plus récente :
+
+```bash
+gh attestation verify oci://ghcr.io/deplocloud/deplo:0.9.1 --repo DeploCloud/deplo
+```
+
+Autre chose que `Verification succeeded!` : ne la lancez pas, et signalez-le via
+[la politique de sécurité de Deplo](https://github.com/DeploCloud/deplo/security/policy).
+
+</Step>
+<Step>
+
+### Cliquer sur Mettre à jour et confirmer [#click-update-and-confirm]
+
+La confirmation indique la version et les serveurs qui suivent : **Mettre à jour Deplo vers v0.9.1,
+puis ses 3 serveurs ?**
+
+</Step>
+<Step>
+
+### Attendre environ une minute [#wait-about-a-minute]
+
+La page se recharge sur la nouvelle version. Les serveurs suivent d'eux-mêmes, un par un :
+`2 of 3 servers are on the latest version.`
+
+</Step>
+</Steps>
+
+## Mises à jour automatiques [#automatic-updates]
+
+**Activées par défaut.** Deplo installe tout seul chaque nouvelle version stable, la nuit. L'onglet
+indique quand : `v0.9.1 installs itself tomorrow at 02:00 (Europe/Rome).`
+
+- **Il essaie à 02:00, 03:00 et 04:00**, et saute un essai pendant le build d'un deploy, ou pendant
+  une sauvegarde, une restauration, un nettoyage ou une migration.
+- **Une nouvelle version attend un jour.** Une version qui corrige une faille de sécurité passe dès
+  la première nuit.
+- **Les versions canary ne s'installent jamais toutes seules.** Elles attendent **Mettre à jour**.
+
+Le menu à côté de l'interrupteur **Mises à jour automatiques** :
+
+| Option | Ce qu'elle fait |
+| --- | --- |
+| **Changer l'horaire** | L'heure du premier essai, et le fuseau horaire |
+| **Reporter d'une nuit** | Saute la nuit suivante. Choisissez-la de nouveau pour en sauter une autre |
+
+Désactivez l'interrupteur pour arrêter les mises à jour automatiques. Rien n'est installé ni
+réinitialisé. Pour gérer vous-même les mises à jour de toute une installation, définissez
+`DEPLO_AUTO_UPDATE=off` : consultez [Installeurs](/reference/installers).
+
+## Versions stables ou canary [#stable-or-canary-releases]
+
+**Canary releases**, dans le même onglet, est désactivé par défaut.
+
+- **Désactivé :** seules les versions stables sont proposées.
+- **Activé :** les canary aussi. Elles peuvent avoir des bugs : pas pour la production.
+
+L'interrupteur n'installe rien. Le désactiver ne vous ramène jamais en stable. Tant qu'il est
+activé, les mises à jour automatiques sont en pause.
+
+## Si une mise à jour n'a pas pris [#if-an-update-did-not-take]
+
+**Elle est annulée toute seule :** la version précédente revient. L'onglet affiche
+**La mise à jour vers Deplo v0.9.1 ne s'est pas installée**, avec la raison en dessous.
+
+- **Mises à jour automatiques** réessaie les nuits suivantes, jusqu'à 3 fois, puis attend une
+  version plus récente. **Mettre à jour** l'installe quand même.
+- **Journal des mises à jour**, à côté de **Ce qui a changé**, indique ce qui est arrivé à chaque
+  mise à jour et pourquoi.
+- **L'agent d'un serveur ne s'est pas mis à jour :** sa ligne dans l'onglet dit pourquoi.
+  **Réessayer maintenant** réessaie tout de suite.
+- **Le panneau n'arrive pas à se mettre à jour :** l'onglet affiche **Deplo n'a pas pu se mettre à
+  jour**. Lancez ceci sur la machine où tourne Deplo :
+
+```bash
+deplo update
+```
+
+## Bon à savoir [#good-to-know]
+
+- **Deplo enregistre un dump de sa base de données** dans `/opt/deplo/backups` avant chaque mise à
+  jour. Il est sur le même disque : gardez aussi votre propre copie, consultez
+  [Récupération](/operations/recovery).
+- **Alertes :** **Mise à jour de Deplo disponible**, **Correctif de sécurité de Deplo** et **Mise à
+  jour automatique arrêtée** sont activées par défaut. Consultez
+  [Notifications et alertes](/guides/observability/notifications-and-alerts).
+- **Les agents des serveurs ne font qu'avancer.** Il n'y a pas de retour en arrière ni de version à
+  choisir.
+
+Un problème ? Consultez [Serveurs et agents](/troubleshooting/servers-and-agents).

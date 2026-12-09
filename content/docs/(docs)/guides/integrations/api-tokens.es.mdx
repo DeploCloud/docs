@@ -1,0 +1,135 @@
+---
+title: Tokens de API
+description: Crea un token para un script o la CI, úsalo con curl, regenéralo si se filtra y revócalo.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Un token permite que un script, una pipeline de CI o un cliente de API usen Deplo sin navegador. Los
+tokens están en **Configuración -> Tokens de API**, en **Cuenta**. Para un agente de IA, usa mejor el
+[servidor MCP](/guides/integrations/mcp-server): crea el token por ti.
+
+<Image
+  src={`${basePath}/screenshots/api-tokens-and-oauth/01-tokens-list.png`}
+  alt="Configuración -> Tokens de API: cada token con sus permisos, su alcance, su último uso y su caducidad"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+- **Un token es tuyo.** Solo tú puedes verlo, editarlo o revocarlo.
+- **Hace como mucho lo que puedes hacer tú.** Si pierdes un permiso, tus tokens también lo pierden.
+
+## Crea un token [#create-a-token]
+
+<Steps>
+<Step>
+
+### Elige una plantilla [#pick-a-template]
+
+**Configuración -> Tokens de API -> Nuevo token**, luego una plantilla o **Empezar de cero**:
+
+| Plantilla | Para |
+| --- | --- |
+| **Solo lectura** | Dashboards e informes |
+| **Deploy hook y CI** | Una pipeline que hace deploy |
+| **MCP y agentes de IA** | Un agente que maneja el equipo |
+| **Automatización de Apps** | Un script que crea, configura y publica Apps |
+| **Configuración de agente** | Un agente que configura un Deplo nuevo |
+| **Acceso root** | Todo lo que puedes hacer tú |
+
+<Image
+  src={`${basePath}/screenshots/api-tokens-and-oauth/02-new-token.png`}
+  alt="Las plantillas de las que puede partir un token nuevo"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Define la caducidad y el alcance [#set-the-expiry-and-the-scope]
+
+- **Caduca**: **En 30 días**, **En 90 días** (el valor por defecto), **En un año** o **Nunca**.
+- **Scope**: marca equipos, Projects, carpetas o Apps concretas. Si no marcas nada, llega a todos tus
+  equipos, incluidos aquellos a los que te unas más adelante.
+
+</Step>
+<Step>
+
+### Revisa los permisos [#check-the-permissions]
+
+La plantilla los marca. Cambia los que necesites; los sensibles están señalados.
+
+</Step>
+<Step>
+
+### Cópialo [#copy-it]
+
+Haz clic en **Crear token** y cópialo. Se muestra **una sola vez**.
+
+</Step>
+</Steps>
+
+## Úsalo [#use-it]
+
+Envíalo como bearer token e indica el equipo por su slug:
+
+```bash
+curl -s https://deplo.example.com/api/graphql \
+  -H "Authorization: Bearer <token>" \
+  -H "X-Deplo-Team: acme" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ apps { id name status } }"}'
+```
+
+En la CI, el [deploy hook](/guides/configure/automatic-deployments) también acepta un token. Todo lo
+que un token puede llamar está en la [referencia de la API](/api-reference).
+
+## Regenera un token [#reroll-a-token]
+
+Cuando un token se filtró, se perdió o caducó:
+
+<Steps>
+<Step>
+
+### Ábrelo [#open-it]
+
+**Configuración -> Tokens de API**, abre el token y luego **Regenerar token**.
+
+</Step>
+<Step>
+
+### Elige la nueva caducidad [#pick-the-new-expiry]
+
+Cuenta desde ahora. Haz clic en **Regenerar**.
+
+</Step>
+<Step>
+
+### Copia el nuevo secreto [#copy-the-new-secret]
+
+Se muestra una vez, en **Token regenerado**. Nombre, permisos y alcance no cambian.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="El secreto anterior deja de funcionar al instante">
+No hay solapamiento: actualiza enseguida cada sitio que lo usa.
+</Callout>
+
+## Revoca un token [#revoke-a-token]
+
+Ábrelo y haz clic en **Revocar token**. Deja de funcionar al instante, en todas partes.
+
+## A tener en cuenta [#good-to-know]
+
+- **Un token caducado sigue en la lista**, marcado como **Caducado**. Regenéralo para reactivarlo.
+- **¿Limitado a un Project, una carpeta o una App?** No puede hacer cosas de todo el equipo, como
+  gestionar miembros. Para eso, limítalo al equipo entero.
+- **Un equipo decide dónde funcionan tus tokens.** Solo llegan a un equipo mientras tengas **Usar
+  tokens de API** en él.
+
+¿Algo no va bien? Consulta [Inicio de sesión y acceso](/troubleshooting/sign-in-and-access).

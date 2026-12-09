@@ -1,0 +1,161 @@
+---
+title: Sauvegardes et restauration
+description: Sauvegardez une App ou une base de données selon une planification, vers S3 ou un autre serveur, et restaurez-la.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Sauvegardez une App ou une base de données selon une planification, vers un bucket S3 ou un dossier sur l'un de vos serveurs.
+Tout se trouve sous **Stockage**, et dans l'onglet **Sauvegardes** de chaque App et base de données.
+
+- **Une sauvegarde d'App** contient ses volumes et ses fichiers, plus son fichier compose et ses variables. Elle met
+  l'App en pause une seconde au plus.
+- **Une sauvegarde de base de données** est un dump de cette base de données.
+
+## Ajouter une destination [#add-a-destination]
+
+<Steps>
+<Step>
+
+### Ouvrez Destinations [#open-destinations]
+
+Chaque équipe a déjà une destination **This server**, un dossier que Deplo gère sur le serveur
+où tourne Deplo. Utilisez-la, ou ajoutez la vôtre : **Stockage -> Destinations -> Ajouter une destination**, puis choisissez
+le type et donnez-lui un **Nom**.
+
+</Step>
+<Step>
+
+### Remplissez-la [#fill-it-in]
+
+<Tabs items={['Server', 'S3 bucket']}>
+<Tab value="Server">
+
+Un dossier sur n'importe lequel de vos serveurs. Laissez **Avancé -> Dossier** vide et Deplo le gère.
+
+**Avancé -> Dossier** est réservé à un administrateur de l'instance. Le dossier doit déjà exister sur ce serveur et
+être vide ; Deplo le prépare au premier test ou à la première sauvegarde.
+
+</Tab>
+<Tab value="S3 bucket">
+
+| Champ | Ce qu'il faut saisir |
+| --- | --- |
+| **Fournisseur** | Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO ou Autre compatible S3 |
+| **Endpoint**, **Région**, **Bucket** | Tels que votre fournisseur les affiche. **Région** vaut `auto` par défaut |
+| **Access Key ID**, **Secret Access Key** | Une clé qui peut écrire et supprimer |
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### Testez-la [#test-it]
+
+**Tester la connexion** dans le menu de la destination écrit puis supprime un petit fichier. En cas d'échec,
+**Journal de connexion** dans le même menu montre chaque étape.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/01-destinations.png`}
+  alt="Stockage -> Destinations : une destination S3 avec son bucket, son endpoint et l'avis sur la clé de récupération"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Enregistrer la clé de récupération [#save-the-recovery-key]
+
+Les sauvegardes sont chiffrées. Dans le menu de la destination, cliquez sur **Télécharger la clé de récupération** et gardez le fichier
+hors de Deplo. Si vous perdez la machine où tourne Deplo, c'est le seul moyen d'ouvrir vos sauvegardes :
+
+```bash
+age -d -i deplo-recovery-key.txt backup.tar.gz.age > backup.tar.gz
+```
+
+## Planifier une sauvegarde [#schedule-a-backup]
+
+<Steps>
+<Step>
+
+### Choisissez quoi sauvegarder [#pick-what-to-back-up]
+
+**Stockage -> Sauvegardes -> Nouvelle sauvegarde**, puis une **App** ou une **Base de données**. Depuis l'onglet **Sauvegardes**
+d'une App ou d'une base de données, utilisez **Sauvegarder -> Nouvelle planification**.
+
+</Step>
+<Step>
+
+### Choisissez la destination et la fréquence [#pick-the-destination-and-how-often]
+
+Toutes les 15 minutes au plus, dans le **Fuseau horaire** que vous choisissez. Par défaut, chaque nuit, entre 03:00 et
+03:59. Les sauvegardes d'un même serveur tournent une à la fois.
+
+</Step>
+<Step>
+
+### Réglez Conserver [#set-keep]
+
+Combien de sauvegardes récentes garder : `7` par défaut, jusqu'à `365`.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/02-schedules.png`}
+  alt="Stockage -> Sauvegardes : chaque planification, sa cible, sa rétention et sa dernière exécution"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+**Sauvegarder -> Sauvegarder maintenant** fait une sauvegarde tout de suite.
+
+## Restaurer [#restore]
+
+Chaque sauvegarde réussie est un point de restauration, sous **Points de restauration** dans l'onglet **Sauvegardes**.
+
+<Steps>
+<Step>
+
+### Choisissez le point de restauration [#pick-the-restore-point]
+
+Ouvrez son menu et cliquez sur **Restaurer**.
+
+</Step>
+<Step>
+
+### Confirmez [#confirm]
+
+Saisissez le nom de l'App ou de la base de données. Deplo remplace les données actuelles par la sauvegarde.
+
+</Step>
+</Steps>
+
+<Image
+  src={`${basePath}/screenshots/backups-and-restore/03-app-backups.png`}
+  alt="L'onglet Sauvegardes d'une App : planifications et points de restauration"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+<Callout type="warn" title="Une restauration ne peut pas être annulée">
+Les données actuelles sont remplacées. Faites d'abord une sauvegarde si vous risquez d'en avoir besoin.
+</Callout>
+
+- **Télécharger** dans le même menu enregistre la sauvegarde, déchiffrée, sur votre ordinateur.
+- **Sauvegarder -> Restaurer depuis un fichier** restaure un fichier `.gz`, `.tgz` ou `.age`. Pour un fichier `.age`,
+  collez la clé de récupération.
+
+## Bon à savoir [#good-to-know]
+
+- **Une sauvegarde d'App n'inclut pas ses bases de données.** Planifiez aussi chaque base de données.
+- **Supprimer une App ou une base de données supprime ses sauvegardes.** Supprimer seulement une planification les garde.
+- **Gardez une copie hors du serveur.** Une destination sur le même serveur est perdue avec lui.
+
+Un problème ? Consultez [Données, stockage et sauvegardes](/troubleshooting/databases-and-backups).

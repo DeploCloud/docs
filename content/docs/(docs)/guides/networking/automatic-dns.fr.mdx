@@ -1,0 +1,102 @@
+---
+title: DNS automatique
+description: Connectez une fois votre domaine sur Cloudflare, et Deplo crée l'enregistrement DNS de chaque domaine que vous ajoutez à une App.
+---
+
+<Callout type="info" title="Beta">
+  Cette fonctionnalité est en bêta, expérimentale et susceptible de changer. Elle n'est pas
+  recommandée en production. Essayez-la et donnez votre avis sur [notre
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Connectez `example.com` une fois avec un jeton d'API Cloudflare. Dès lors, ajouter `app.example.com` à
+une App crée son enregistrement DNS dans Cloudflare, et retirer le domaine le supprime. Cloudflare seulement,
+pour l'instant.
+
+## Connecter un domaine [#connect-a-domain]
+
+Il vous faut le domaine sur votre compte Cloudflare et un jeton d'API avec :
+
+| Type    | Élément           | Autorisation                      |
+| ------- | ----------------- | --------------------------------- |
+| Zone    | DNS               | Edit                              |
+| Zone    | Zone              | Read                              |
+| Account | Cloudflare Tunnel | Edit (seulement pour Cloudflare Tunnel) |
+
+<Steps>
+<Step>
+
+### Ouvrez la boîte de dialogue [#open-the-dialog]
+
+**Paramètres -> Général**, puis **Connecter un domaine** dans la carte **DNS automatique**.
+
+</Step>
+<Step>
+
+### Remplissez-la [#fill-it-in]
+
+- **Fournisseur DNS :** **Cloudflare**.
+- **Domaine :** `example.com`, exactement comme Cloudflare l'affiche. Il couvre chaque nom en dessous.
+- **Jeton d'API :** **En créer un** ouvre le formulaire de jeton de Cloudflare avec les autorisations déjà remplies.
+
+</Step>
+<Step>
+
+### Qui peut l'utiliser [#who-can-use-it]
+
+Désactivé, vous seul. Activé, **Tout le monde dans ces équipes peut l'utiliser** permet à chaque membre des équipes sélectionnées
+qui peut gérer les domaines de l'utiliser, avec votre jeton. Personne ne voit le jeton.
+
+</Step>
+<Step>
+
+### Connectez [#connect]
+
+**Connecter** vérifie que le jeton atteint le domaine, puis l'enregistre.
+
+</Step>
+</Steps>
+
+**Modifier** dans la carte change les équipes ou le jeton. **Déconnecter** retire le jeton.
+
+## Ajouter un domaine [#add-a-domain]
+
+Ouvrez l'App, **Domaines -> Ajouter un domaine**, et saisissez un nom sous un domaine connecté, comme
+`app.example.com`. La boîte de dialogue indique **Deplo gère l'enregistrement DNS dans example.com**, avec deux
+interrupteurs, tous deux désactivés par défaut :
+
+| Interrupteur | Désactivé | Activé |
+| --- | --- | --- |
+| **Passer par le proxy Cloudflare** | L'enregistrement pointe directement vers le serveur | Les visiteurs passent d'abord par Cloudflare, qui cache l'adresse du serveur |
+| **Utiliser Cloudflare Tunnel** | L'enregistrement pointe vers le serveur | Cloudflare joint le serveur par une connexion que le serveur ouvre. Aucun port à ouvrir, HTTPS compris |
+
+Cliquez sur **Ajouter un domaine**. Le bouton **Modifier** de la ligne bascule l'un ou l'autre interrupteur plus tard.
+
+## Proxy Cloudflare [#cloudflare-proxy]
+
+- **Il remplace Derrière un proxy** sous **Paramètres avancés**.
+- **Le certificat fonctionne comme pour tout domaine derrière un proxy.** Voir
+  [Certificats](/guides/networking/domains-and-https#certificates).
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+- **Le domaine n'a besoin d'aucun certificat.** Les champs HTTPS et la redirection www sont masqués.
+- **La ligne affiche un badge Cloudflare Tunnel.**
+- **Le premier domaine en tunnel sur un serveur redémarre son proxy** pendant quelques secondes.
+
+## Ce que Deplo supprime [#what-deplo-deletes]
+
+Seulement les enregistrements qu'il a créés, quand vous retirez ou renommez le domaine ou supprimez l'App. Un enregistrement
+qui existait déjà dans Cloudflare n'est jamais touché, et **Déconnecter** ne supprime rien.
+
+<Callout type="warn" title="Déconnecter met en pause les domaines en tunnel">
+Les domaines servis par un Cloudflare Tunnel ne répondent plus tant que leur domaine est déconnecté.
+Connectez de nouveau le même domaine et ils répondent immédiatement.
+</Callout>
+
+## Bon à savoir [#good-to-know]
+
+- **www :** ajoutez `www.example.com` comme domaine à part entière. La redirection www ne crée pas son enregistrement.
+- **Chaque modification figure dans l'Activité de l'équipe.**
+
+Un problème ? Consultez [Domaines et TLS](/troubleshooting/domains-and-tls).

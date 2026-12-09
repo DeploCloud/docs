@@ -1,0 +1,99 @@
+---
+title: Apps, Projects e Environments
+description: O que são uma App, uma Pasta, um Project e um Environment, e quando usar cada um.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+import { HierarchyDiagram } from "@/components/diagrams/apps-projects-and-environments";
+
+Uma **App** é o que roda. Uma **Pasta** agrupa Apps. Um **Project** é uma pasta dividida em
+**Environments**, cada um uma cópia isolada das suas Apps. Nada disso é obrigatório: uma lista
+simples de Apps é uma configuração normal.
+
+<HierarchyDiagram />
+
+## Qual eu devo usar [#which-one-do-i-want]
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/01-overview.png`}
+  alt="A visão geral com Apps, pastas e Projects lado a lado"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Situação | Use |
+| --- | --- |
+| Poucas Apps, uma de cada coisa | Nada. Deixe-as no nível principal |
+| "Estas seis Apps são do site de marketing" | Uma **Pasta** |
+| "A Sara deve gerenciar essas seis e mais nada" | Uma **Pasta**, compartilhada com ela |
+| "Staging e produção das mesmas três Apps" | Um **Project** com dois **Environments** |
+| "Cada pull request deve ter a sua própria cópia" | [Prévias de pull requests](/guides/networking/pull-request-previews) |
+
+## App [#app]
+
+Aquilo de que você faz deploy: um repositório, uma imagem, um arquivo compactado ou um arquivo
+Compose. Ela tem as suas próprias configurações de build, domínios, variáveis,
+armazenamento e histórico de deploys, e fica em um só lugar: o nível principal, uma Pasta ou um
+Environment de um Project.
+
+O **slug** dela é definido a partir do nome quando você a cria e nunca muda; ele faz parte do
+endereço gratuito. O nome de exibição pode mudar. Para o que o status dela significa, veja
+[Fazer o deploy da sua primeira App](/getting-started/first-app#good-to-know).
+
+## Pasta [#folder]
+
+Um grupo de Apps com um nome, uma cor e um proprietário. Pastas podem ficar umas dentro das
+outras. Compartilhe uma pasta com um membro para que ele gerencie o que está dentro dela: veja
+[Membros](/guides/team/members).
+
+## Project [#project]
+
+Uma pasta cujas Apps são divididas por Environment. Um Project nunca fica dentro de outro e não
+contém Pastas. Ele não tem página própria: você o navega na Visão geral.
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
+  alt="Um Project filtrado na visão geral, com seus Environments e Apps"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Environment [#environment]
+
+Uma cópia das Apps de um Project, com os seus próprios containers, endereços, branch git e
+variáveis. Um novo Project começa com **Development**, **Preview** e **Production**. Renomeie-os
+ou adicione mais, até dez.
+
+Uma [variável compartilhada](/guides/configure/environment-variables) limitada a um Environment é
+sugerida às Apps dele; cada App ainda precisa vinculá-la.
+
+## Quais Apps se alcançam [#which-apps-can-reach-each-other]
+
+Apps e bancos de dados gerenciados se alcançam pelo nome, como `db-orders`:
+
+| Onde as duas estão | Pelo nome |
+| --- | --- |
+| Mesmo Environment, mesmo servidor | Sim |
+| Ambas fora de qualquer Project, mesma equipe, mesmo servidor | Sim |
+| Mesmo Environment, servidores diferentes | Não |
+| Environments, Projects ou equipes diferentes | Não |
+
+**Uma Pasta não muda nada aqui.** Para manter Apps separadas, coloque-as em Environments
+diferentes.
+
+<Callout type="warn" title="Uma prévia não alcança o seu banco de dados">
+Uma prévia de pull request tem a sua própria rede, então não alcança o banco de dados gerenciado
+do seu Environment. Coloque um banco de dados no arquivo Compose, ou use um com uma
+[porta publicada](/guides/networking/published-ports).
+</Callout>
+
+## Bom saber [#good-to-know]
+
+- **Excluir uma pasta mantém as Apps dela**, a menos que você escolha outra coisa na confirmação.
+- **Uma App movida para outra equipe** deixa para trás a pasta, o Project e as variáveis
+  compartilhadas. Veja [Mover uma App](/guides/configure/move).
+
+Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).

@@ -1,0 +1,123 @@
+---
+title: Prérequis du serveur
+description: Les systèmes d'exploitation sur lesquels Deplo tourne, la taille de la machine, les ports à ouvrir et les fichiers à sauvegarder.
+---
+
+Chaque serveur, y compris celui sur lequel tourne Deplo, a besoin de :
+
+- Linux sur `x86-64` ou `arm64`, avec `systemd`.
+- Un accès root, le temps de l'installation.
+- Docker avec Compose v2. L'installeur le met en place sur la plupart des distributions.
+
+## Taille de la machine [#machine-size]
+
+| | La machine de Deplo | Un autre serveur |
+| --- | --- | --- |
+| **CPU et RAM** | 2 cœurs et 4 Go au minimum. 4 cœurs et 8 Go sont confortables | Ce dont vos Apps ont besoin |
+| **Disque libre sur `/`** | 30 Go. En dessous de 8 Go, l'installeur s'arrête | 30 Go. En dessous de 5 Go, l'installeur s'arrête |
+
+Pour vérifier une machine avant l'installation, lancez l'installeur avec `--check` : voir
+[Installeurs](/reference/installers).
+
+## Systèmes d'exploitation pris en charge [#supported-operating-systems]
+
+| Distribution | Statut |
+| --- | --- |
+| <Os name="ubuntu">Ubuntu 24.04 LTS et 26.04 LTS</Os> | **Testée** |
+| <Os name="debian">Debian 12 et 13</Os> | **Testée** |
+| <Os name="ubuntu">Ubuntu 22.04 LTS</Os> | Fonctionne |
+| <Os name="fedora">Fedora 43 et 44</Os> | Fonctionne |
+| <Os name="rocky">Rocky Linux 9 et 10</Os> | Fonctionne |
+| <Os name="centos">CentOS Stream 9 et 10</Os> | Fonctionne |
+| <Os name="rhel">RHEL 9 et 10</Os> | Fonctionne |
+| <Os name="raspberrypi">Raspberry Pi OS 64 bits</Os> | Fonctionne |
+| <Os name="almalinux">AlmaLinux 9 et 10</Os> | Installez d'abord Docker |
+| <Os name="opensuse">openSUSE Leap 15</Os> | Installez d'abord Docker |
+| <Os name="arch">Arch Linux</Os> | Installez d'abord Docker |
+| <Os name="linux">Toute autre distribution avec systemd</Os> | Installez d'abord Docker |
+| <Os name="alpine">Alpine Linux</Os>, <Os name="suse">SUSE Linux Enterprise</Os>, Linux 32 bits, Windows, macOS | Non prise en charge |
+
+**Fonctionne** veut dire que l'installeur met tout en place, mais que ce n'est pas testé. Il en va de même pour `arm64`.
+
+### Installez d'abord Docker [#install-docker-first]
+
+Sur celles-ci, installez Docker et Compose v2, puis lancez la commande de Deplo comme d'habitude : elle trouve Docker et
+saute cette étape.
+
+<Tabs items={['AlmaLinux', 'openSUSE Leap', 'Arch Linux']}>
+<Tab value="AlmaLinux">
+
+```bash
+dnf -y install dnf-plugins-core
+dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+dnf -y install docker-ce docker-ce-cli containerd.io docker-compose-plugin
+systemctl enable --now docker
+```
+
+</Tab>
+<Tab value="openSUSE Leap">
+
+```bash
+zypper --non-interactive install docker docker-compose
+systemctl enable --now docker
+```
+
+</Tab>
+<Tab value="Arch Linux">
+
+```bash
+pacman -Sy --noconfirm docker docker-compose
+systemctl enable --now docker
+```
+
+</Tab>
+</Tabs>
+
+`docker compose version` doit répondre 2 ou plus. L'ancien binaire autonome `docker-compose` ne
+suffit pas.
+
+## Ports à ouvrir [#ports-to-open]
+
+Ouvrez **`80` et `443`** vers internet, sur la machine de Deplo et sur chaque serveur qui fait tourner des Apps.
+Rien d'autre : vos serveurs se connectent à Deplo d'eux-mêmes.
+
+- **Le port `3000` reste fermé.** Deplo n'y écoute que pour la machine elle-même.
+- **Derrière un routeur qui ne peut pas ouvrir `443` ?** Utilisez un [Cloudflare Tunnel](/operations/cloudflare-tunnel).
+
+## Atteindre Deplo par SSH [#reach-deplo-over-ssh]
+
+Quand votre domaine ou le proxy est en panne, ouvrez un tunnel depuis votre ordinateur :
+
+```bash
+ssh -L 3000:localhost:3000 root@203.0.113.10
+```
+
+Puis ouvrez `http://localhost:3000`. L'adresse gratuite, comme `deplo-cb00710a.deplo.site`, continue aussi de
+fonctionner, quoi qu'il arrive à votre domaine.
+
+## Fichiers à sauvegarder [#files-worth-backing-up]
+
+Sur la machine de Deplo :
+
+| Fichier | Ce qu'il contient |
+| --- | --- |
+| `/opt/deplo/.env` | Les secrets de Deplo. Sans lui, une base de données restaurée n'ouvre rien |
+| `/opt/deplo/acme/acme.json` | Les certificats HTTPS. Let's Encrypt limite la fréquence à laquelle ils sont réémis |
+| `/opt/deplo/backups/` | Un dump de la base de données de Deplo, pris avant chaque mise à jour |
+
+Sur chaque serveur :
+
+| Fichier | Ce qu'il contient |
+| --- | --- |
+| `/data/backups/` | Les sauvegardes envoyées à une destination **Serveur** sur cette machine |
+| `/var/lib/deplo-agent/traefik/acme/acme.json` | Les certificats HTTPS de ce serveur |
+
+Comment les utiliser : [Récupération](/operations/recovery).
+
+## Cache DNS [#dns-cache]
+
+Chaque serveur fait tourner un petit cache DNS, le conteneur `deplo-dns-cache`, pour que vos conteneurs résolvent
+les noms plus vite. `/etc/resolv.conf` contient alors `nameserver 10.201.0.1`, et votre original est conservé sous
+`/etc/resolv.conf.deplo-bak`. La désinstallation le remet en place.
+
+Le cache est ignoré quand `systemd-resolved` ou `resolvconf` gère `/etc/resolv.conf`.

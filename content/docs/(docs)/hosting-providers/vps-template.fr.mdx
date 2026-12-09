@@ -1,0 +1,138 @@
+---
+title: Proposer Deplo à vos clients
+description: Livrez Deplo comme modèle de VPS qui s'installe tout seul au premier démarrage, avec le compte du client déjà dedans.
+---
+
+La configuration que nous recommandons à chaque hébergeur : une image propre, une seule commande au
+premier démarrage et une adresse que vous pouvez prévoir. Le client se connecte avec l'e-mail et le
+mot de passe de votre e-mail de bienvenue.
+
+## Préparer le modèle [#build-the-template]
+
+<Steps>
+<Step>
+
+### Partir d'une image propre [#start-from-a-clean-image]
+
+Une image minimale qui respecte les [prérequis du serveur](/reference/server-requirements).
+
+</Step>
+<Step>
+
+### Lancer l'installeur au premier démarrage [#run-the-installer-on-first-boot]
+
+Enchaînez-le à votre provisionnement, juste après l'installation du système d'exploitation :
+
+<Tabs groupId="provisioning" persist items={['Using cloud-init', 'Provisioning script']}>
+<Tab value="Using cloud-init">
+
+```yaml
+#cloud-config
+runcmd:
+  - curl -fsSL https://deplo.build/install.sh | bash -s -- --yes --owner-email ada@acme.com --owner-password '<temporary password>'
+```
+
+</Tab>
+<Tab value="Provisioning script">
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash -s -- \
+  --yes --owner-email ada@acme.com --owner-password '<temporary password>'
+```
+
+</Tab>
+</Tabs>
+
+- **`--owner-email`** : celui du client, tiré de sa commande.
+- **`--owner-password`** : un mot de passe temporaire, d'au moins 8 caractères, nouveau à chaque
+  commande. Votre outil de facturation (WHMCS, par exemple) en génère déjà un. À la première
+  connexion, Deplo oblige le client à le remplacer.
+- **`--domain panel.customer-domain.com`** (facultatif) : le panneau démarre sur le domaine du
+  client, avec HTTPS. Son DNS doit pointer vers la VM.
+
+La version cloud-init fonctionne avec tout panneau qui accepte des user data cloud-init : Proxmox
+VE, SolusVM 2, Convoy, OpenStack, CloudStack. Sur VirtFusion, ajoutez-la comme provisioner de
+serveur.
+
+<Callout type="warn" title="Considérez le mot de passe temporaire comme déjà vu">
+  Il apparaît dans la liste des processus pendant l'installation, et cloud-init le conserve dans
+  les user data. Dites au client de se connecter tout de suite : la première connexion le remplace.
+</Callout>
+
+<Callout type="warn" title="Sur Virtualizor : le mot de passe root en solution de repli">
+  Une recette ne peut transmettre que le mot de passe root : utilisez
+  `--owner-email '{{username}}' --owner-password '{{root_pass}}'`. Jusqu'à la première connexion,
+  le mot de passe root ouvre aussi le panneau.
+</Callout>
+
+</Step>
+<Step>
+
+### Construire l'adresse du client [#build-the-customers-address]
+
+Avec `--domain`, l'adresse est ce domaine. Sans lui, le panneau répond sur `deplo.site` : chaque
+partie de l'IPv4 devient deux chiffres hexadécimaux, donc `203.0.113.10` donne
+`https://deplo-cb00710a.deplo.site`.
+
+<Tabs items={['Bash', 'JavaScript', 'PHP']}>
+<Tab value="Bash">
+
+```bash
+IP=203.0.113.10
+echo "https://deplo-$(printf '%02x' ${IP//./ }).deplo.site"
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const panelUrl = (ip) =>
+  `https://deplo-${ip.split(".").map((n) => (+n).toString(16).padStart(2, "0")).join("")}.deplo.site`;
+```
+
+</Tab>
+<Tab value="PHP">
+
+```php
+$url = "https://deplo-" . bin2hex(inet_pton($ip)) . ".deplo.site";
+```
+
+</Tab>
+</Tabs>
+
+Une VM uniquement en IPv6 : `2001:db8::10` donne `https://deplo-v6-2001-db8--10.deplo.site`.
+
+</Step>
+<Step>
+
+### L'envoyer [#send-it]
+
+Mettez l'adresse dans l'e-mail de bienvenue ou sur la page du VPS, à côté de l'e-mail et du mot de
+passe temporaire. L'installation prend quelques minutes après le démarrage : d'ici là, l'adresse ne
+répond pas.
+
+</Step>
+</Steps>
+
+## Utiliser votre propre domaine wildcard [#use-your-own-wildcard-domain]
+
+Pour placer le panneau sous votre marque, gérez un DNS wildcard sur l'un de vos domaines et passez
+avec `--domain` le nom de la VM sur ce domaine, construit de la même façon :
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash -s -- \
+  --yes --owner-email ada@acme.com --owner-password '<temporary password>' \
+  --domain deplo-cb00710a.example-vps.net
+```
+
+- **Utilisez un domaine dédié**, séparé de votre domaine principal : les serveurs des clients y
+  répondent, ainsi les signalements d'abus et les listes de blocage restent loin de votre site.
+- **[nip.io](https://github.com/exentriquesolutions/nip.io)**, auto-hébergé, résout la forme
+  hexadécimale sans configuration. Il faut le port `53` ouvert en UDP et en TCP.
+- **L'adresse `deplo.site` reste active en secours.** Le client peut la désactiver dans
+  **Paramètres -> Deplo -> Avancé -> Adresse de secours**.
+
+Une autre configuration en tête ? Écrivez à [hello@deplo.build](mailto:hello@deplo.build).
+
+Un problème pour un client ? Consultez
+[Acheter Deplo auprès d'un hébergeur](/troubleshooting/buying-from-hosting-providers).

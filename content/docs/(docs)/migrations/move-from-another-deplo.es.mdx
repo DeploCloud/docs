@@ -1,0 +1,185 @@
+---
+title: Entre Deplos
+description: Traslada un Deplo entero a una máquina nueva, o trae algunos de sus equipos a otro Deplo.
+---
+
+<Callout type="info" title="Beta">
+  Esta función está en beta, es experimental y puede cambiar. No se recomienda en
+  producción. Pruébala y comparte tu opinión en [nuestro
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Las dos opciones están en **Configuración -> Deplo -> Migraciones -> Entre Deplo**. No se instala
+nada en el Deplo anterior, y sigue funcionando hasta que haces el cambio.
+
+| Quieres | Usa |
+| --- | --- |
+| Copiar el Deplo entero, cada equipo, cuenta, App y base de datos, a una máquina nueva | **Trasladar este Deplo** |
+| Traer uno o más equipos a un Deplo que ya gestiona otros | **Import teams** |
+
+**Los dos Deplos deben tener la misma versión.** Actualiza en **Configuración -> Deplo ->
+Actualizaciones**.
+
+<Tabs items={["Move this Deplo to a new machine", "Import teams from another Deplo"]}>
+<Tab value="Move this Deplo to a new machine">
+
+Todo llega tal como estaba, las Apps en la versión exacta que ejecutan, sin volver a compilar. Los
+tokens de API y los deploy hooks siguen funcionando. El Deplo anterior necesita una dirección https.
+
+<Steps>
+<Step>
+
+### Instala Deplo en la máquina nueva [#install-deplo-on-the-new-machine]
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+Inicia sesión y déjalo vacío. Añade servidores ahora si quieres repartir las Apps entre varios.
+
+</Step>
+<Step>
+
+### Crea un código de traslado en el Deplo anterior [#create-a-move-code-on-the-old-deplo]
+
+**Este Deplo a otro Deplo -> Crear código de traslado**. Se muestra una sola vez y caduca al cabo
+de una hora.
+
+</Step>
+<Step>
+
+### Conecta desde el Deplo nuevo [#connect-from-the-new-deplo]
+
+**Otro Deplo a este Deplo -> Todo**. Introduce la dirección del Deplo anterior, como
+`https://deplo.example.com`, y el código de traslado.
+
+</Step>
+<Step>
+
+### Elige dónde acaba todo [#choose-where-everything-lands]
+
+Cada servidor anterior recibe un servidor aquí, esta máquina por defecto. Elige otros para repartir
+la carga.
+
+</Step>
+<Step>
+
+### Inicia el traslado [#start-the-move]
+
+Haz clic en **Iniciar traslado**. La copia cierra la sesión de todos en el Deplo nuevo: vuelve a
+iniciar sesión con tu cuenta del anterior.
+
+</Step>
+<Step>
+
+### Haz el cambio [#switch-over]
+
+Apunta cada dominio a su nuevo servidor, por ejemplo el registro `A` de `shop.example.com`. Después
+haz clic en **Reactivar** en el banner: los cron y las copias de seguridad programadas empiezan en
+pausa, así nada se ejecuta dos veces.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="No compartas la página de progreso">
+  Su dirección funciona sin iniciar sesión. Quien la tenga puede seguir y reintentar el traslado.
+</Callout>
+
+- **En el Deplo anterior**, una App con datos solo se detiene mientras se copian sus datos. Los
+  cambios hechos allí después de empezar la copia no se traen.
+- **Para conservar la dirección del panel**, apúntala a la máquina nueva y configúrala como
+  [dirección del panel](/operations/panel-address-and-certificates). Con una dirección nueva, hay
+  que volver a configurar las llaves de acceso.
+
+</Tab>
+<Tab value="Import teams from another Deplo">
+
+<Steps>
+<Step>
+
+### Crea un token en el Deplo anterior [#create-a-token-on-the-old-deplo]
+
+**Configuración -> Tokens de API -> Nuevo token**:
+
+- **Acceso**: el equipo entero. Se rechaza un token limitado a Projects o Apps.
+- **Plantilla**: **Acceso root**. Un token con menos deja atrás miembros, tokens de git,
+  contraseñas de registry y claves de buckets.
+- **Caduca**: pronto, como **En 30 días**.
+
+</Step>
+<Step>
+
+### Conecta desde el Deplo nuevo [#connect-from-the-new-deplo-1]
+
+**Otro Deplo a este Deplo -> Solo algunos equipos**. Introduce la dirección del Deplo anterior,
+como `https://deplo.example.com`, y pega el token. Con **Añadir** pones un token por cada otro
+equipo.
+
+</Step>
+<Step>
+
+### Revisa e inicia [#review-and-start]
+
+Marca lo que se trae, elige dónde se ejecuta y se compila cada App y haz clic en **Iniciar la
+migración**. Cada servicio marcado se detiene en el Deplo anterior mientras se copian sus datos.
+
+</Step>
+<Step>
+
+### Personas [#people]
+
+Quien ya tiene una cuenta aquí recupera su rol. Quien se registra a través de un enlace entra solo
+con permiso de lectura. Sin **Gestionar miembros** en el token, todos entran como miembros normales.
+
+</Step>
+<Step>
+
+### Apunta aquí tus dominios y haz deploy [#point-your-domains-here-and-deploy]
+
+Actualiza el DNS de cada dominio, abre cada App, revísala y haz clic en **Hacer deploy**.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Este token puede leer todos los secretos del equipo">
+  Cada lectura aparece en la **Actividad** del Deplo anterior. Revoca el token cuando termine la
+  migración.
+</Callout>
+
+**Para probar antes**, abre **Avanzado** en **Revisar** y activa **Mantener todo en marcha en** el
+Deplo anterior. Allí no se detiene nada, y los cron, las copias de seguridad y el deploy al hacer
+push llegan desactivados.
+
+</Tab>
+</Tabs>
+
+## Qué se convierte en qué [#what-lands-as-what]
+
+Todo llega tal como estaba, los secretos siguen siendo secretos. Las excepciones:
+
+- **Una dirección gratuita que generó el Deplo anterior** recibe una nueva. Los **Dominios** de la
+  App muestran cuál se convirtió en cuál.
+- **Los puntos de restauración en el disco de un servidor** se quedan en el Deplo anterior.
+  Restaura desde allí.
+- **Los push siguen haciendo deploy en el Deplo anterior** hasta que apuntas los webhooks al nuevo.
+- **Solo al importar:** los tokens de API, los canales de notificación y los enlaces a la GitHub App
+  no se traen, y los deploy hooks reciben una dirección nueva.
+
+## Dos Deplos, a partir de ahora [#two-deplos-from-now-on]
+
+Después del traslado, un cambio en uno se queda en ese.
+
+- **Los tokens de API, los deploy hooks y los miembros** existen en los dos. Un token revocado en
+  uno sigue funcionando en el otro.
+- **Las copias de seguridad hechas antes del traslado** aparecen en los dos, y el Deplo nuevo nunca
+  las elimina.
+- **No se elimina nada en el Deplo anterior.** [Desinstálalo](/operations/remove-a-server-or-uninstall),
+  o quita allí el equipo, cuando el nuevo funcione.
+
+## Volver atrás [#back-out]
+
+- **Traslado:** **Cancelar traslado** elimina todo lo copiado aquí e inicia lo que el Deplo anterior
+  había pausado.
+- **Importación:** **Detener y deshacer**, como en [Migraciones](/migrations#back-out).
+
+¿Algo no va bien? Consulta [Migraciones](/troubleshooting/migrations).

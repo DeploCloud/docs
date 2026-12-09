@@ -1,0 +1,105 @@
+---
+title: DNS automático
+description: Conecta tu dominio de Cloudflare una vez, y Deplo crea el registro DNS de cada dominio que añadas a una App.
+---
+
+<Callout type="info" title="Beta">
+  Esta función está en beta, es experimental y puede cambiar. No se recomienda en
+  producción. Pruébala y comparte tu opinión en [nuestro
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Conecta `example.com` una vez con un token de API de Cloudflare. A partir de entonces, añadir
+`app.example.com` a una App crea su registro DNS en Cloudflare, y quitar el dominio lo elimina. Por
+ahora, solo Cloudflare.
+
+## Conecta un dominio [#connect-a-domain]
+
+Necesitas el dominio en tu cuenta de Cloudflare y un token de API con:
+
+| Tipo    | Elemento          | Permiso                           |
+| ------- | ----------------- | --------------------------------- |
+| Zone    | DNS               | Edit                              |
+| Zone    | Zone              | Read                              |
+| Account | Cloudflare Tunnel | Edit (solo para Cloudflare Tunnel) |
+
+<Steps>
+<Step>
+
+### Abre el diálogo [#open-the-dialog]
+
+**Configuración -> General**, luego **Conectar un dominio** en la tarjeta **DNS automático**.
+
+</Step>
+<Step>
+
+### Rellénalo [#fill-it-in]
+
+- **Proveedor de DNS:** **Cloudflare**.
+- **Dominio:** `example.com`, tal como lo muestra Cloudflare. Cubre todos los nombres que cuelgan de él.
+- **Token de API:** **Crear uno** abre el formulario de tokens de Cloudflare con los permisos ya
+  rellenados.
+
+</Step>
+<Step>
+
+### Quién puede usarlo [#who-can-use-it]
+
+Desactivado, solo tú. Activado, **Cualquiera en estos equipos puede usarlo** permite usarlo, con tu
+token, a todos los miembros de los equipos seleccionados que pueden gestionar dominios. Nadie ve el
+token.
+
+</Step>
+<Step>
+
+### Conecta [#connect]
+
+**Conectar** comprueba que el token llega al dominio y luego lo guarda.
+
+</Step>
+</Steps>
+
+**Editar** en la tarjeta cambia los equipos o el token. **Desconectar** quita el token.
+
+## Añade un dominio [#add-a-domain]
+
+Abre la App, **Dominios -> Añadir dominio**, y escribe un nombre bajo un dominio conectado, como
+`app.example.com`. El diálogo dice **Deplo gestiona el registro DNS en example.com**, con dos
+interruptores, los dos desactivados por defecto:
+
+| Interruptor | Desactivado | Activado |
+| --- | --- | --- |
+| **Pasar por el proxy de Cloudflare** | El registro apunta directamente al servidor | Los visitantes llegan primero a Cloudflare, que oculta la dirección del servidor |
+| **Usar Cloudflare Tunnel** | El registro apunta al servidor | Cloudflare llega al servidor por una conexión que abre el propio servidor. Sin puertos que abrir, HTTPS incluido |
+
+Haz clic en **Añadir dominio**. **Editar** en la fila cambia cualquiera de los dos interruptores más
+adelante.
+
+## Proxy de Cloudflare [#cloudflare-proxy]
+
+- **Sustituye a Detrás de un proxy** en **Configuración avanzada**.
+- **El certificado funciona como en cualquier dominio con proxy.** Consulta
+  [Certificados](/guides/networking/domains-and-https#certificates).
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+- **El dominio no necesita certificado.** Los campos de HTTPS y la redirección www están ocultos.
+- **La fila muestra una etiqueta Cloudflare Tunnel.**
+- **El primer dominio con túnel de un servidor reinicia su proxy** durante unos segundos.
+
+## Qué elimina Deplo [#what-deplo-deletes]
+
+Solo los registros que creó, cuando quitas o renombras el dominio o eliminas la App. Un registro que
+ya estaba en Cloudflare no se toca nunca, y **Desconectar** no elimina nada.
+
+<Callout type="warn" title="Desconectar pone en pausa los dominios con túnel">
+Los dominios servidos por un Cloudflare Tunnel dejan de responder mientras su dominio está
+desconectado. Vuelve a conectar el mismo dominio y responden al instante.
+</Callout>
+
+## A tener en cuenta [#good-to-know]
+
+- **www:** añade `www.example.com` como un dominio aparte. La redirección www no crea su registro.
+- **Cada cambio queda en la Actividad del equipo.**
+
+¿Algo no va bien? Consulta [Dominios y TLS](/troubleshooting/domains-and-tls).

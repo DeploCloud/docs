@@ -1,0 +1,163 @@
+---
+title: Migrationen
+description: Zieh von Dokploy, Coolify oder einem anderen Deplo zu Deplo um, Daten inklusive.
+---
+
+<Callout type="info" title="Beta">
+  Diese Funktion ist derzeit in der Beta bzw. experimentell und kann sich noch ändern. Für den
+  Produktivbetrieb wird sie nicht empfohlen. Probier sie aus und teile dein Feedback auf [unserem
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Ein Assistent liest dein altes Panel über dessen API aus und baut es in Deplo nach: Projects, Apps,
+Datenbanken, Domains, Variablen, Volumes, Cronjobs und Backups, Daten inklusive.
+
+## Quelle wählen [#pick-a-source]
+
+| Umzug von | Was der Assistent braucht |
+| --- | --- |
+| [Dokploy](/migrations/move-from-dokploy) | Einen API-Schlüssel pro Organisation |
+| [Coolify](/migrations/move-from-coolify) | Ein Token pro Team |
+| [Einem anderen Deplo](/migrations/move-from-another-deplo) | Einen Umzugscode oder ein Token pro Team |
+
+## Weg wählen [#pick-a-route]
+
+| | Von einem anderen Server | Diesen Server übernehmen |
+| --- | --- | --- |
+| Deplo läuft auf | Einer eigenen Maschine | Der Maschine, auf der das alte Panel läuft |
+| Du startest es über | **Einstellungen -> Deplo -> Migrationen** | Den Installer |
+| Apps landen auf | Einem Server deiner Wahl, pro App | Dieser Maschine |
+| Das alte Panel danach | Noch da, gehört weiter dir | Entfernt |
+
+Ein anderes Deplo nimmt immer den ersten Weg.
+
+## Bevor du anfängst [#before-you-start]
+
+- **Erstelle einen Snapshot jeder Quellmaschine.** Nach einer Übernahme ist das der einzige Weg zurück.
+- **Root auf jeder Quellmaschine**, um einen Befehl auszuführen. Dort muss kein Port offen sein.
+- **Freier Speicherplatz, wo die Apps landen**, genug für alle ihre Daten.
+
+## Assistenten ausführen [#run-the-wizard]
+
+<Steps>
+<Step>
+
+### Verbinden [#connect]
+
+**Einstellungen -> Deplo -> Migrationen -> Andere Panels**. Gib die alte **Panel-Adresse** ein, etwa
+`http://203.0.113.10:3000`, und füge einen Schlüssel pro Team ein. Jedes landet im Team mit demselben
+Namen oder in einem neuen.
+
+</Step>
+<Step>
+
+### Installieren [#install]
+
+Führe jeden ausgegebenen Befehl als root auf seiner Quellmaschine aus. Die Zeile wechselt von **Warte
+auf den Server-Agent** zu **Verbunden**. Deplo entfernt ihn wieder, wenn der Lauf endet.
+
+</Step>
+<Step>
+
+### Prüfen [#review]
+
+Hak an, was mitkommt, und wähle den Server, auf dem jede App läuft und gebaut wird (**Alles bauen auf**
+legt alle Builds auf einmal fest). Klicke auf **Migration starten**. Du kannst den Tab schließen: Ein
+Chip auf jeder Seite zeigt den Fortschritt.
+
+</Step>
+<Step>
+
+### Personen [#people]
+
+Mitglieder bekommen Registrierungslinks zur einmaligen Nutzung und treten als einfache Mitglieder bei.
+Wer hier schon ein Konto hat, wird dem Team hinzugefügt.
+
+</Step>
+<Step>
+
+### Deployen [#deploy]
+
+Nichts wird für dich deployt. Öffne jede App, prüfe sie und klicke auf **Deployen**. Richte dann das DNS
+deiner Domains auf den neuen Server.
+
+</Step>
+</Steps>
+
+**Jeder Dienst, den du anhakst, stoppt im alten Panel**, sobald das Kopieren seiner Daten beginnt.
+
+## Diesen Server übernehmen [#take-over-this-server]
+
+<Steps>
+<Step>
+
+### Installer auf der Maschine des alten Panels ausführen [#run-the-installer-on-the-old-panels-machine]
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+Er findet Dokploy oder Coolify und fragt, ob Deplo es ersetzen darf. Antwortest du mit Nein, wird nichts
+installiert.
+
+</Step>
+<Step>
+
+### Ausgegebene Adresse öffnen [#open-the-address-it-prints]
+
+Erstelle dein Konto und wähle dann **Deine Daten mitnehmen** oder **Neu anfangen**. Neu anfangen löscht
+das alte Panel und alles, was darauf läuft, und lässt sich nicht rückgängig machen.
+
+</Step>
+<Step>
+
+### Assistenten ausführen [#run-the-wizard-1]
+
+Die Panel-Adresse ist schon eingetragen. Folge den [Schritten oben](#run-the-wizard): Alles landet auf
+dieser Maschine.
+
+</Step>
+<Step>
+
+### Übernehmen [#take-over]
+
+Öffnet sich, sobald jedes Team angekommen ist. Hak die angezeigten Kästchen an und tippe den Namen des
+alten Panels ein. Deplo entfernt das alte Panel, behält die Daten deiner Apps auf der Festplatte und
+wechselt von selbst auf https.
+
+</Step>
+</Steps>
+
+## Zurückrudern [#back-out]
+
+- **Stoppen und rückgängig machen** entfernt in jedem Schritt, was der Lauf hier angelegt hat, und
+  startet die gestoppten Dienste im alten Panel wieder.
+- **Ein fehlgeschlagener Lauf wird nicht rückgängig gemacht.** Ein Dienst, dessen Daten nicht angekommen
+  sind, verweigert das Deployment, bis du auf **Daten erneut kopieren** oder **Trotzdem deployen** klickst.
+- **Bei einer Übernahme, bevor die Ports wechseln**, startet **Abbrechen und Deplo entfernen** das alte
+  Panel wieder und deinstalliert Deplo. Danach bringt es nur noch dein Snapshot zurück.
+
+## Was du prüfen solltest [#what-needs-a-look]
+
+Der Bericht am Ende listet auf, was nicht mitgekommen ist. Die üblichen Fälle:
+
+- **Registry-Passwörter und Git-Deploy-Keys** kommen nie mit. Füge die Registry unter
+  [Docker-Image](/guides/deploy/docker-image) hinzu und eine [Git-Verbindung](/guides/deploy/from-git).
+- **Werte, die eine App selbst gespeichert hat**, etwa eine hinterlegte Website-URL, behalten die alte
+  Adresse. Verbindungsstrings zu einer Datenbank werden umgeschrieben.
+- **Temporäre Hostnamen** (`sslip.io`, `traefik.me`, `nip.io`) bekommen eine neue kostenlose
+  `deplo.site`-Adresse. Deine eigenen Domains kommen unverändert mit.
+- **Ein Stack, der auf den Host zugreift** (`privileged`, `network_mode: host`, Geräte), braucht
+  **Serverordner einbinden**, sonst bleibt er zurück.
+- **Mehr als eine Replik** kommt als eine an: Erhöhe **Repliken** in den **Erweitert**-Einstellungen
+  der App.
+- **Zustand außerhalb der App**: ein Cron-Eintrag auf dem Host, eine systemd-Unit, eine Datei, auf die
+  kein Mount zeigt.
+
+## Gut zu wissen [#good-to-know]
+
+- **Frühere Migrationen**, oben rechts im Tab, bewahrt Bericht und Log jedes Laufs 90 Tage lang auf.
+- **Sicherheits-Header sind anfangs aus** auf den Domains einer umgezogenen App. Schalte sie unter
+  [Domains und HTTPS](/guides/networking/domains-and-https) ein.
+
+Etwas klappt nicht? Sieh unter [Migrationen](/troubleshooting/migrations) nach.

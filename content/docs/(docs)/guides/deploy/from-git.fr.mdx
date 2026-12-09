@@ -1,0 +1,155 @@
+---
+title: Deploy depuis Git
+description: Faites le deploy d'un dépôt depuis GitHub, GitLab, Bitbucket, Gitea ou n'importe quel serveur Git, et refaites le deploy à chaque push.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Reliez une App à un dépôt : Deplo le compile, et chaque push sur la branche refait le deploy. Connectez
+votre hébergeur Git une fois par équipe, dans **Paramètres -> Git**. Cela demande **Gérer les connexions Git**.
+
+## Connecter votre hébergeur Git [#connect-your-git-host]
+
+<Tabs items={['GitHub', 'GitLab', 'Bitbucket', 'Gitea', 'Git URL']}>
+<Tab value="GitHub">
+
+<Steps>
+<Step>
+
+**Paramètres -> Git -> Connecter -> GitHub**, ou **Connecter GitHub** dans l'assistant.
+
+</Step>
+<Step>
+
+Choisissez **Compte personnel**, ou **Organisation** et saisissez son nom tel qu'il apparaît dans `github.com/acme`. Connectez
+de nouveau pour chaque autre compte ou organisation.
+
+</Step>
+<Step>
+
+Sur GitHub, créez l'App et installez-la sur **All repositories** ou **Only select repositories**.
+
+</Step>
+</Steps>
+
+**Gérer**, dans le menu de l'App sur **Paramètres -> Git**, change les dépôts qu'elle voit.
+
+<Callout type="info" title="Autorisations en attente">
+Quand il manque une autorisation à l'App, Deplo affiche **Il manque des accès à Deplo sur GitHub**. **Mettre à jour sur
+GitHub** ouvre la page pour l'accorder, mais GitHub laisse la modification en attente jusqu'à ce que quelqu'un l'accepte sur
+chaque installation. Acceptez-la là aussi.
+</Callout>
+
+</Tab>
+<Tab value="GitLab">
+
+**Beta.** **Connecter -> GitLab**, puis :
+
+- **Adresse** : `https://gitlab.com`, ou la vôtre, comme `https://gitlab.example.com`.
+- **Jeton d'accès** : un access token personnel ou de projet.
+
+</Tab>
+<Tab value="Bitbucket">
+
+**Beta.** **Connecter -> Bitbucket**, puis :
+
+- **Adresse** : `https://bitbucket.org`.
+- **Jeton d'accès** : un access token de dépôt, de projet ou de workspace.
+
+</Tab>
+<Tab value="Gitea">
+
+**Beta.** **Connecter -> Gitea**, Forgejo compris, puis :
+
+- **Adresse** : votre instance, comme `https://git.example.com`.
+- **Nom d'utilisateur** : le nom de votre compte Gitea.
+- **Jeton d'accès** : un access token Gitea.
+
+</Tab>
+<Tab value="Git URL">
+
+**Un dépôt public** sur n'importe quel serveur n'a besoin d'aucune connexion : collez son URL de clonage dans l'assistant.
+
+**Un dépôt privé** sur un autre serveur : **Connecter -> Git**, avec les identifiants que vous utilisez pour cloner.
+
+Il n'y a ni liste de dépôts ni deploy à chaque push : utilisez le
+[deploy hook](/guides/configure/automatic-deployments).
+
+</Tab>
+</Tabs>
+
+### Ce dont le jeton a besoin [#what-the-token-needs]
+
+| Fournisseur | Scope | Pour |
+| --- | --- | --- |
+| GitLab | `read_repository` | Cloner votre code |
+| GitLab | `api` | Lister vos projets, faire un deploy à chaque push |
+| Bitbucket | **Repositories: Read** | Lister et cloner vos dépôts |
+| Bitbucket | **Webhooks: Read and write** | Faire un deploy à chaque push |
+| Gitea | `read:repository` | Lister et cloner vos dépôts |
+| Gitea | `write:repository` | Faire un deploy à chaque push |
+
+## Faire le deploy d'un dépôt [#deploy-a-repository]
+
+<Steps>
+<Step>
+
+### Choisissez la source [#pick-the-source]
+
+**Ajouter -> App**, puis **GitHub** ou **Git**. Sur **Git**, choisissez le **Fournisseur**, ou
+**URL du dépôt**.
+
+<Image
+  src={`${basePath}/screenshots/from-git/01-git-source.png`}
+  alt="L'étape de source Git"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Choisissez le dépôt et la branche [#pick-the-repository-and-branch]
+
+Dans la liste, ou collez une URL comme `https://git.example.com/acme/site.git` et saisissez la
+**Branche de production**.
+
+</Step>
+<Step>
+
+### Vérifiez les paramètres et faites le deploy [#check-the-settings-and-deploy]
+
+L'assistant affiche le **Nom de l'App**, le framework et la **Commande de build**. Un dépôt GitHub est
+lu à l'avance ; tout autre affiche **Détectée au build**. **Avancé** contient le serveur, les variables et le
+**Dossier racine**. Cliquez sur **Deploy**.
+
+</Step>
+</Steps>
+
+**Les aperçus de pull request** demandent GitHub. Voir [Aperçus de pull request](/guides/networking/pull-request-previews).
+
+## Changer la source plus tard [#change-the-source-later]
+
+**Paramètres -> Deploys**, carte **Source** : changez le dépôt, la branche, le **Dossier
+racine** ou le type de source. L'App garde ses domaines, ses variables et ses volumes. Enregistrer ne fait pas
+de deploy : cliquez sur **Refaire le deploy**.
+
+<Image
+  src={`${basePath}/screenshots/from-git/02-change-source-later.png`}
+  alt="Paramètres -> Deploys : la source d'une App en cours d'exécution"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Bon à savoir [#good-to-know]
+
+- **Un `Dockerfile` ou un fichier Compose dans le dépôt est utilisé.** Voir
+  [Paramètres de build](/guides/configure/build-settings).
+- **Deux Apps peuvent suivre deux branches** du même dépôt, comme `main` et `staging`.
+- **Un nouveau dépôt sur un hébergeur connecté** affiche une carte **Nouveau dépôt détecté** dans la
+  Vue d'ensemble. **Importer** ouvre l'assistant avec ce dépôt déjà choisi.
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

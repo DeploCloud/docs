@@ -1,0 +1,103 @@
+---
+title: Automatisches DNS
+description: Deine Domain auf Cloudflare einmal verbinden, und Deplo erstellt den DNS-Eintrag jeder Domain, die du einer App hinzufügst.
+---
+
+<Callout type="info" title="Beta">
+  Diese Funktion ist derzeit in der Beta bzw. experimentell und kann sich noch ändern. Für den
+  Produktivbetrieb wird sie nicht empfohlen. Probier sie aus und teile dein Feedback auf [unserem
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Verbinde `example.com` einmal mit einem Cloudflare-API-Token. Ab dann erstellt das Hinzufügen von
+`app.example.com` zu einer App ihren DNS-Eintrag in Cloudflare, und das Entfernen der Domain löscht
+ihn. Vorerst nur Cloudflare.
+
+## Eine Domain verbinden [#connect-a-domain]
+
+Du brauchst die Domain in deinem Cloudflare-Konto und einen API-Token mit:
+
+| Typ     | Element           | Berechtigung                      |
+| ------- | ----------------- | --------------------------------- |
+| Zone    | DNS               | Edit                              |
+| Zone    | Zone              | Read                              |
+| Account | Cloudflare Tunnel | Edit (nur für Cloudflare Tunnel)  |
+
+<Steps>
+<Step>
+
+### Den Dialog öffnen [#open-the-dialog]
+
+**Einstellungen -> Allgemein**, dann **Domain verbinden** in der Karte **Automatisches DNS**.
+
+</Step>
+<Step>
+
+### Ausfüllen [#fill-it-in]
+
+- **DNS-Anbieter:** **Cloudflare**.
+- **Domain:** `example.com`, genau so, wie Cloudflare sie auflistet. Sie deckt jeden Namen darunter ab.
+- **API-Token:** **Einen erstellen** öffnet das Token-Formular von Cloudflare mit ausgefüllten
+  Berechtigungen.
+
+</Step>
+<Step>
+
+### Wer sie nutzen darf [#who-can-use-it]
+
+Aus: nur du. An: **Alle in diesen Teams dürfen sie nutzen** lässt jedes Mitglied der ausgewählten
+Teams, das Domains verwalten darf, sie nutzen, mit deinem Token. Niemand sieht den Token.
+
+</Step>
+<Step>
+
+### Verbinden [#connect]
+
+**Verbinden** prüft, dass der Token die Domain erreicht, und speichert sie dann.
+
+</Step>
+</Steps>
+
+**Bearbeiten** in der Karte ändert die Teams oder den Token. **Trennen** entfernt den Token.
+
+## Eine Domain hinzufügen [#add-a-domain]
+
+Öffne die App, **Domains -> Domain hinzufügen**, und tippe einen Namen unter einer verbundenen Domain
+ein, wie `app.example.com`. Der Dialog sagt **Deplo verwaltet den DNS-Eintrag in example.com**, mit
+zwei Schaltern, beide standardmäßig aus:
+
+| Schalter | Aus | An |
+| --- | --- | --- |
+| **Über den Cloudflare-Proxy** | Der Eintrag zeigt direkt auf den Server | Besucher erreichen zuerst Cloudflare, das die Adresse des Servers verbirgt |
+| **Cloudflare Tunnel nutzen** | Der Eintrag zeigt auf den Server | Cloudflare erreicht den Server über eine Verbindung, die der Server öffnet. Kein Port zu öffnen, HTTPS inklusive |
+
+Klicke auf **Domain hinzufügen**. **Bearbeiten** in der Zeile schaltet später einen der beiden Schalter um.
+
+## Cloudflare-Proxy [#cloudflare-proxy]
+
+- **Er ersetzt Hinter einem Proxy** unter **Erweiterte Einstellungen**.
+- **Das Zertifikat funktioniert wie bei jeder Domain hinter einem Proxy.** Siehe
+  [Zertifikate](/guides/networking/domains-and-https#certificates).
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+- **Die Domain braucht kein Zertifikat.** Die HTTPS-Felder und die www-Weiterleitung sind ausgeblendet.
+- **Die Zeile zeigt ein Badge Cloudflare Tunnel.**
+- **Die erste Tunnel-Domain auf einem Server startet dessen Proxy neu**, für ein paar Sekunden.
+
+## Was Deplo löscht [#what-deplo-deletes]
+
+Nur die Einträge, die es erstellt hat, wenn du die Domain entfernst oder umbenennst oder die App
+löschst. Ein Eintrag, der schon in Cloudflare war, wird nie angefasst, und **Trennen** löscht nichts.
+
+<Callout type="warn" title="Trennen pausiert Tunnel-Domains">
+Domains, die über einen Cloudflare Tunnel ausgeliefert werden, antworten nicht mehr, solange ihre
+Domain getrennt ist. Verbinde dieselbe Domain erneut, und sie antworten sofort.
+</Callout>
+
+## Gut zu wissen [#good-to-know]
+
+- **www:** Füge `www.example.com` als eigene Domain hinzu. Die www-Weiterleitung erstellt ihren Eintrag nicht.
+- **Jede Änderung steht in der Aktivität des Teams.**
+
+Etwas klappt nicht? Sieh unter [Domains und TLS](/troubleshooting/domains-and-tls) nach.

@@ -1,0 +1,122 @@
+---
+title: Dirección del panel y certificados
+description: Mueve el panel a un nuevo dominio, y sube tus propios certificados para wildcards o hostnames privados.
+---
+
+El panel responde por HTTPS en dos direcciones:
+
+- **Tu dominio**, como `deplo.example.com`, con un certificado gratuito de Let's Encrypt.
+- **La dirección de respaldo**, como `deplo-cb00710a.deplo.site`. No necesita DNS y sigue
+  funcionando cuando tu dominio falla.
+
+Los administradores de la instancia las cambian en **Configuración -> Deplo -> General**.
+
+## Cambiar la dirección del panel [#change-the-panel-address]
+
+<Steps>
+<Step>
+
+### Apunta el DNS a este servidor [#point-dns-at-this-server]
+
+Crea el registro que muestra la tarjeta **Dirección del panel**. La tarjeta indica cuándo el nombre
+resuelve aquí.
+
+</Step>
+<Step>
+
+### Introduce la nueva dirección y guarda [#enter-the-new-address-and-save]
+
+Escribe el hostname, como `deplo.example.com`, y luego **Guardar** en la barra inferior. Una
+dirección IP se rechaza.
+
+</Step>
+<Step>
+
+### Lee el impacto y confirma [#read-the-impact-then-confirm]
+
+**¿Mover el panel a deplo.example.com?** enumera lo que se rompe:
+
+- las llaves de acceso dejan de funcionar: cada uno registra una nueva
+- los deploy hooks y los enlaces de invitación conservan la dirección antigua: cópialos de nuevo
+- las notificaciones del navegador se detienen: cada persona las vuelve a activar
+- los clientes de IA conectados deben volver a conectarse
+- se cierran todas las sesiones, la tuya incluida
+
+Haz clic en **Cambiar dirección**.
+
+</Step>
+</Steps>
+
+Tus servidores se actualizan solos, y la dirección de respaldo sigue funcionando todo el tiempo.
+Vuelve a apuntar cualquier webhook de git que use la dirección antigua.
+
+- **¿La nueva dirección no responde?** Arréglalo desde la máquina en la que se ejecuta Deplo:
+  consulta [Recuperación](/operations/recovery#fix-the-panel-address).
+- **¿Detrás de un router de casa u oficina?** Usa un
+  [Cloudflare Tunnel](/operations/cloudflare-tunnel) en su lugar.
+
+## Configuración de acceso al panel [#panel-access-settings]
+
+| Ajuste | Dónde | Qué hace |
+| --- | --- | --- |
+| **Dirección de respaldo** | Avanzado | Activada por defecto. Desactívala solo si no quieres la dirección generada. No se puede desactivar mientras sea la única dirección del panel |
+| **HTTPS** | Avanzado | Desactívalo solo para un panel en una red interna que no puede obtener un certificado. Las contraseñas viajan entonces en claro por la red, y las llaves de acceso dejan de funcionar |
+| **Certificados** | General | El email al que Let's Encrypt envía los avisos de caducidad, para todos los servidores |
+
+## Añadir un certificado [#add-a-certificate]
+
+Sube tu propio certificado para un wildcard como `*.example.com`, una autoridad de certificación
+privada o un hostname que no puede obtener uno gratuito. **Configuración -> Certificados**, solo
+para administradores de la instancia.
+
+<Steps>
+<Step>
+
+### Súbelo [#upload-it]
+
+**Añadir certificado**, luego pega ambos, o elige cada archivo con **Elegir archivo**:
+
+- **Certificado:** la cadena completa, normalmente `fullchain.pem`.
+- **Clave privada:** sin passphrase. No se vuelve a mostrar.
+
+</Step>
+<Step>
+
+### Compártelo con los equipos [#share-it-with-teams]
+
+**Todos los equipos** por defecto, o elige algunos. Un equipo sin él no puede añadir un dominio que
+el certificado cubre. Cámbialo después con **Equipos** en su fila.
+
+</Step>
+<Step>
+
+### Úsalo en un dominio [#use-it-on-a-domain]
+
+Un dominio nuevo que el certificado cubre elige **Tu propio certificado** por sí solo. Para uno
+existente, pon su **Certificado** en **Tu propio certificado**. El campo indica cuál lo cubre:
+
+```txt
+Covered by *.example.com, expires 3/12/2027
+```
+
+</Step>
+</Steps>
+
+Deplo lo instala en cada servidor que sirve un dominio que cubre.
+
+## Renovar un certificado [#renew-a-certificate]
+
+**Nadie lo renueva por ti.** La lista avisa 21 días antes de que caduque, y los administradores de
+la instancia reciben una alerta.
+
+Sube el renovado con **Añadir certificado**. Si cubre los mismos nombres, sustituye al antiguo y
+conserva sus equipos: nada más que cambiar.
+
+## A tener en cuenta [#good-to-know]
+
+- **Un equipo nunca ve la clave privada**, solo los nombres del certificado y su fecha de caducidad.
+- **Elimina** un certificado solo después de pasar sus dominios a otro: Deplo se niega mientras un
+  dominio lo use.
+- **Cambiar el email de Let's Encrypt** reinicia el proxy en cada servidor, durante unos segundos.
+
+¿Algo no va bien? Consulta [Dominios y TLS](/troubleshooting/domains-and-tls).

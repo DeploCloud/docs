@@ -1,0 +1,94 @@
+---
+title: Prévias de pull requests
+description: Cada pull request aberta ganha a própria cópia em execução da App, na própria URL.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Quem revisa clica em um link em vez de fazer checkout de uma branch. Cada pull request aberta contra
+a branch da App ganha a própria cópia em execução, removida quando a pull request é fechada. A URL
+continua a mesma entre os builds.
+
+| | URL da prévia |
+| --- | --- |
+| Por padrão | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, HTTP simples |
+| Com um **Domínio das prévias** | `blog-pr-42.preview.example.com`, HTTPS se você ativar |
+
+## Ativar [#turn-it-on]
+
+As prévias exigem uma App que faz deploy a partir do **GitHub**. Para outras origens, as
+configurações aparecem desativadas.
+
+<Steps>
+<Step>
+
+### Abra as configurações de pull requests [#open-pull-request-settings]
+
+Abra a App, depois **Configurações -> Pull requests**.
+
+</Step>
+<Step>
+
+### Ative as prévias [#turn-on-previews]
+
+Ative **Deploy de pull requests**, depois **Salvar** na barra inferior.
+
+</Step>
+<Step>
+
+### Use a aba [#use-the-tab]
+
+Uma aba **Pull requests** aparece na App.
+
+</Step>
+</Steps>
+
+## Configurações [#settings]
+
+| Configuração | Padrão | O que faz |
+| --- | --- | --- |
+| **Domínio das prévias** | nenhum | Uma base como `preview.example.com`, com um registro DNS wildcard `*.preview.example.com` apontando para o servidor |
+| **HTTPS** | desativado | Um certificado por prévia. Exige um domínio das prévias |
+| **Refazer o build a cada commit** | ativado | Desativado, só **Fazer deploy da prévia de novo** faz o build do último commit |
+| **Prévias ativas** | 3 | Quantas rodam ao mesmo tempo, de 1 a 50. Acima disso, uma nova para a menos ativa |
+| **Porta** | a da App | A porta em que uma prévia responde |
+| **Só pull requests com o label** | nenhum | Um label por linha. Só as pull requests que têm um deles ganham prévia |
+| **Fazer build de rascunhos** | desativado | Desativado, um rascunho espera até estar pronto para revisão |
+| **Comentar na pull request** | ativado | Publica a URL na pull request e a mantém atualizada |
+| **Excluir depois de** | 3 dias | Dias sem atividade antes de uma prévia ser destruída, de 1 a 365 |
+| **Pull requests de forks** | Esperar aprovação | Ou **Ignorar**, ou **Fazer o build automaticamente** |
+| **Servidor** | Igual à App | Onde as prévias rodam, muitas vezes uma máquina mais barata |
+
+**Só pull requests com o label** e todas as linhas depois dela ficam em **Avançado**.
+
+## A aba Pull requests [#the-pull-requests-tab]
+
+Cada prévia é uma linha, com **Fazer deploy da prévia de novo**, **Destruir prévia** e **Abrir pull
+request**. **Nova prévia** faz o deploy de uma à mão, rascunhos incluídos.
+
+<Image
+  src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
+  alt="Deploys de prévias no histórico, cada um na URL da própria pull request"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Dentro de uma prévia, `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` e `DEPLO_PR_NUMBER` vêm definidas.
+
+## Pull requests de forks [#fork-pull-requests]
+
+Uma prévia de um fork não recebe nenhuma das variáveis da App: dê a ela o que precisa com uma
+[substituição de prévia](/guides/configure/environment-variables#which-value-wins) normal. Por
+padrão ela espera em uma linha marcada **Precisa de aprovação** até alguém com **Gerenciar prévias de
+pull requests** clicar em **Revisar e fazer deploy**.
+
+## Bom saber [#good-to-know]
+
+- **Uma prévia lê as variáveis da App.** Um `DATABASE_URL` escrito à mão a aponta para o banco de
+  dados de produção: defina antes uma [substituição de prévia](/guides/configure/environment-variables#which-value-wins).
+- **Desativar as prévias destrói todas as prévias ativas** e os dados delas, depois de uma confirmação.
+- **Cada prévia é uma cópia em execução** que usa a CPU e a memória do servidor.
+
+Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).

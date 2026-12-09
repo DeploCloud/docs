@@ -1,0 +1,96 @@
+---
+title: Apps, Projects y Environments
+description: Qué son una App, una Carpeta, un Project y un Environment, y cuándo usar cada uno.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+import { HierarchyDiagram } from "@/components/diagrams/apps-projects-and-environments";
+
+Una **App** es lo que se ejecuta. Una **Carpeta** agrupa Apps. Un **Project** es una carpeta dividida en
+**Environments**, cada uno una copia aislada de sus Apps. Nada de esto es obligatorio: una simple lista de
+Apps es una configuración normal.
+
+<HierarchyDiagram />
+
+## Cuál necesito [#which-one-do-i-want]
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/01-overview.png`}
+  alt="El resumen con Apps, carpetas y Projects uno al lado del otro"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Situación | Usa |
+| --- | --- |
+| Unas pocas Apps, una de cada | Nada. Déjalas en el nivel principal |
+| "Estas seis Apps son del sitio de marketing" | Una **Carpeta** |
+| "Sara debe gestionar esas seis y nada más" | Una **Carpeta**, compartida con ella |
+| "Staging y producción de las mismas tres Apps" | Un **Project** con dos **Environments** |
+| "Cada pull request debe tener su propia copia" | [Vistas previas de pull requests](/guides/networking/pull-request-previews) |
+
+## App [#app]
+
+Lo que despliegas: un repositorio, una imagen, un archivo comprimido o un archivo Compose. Tiene su propia
+configuración de build, dominios, variables, almacenamiento e historial de deploys, y vive en un solo sitio: el nivel principal,
+una Carpeta o un Environment de un Project.
+
+Su **slug** se genera a partir del nombre al crearla y no cambia nunca; forma parte de la dirección
+gratuita. El nombre visible sí puede cambiar. Para saber qué significa su estado, consulta
+[Haz deploy de tu primera App](/getting-started/first-app#good-to-know).
+
+## Carpeta [#folder]
+
+Un grupo de Apps con un nombre, un color y un propietario. Las carpetas se pueden anidar. Comparte una carpeta con un
+miembro para que gestione lo que contiene: consulta [Miembros](/guides/team/members).
+
+## Project [#project]
+
+Una carpeta cuyas Apps se dividen por Environment. Un Project nunca se anida en otro y no contiene
+Carpetas. No tiene página propia: lo recorres en el Resumen.
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
+  alt="Un Project filtrado en el resumen, con sus Environments y sus Apps"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Environment [#environment]
+
+Una copia de las Apps de un Project, con sus propios contenedores, direcciones, rama de git y variables. Un Project
+nuevo empieza con **Development**, **Preview** y **Production**. Cámbiales el nombre o añade más, hasta
+diez.
+
+Una [variable compartida](/guides/configure/environment-variables) limitada a un Environment se sugiere
+a sus Apps; cada App tiene que vincularla igualmente.
+
+## Qué Apps se alcanzan entre sí [#which-apps-can-reach-each-other]
+
+Las Apps y las bases de datos gestionadas se alcanzan por nombre, como `db-orders`:
+
+| Dónde están las dos | Por nombre |
+| --- | --- |
+| Mismo Environment, mismo servidor | Sí |
+| Las dos fuera de cualquier Project, mismo equipo, mismo servidor | Sí |
+| Mismo Environment, servidores distintos | No |
+| Environments, Projects o equipos distintos | No |
+
+**Una Carpeta no cambia nada aquí.** Para mantener separadas las Apps, ponlas en Environments distintos.
+
+<Callout type="warn" title="Una vista previa no alcanza tu base de datos">
+Una vista previa de pull request tiene su propia red, así que no puede alcanzar la base de datos gestionada de su
+Environment. Pon una base de datos en el archivo Compose, o usa una con un
+[puerto publicado](/guides/networking/published-ports).
+</Callout>
+
+## A tener en cuenta [#good-to-know]
+
+- **Eliminar una carpeta conserva sus Apps**, salvo que elijas otra cosa en la confirmación.
+- **Una App movida a otro equipo** deja atrás su carpeta, su Project y sus variables compartidas. Consulta
+  [Mover una App](/guides/configure/move).
+
+¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).

@@ -1,0 +1,158 @@
+---
+title: Recuperación
+description: Reconstruye Deplo en una máquina nueva, deshaz una actualización o vuelve a entrar cuando te quedas fuera.
+---
+
+Cada caso se arregla desde una shell en la máquina en la que se ejecuta Deplo. Mientras tanto tus
+Apps siguen sirviendo: se ejecutan en tus servidores, no en el panel.
+
+## Tu máquina de Deplo ya no existe [#your-deplo-machine-is-gone]
+
+¿La máquina antigua sigue funcionando? Usa [Entre Deplos](/migrations/move-from-another-deplo) en
+su lugar: no hace falta shell.
+
+Para reconstruir necesitas tres cosas. **Guárdalas hoy**, fuera de esa máquina, por ejemplo en un
+gestor de contraseñas:
+
+1. **`/opt/deplo/.env`**, que contiene `DEPLO_SECRET`. Sin él, todos los secretos guardados son
+   ilegibles: variables, contraseñas de bases de datos, claves S3, credenciales de git. No se puede
+   cambiar.
+2. **Un dump de la base de datos de Deplo**, hecho con regularidad:
+
+   ```bash
+   docker compose -f /opt/deplo/docker-compose.yml --env-file /opt/deplo/.env \
+     exec -T postgres pg_dump -U deplo deplo | gzip > deplo-$(date +%F).sql.gz
+   ```
+
+3. **La clave de recuperación de cada destino de las copias**: consulta
+   [Guarda la clave de recuperación](/guides/data/backups-and-restore#save-the-recovery-key).
+
+Después:
+
+<Steps>
+<Step>
+
+### Instala Deplo en una máquina nueva [#install-deplo-on-a-new-machine]
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+</Step>
+<Step>
+
+### Detenlo y restaura el secreto [#stop-it-and-restore-the-secret]
+
+Pon el `DEPLO_SECRET` **antiguo** en `/opt/deplo/.env`.
+
+</Step>
+<Step>
+
+### Restaura la base de datos y luego inícialo [#restore-the-database-then-start-it]
+
+Restaura el dump en el Postgres del nuevo Deplo. Primero el secreto, luego la base de datos: el
+orden inverso da un panel lleno de secretos ilegibles.
+
+</Step>
+<Step>
+
+### Apunta el dominio del panel a la nueva máquina [#point-the-panels-domain-at-the-new-machine]
+
+Cambia su registro DNS a la nueva IP. Tus servidores se reconectan solos.
+
+Un panel sin dominio propio recibe una dirección nueva: abre cada servidor, luego **Reinstalar el
+agente del servidor** en su menú (tres puntos, arriba a la derecha), y ejecuta el comando en él.
+
+</Step>
+<Step>
+
+### Reconecta el servidor de esta máquina [#reconnect-this-machines-own-server]
+
+Muestra **Preparándose** en **Configuración -> Servidores**. Ábrelo, haz clic en **Mostrar el
+comando de instalación** en su menú (tres puntos, arriba a la derecha), y ejecuta el comando en
+esta máquina.
+
+</Step>
+<Step>
+
+### Vuelve a apuntar los webhooks de git [#re-point-git-webhooks]
+
+Cualquier webhook que use la dirección antigua.
+
+</Step>
+</Steps>
+
+## Una actualización rompió Deplo [#an-update-broke-deplo]
+
+Deplo guarda una copia de su base de datos antes de cada actualización. Para restaurarla:
+
+```bash
+deplo recover database
+```
+
+Indica el nombre de la copia y te pide que escribas `restore`. Deplo vuelve a la versión a la que
+pertenece esa copia, y **todo lo que cambió en Deplo desde esa actualización se pierde**. Antes se
+guarda la base de datos tal como estaba, así que una restauración se puede deshacer:
+
+```bash
+deplo recover database /opt/deplo/backups/before-restore-<date>.sql.gz
+```
+
+Las copias de las tres últimas actualizaciones se quedan en `/opt/deplo/backups`.
+
+## Te has quedado fuera [#you-are-locked-out]
+
+Ejecuta esto como root en la máquina en la que se ejecuta Deplo. Se saltan todas las
+comprobaciones de permisos.
+
+### Restablece una contraseña [#reset-a-password]
+
+```bash
+deplo recover list             # every account, with its username
+deplo recover password ada     # prompts for the new password
+deplo recover password ada -   # generates one and prints it
+```
+
+Se cierran todas las sesiones de esa cuenta.
+
+### Restaura la propiedad o el acceso [#restore-ownership-or-access]
+
+```bash
+deplo recover owner ada        # instance owner and admin, not suspended
+deplo recover admin ada        # instance admin
+deplo recover unsuspend ada    # lift a suspension
+```
+
+El propietario anterior sigue siendo administrador hasta que lo cambies en **Configuración ->
+Usuarios**.
+
+### Arregla la dirección del panel [#fix-the-panel-address]
+
+Cuando el dominio, el DNS o el certificado del panel fallan:
+
+```bash
+deplo recover panel-address -                   # the generated address, like deplo-cb00710a.deplo.site
+deplo recover panel-address deplo.example.com   # or a domain that works
+deplo restart
+```
+
+Después abre la nueva dirección. Un panel en un [Cloudflare Tunnel](/operations/cloudflare-tunnel)
+sale de él: Deplo desactiva el túnel y lo elimina en Cloudflare.
+
+### Arregla la dirección de un servidor [#fix-a-servers-address]
+
+Cuando la dirección escrita en **Los dominios gratuitos apuntan a** es incorrecta y el panel no
+puede arreglarla:
+
+```bash
+deplo recover server-address edge-2 203.0.113.24
+```
+
+Guarda la dirección tal como se indica, sin comprobarla.
+
+## A tener en cuenta [#good-to-know]
+
+- **`deplo logs`** sigue los logs del panel, **`deplo restart`** lo reinicia.
+- **Los comandos de cuenta no dejan rastro** en **Actividad**. Solo necesitan root en esa máquina.
+
+¿Algo no va bien? Consulta [Inicio de sesión y acceso](/troubleshooting/sign-in-and-access).

@@ -1,0 +1,183 @@
+---
+title: Zwischen Deplo-Instanzen
+description: Zieh ein ganzes Deplo auf eine neue Maschine um oder hol einige seiner Teams in ein anderes Deplo.
+---
+
+<Callout type="info" title="Beta">
+  Diese Funktion ist derzeit in der Beta bzw. experimentell und kann sich noch ändern. Für den
+  Produktivbetrieb wird sie nicht empfohlen. Probier sie aus und teile dein Feedback auf [unserem
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Beides findest du unter **Einstellungen -> Deplo -> Migrationen -> Zwischen Deplo**. Auf dem alten Deplo
+wird nichts installiert, und es läuft weiter, bis du umschaltest.
+
+| Du willst | Nutze |
+| --- | --- |
+| Das ganze Deplo, jedes Team, Konto, jede App und Datenbank, auf eine neue Maschine kopieren | **Dieses Deplo umziehen** |
+| Ein oder mehrere Teams in ein Deplo holen, das schon andere betreibt | **Import teams** |
+
+**Beide Deplos müssen dieselbe Version haben.** Aktualisiere unter **Einstellungen -> Deplo -> Updates**.
+
+<Tabs items={["Move this Deplo to a new machine", "Import teams from another Deplo"]}>
+<Tab value="Move this Deplo to a new machine">
+
+Alles kommt so mit, wie es war, Apps in genau der Version, in der sie laufen, ohne neuen Build.
+API-Tokens und Deploy-Hooks funktionieren weiter. Das alte Deplo braucht eine https-Adresse.
+
+<Steps>
+<Step>
+
+### Deplo auf der neuen Maschine installieren [#install-deplo-on-the-new-machine]
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+Melde dich an und lass es leer. Füge jetzt Server hinzu, wenn du die Apps auf mehrere verteilen willst.
+
+</Step>
+<Step>
+
+### Umzugscode auf dem alten Deplo erstellen [#create-a-move-code-on-the-old-deplo]
+
+**Dieses Deplo in ein anderes Deplo -> Umzugscode erstellen**. Er wird einmal angezeigt und läuft nach
+einer Stunde ab.
+
+</Step>
+<Step>
+
+### Vom neuen Deplo aus verbinden [#connect-from-the-new-deplo]
+
+**Ein anderes Deplo in dieses Deplo -> Alles**. Gib die Adresse des alten Deplo ein, etwa
+`https://deplo.example.com`, und den Umzugscode.
+
+</Step>
+<Step>
+
+### Festlegen, wo alles landet [#choose-where-everything-lands]
+
+Jeder alte Server bekommt hier einen Server, standardmäßig diese Maschine. Wähle andere, um die Last
+zu verteilen.
+
+</Step>
+<Step>
+
+### Umzug starten [#start-the-move]
+
+Klicke auf **Umzug starten**. Die Kopie meldet alle vom neuen Deplo ab: Melde dich wieder mit deinem
+Konto vom alten an.
+
+</Step>
+<Step>
+
+### Umschalten [#switch-over]
+
+Richte jede Domain auf ihren neuen Server, zum Beispiel den `A`-Record von `shop.example.com`. Klicke
+dann im Banner auf **Einschalten**: Crons und geplante Backups starten pausiert, damit nichts doppelt
+läuft.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Behalte die Fortschrittsseite für dich">
+  Ihre Adresse funktioniert ohne Anmeldung. Wer sie hat, kann den Umzug verfolgen und neu versuchen.
+</Callout>
+
+- **Auf dem alten Deplo** stoppt eine App mit Daten nur, während ihre Daten kopiert werden. Änderungen,
+  die dort nach Beginn der Kopie gemacht werden, kommen nicht mit.
+- **Um die Adresse des Panels zu behalten**, richte sie auf die neue Maschine und lege sie als
+  [Panel-Adresse](/operations/panel-address-and-certificates) fest. Mit einer neuen Adresse müssen
+  Passkeys neu eingerichtet werden.
+
+</Tab>
+<Tab value="Import teams from another Deplo">
+
+<Steps>
+<Step>
+
+### Token auf dem alten Deplo erstellen [#create-a-token-on-the-old-deplo]
+
+**Einstellungen -> API-Tokens -> Neuer Token**:
+
+- **Zugriff**: das ganze Team. Ein Token, das auf Projects oder Apps beschränkt ist, wird abgelehnt.
+- **Vorlage**: **Root-Zugriff**. Ein Token mit weniger lässt Mitglieder, Git-Tokens, Registry-Passwörter
+  und Bucket-Schlüssel zurück.
+- **Läuft ab**: bald, etwa **In 30 Tagen**.
+
+</Step>
+<Step>
+
+### Vom neuen Deplo aus verbinden [#connect-from-the-new-deplo-1]
+
+**Ein anderes Deplo in dieses Deplo -> Nur einige Teams**. Gib die Adresse des alten Deplo ein, etwa
+`https://deplo.example.com`, und füge das Token ein. Mit **Hinzufügen** kommt ein Token für jedes
+weitere Team dazu.
+
+</Step>
+<Step>
+
+### Prüfen und starten [#review-and-start]
+
+Hak an, was mitkommt, wähle, wo jede App läuft und gebaut wird, und klicke dann auf **Migration
+starten**. Jeder angehakte Dienst stoppt auf dem alten Deplo, während seine Daten kopiert werden.
+
+</Step>
+<Step>
+
+### Personen [#people]
+
+Wer hier schon ein Konto hat, bekommt seine Rolle zurück. Wer sich über einen Link registriert, tritt
+nur mit Leserechten bei. Ohne **Mitglieder verwalten** auf dem Token treten alle als einfache Mitglieder bei.
+
+</Step>
+<Step>
+
+### Domains hierher zeigen lassen und deployen [#point-your-domains-here-and-deploy]
+
+Aktualisiere das DNS jeder Domain, öffne jede App, prüfe sie und klicke auf **Deployen**.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Dieses Token kann jedes Secret des Teams lesen">
+  Jeder Lesezugriff erscheint in der **Aktivität** des alten Deplo. Widerrufe das Token, wenn die
+  Migration fertig ist.
+</Callout>
+
+**Um erst zu testen**, öffne **Erweitert** unter **Prüfen** und schalte **Alles auf dem alten Deplo
+weiterlaufen lassen** ein. Dort stoppt nichts, und Crons, Backups und Deployment bei Push kommen
+ausgeschaltet an.
+
+</Tab>
+</Tabs>
+
+## Was zu was wird [#what-lands-as-what]
+
+Alles kommt so mit, wie es war, Secrets bleiben Secrets. Die Ausnahmen:
+
+- **Eine kostenlose Adresse, die das alte Deplo erzeugt hat**, bekommt eine neue. Unter **Domains** der
+  App siehst du, welche zu welcher wurde.
+- **Wiederherstellungspunkte auf der Festplatte eines Servers** bleiben beim alten Deplo. Stell von dort
+  wieder her.
+- **Pushes deployen weiter auf dem alten Deplo**, bis du die Webhooks auf das neue richtest.
+- **Nur beim Import:** API-Tokens, Benachrichtigungskanäle und Verknüpfungen zur GitHub App kommen nicht
+  mit, und Deploy-Hooks bekommen eine neue Adresse.
+
+## Ab jetzt zwei Deplos [#two-deplos-from-now-on]
+
+Nach dem Umzug bleibt eine Änderung auf dem einen auch dort.
+
+- **API-Tokens, Deploy-Hooks und Mitglieder** gibt es auf beiden. Ein Token, das auf dem einen widerrufen
+  wurde, funktioniert auf dem anderen weiter.
+- **Backups von vor dem Umzug** erscheinen auf beiden, und das neue Deplo löscht sie nie.
+- **Auf dem alten Deplo wird nichts gelöscht.** [Deinstalliere es](/operations/remove-a-server-or-uninstall)
+  oder entferne dort das Team, sobald das neue funktioniert.
+
+## Zurückrudern [#back-out]
+
+- **Umzug:** **Umzug abbrechen** löscht alles, was hierher kopiert wurde, und startet, was das alte Deplo
+  pausiert hat.
+- **Import:** **Stoppen und rückgängig machen**, wie unter [Migrationen](/migrations#back-out).
+
+Etwas klappt nicht? Sieh unter [Migrationen](/troubleshooting/migrations) nach.

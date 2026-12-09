@@ -1,0 +1,140 @@
+---
+title: Bancos de dados
+description: Crie um Postgres, MySQL, MariaDB, MongoDB ou Redis gerenciado em um dos seus servidores e conecte uma App a ele.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Um banco de dados gerenciado em um dos seus servidores: PostgreSQL, MySQL, MariaDB, MongoDB ou
+Redis. O Deplo o cria e dá a ele logs, métricas, backups e um console. Eles ficam em **Armazenamento
+-> Bancos de dados**. Para ClickHouse, use o [modelo ClickHouse](/guides/deploy/from-template).
+
+<Image
+  src={`${basePath}/screenshots/databases/01-storage-list.png`}
+  alt="Armazenamento -> Bancos de dados: cada banco de dados gerenciado com o motor e a string de conexão"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Criar um banco de dados [#create-a-database]
+
+<Steps>
+<Step>
+
+### Escolha o motor [#pick-the-engine]
+
+**Armazenamento -> Bancos de dados -> Novo banco de dados**. Digite um **Nome**, depois escolha o
+**Motor** e a **Versão**.
+
+<Image
+  src={`${basePath}/screenshots/databases/02-create-dialog.png`}
+  alt="A janela Criar banco de dados: motor, versão, credenciais e Environment"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Defina a senha [#set-the-password]
+
+Deixe as credenciais em branco para receber credenciais geradas, ou clique em **Gerar**. O usuário e
+o nome do banco de dados nunca mudam depois.
+
+</Step>
+<Step>
+
+### Escolha o servidor e o Environment [#pick-the-server-and-the-environment]
+
+**Environment** é onde ficam as Apps que vão usá-lo. Escolha **Nenhum Environment** se elas não
+estiverem em um Project.
+
+</Step>
+<Step>
+
+### Opcional: porta do servidor [#optional-host-port]
+
+Ative **Expor publicamente** só se algo fora do servidor precisar dele. Exige **Publicar
+portas**, e pode esperar.
+
+</Step>
+</Steps>
+
+Clique em **Criar banco de dados**.
+
+## Conectar uma App a ele [#connect-an-app-to-it]
+
+Na **Visão geral** do banco de dados, clique em **Apps conectadas -> Conectar App**, ou na App,
+**Variáveis -> Adicionar -> Banco de dados**. A App recebe uma variável com a string de conexão,
+atualizada a cada deploy:
+
+```
+DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
+```
+
+É `DATABASE_URL` para PostgreSQL, MySQL e MariaDB, `MONGODB_URI` para MongoDB e `REDIS_URL` para
+Redis. **Variáveis -> Adicionar -> Banco de dados -> Novo banco de dados** cria um ao lado da App e
+o conecta de uma vez.
+
+## A visão geral [#the-overview]
+
+<Image
+  src={`${basePath}/screenshots/databases/03-database-overview.png`}
+  alt="A visão geral de um banco de dados: conexão, rede, saúde, dados e backups"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+O card **Conexão** traz a string de conexão (clique para revelar) e dois endereços:
+
+- **Interno:** para Apps no mesmo Environment, no mesmo servidor.
+- **Público:** `203.0.113.10:25432`, quando **Expor publicamente** está ativado. A senha é a única proteção.
+
+**Logs**, **Monitoramento** e **Backups** funcionam como em uma App. **Console** abre o shell do
+próprio motor, como `psql` ou `redis-cli`.
+
+## Ações, e quais excluem dados [#actions-and-which-ones-delete-data]
+
+| Ação | O que faz | Dados |
+| --- | --- | --- |
+| **Iniciar** / **Parar** / **Reiniciar** | Ciclo de vida do contêiner | mantidos |
+| **Fazer deploy de novo** | Recria o contêiner com os mesmos dados | mantidos |
+| **Recriar** | **Configurações -> Avançado -> Zona de perigo**. Começa do zero com um banco de dados vazio, mesmas credenciais | **apagados** |
+| **Excluir** | Remove o banco de dados, os dados e **todos os backups que ele guardou** | **apagados** |
+
+<Callout type="warn" title="Recriar é uma restauração de fábrica">
+A string de conexão continua funcionando, então tudo parece certo e os dados sumiram.
+</Callout>
+
+## Configurações [#settings]
+
+<Image
+  src={`${basePath}/screenshots/databases/04-database-settings.png`}
+  alt="As configurações do banco de dados, onde o nome no painel muda sem mexer na string de conexão"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Página | O que tem lá |
+| --- | --- |
+| **Geral** | Logo, nome de exibição e o card **Servidor** |
+| **Conexão** | **Expor publicamente** com a **Porta do servidor**, e **Trocar a senha** |
+| **Recursos** | Limites de CPU e memória |
+| **Avançado** | Versão, imagem personalizada, arquivos de configuração como `postgresql.conf`, cron jobs, Zona de perigo |
+
+Para mover um banco de dados para outro servidor ou equipe, veja [Mover](/guides/configure/move).
+
+## Bom saber [#good-to-know]
+
+- **Uma App alcança um banco de dados pelo nome só no mesmo Environment, no mesmo servidor.**
+  Em qualquer outro lugar, ative **Expor publicamente**.
+- **As prévias de pull request não recebem a variável.** Dê a elas uma [substituição de prévia](/guides/configure/environment-variables#which-value-wins).
+- **Atualizar para uma nova versão major exige um dump e uma restauração.** O PostgreSQL se recusa a
+  iniciar uma nova versão major com dados mais antigos.
+
+Algo deu errado? Veja [Dados, armazenamento e backups](/troubleshooting/databases-and-backups).

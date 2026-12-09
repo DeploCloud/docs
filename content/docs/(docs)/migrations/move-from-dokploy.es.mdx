@@ -1,0 +1,77 @@
+---
+title: Pasar desde Dokploy
+description: Trae una instalación de Dokploy a Deplo, datos incluidos.
+---
+
+<Callout type="info" title="Beta">
+  Esta función está en beta, es experimental y puede cambiar. No se recomienda en
+  producción. Pruébala y comparte tu opinión en [nuestro
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Los pasos están en [Migraciones](/migrations). Esta página cubre lo específico de Dokploy.
+
+## Crea una clave de API [#create-an-api-key]
+
+<Steps>
+<Step>
+
+### Abre API/CLI en Dokploy [#open-apicli-in-dokploy]
+
+**Settings -> Profile -> API/CLI**.
+
+</Step>
+<Step>
+
+### Crea la clave en ese diálogo [#create-the-key-in-that-dialog]
+
+No a través de la API de Dokploy: una clave creada así permite muy pocas peticiones para una
+importación.
+
+</Step>
+<Step>
+
+### Una por organización [#one-per-organization]
+
+Una clave lee una sola organización. Cada una es una migración aparte, en cola una detrás de otra.
+
+</Step>
+</Steps>
+
+## Tomar el control de una máquina con Dokploy [#take-over-a-dokploy-machine]
+
+Ejecuta en ella el instalador de Deplo, como en
+[Tomar el control de este servidor](/migrations#take-over-this-server). En el paso **Tomar el
+control**, marca **No tengo otros equipos en este Dokploy** y escribe `dokploy`.
+
+Deplo elimina Dokploy, sus contenedores y `/etc/dokploy`. Los volúmenes de tus Apps se quedan en el
+disco.
+
+## Qué se convierte en qué [#what-lands-as-what]
+
+| En Dokploy | En Deplo |
+| --- | --- |
+| Application con un Dockerfile | App compilada desde su repositorio, con ese Dockerfile |
+| Application con Nixpacks, Railpack, buildpacks o static | App compilada con **Railpack** |
+| Application desde una imagen de Docker | App que ejecuta esa imagen |
+| Compose service | App Compose |
+| PostgreSQL, MySQL, MariaDB, MongoDB, Redis | La misma base de datos, con sus datos |
+| Volúmenes y montajes de directorios | Volúmenes, con sus datos |
+| Montajes de archivos | Archivos en **Almacenamiento** |
+| Variables de entorno | Las variables de la App, todas en claro |
+| Variables de Project y de environment | Variables compartidas, vinculadas a las Apps que las usaban |
+| Dominios, basic auth, límites | Dominios, **Acceso**, **Recursos** |
+| Schedules | Cron jobs |
+| S3 destinations y copias de seguridad | Destinos de las copias y programaciones |
+
+## Qué hay que revisar [#what-needs-a-look]
+
+- **Todas las variables llegan en claro.** Dokploy no tiene secretos: márcalas como **Secreto** en
+  las **Variables** de la App.
+- **Un archivo compose guardado en un repositorio git** no se trae. Pégalo.
+- **Se quedan atrás**, y el informe los nombra: las bases de datos LibSQL, un comando personalizado
+  en una App de imagen y un middleware de Traefik en el propio archivo de una App.
+
+Lo que comparten todos los orígenes está en [Qué hay que revisar](/migrations#what-needs-a-look).
+
+¿Algo no va bien? Consulta [Migraciones](/troubleshooting/migrations).

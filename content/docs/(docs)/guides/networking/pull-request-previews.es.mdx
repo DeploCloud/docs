@@ -1,0 +1,96 @@
+---
+title: Vistas previas de pull requests
+description: Cada pull request abierta tiene su propia copia en ejecución de la App, en su propia URL.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Quien revisa hace clic en un enlace en lugar de hacer checkout de una rama. Cada pull request abierta
+contra la rama de la App tiene su propia copia en ejecución, que se quita cuando la pull request se
+cierra. Su URL no cambia entre builds.
+
+| | URL de la vista previa |
+| --- | --- |
+| Por defecto | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, HTTP simple |
+| Con un **Dominio de vistas previas** | `blog-pr-42.preview.example.com`, HTTPS si lo activas |
+
+## Actívalas [#turn-it-on]
+
+Las vistas previas requieren una App que haga deploy desde **GitHub**. Con otros orígenes la
+configuración aparece, pero desactivada.
+
+<Steps>
+<Step>
+
+### Abre la configuración de pull requests [#open-pull-request-settings]
+
+Abre la App y luego **Configuración -> Pull requests**.
+
+</Step>
+<Step>
+
+### Activa las vistas previas [#turn-on-previews]
+
+Activa **Deploy de pull requests** y luego **Guardar** en la barra de abajo.
+
+</Step>
+<Step>
+
+### Usa la pestaña [#use-the-tab]
+
+En la App aparece una pestaña **Pull requests**.
+
+</Step>
+</Steps>
+
+## Configuración [#settings]
+
+| Ajuste | Por defecto | Qué hace |
+| --- | --- | --- |
+| **Dominio de vistas previas** | ninguno | Una base como `preview.example.com`, con un registro DNS wildcard `*.preview.example.com` que apunta al servidor |
+| **HTTPS** | desactivado | Un certificado por vista previa. Requiere un dominio de vistas previas |
+| **Recompilar en cada commit** | activado | Desactivado, solo **Volver a hacer deploy de la vista previa** compila el último commit |
+| **Vistas previas activas** | 3 | Cuántas se ejecutan a la vez, de 1 a 50. Por encima, una nueva detiene la menos activa |
+| **Puerto** | el de la App | El puerto en el que responde una vista previa |
+| **Solo pull requests con etiqueta** | ninguna | Una etiqueta por línea. Solo las pull requests que lleven una tienen vista previa |
+| **Compilar borradores** | desactivado | Desactivado, un borrador espera hasta que esté listo para revisión |
+| **Comentar en la pull request** | activado | Publica la URL en la pull request y la mantiene al día |
+| **Eliminar después de** | 3 días | Días sin actividad antes de destruir una vista previa, de 1 a 365 |
+| **Pull requests de forks** | Esperar aprobación | O **Ignorarlas**, o **Compilarlas automáticamente** |
+| **Servidor** | Igual que la App | Dónde se ejecutan las vistas previas, a menudo una máquina más barata |
+
+**Solo pull requests con etiqueta** y todas las filas siguientes están en **Avanzado**.
+
+## La pestaña Pull requests [#the-pull-requests-tab]
+
+Cada vista previa es una fila, con **Volver a hacer deploy de la vista previa**, **Destruir vista
+previa** y **Abrir pull request**. **Nueva vista previa** hace deploy de una a mano, borradores
+incluidos.
+
+<Image
+  src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
+  alt="Deploys de vistas previas en el historial, cada uno en la URL de su pull request"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Dentro de una vista previa se definen `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` y `DEPLO_PR_NUMBER`.
+
+## Pull requests de forks [#fork-pull-requests]
+
+Una vista previa desde un fork no recibe ninguna variable de la App: dale lo que necesita con una
+[sustitución de vista previa](/guides/configure/environment-variables#which-value-wins) normal. Por
+defecto espera en una fila marcada **Requiere aprobación** hasta que alguien con **Gestionar vistas
+previas de pull requests** hace clic en **Revisar y hacer deploy**.
+
+## A tener en cuenta [#good-to-know]
+
+- **Una vista previa lee las variables de la App.** Un `DATABASE_URL` escrito a mano la hace apuntar
+  a la base de datos de producción: define antes una [sustitución de vista previa](/guides/configure/environment-variables#which-value-wins).
+- **Desactivar las vistas previas destruye todas las vistas previas activas** y sus datos, tras una
+  confirmación.
+- **Cada vista previa es una copia en ejecución** que usa la CPU y la memoria del servidor.
+
+¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).

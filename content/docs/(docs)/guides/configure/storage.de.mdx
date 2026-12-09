@@ -1,0 +1,95 @@
+---
+title: Persistenter Speicher
+description: Uploads, Daten und Konfigurationsdateien über Deployments hinweg behalten, mit einem Volume, einer Datei oder einem Serverordner.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Ein Container startet bei jedem Deployment leer. Um Uploads oder Daten zu behalten, binde Speicher
+unter **Einstellungen -> Speicher** der App ein.
+
+| Art | Wofür |
+| --- | --- |
+| **Volume** | Uploads und Daten. Die übliche Wahl |
+| **File** | Eine Konfigurationsdatei, die du im Browser schreibst, bis zu 1 MiB |
+| **Bind** | Ein Ordner, der schon auf dem Server existiert. Braucht **Serverordner einbinden** von einem Instanz-Admin |
+
+## Speicher hinzufügen [#add-storage]
+
+<Steps>
+<Step>
+
+### Die Art wählen [#pick-the-kind]
+
+**Einstellungen -> Speicher -> Speicher hinzufügen**, dann **Volume**, **File** oder **Bind**.
+
+<Image
+  src={`${basePath}/screenshots/persistent-storage/02-add-storage.png`}
+  alt="Einstellungen -> Speicher einer gebauten App, noch ohne Einbindung, wo ein Volume, eine Datei oder ein Serverordner hinzugefügt wird"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Die Quelle ausfüllen [#fill-in-the-source]
+
+- **Volume:** ein **Name**, wie `uploads`.
+- **File:** ein **Pfad in Files**, wie `config.toml`, dann sein Inhalt.
+- **Bind:** der **Pfad auf dem Server**, wie `/srv/media`.
+
+</Step>
+<Step>
+
+### Den Pfad in der App setzen [#set-the-path-inside-the-app]
+
+Für eine App, die Deplo baut, reicht `uploads`: Es landet in `/app/uploads`. Für ein Docker-Image
+oder einen Compose-Service tippe den vollen Pfad ein, wie `/var/lib/app`.
+
+In einer Compose-App wählt **Welcher Dienst nutzt diese Daten?** den Service.
+
+</Step>
+<Step>
+
+### Speichern [#save]
+
+Klicke auf **Speichern**. Der Speicher wird beim nächsten Deployment eingebunden.
+
+</Step>
+</Steps>
+
+Hake **Die App lesen, aber nicht ändern lassen (ro)** an, um ihn schreibgeschützt einzubinden.
+
+## Zeilen, die du nicht hinzugefügt hast [#rows-you-did-not-add]
+
+- **Aus docker-compose.yml:** was deine Compose-Datei einbindet. Ändere es in der Compose-Datei.
+- **Vom Image deklariert** oder **Ohne Namen in der Compose-Datei:** ein Ordner, in dem das Image
+  Daten hält, wie `/var/lib/postgresql/data`. Deplo behält ihn als Volume, damit er ein Deployment
+  übersteht.
+
+<Image
+  src={`${basePath}/screenshots/persistent-storage/01-app-storage.png`}
+  alt="Einstellungen -> Speicher einer Compose-App: die Einbindungen, die ihre eigene Compose-Datei deklariert"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Was das Löschen der App entfernt [#what-deleting-the-app-removes]
+
+| Art | Wenn du die App löschst |
+| --- | --- |
+| **Volume** | Gelöscht |
+| **File** | Gelöscht |
+| **Bind** | Bleibt auf dem Server. Entferne den Ordner selbst |
+
+## Gut zu wissen [#good-to-know]
+
+- **Ein Deployment löscht nie Daten.** Eine Zeile entfernen beendet die Einbindung; die Daten bleiben.
+- **Ein App-Backup enthält ihre Volumes und Files**, keinen Bind. Siehe [Backups](/guides/data/backups-and-restore).
+- **Für eine Datenbank erstelle eine [verwaltete Datenbank](/guides/data/databases)**, kein Volume.
+
+Etwas klappt nicht? Sieh unter [Daten, Speicher und Backups](/troubleshooting/databases-and-backups) nach.

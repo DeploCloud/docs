@@ -1,0 +1,97 @@
+---
+title: Configurações de build
+description: Corrija um build que escolhe a coisa errada ou falha, com o método de build, seus comandos e a porta.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+O Deplo lê seu código e faz o build sozinho. Quando ele erra, mude isso no card **Build**, em
+**Configurações -> Deploys** da App. Uma imagem Docker ou uma App Compose colada não tem esse card.
+
+## Mudar uma configuração de build [#change-a-build-setting]
+
+<Steps>
+<Step>
+
+### Encontre a configuração [#find-the-setting]
+
+| O problema | A configuração |
+| --- | --- |
+| A App fica numa subpasta, como `apps/web` | **Pasta raiz**, no card **Origem** |
+| O Deplo faz build de um `Dockerfile` ou arquivo Compose que você não quer | **Sempre fazer build com Railpack**, em **Avançado** |
+| O framework errado | **Framework** |
+| A etapa de instalação, build ou início está errada | **Comando de instalação**, **Comando de build** ou **Comando de início**, em **Avançado** |
+| Um site estático, servido de uma pasta como `dist` | **Pasta de saída**, mais **Aplicação de página única** para o roteamento no cliente, em **Avançado** |
+| A versão errada do Node.js | **Versão do Node.js**, em **Avançado** |
+| A versão errada de outra linguagem | Uma variável como `RAILPACK_PYTHON_VERSION=3.13` |
+| A App não recebe tráfego | **Porta** |
+
+Um valor digitado vence a detecção. Vazio volta para a detecção.
+
+</Step>
+<Step>
+
+### Salve e faça deploy de novo [#save-then-redeploy]
+
+**Salvar** na barra inferior. Salvar não faz deploy: **Fazer deploy de novo** aplica a mudança.
+
+</Step>
+</Steps>
+
+## Métodos de build [#build-methods]
+
+Três abas no topo do card **Build**:
+
+| Aba | O que faz |
+| --- | --- |
+| **Automático** (padrão) | Faz build do seu `Dockerfile` se houver um, senão do seu arquivo Compose, senão o Railpack faz o build da App |
+| **Dockerfile** | Faz build do seu `Dockerfile` como ele está. **Caminho do Dockerfile**, **Contexto de build** e **Estágio de build** para um estágio de um arquivo multi-stage, como `runtime` |
+| **Compose** | Faz build e inicia o arquivo Compose do seu repositório. Veja [Docker Compose](/guides/deploy/compose) |
+
+O card mostra o que rodou por último, como **Último deploy: Railpack**.
+
+## A porta [#the-port]
+
+O Deplo envia o tráfego para uma porta por App. O framework a define:
+
+| Framework | Porta | | Framework | Porta |
+| --- | --- | --- | --- | --- |
+| Vite, Preact, Svelte | `4173` | | Astro | `4321` |
+| Angular | `4200` | | AdonisJS | `3333` |
+| Gatsby | `9000` | | Strapi | `1337` |
+| Eleventy, Vue | `8080` | | Todo o resto | `3000` |
+
+Se a App escuta em outra porta, como `8080`, o deploy a encontra, envia o tráfego para lá e a
+salva como **Porta**. Uma App que escuta só em `127.0.0.1` falha: faça ela escutar em `0.0.0.0`.
+
+## Cache do build [#build-cache]
+
+<Image
+  src={`${basePath}/screenshots/build-settings/03-build-cache.png`}
+  alt="O cache do build e onde o build roda, em Configurações -> Avançado"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+**Configurações -> Avançado**, card **Build e gatilhos**. **Cache do build** vem ativado por padrão,
+então só o primeiro build é lento.
+
+- **Limpar cache** faz o próximo deploy fazer o build do zero.
+- **Build em** faz o build em outro servidor. Veja [Servidores de build](/operations/servers/build-servers).
+
+## Capturas dos deploys [#deployment-screenshots]
+
+Depois de cada deploy, o Deplo tira uma foto do site para o card **Deploy de produção**. Se um
+banner de cookies a cobrir, passe o mouse sobre a foto e clique em **Refazer a captura**.
+
+Para desativar, use **Configurações -> Avançado -> Capturas dos deploys**. Isso também exclui as
+capturas salvas.
+
+## Bom saber [#good-to-know]
+
+- **O Railpack lê variáveis `RAILPACK_*`** e um `railpack.json` no repositório.
+- **A detecção roda a cada deploy.** Um **Framework** que você escolhe fica.
+
+Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).

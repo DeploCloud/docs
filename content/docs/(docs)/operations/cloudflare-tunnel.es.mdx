@@ -1,0 +1,105 @@
+---
+title: Cloudflare Tunnel
+description: Sirve el panel a través de Cloudflare cuando su servidor no puede aceptar conexiones desde internet.
+---
+
+Para un panel detrás de un router de casa u oficina, o en cualquier sitio donde no se pueda abrir
+el puerto 443. Cloudflare sirve la dirección del panel, HTTPS incluido, y no se abre nada en tu
+servidor. Los servidores que añades también se conectan a través del túnel.
+
+**Configuración -> Deplo -> Avanzado -> Cloudflare Tunnel**, solo para administradores de la
+instancia.
+
+Necesitas:
+
+- Un dominio en tu cuenta de Cloudflare, como `example.com`.
+- Un token de API de Cloudflare con estos permisos:
+
+| Tipo | Elemento | Permiso |
+| --- | --- | --- |
+| Account | Cloudflare Tunnel | Edit |
+| Zone | DNS | Edit |
+| Zone | Zone | Read |
+
+## Activarlo [#turn-it-on]
+
+<Steps>
+<Step>
+
+### Activa Cloudflare Tunnel [#turn-on-cloudflare-tunnel]
+
+**Configuración -> Deplo -> Avanzado**. Se abre el diálogo **Servir el panel a través de
+Cloudflare**.
+
+</Step>
+<Step>
+
+### Crea el token [#create-the-token]
+
+**Crear uno** abre el formulario de tokens de Cloudflare con los tres permisos ya rellenados.
+Créalo y cópialo.
+
+</Step>
+<Step>
+
+### Introduce la dirección y el token [#enter-the-address-and-the-token]
+
+Por ejemplo `deplo.example.com`. **Continuar** muestra lo que el cambio rompe, como en cualquier
+[cambio de la dirección del panel](/operations/panel-address-and-certificates#change-the-panel-address):
+llaves de acceso, inicios de sesión, deploy hooks.
+
+</Step>
+<Step>
+
+### Confirma [#confirm]
+
+Suele tardar menos de un minuto. Si la dirección no responde a través del túnel, Deplo deshace
+cada paso y el panel se queda donde estaba.
+
+</Step>
+</Steps>
+
+## Cambiar la dirección [#change-the-address]
+
+Mientras el túnel está activo, la **Dirección del panel** en **General** es de solo lectura.
+Cámbiala desde el túnel:
+
+<Steps>
+<Step>
+
+### Abre Cambiar dirección [#open-change-address]
+
+En **Cloudflare Tunnel**, haz clic en **Cambiar dirección**.
+
+</Step>
+<Step>
+
+### Introduce la nueva dirección [#enter-the-new-address]
+
+Deja el token vacío para mantener el guardado, o pega uno nuevo para sustituirlo. Deplo mantiene
+el túnel y mueve su registro DNS.
+
+</Step>
+</Steps>
+
+## Desactivarlo [#turn-it-off]
+
+Desactiva **Cloudflare Tunnel**. Elige adónde se mueve el panel: por defecto su dirección de
+respaldo, o un dominio que apunte a este servidor. Deplo comprueba que responde, luego elimina el
+túnel y su registro DNS en Cloudflare.
+
+<Callout type="warn" title="Detrás de un router, puede que la nueva dirección no responda">
+Si este servidor no es accesible desde internet, la nueva dirección tampoco puede responder.
+Desactivar el túnel falla entonces sin daños: el panel se queda en el túnel.
+</Callout>
+
+## A tener en cuenta [#good-to-know]
+
+- **Conectado** junto al interruptor viene de Cloudflare. **Sin conexión** significa que este
+  servidor perdió su enlace con Cloudflare: comprueba su conexión a internet.
+- **El interruptor HTTPS está bloqueado** mientras el túnel está activo. El certificado lo sirve
+  Cloudflare.
+- **¿El túnel se rompió y el panel no responde?** Devuélvelo desde la máquina en la que se ejecuta
+  Deplo: consulta [Recuperación](/operations/recovery#fix-the-panel-address).
+
+¿Algo no va bien? Consulta [Dominios y TLS](/troubleshooting/domains-and-tls).

@@ -1,0 +1,103 @@
+---
+title: Cloudflare Tunnel
+description: Servez le panneau via Cloudflare quand son serveur ne peut pas accepter de connexions depuis internet.
+---
+
+Pour un panneau derrière une box à la maison ou au bureau, ou partout où le port 443 ne peut pas
+être ouvert. Cloudflare sert l'adresse du panneau, HTTPS compris, et rien n'est ouvert sur votre
+serveur. Les serveurs que vous ajoutez se connectent eux aussi via le tunnel.
+
+**Paramètres -> Deplo -> Avancé -> Cloudflare Tunnel**, réservé aux administrateurs de l'instance.
+
+Il vous faut :
+
+- Un domaine sur votre compte Cloudflare, comme `example.com`.
+- Un jeton d'API Cloudflare avec ces autorisations :
+
+| Type | Élément | Autorisation |
+| --- | --- | --- |
+| Account | Cloudflare Tunnel | Edit |
+| Zone | DNS | Edit |
+| Zone | Zone | Read |
+
+## L'activer [#turn-it-on]
+
+<Steps>
+<Step>
+
+### Activer Cloudflare Tunnel [#turn-on-cloudflare-tunnel]
+
+**Paramètres -> Deplo -> Avancé**. La fenêtre **Servir le panneau via Cloudflare** s'ouvre.
+
+</Step>
+<Step>
+
+### Créer le jeton [#create-the-token]
+
+**En créer un** ouvre le formulaire de jeton de Cloudflare avec les trois autorisations déjà
+remplies. Créez-le et copiez-le.
+
+</Step>
+<Step>
+
+### Saisir l'adresse et le jeton [#enter-the-address-and-the-token]
+
+Par exemple `deplo.example.com`. **Continuer** montre ce que le changement casse, comme tout
+[changement de l'adresse du panneau](/operations/panel-address-and-certificates#change-the-panel-address) :
+clés d'accès, connexions, deploy hooks.
+
+</Step>
+<Step>
+
+### Confirmer [#confirm]
+
+Cela prend en général moins d'une minute. Si l'adresse ne répond pas via le tunnel, Deplo annule
+chaque étape et le panneau reste où il était.
+
+</Step>
+</Steps>
+
+## Changer l'adresse [#change-the-address]
+
+Tant que le tunnel est actif, l'**Adresse du panneau** dans **Général** est en lecture seule.
+Changez-la plutôt depuis le tunnel :
+
+<Steps>
+<Step>
+
+### Ouvrir Changer d'adresse [#open-change-address]
+
+Sous **Cloudflare Tunnel**, cliquez sur **Changer d'adresse**.
+
+</Step>
+<Step>
+
+### Saisir la nouvelle adresse [#enter-the-new-address]
+
+Laissez le jeton vide pour garder celui enregistré, ou collez-en un nouveau pour le remplacer.
+Deplo garde le tunnel et déplace son enregistrement DNS.
+
+</Step>
+</Steps>
+
+## Le désactiver [#turn-it-off]
+
+Désactivez **Cloudflare Tunnel**. Choisissez où va le panneau : son adresse de secours par défaut,
+ou un domaine qui pointe vers ce serveur. Deplo vérifie qu'elle répond, puis supprime le tunnel et
+son enregistrement DNS chez Cloudflare.
+
+<Callout type="warn" title="Derrière un routeur, la nouvelle adresse peut ne pas répondre">
+Si ce serveur n'est pas joignable depuis internet, la nouvelle adresse ne peut pas répondre non
+plus. La désactivation du tunnel échoue alors sans dégâts : le panneau reste sur le tunnel.
+</Callout>
+
+## Bon à savoir [#good-to-know]
+
+- **Connecté** à côté de l'interrupteur vient de Cloudflare. **Non connecté** signifie que ce
+  serveur a perdu son lien avec Cloudflare : vérifiez sa connexion internet.
+- **L'interrupteur HTTPS est verrouillé** tant que le tunnel est actif. C'est Cloudflare qui sert le
+  certificat.
+- **Le tunnel est cassé et le panneau ne répond pas ?** Ramenez-le depuis la machine sur laquelle
+  tourne Deplo : consultez [Récupération](/operations/recovery#fix-the-panel-address).
+
+Un problème ? Consultez [Domaines et TLS](/troubleshooting/domains-and-tls).

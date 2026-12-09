@@ -1,0 +1,110 @@
+---
+title: Mises à jour de sécurité
+description: Voyez quelles Apps ont des failles de sécurité corrigeables, et corrigez ou ignorez chacune d'elles.
+---
+
+Deplo vérifie les paquets de chaque App et base de données à la recherche de failles de sécurité connues, et vous dit quoi
+mettre à jour. C'est activé pour chaque équipe, sauf si un administrateur de l'instance
+[le désactive](/operations/anonymous-usage-statistics).
+
+## Ce que vous voyez [#what-you-see]
+
+- **Une bannière dans la Vue d'ensemble de l'App**, comme "2 mises à jour de sécurité disponibles", avec **Détails**.
+- **Un bouclier sur la carte de l'App**, à côté de son point d'état. Les bases de données l'ont dans **Stockage**, les aperçus
+  de pull request sur leur ligne.
+- **Un avis en haut de la Vue d'ensemble** qui nomme chaque App et base de données à mettre à jour. **Afficher ces
+  Apps** filtre la grille.
+- **Un avis à côté de votre avatar**. **Masquer** le cache jusqu'à ce que quelque chose de nouveau apparaisse.
+- **Détails** liste chaque mise à jour et ce qu'il faut faire. On le trouve aussi dans le menu de l'App (trois points, en haut
+  à droite) -> **Mises à jour de sécurité**.
+
+Seules **Utilisée dans des attaques** (déjà exploitée dans de vraies attaques) et **Critique** comptent ici.
+Les mises à jour **Importante** sont listées sous **Moins urgent**.
+
+## Comment corriger [#how-to-fix-it]
+
+Détails regroupe les mises à jour sous **À appliquer**, **En attente des mainteneurs de l'image**, **Moins urgent**,
+**Build uniquement** et **Ignorées**, avec ce qu'il faut faire :
+
+| Ce que dit Détails | Ce qu'il faut faire |
+| --- | --- |
+| Mettez à jour minimist vers 1.2.6 dans votre code | Montez sa version dans `package.json` et faites un push |
+| Inclus par monaco-editor ← @payloadcms/ui : ajoutez un override pour dompurify 3.4.17 | [Ajoutez un override](#add-an-override) et faites un push |
+| Mettez à jour @payloadcms/richtext-lexical : le correctif de happy-dom est une nouvelle version majeure, qu'un override pourrait casser | Mettez à jour le paquet que votre App nomme vers une version qui apporte le correctif |
+| Utilisé seulement pour le build de l'App : il ne s'exécute jamais | Rien d'urgent : il vient de `devDependencies` |
+| Un build plus récent de cette image corrige 3 failles connues : mettez à jour pour l'obtenir | Appuyez sur **Mettre à jour**. Une App refait son deploy avec le nouveau build ; une base de données demande d'abord, puis redémarre avec ses données |
+| La version 1.60.2 est disponible et corrige 2 failles connues | Changez la version de l'image dans **Paramètres -> Deploys** |
+
+### Ajouter un override [#add-an-override]
+
+Un override fait utiliser la version que vous choisissez à chaque paquet qui inclut une dépendance. Ajoutez-le à
+`package.json`, lancez l'installation pour que le lockfile suive, et faites un push :
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+<Tab value="bun">
+
+```json title="package.json"
+{ "overrides": { "dompurify": "3.4.17" } }
+```
+
+Puis lancez `bun install`.
+
+</Tab>
+<Tab value="pnpm">
+
+```json title="package.json"
+{ "pnpm": { "overrides": { "dompurify": "3.4.17" } } }
+```
+
+Puis lancez `pnpm install`.
+
+</Tab>
+<Tab value="npm">
+
+```json title="package.json"
+{ "overrides": { "dompurify": "3.4.17" } }
+```
+
+Puis lancez `npm install`.
+
+</Tab>
+</Tabs>
+
+## Ignorer une mise à jour [#ignore-an-update]
+
+Pour une faille que votre App ne peut pas atteindre, ou que votre prochaine version corrige.
+
+<Steps>
+<Step>
+
+### Appuyez sur Ignorer [#press-ignore]
+
+Dans **Détails**, appuyez sur **Ignorer** sur la mise à jour.
+
+</Step>
+<Step>
+
+### Dites pourquoi et pour combien de temps [#say-why-and-for-how-long]
+
+Écrivez pourquoi, puis choisissez 30, 90 ou 180 jours.
+
+</Step>
+</Steps>
+
+- Elle passe dans **Ignorées**, ne compte plus et n'alerte jamais d'ici là. **Activité** enregistre qui,
+  jusqu'à quand, et pourquoi.
+- Une fois le délai écoulé, elle compte de nouveau. Une **nouvelle** faille dans le même paquet apparaît tout de suite.
+- **Ne plus ignorer** la fait revenir immédiatement.
+
+Cela demande **Ignorer des mises à jour de sécurité**. Les propriétaires l'ont ; donnez-la à un rôle dans
+[Paramètres -> Rôles](/guides/team/members#build-a-role).
+
+## Bon à savoir [#good-to-know]
+
+- **Mise à jour de sécurité disponible** est une [alerte](/guides/observability/notifications-and-alerts), activée
+  par défaut, pour les Apps et les bases de données en cours d'exécution.
+- **Juste après un deploy**, Détails affiche **Vérification du nouveau deploy** pendant environ une minute.
+- **Seul ce que vous avez choisi est vérifié** : les dépendances de votre App et les images que vous faites tourner, pas les paquets
+  système à l'intérieur d'une image.
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

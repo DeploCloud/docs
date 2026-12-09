@@ -1,0 +1,126 @@
+---
+title: Adresse du panneau et certificats
+description: Déplacez le panneau vers un nouveau domaine, et téléversez vos propres certificats pour des wildcards ou des noms d'hôte privés.
+---
+
+Le panneau répond en HTTPS sur deux adresses :
+
+- **Votre domaine**, comme `deplo.example.com`, avec un certificat Let's Encrypt gratuit.
+- **L'adresse de secours**, comme `deplo-cb00710a.deplo.site`. Elle ne demande aucun DNS et continue
+  de fonctionner quand votre domaine est cassé.
+
+Les administrateurs de l'instance les changent dans **Paramètres -> Deplo -> Général**.
+
+## Changer l'adresse du panneau [#change-the-panel-address]
+
+<Steps>
+<Step>
+
+### Faire pointer le DNS vers ce serveur [#point-dns-at-this-server]
+
+Créez l'enregistrement qu'affiche la carte **Adresse du panneau**. La carte indique quand le nom
+résout ici.
+
+</Step>
+<Step>
+
+### Saisir la nouvelle adresse et enregistrer [#enter-the-new-address-and-save]
+
+Tapez le nom d'hôte, comme `deplo.example.com`, puis **Enregistrer** dans la barre en bas. Une
+adresse IP est refusée.
+
+</Step>
+<Step>
+
+### Lire l'impact, puis confirmer [#read-the-impact-then-confirm]
+
+**Déplacer le panneau vers deplo.example.com ?** liste ce qui casse :
+
+- les clés d'accès cessent de fonctionner : chacun en enregistre une nouvelle
+- les deploy hooks et les liens d'invitation gardent l'ancienne adresse : copiez-les à nouveau
+- les notifications du navigateur s'arrêtent : chaque personne les réactive
+- les clients IA connectés doivent se reconnecter
+- toutes les sessions se terminent, la vôtre comprise
+
+Cliquez sur **Changer d'adresse**.
+
+</Step>
+</Steps>
+
+Vos serveurs suivent d'eux-mêmes, et l'adresse de secours continue de fonctionner pendant tout ce
+temps. Refaites pointer tout webhook git qui mentionne l'ancienne adresse.
+
+- **La nouvelle adresse ne répond pas ?** Réparez-la depuis la machine où tourne Deplo : consultez
+  [Récupération](/operations/recovery#fix-the-panel-address).
+- **Derrière une box à la maison ou au bureau ?** Utilisez plutôt un
+  [Cloudflare Tunnel](/operations/cloudflare-tunnel).
+
+## Paramètres d'accès au panneau [#panel-access-settings]
+
+| Paramètre | Où | Ce qu'il fait |
+| --- | --- | --- |
+| **Adresse de secours** | Avancé | Activée par défaut. Désactivez-la seulement si vous ne voulez pas de l'adresse générée. Elle ne peut pas être désactivée tant qu'elle est la seule adresse du panneau |
+| **HTTPS** | Avancé | Désactivé seulement pour un panneau sur un réseau interne qui ne peut pas obtenir de certificat. Les mots de passe circulent alors en clair sur le réseau, et les clés d'accès cessent de fonctionner |
+| **Certificats** | Général | L'e-mail auquel Let's Encrypt envoie les avis d'expiration, pour chaque serveur |
+
+## Ajouter un certificat [#add-a-certificate]
+
+Téléversez votre propre certificat pour un wildcard comme `*.example.com`, une autorité de
+certification privée, ou un nom d'hôte qui ne peut pas en obtenir un gratuit. **Paramètres ->
+Certificats**, réservé aux administrateurs de l'instance.
+
+<Steps>
+<Step>
+
+### Le téléverser [#upload-it]
+
+**Ajouter un certificat**, puis collez les deux, ou choisissez chaque fichier avec **Choisir un
+fichier** :
+
+- **Certificat :** la chaîne complète, en général `fullchain.pem`.
+- **Clé privée :** sans phrase de passe. Elle n'est plus jamais affichée.
+
+</Step>
+<Step>
+
+### Le partager avec des équipes [#share-it-with-teams]
+
+**Toutes les équipes** par défaut, ou choisissez-en certaines. Une équipe sans lui ne peut pas
+ajouter un domaine que le certificat couvre. Changez-le plus tard avec **Équipes** sur sa ligne.
+
+</Step>
+<Step>
+
+### L'utiliser sur un domaine [#use-it-on-a-domain]
+
+Un nouveau domaine couvert par le certificat choisit **Votre propre certificat** tout seul. Pour un
+domaine existant, réglez son **Certificat** sur **Votre propre certificat**. Le champ indique
+lequel le couvre :
+
+```txt
+Covered by *.example.com, expires 3/12/2027
+```
+
+</Step>
+</Steps>
+
+Deplo l'installe sur chaque serveur qui sert un domaine qu'il couvre.
+
+## Renouveler un certificat [#renew-a-certificate]
+
+**Rien ne le renouvelle pour vous.** La liste avertit 21 jours avant l'expiration, et les
+administrateurs de l'instance reçoivent une alerte.
+
+Téléversez le certificat renouvelé avec **Ajouter un certificat**. S'il couvre les mêmes noms, il
+remplace l'ancien et garde ses équipes : rien d'autre à changer.
+
+## Bon à savoir [#good-to-know]
+
+- **Une équipe ne voit jamais la clé privée**, seulement les noms du certificat et sa date
+  d'expiration.
+- **Supprimer** un certificat seulement après avoir basculé ses domaines sur un autre : Deplo refuse
+  tant qu'un domaine l'utilise.
+- **Changer l'e-mail Let's Encrypt** redémarre le proxy sur chaque serveur, pendant quelques
+  secondes.
+
+Un problème ? Consultez [Domaines et TLS](/troubleshooting/domains-and-tls).

@@ -1,0 +1,122 @@
+---
+title: Ressourcen und Repliken
+description: Den Arbeitsspeicher und die CPU begrenzen, die eine App oder eine Datenbank nehmen darf, und mehrere Kopien einer App ausführen.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Limits verhindern, dass eine einzelne App ihren Server lahmlegt. Repliken führen mehrere Kopien einer
+App aus, und die Besucher werden auf sie verteilt.
+
+## Arbeitsspeicher- und CPU-Limit setzen [#set-a-memory-and-cpu-limit]
+
+<Steps>
+<Step>
+
+### Ressourcen öffnen [#open-resources]
+
+Öffne die App oder die Datenbank, dann **Einstellungen -> Ressourcen**.
+
+</Step>
+<Step>
+
+### Eine Größe wählen [#pick-a-size]
+
+**Nano** (256 MB, 0.25 CPU), **Micro** (512 MB, 0.5), **Klein** (1 GB, 1), **Mittel** (2 GB, 2) oder
+**Groß** (4 GB, 4). **Kein Limit** ist der Standard. Oder tippe dein eigenes **Speicherlimit** und
+**CPU-Limit** ein.
+
+<Image
+  src={`${basePath}/screenshots/resource-limits/01-size-tiles.png`}
+  alt="Die Größen-Kacheln mit aktueller Nutzung und dem vorgeschlagenen Limit"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Jedes Feld zeigt, was die App gerade nutzt, und ihre letzte Spitze. **Übernehmen** setzt eine
+vorgeschlagene Größe ein.
+
+</Step>
+<Step>
+
+### Speichern, dann erneut deployen [#save-then-redeploy]
+
+**Speichern** in der Leiste unten. Die Limits gelten ab dem nächsten Deployment.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Über ihrem Speicherlimit wird die App beendet und neu gestartet">
+Es sieht aus wie ein Absturz, ohne Fehler in den Logs. Setze das Limit über die echte Spitze der App
+und beobachte das [Monitoring](/guides/observability/monitoring), bevor du es enger machst.
+</Callout>
+
+## Erweiterte Limits [#advanced-limits]
+
+<Image
+  src={`${basePath}/screenshots/resource-limits/02-advanced-limits.png`}
+  alt="Erweiterte Limits: Prozesse, Dateien und Festplatte zusätzlich zu Arbeitsspeicher und CPU"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Feld | Was es begrenzt |
+| --- | --- |
+| **Speicherreservierung** | RAM, der für sie frei gehalten wird, wenn der Server ausgelastet ist |
+| **Swap-Limit** | Arbeitsspeicher plus Swap |
+| **CPU-Anteile** | Ihr Anteil an der CPU, wenn der Server ausgelastet ist. Standard `1024` |
+| **CPU-Bindung** | Auf welchen Kernen sie läuft, wie `0-3` |
+| **Prozesslimit** | Prozesse und Threads |
+| **Offene Dateien** | Offene Dateien. Erhöhe es bei "too many open files" |
+| **Benutzerprozesse** | Prozesse pro Benutzer |
+| **Gemeinsamer Speicher** | `/dev/shm`, standardmäßig 64 MB. Manche Datenbanken und Chromium brauchen mehr |
+| **Festplattenkontingent** | Ihre eigenen Dateien, nicht ihre Volumes. Funktioniert nur auf manchen Servern: Lass es leer, wenn deiner es nicht unterstützt |
+| **OOM-Priorität** | Wer zuerst beendet wird, wenn dem Server der Arbeitsspeicher ausgeht |
+
+## Mehrere Repliken ausführen [#run-several-replicas]
+
+<Steps>
+<Step>
+
+### Repliken setzen [#set-replicas]
+
+Öffne die App, dann **Einstellungen -> Erweitert -> Repliken**, und wähle 1 bis 10.
+
+</Step>
+<Step>
+
+### Erneut deployen [#redeploy]
+
+Die Kopien starten beim nächsten Deployment, alle auf dem Server der App. Ein Deployment braucht kurz
+den doppelten Arbeitsspeicher, während sie starten.
+
+</Step>
+</Steps>
+
+**Eine App, die Daten auf ihrer eigenen Festplatte hält, läuft als eine Kopie.** Mehr wird abgelehnt,
+wenn die App ein Volume, einen Bind oder einen [veröffentlichten Port](/guides/networking/published-ports)
+hat. Halte die Daten in einer [Datenbank](/guides/data/databases), um mehr auszuführen.
+
+Eine App, die sich einen Besucher im eigenen Arbeitsspeicher merkt, braucht **Jeden Besucher auf
+derselben Replik halten**, an derselben Stelle. Es erscheint ab mehr als einer Replik.
+
+Eine Compose-App setzt die Anzahl in ihrer eigenen Datei:
+
+```yaml
+services:
+  web:
+    image: ghcr.io/acme/web:1.4.0
+    deploy:
+      replicas: 3
+```
+
+## Gut zu wissen [#good-to-know]
+
+- **Bei einer Compose-App gelten die Limits für jeden Service.** Ein Limit aus der Compose-Datei gewinnt.
+- **MySQL und MariaDB brauchen etwa 512 MB.** Mit weniger können sie in einer Schleife neu starten.
+- **Unter Last kommen keine Repliken hinzu.** Die Anzahl ist die, die du setzt.
+
+Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.

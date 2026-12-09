@@ -1,0 +1,120 @@
+---
+title: MCP-Server
+description: Einen KI-Agenten wie Claude Code oder Cursor mit Deplo verbinden und wählen, was er tun darf.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Ein KI-Agent kann für dich eine App deployen, ihre Logs lesen oder eine Datenbank neu starten. Deplo
+spricht MCP unter `https://deplo.example.com/api/mcp`. Verbinde einen Agenten unter **Einstellungen ->
+KI-Agenten**, unter **Konto**.
+
+## Einen Agenten verbinden [#connect-an-agent]
+
+<Steps>
+<Step>
+
+### Den Agenten wählen [#pick-the-agent]
+
+Claude Code, Cursor, VS Code, Windsurf, Antigravity, Gemini CLI, Codex CLI oder **Etwas anderes** für
+jeden Client, der Streamable HTTP spricht. Hat das Team KI-Agenten ausgeschaltet, klicke zuerst auf
+**KI-Agenten für dieses Team aktivieren**.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/01-agent-picker.png`}
+  alt="Einstellungen -> KI-Agenten, Schritt 1: den Agenten wählen, den du verbindest"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Einen Token erstellen [#create-a-token]
+
+Wähle die **Berechtigungen**, dann klicke auf **Token erstellen**:
+
+- **MCP und KI-Agenten**, der Standard: liest das Team, startet Apps neu und deployt sie erneut.
+- **Agent-Einrichtung**: erstellt auch Projects, Apps und Datenbanken, für einen Agenten, der
+  [Deplo einrichtet](/getting-started/agent-setup).
+
+**Zugriff** leer gelassen erreicht jedes Team, mit dem du Agenten verbinden kannst. **Läuft ab** ist
+standardmäßig 90 Tage.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/02-permissions.png`}
+  alt="Schritt 2: der Token, den Deplo für den Agenten erstellt, seine Berechtigungen, Bereich und Ablauf"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Die Konfiguration einfügen [#paste-the-config]
+
+Kopiere, was die Seite zeigt, in den Agenten. Für Claude Code ist es ein Befehl:
+
+```bash
+claude mcp add --scope user --transport http Deplo https://deplo.example.com/api/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+Der Token wird **einmal** angezeigt. Du ersetzt einen in Claude Code? Führe vorher
+`claude mcp remove Deplo -s user` aus.
+
+</Step>
+<Step>
+
+### Den Agenten starten [#start-the-agent]
+
+Deplo wartet auf seinen ersten Aufruf: Starte den Agenten oder bitte ihn, seine Tools aufzulisten.
+
+</Step>
+</Steps>
+
+## Claude oder ChatGPT im Web verbinden [#connect-claude-or-chatgpt-on-the-web]
+
+Wähle **Claude** oder **ChatGPT**. Sie brauchen keinen Token:
+
+1. Füge `https://deplo.example.com/api/mcp` als benutzerdefinierten Connector hinzu. Die Seite zeigt, wo.
+2. Melde dich bei Deplo an, wenn du gefragt wirst. Schränke auf dem Zustimmungsbildschirm
+   **Berechtigungen** oder **Zugriff** ein, wenn du willst, dann klicke auf **Autorisieren**.
+
+Das Panel muss über HTTPS ausgeliefert werden. Der Token, der dabei entsteht, erscheint unter
+**Einstellungen -> API-Tokens** mit dem Namen des Clients. Um dem Client einen neuen zu geben, trenne
+ihn und verbinde ihn erneut.
+
+## Wählen, was ein Agent tun darf [#choose-what-an-agent-may-do]
+
+Ein Agent arbeitet nur, wenn alle drei es erlauben:
+
+| Schranke | Wo | Wenn sie aus ist |
+| --- | --- | --- |
+| **KI-Agenten erlauben** | **Einstellungen -> Allgemein** des Teams. Braucht **Team-Einstellungen verwalten** | Jeder Agent stoppt in diesem Team |
+| **KI-Agenten verbinden** | Eine Berechtigung in deiner Rolle | Keiner deiner Agenten erreicht dieses Team |
+| Die Berechtigungen des Tokens | **Einstellungen -> API-Tokens** | Der Agent kann diese Aktion nicht ausführen |
+
+Ein Token kann nie mehr als sein Inhaber, und kein Tool zeigt jemals ein Secret.
+
+Riskante Tools sind markiert, damit der Agent dich vorher fragen kann. Fragt deiner nicht, beschränke
+seinen Token auf das eine Project oder die eine App, die er braucht.
+
+## Verbundene Agenten sehen und entfernen [#see-and-remove-connected-agents]
+
+- **Einstellungen -> KI-Agenten -> N Agenten verbunden** listet deine, in jedem Team. **Bearbeiten**
+  ändert, was einer tun darf, **Entfernen** sperrt ihn sofort aus.
+- **Einstellungen -> API-Tokens** listet sie auch, mit **Token widerrufen**.
+- Team-Admins sehen nur Zahlen, unter **Einstellungen -> Mitglieder**. Um die Agenten von jemand
+  anderem auszusperren, nimm ihm **KI-Agenten verbinden** weg oder entferne ihn aus dem Team.
+
+## Gut zu wissen [#good-to-know]
+
+- **Ein Agent, mehrere Teams.** Er erreicht jedes Team in seinem **Zugriff**; nenne das Team, das du
+  meinst, und er wechselt.
+- **Jedes Tool**, mit der Berechtigung, die es braucht: [MCP-Tools](/api-reference/mcp-tools).
+
+Etwas klappt nicht? Sieh unter [Anmeldung und Zugriff](/troubleshooting/sign-in-and-access) nach.

@@ -1,0 +1,98 @@
+---
+title: Apps, Projects und Environments
+description: Was eine App, ein Ordner, ein Project und ein Environment sind und wann du was nutzt.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+import { HierarchyDiagram } from "@/components/diagrams/apps-projects-and-environments";
+
+Eine **App** ist das, was läuft. Ein **Ordner** gruppiert Apps. Ein **Project** ist ein Ordner, der in
+**Environments** aufgeteilt ist, jedes eine isolierte Kopie seiner Apps. Nichts davon ist Pflicht: Eine
+flache Liste von Apps ist ein ganz normales Setup.
+
+<HierarchyDiagram />
+
+## Was brauche ich [#which-one-do-i-want]
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/01-overview.png`}
+  alt="Die Übersicht mit Apps, Ordnern und Projects nebeneinander"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Situation | Nutze |
+| --- | --- |
+| Eine Handvoll Apps, von allem eine | Nichts. Lass sie auf der obersten Ebene |
+| "Diese sechs Apps gehören zur Marketing-Website" | Einen **Ordner** |
+| "Sara soll diese sechs verwalten und sonst nichts" | Einen **Ordner**, mit ihr geteilt |
+| "Staging und Produktion derselben drei Apps" | Ein **Project** mit zwei **Environments** |
+| "Jeder Pull Request soll seine eigene Kopie bekommen" | [Pull-Request-Vorschauen](/guides/networking/pull-request-previews) |
+
+## App [#app]
+
+Das, was du deployst: ein Repository, ein Image, ein Archiv oder eine Compose-Datei. Sie hat ihre
+eigenen Build-Einstellungen, Domains, Variablen, ihren Speicher und Deployment-Verlauf und liegt an
+genau einem Ort: auf der obersten Ebene, in einem Ordner oder in einem Environment eines Projects.
+
+Ihr **Slug** wird beim Erstellen aus dem Namen gebildet und ändert sich nie; er ist Teil der
+kostenlosen Adresse. Der Anzeigename kann sich ändern. Was ihr Status bedeutet, steht unter
+[Deploye deine erste App](/getting-started/first-app#good-to-know).
+
+## Ordner [#folder]
+
+Eine Gruppe von Apps mit Namen, Farbe und Inhaber. Ordner lassen sich verschachteln. Teile einen
+Ordner mit einem Mitglied, damit es verwalten kann, was darin liegt: siehe
+[Mitglieder](/guides/team/members).
+
+## Project [#project]
+
+Ein Ordner, dessen Apps nach Environment aufgeteilt sind. Ein Project liegt nie in einem anderen und
+enthält keine Ordner. Es hat keine eigene Seite: Du durchsuchst es in der Übersicht.
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
+  alt="Ein Project in der Übersicht gefiltert, mit seinen Environments und Apps"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Environment [#environment]
+
+Eine Kopie der Apps eines Projects, mit eigenen Containern, Adressen, Git-Branch und Variablen. Ein
+neues Project startet mit **Development**, **Preview** und **Production**. Benenne sie um oder füge
+weitere hinzu, bis zu zehn.
+
+Eine [geteilte Variable](/guides/configure/environment-variables), die auf ein Environment beschränkt
+ist, wird seinen Apps vorgeschlagen; jede App verknüpft sie trotzdem selbst.
+
+## Welche Apps sich gegenseitig erreichen [#which-apps-can-reach-each-other]
+
+Apps und verwaltete Datenbanken erreichen sich über den Namen, etwa `db-orders`:
+
+| Wo die beiden liegen | Über den Namen |
+| --- | --- |
+| Gleiches Environment, gleicher Server | Ja |
+| Beide außerhalb jedes Projects, gleiches Team, gleicher Server | Ja |
+| Gleiches Environment, verschiedene Server | Nein |
+| Verschiedene Environments, Projects oder Teams | Nein |
+
+**Ein Ordner ändert hier nichts.** Um Apps voneinander zu trennen, leg sie in verschiedene Environments.
+
+<Callout type="warn" title="Eine Vorschau erreicht deine Datenbank nicht">
+Eine Pull-Request-Vorschau hat ihr eigenes Netzwerk und erreicht deshalb die verwaltete Datenbank
+ihres Environments nicht. Nimm eine Datenbank in die Compose-Datei auf oder nutze eine mit einem
+[veröffentlichten Port](/guides/networking/published-ports).
+</Callout>
+
+## Gut zu wissen [#good-to-know]
+
+- **Wenn du einen Ordner löschst, bleiben seine Apps erhalten**, außer du entscheidest dich in der
+  Bestätigung anders.
+- **Eine App, die in ein anderes Team verschoben wird**, lässt Ordner, Project und geteilte Variablen
+  zurück. Siehe [App verschieben](/guides/configure/move).
+
+Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.

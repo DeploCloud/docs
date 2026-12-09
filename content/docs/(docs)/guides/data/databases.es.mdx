@@ -1,0 +1,140 @@
+---
+title: Bases de datos
+description: Crea un Postgres, MySQL, MariaDB, MongoDB o Redis gestionado en uno de tus servidores y conecta una App a él.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Una base de datos gestionada en uno de tus servidores: PostgreSQL, MySQL, MariaDB, MongoDB o Redis. Deplo
+la crea y le da logs, métricas, copias de seguridad y una consola. Están en **Almacenamiento ->
+Bases de datos**. Para ClickHouse, usa la [plantilla de ClickHouse](/guides/deploy/from-template).
+
+<Image
+  src={`${basePath}/screenshots/databases/01-storage-list.png`}
+  alt="Almacenamiento -> Bases de datos: cada base de datos gestionada con su motor y su cadena de conexión"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Crea una base de datos [#create-a-database]
+
+<Steps>
+<Step>
+
+### Elige el motor [#pick-the-engine]
+
+**Almacenamiento -> Bases de datos -> Nueva base de datos**. Escribe un **Nombre**, luego elige el **Motor** y la
+**Versión**.
+
+<Image
+  src={`${basePath}/screenshots/databases/02-create-dialog.png`}
+  alt="El diálogo Crear base de datos: motor, versión, credenciales y Environment"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Define la contraseña [#set-the-password]
+
+Deja las credenciales en blanco para que se generen, o haz clic en **Generar**. El nombre de usuario y el
+nombre de la base de datos ya no cambian después.
+
+</Step>
+<Step>
+
+### Elige el servidor y el Environment [#pick-the-server-and-the-environment]
+
+**Environment** es donde viven las Apps que la usan. Elige **Sin Environment** si no están en un
+Project.
+
+</Step>
+<Step>
+
+### Opcional: puerto del servidor [#optional-host-port]
+
+Activa **Exponer públicamente** solo si algo fuera del servidor la necesita. Requiere **Publicar
+puertos**, y puede esperar.
+
+</Step>
+</Steps>
+
+Haz clic en **Crear base de datos**.
+
+## Conecta una App a ella [#connect-an-app-to-it]
+
+En el **Resumen** de la base de datos, haz clic en **Apps conectadas -> Conectar App**, o en la App, **Variables
+-> Añadir -> Base de datos**. La App recibe una variable con la cadena de conexión, actualizada en cada
+deploy:
+
+```
+DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
+```
+
+Es `DATABASE_URL` para PostgreSQL, MySQL y MariaDB, `MONGODB_URI` para MongoDB y `REDIS_URL`
+para Redis. **Variables -> Añadir -> Base de datos -> Nueva base de datos** crea una junto a la App y
+la conecta de una vez.
+
+## El resumen [#the-overview]
+
+<Image
+  src={`${basePath}/screenshots/databases/03-database-overview.png`}
+  alt="El resumen de una base de datos: conexión, red, estado, datos y copias de seguridad"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+La tarjeta **Conexión** contiene la cadena de conexión (haz clic para mostrarla) y dos direcciones:
+
+- **Interna:** para las Apps del mismo Environment, en el mismo servidor.
+- **Pública:** `203.0.113.10:25432`, cuando **Exponer públicamente** está activado. La contraseña es su única protección.
+
+**Logs**, **Monitoreo** y **Copias de seguridad** funcionan como en una App. **Consola** abre la shell propia
+del motor, como `psql` o `redis-cli`.
+
+## Acciones, y cuáles borran datos [#actions-and-which-ones-delete-data]
+
+| Acción | Qué hace | Datos |
+| --- | --- | --- |
+| **Iniciar** / **Detener** / **Reiniciar** | Ciclo de vida del contenedor | se conservan |
+| **Volver a hacer deploy** | Recrea el contenedor con los mismos datos | se conservan |
+| **Reconstruir** | **Configuración -> Avanzado -> Zona de peligro**. Empieza de cero con una base de datos vacía, mismas credenciales | **se borran** |
+| **Eliminar** | Quita la base de datos, sus datos y **todas las copias de seguridad que tiene guardadas** | **se borran** |
+
+<Callout type="warn" title="Reconstruir es un restablecimiento de fábrica">
+La cadena de conexión sigue funcionando, así que todo parece estar bien y los datos ya no están.
+</Callout>
+
+## Configuración [#settings]
+
+<Image
+  src={`${basePath}/screenshots/databases/04-database-settings.png`}
+  alt="La configuración de la base de datos, donde la etiqueta del panel cambia sin tocar la cadena de conexión"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Página | Qué hay |
+| --- | --- |
+| **General** | Logo, nombre visible y la tarjeta **Servidor** |
+| **Conexión** | **Exponer públicamente** con el **Puerto del servidor**, y **Rotar contraseña** |
+| **Recursos** | Límites de CPU y memoria |
+| **Avanzado** | Versión, imagen personalizada, archivos de configuración como `postgresql.conf`, cron jobs, Zona de peligro |
+
+Para mover una base de datos a otro servidor o equipo, consulta [Mover](/guides/configure/move).
+
+## A tener en cuenta [#good-to-know]
+
+- **Una App llega a una base de datos por su nombre solo en el mismo Environment, en el mismo servidor.**
+  En cualquier otro caso, activa **Exponer públicamente**.
+- **Las vistas previas de las pull requests no reciben la variable.** Dales un [valor propio para la vista previa](/guides/configure/environment-variables#which-value-wins).
+- **Subir de versión mayor requiere un dump y una restauración.** PostgreSQL se niega a iniciar una nueva versión
+  mayor sobre datos más antiguos.
+
+¿Algo no va bien? Consulta [Datos, almacenamiento y copias de seguridad](/troubleshooting/databases-and-backups).

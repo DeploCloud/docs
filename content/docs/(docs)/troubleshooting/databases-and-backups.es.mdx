@@ -1,0 +1,116 @@
+---
+title: Datos, almacenamiento y copias de seguridad
+description: Soluciona datos de la App perdidos o que no se pueden escribir, la conexión y el arranque de las bases de datos, y las copias de seguridad y restauraciones fallidas.
+---
+
+Busca lo que ves en la App, la base de datos o la copia de seguridad, y aplica la solución que tiene al lado.
+
+## Los datos desaparecen en cada deploy [#the-data-disappears-on-deploy]
+
+Un contenedor arranca vacío en cada deploy. Monta la carpeta en la que escribe la App como **Volume** en
+**Configuración -> Almacenamiento** y vuelve a hacer deploy. Consulta [Almacenamiento persistente](/guides/configure/storage).
+
+## Permission denied dentro del contenedor [#permission-denied-inside-the-container]
+
+El usuario del contenedor no es el propietario de la carpeta.
+
+- **Un Volume:** haz que la imagen cree la carpeta con su propio usuario.
+- **Un Bind:** corrige el propietario de la carpeta en el servidor.
+
+Un **Bind** necesita **Vincular carpetas del servidor**, que un administrador de la instancia concede en **Configuración -> Usuarios**.
+
+## Una App no llega a su base de datos [#an-app-cannot-reach-its-database]
+
+| Comprobación | Solución |
+| --- | --- |
+| ¿Mismo Environment, mismo servidor? | Solo así la App la alcanza por nombre. Si no, mueve una de las dos, o activa **Exponer públicamente** |
+| `DATABASE_URL comes from orders. orders runs on another server than blog and is not publicly reachable.` | El deploy se detiene. Pon una junto a la otra, o activa **Exponer públicamente** |
+| ¿La variable está conectada? | Usa **Conectar App** en la tarjeta **Apps conectadas** de la base de datos. Un valor escrito o editado a mano no sigue una nueva contraseña ni una nueva dirección |
+| ¿Has vuelto a hacer deploy desde entonces? | Una variable se aplica en el siguiente deploy |
+| ¿La base de datos está en ejecución? | Lo dice su insignia. Iníciala |
+
+Consulta [Bases de datos](/guides/data/databases) y [No se puede resolver el host](/troubleshooting/deploys-and-builds#cannot-resolve-host).
+
+## La autenticación falla después de Rotar contraseña [#authentication-fails-after-rotate-password]
+
+La App conserva la contraseña antigua hasta que vuelve a hacer deploy. Una variable conectada toma la nueva en ese
+deploy; una escrita a mano hay que actualizarla antes.
+
+## El build no llega a la base de datos [#the-build-cannot-reach-the-database]
+
+Un build no está en la red privada de la App. Activa **Exponer públicamente**: el build recibe entonces la
+dirección pública.
+
+## Una base de datos no arranca [#a-database-does-not-start]
+
+- `Database is still provisioning - wait for it to finish before redeploying it.`: espera. ¿Atascada? El
+  servidor no pudo descargar la imagen, o está sin conexión.
+- **Justo después de crearla:** la alerta `Database db-main could not be set up` dice por qué.
+- **Después de bajar la Versión:** el motor no sabe leer los datos más recientes. Restaura una copia de seguridad en la versión
+  anterior.
+- **Después de un comando personalizado en Redis:** conserva `--requirepass`, o se queda sin contraseña y sus copias de seguridad
+  fallan.
+- **Después de un traslado:** `Moved db-main's data to edge-2, but its stack did not start there`. Vuelve a hacer deploy
+  de la base de datos.
+
+## Reconstruir eliminó los datos [#a-rebuild-removed-the-data]
+
+**Reconstruir** empieza de nuevo con una base de datos vacía, y la cadena de conexión sigue funcionando. Restaura una
+copia de seguridad. Para un cambio que conserve los datos, usa **Volver a hacer deploy**.
+
+## Se rechaza una configuración de la base de datos [#a-database-setting-is-refused]
+
+- **Eliminar:** `db-main was NOT deleted` significa que el servidor no ha confirmado que los datos ya no estén, o que no se
+  puede llegar a un destino de las copias. ¿El servidor desapareció para siempre? Marca **Eliminarla de Deplo de todos modos**.
+- **Environment:** bloqueado mientras haya Apps conectadas. **Desconectar todas las Apps**, cámbialo y vuelve a
+  conectarlas.
+- **Un archivo de configuración:** su ruta está dentro del directorio de datos del motor. Elige otra ruta.
+- **Transferir a otro equipo:** `already has a database named "orders"`. Cambia antes el nombre de una de las dos.
+
+## Falla la prueba de un destino de las copias [#a-backup-destination-test-fails]
+
+**Registro de conexión**, en el menú del destino, muestra el paso que falló.
+
+| Error | Solución |
+| --- | --- |
+| `write probe to bucket "backups"` | La clave es de solo lectura. Usa una que pueda escribir y eliminar |
+| `reach bucket "backups"` | Comprueba **Endpoint** y **Región** |
+| `bucket "backups" does not exist` | Nombre de bucket incorrecto, o una clave limitada a otro bucket |
+| `backup store path ... does not exist on this server` | Crea la carpeta en ese servidor, o deja **Carpeta** vacío |
+| `backup store path ... is not empty and holds no Deplo backups` | Apunta **Carpeta** a una carpeta vacía |
+| `backup store path ... is not initialized for Deplo` | **Probar conexión** prepara la carpeta |
+| Se rechaza una dirección privada | Un administrador de la instancia marca **Este bucket está en mi propia red** |
+
+## Falla una copia de seguridad [#a-backup-fails]
+
+- `eu-2 has 2.0 GB free, too little for this backup`: libera espacio en ese servidor, o elige otro
+  destino.
+- `edge-2, this backup's destination, is offline`: vuelve a poner el servidor en línea y luego **Hacer copia
+  ahora**.
+
+## Una copia de seguridad programada no dejó ninguna ejecución [#a-scheduled-backup-left-no-run]
+
+- `Nothing to back up yet for web`: sus datos aún no contienen ningún archivo. La primera ejecución después de que escriba alguno
+  lo recoge.
+- `Skipped a backup of web: it is not running on eu-1 right now`: iníciala.
+- **Una ejecución falló con `its archive holds no file of web's data`:** no hay nada que restaurar en ella. Las
+  demás se conservan.
+
+## Los datos no estaban en la copia de seguridad [#the-data-was-not-in-the-backup]
+
+La copia de seguridad de una App contiene sus Volumes y Files, no un Bind ni sus bases de datos. Programa también cada base de datos.
+Consulta [Copias de seguridad y restauración](/guides/data/backups-and-restore).
+
+## Falla una restauración [#a-restore-fails]
+
+- `this backup is not the one Deplo wrote`: el archivo cambió desde que se hizo la copia de seguridad. Elige otro
+  punto de restauración.
+- **Un archivo `.age`:** pega la clave de recuperación del destino que lo escribió. Consulta
+  [Guarda la clave de recuperación](/guides/data/backups-and-restore#save-the-recovery-key).
+- **Restaurar sigue en gris:** escribe exactamente el nombre de la App o de la base de datos.
+- **Falló una restauración de PostgreSQL:** no cambió nada, la base de datos está como estaba. Vuelve a ejecutarla.
+
+## Desaparecen copias de seguridad antiguas [#old-backups-are-disappearing]
+
+**Conservar** es un número de copias, no de días. `Keep 7` conserva las siete copias de seguridad más recientes y elimina las
+más antiguas después de cada ejecución correcta.

@@ -1,0 +1,143 @@
+---
+title: Umgebungsvariablen
+description: Die Variablen setzen, die deine App liest, Secrets verborgen halten und einen Wert mit mehreren Apps teilen.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+API-Schlüssel, Datenbank-URLs, `NODE_ENV`. Setze sie im Tab **Variablen** der App. Die App bekommt
+sie beim Build und zur Laufzeit.
+
+## Variablen hinzufügen [#add-variables]
+
+<Steps>
+<Step>
+
+### Variablen öffnen [#open-environment]
+
+Öffne die App, dann **Variablen**, und klicke auf **Hinzufügen**. Oben öffnet sich eine neue Zeile.
+
+<Image
+  src={`${basePath}/screenshots/environment-variables/01-app-variables.png`}
+  alt="Der Tab Variablen einer App mit ihren Variablen, Quellen und Secret-Werten"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Name und Wert eintippen [#type-the-name-and-the-value]
+
+Schalte **Secret** für Zugangsdaten ein. Um viele auf einmal hinzuzufügen, füge eine ganze `.env` in
+das Feld **Schlüssel** ein: Du bekommst einen Eintrag pro Zeile. **Speichern** in der Leiste
+unten fügt alle hinzu.
+
+<Image
+  src={`${basePath}/screenshots/environment-variables/02-add-dialog.png`}
+  alt="Der Dialog zum Hinzufügen von Umgebungsvariablen, Zeilen mit Schlüssel und Wert plus der Schalter Secret"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Erneut deployen [#redeploy]
+
+Variablen erreichen die App beim nächsten Deployment. Klicke im Hinweis **Änderungen noch nicht
+deployt** auf **Erneut deployen**.
+
+</Step>
+</Steps>
+
+Der Pfeil neben **Hinzufügen** bietet auch **Datenbank**, um den Connection-String einer
+[verwalteten Datenbank](/guides/data/databases) zu verbinden.
+
+## Klartext und Secret [#plain-and-secret]
+
+| | Klartext | Secret |
+| --- | --- | --- |
+| Wieder angezeigt | Ja | Nie |
+| Bearbeiten | Ja | Nein: Lösche es und füge es neu hinzu |
+| Typ ändern | Zu Secret, mit **Bearbeiten** oder **Zu Secrets machen** auf ausgewählten Zeilen | Nie zurück zu Klartext |
+
+Eine Klartext-Variable, die wie Zugangsdaten heißt, etwa `DB_PASSWORD`, bekommt ein Warnsymbol.
+
+## Eine Variable mit mehreren Apps teilen [#share-a-variable-with-several-apps]
+
+Ein Wert, etwa ein `SENTRY_DSN`, den mehrere Apps nutzen. Ändere ihn einmal, und jede App bekommt ihn
+bei ihrem nächsten Deployment.
+
+<Steps>
+<Step>
+
+### Erstellen [#create-it]
+
+**Variablen** in der Seitenleiste, Tab **Geteilt**, dann **Neue geteilte Variable**. **Secret** gilt
+für jede Zeile.
+
+<Image
+  src={`${basePath}/screenshots/shared-variables/01-variables-page.png`}
+  alt="Alle Variablen des Teams auf einer Seite, geteilte inklusive"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Wählen, wem sie angeboten wird [#pick-who-it-is-offered-to]
+
+| Bereich | Angeboten für |
+| --- | --- |
+| **Dieses Team** | Jede App im Team |
+| **Projects** | Die Apps der Projects, die du wählst, oder nur einiger ihrer Environments |
+| **Bestimmte Apps** | Die Apps, die du wählst. Der einzige Bereich, der sie ihnen sofort hinzufügt |
+
+</Step>
+<Step>
+
+### Zur App hinzufügen [#add-it-to-the-app]
+
+Im Tab **Variablen** der App der Pfeil neben **Hinzufügen**, dann **Geteilt**. Eine angebotene
+Variable erreicht nichts, bis eine App sie hinzufügt. Dann erneut deployen.
+
+<Image
+  src={`${basePath}/screenshots/shared-variables/03-used-in-an-app.png`}
+  alt="Der Tab Variablen einer App, in dem eine verknüpfte geteilte Variable ihre Quelle zeigt"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+</Steps>
+
+**Aus dieser App entfernen**, auf der Zeile, nimmt sie nur aus dieser App heraus. Eine geteilte
+Variable erstellen oder ändern braucht **Umgebungsvariablen verwalten** für das ganze Team.
+
+## Welcher Wert gewinnt [#which-value-wins]
+
+Ist ein Name an mehreren Stellen gesetzt, bekommt die App den ersten von:
+
+1. Einem **Vorschau-Override**, nur in einer [Pull-Request-Vorschau](/guides/networking/pull-request-previews).
+   Sie stehen im Abschnitt **Vorschau-Overrides** des Tabs **Variablen**.
+2. Einer **geteilten Variable**, die die App hinzugefügt hat.
+3. Der eigenen Variable der App.
+
+In einer Compose-App behält ein Schlüssel, den die Compose-Datei selbst setzt, den Compose-Wert.
+
+## Gut zu wissen [#good-to-know]
+
+- **Ein `Dockerfile`-Build sieht nur die Namen, die er deklariert**, mit `ARG`, wie
+  `ARG NEXT_PUBLIC_API_URL`. Jeder andere Build bekommt alle Variablen.
+- **Eine `.env.example` im Repository** listet ihre Namen oben im Tab, mit einem Warnsymbol, bis du
+  jedem einen Wert gibst.
+- **Eine Vorschau, die aus einem Fork gebaut wird**, bekommt nur die Klartext-Vorschau-Overrides.
+
+Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.

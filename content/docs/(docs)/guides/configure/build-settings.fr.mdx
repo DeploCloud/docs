@@ -1,0 +1,98 @@
+---
+title: Paramètres de build
+description: Corrigez un build qui choisit la mauvaise option ou échoue, avec la méthode de build, ses commandes et le port.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Deplo lit votre code et le compile tout seul. Quand il se trompe, corrigez-le dans la carte
+**Build**, dans **Paramètres -> Deploys** de l'App. Une image Docker ou une App Compose collée n'en a
+pas.
+
+## Modifier un paramètre de build [#change-a-build-setting]
+
+<Steps>
+<Step>
+
+### Trouvez le paramètre [#find-the-setting]
+
+| Le problème | Le paramètre |
+| --- | --- |
+| L'App se trouve dans un sous-dossier, comme `apps/web` | **Dossier racine**, dans la carte **Source** |
+| Deplo compile un `Dockerfile` ou un fichier Compose dont vous ne voulez pas | **Toujours compiler avec Railpack**, dans **Avancé** |
+| Le mauvais framework | **Framework** |
+| L'étape d'installation, de build ou de démarrage est erronée | **Commande d'installation**, **Commande de build** ou **Commande de démarrage**, dans **Avancé** |
+| Un site statique, servi depuis un dossier comme `dist` | **Dossier de sortie**, plus **Application monopage** pour le routage côté client, dans **Avancé** |
+| La mauvaise version de Node.js | **Version de Node.js**, dans **Avancé** |
+| La mauvaise version d'un autre langage | Une variable comme `RAILPACK_PYTHON_VERSION=3.13` |
+| L'App ne reçoit aucun trafic | **Port** |
+
+Une valeur saisie l'emporte sur la détection. Vide, la détection reprend la main.
+
+</Step>
+<Step>
+
+### Enregistrez, puis refaites le deploy [#save-then-redeploy]
+
+**Enregistrer** dans la barre du bas. Enregistrer ne fait pas de deploy : **Refaire le deploy** l'applique.
+
+</Step>
+</Steps>
+
+## Méthodes de build [#build-methods]
+
+Trois onglets en haut de la carte **Build** :
+
+| Onglet | Ce qu'il fait |
+| --- | --- |
+| **Automatique** (par défaut) | Compile votre `Dockerfile` s'il y en a un, sinon votre fichier Compose, sinon Railpack compile l'App |
+| **Dockerfile** | Compile votre `Dockerfile` tel quel. **Chemin du Dockerfile**, **Contexte de build**, et **Étape de build** pour une seule étape d'un fichier multi-stage, comme `runtime` |
+| **Compose** | Compile et démarre le fichier Compose de votre dépôt. Voir [Docker Compose](/guides/deploy/compose) |
+
+La carte indique ce qui a tourné en dernier, comme **Dernier deploy : Railpack**.
+
+## Le port [#the-port]
+
+Deplo envoie le trafic vers un port par App. Le framework le fixe :
+
+| Framework | Port | | Framework | Port |
+| --- | --- | --- | --- | --- |
+| Vite, Preact, Svelte | `4173` | | Astro | `4321` |
+| Angular | `4200` | | AdonisJS | `3333` |
+| Gatsby | `9000` | | Strapi | `1337` |
+| Eleventy, Vue | `8080` | | Tout le reste | `3000` |
+
+Si l'App écoute sur un autre port, comme `8080`, le deploy le trouve, y envoie le trafic et
+l'enregistre comme **Port**. Une App qui écoute seulement sur `127.0.0.1` échoue : faites-la écouter sur `0.0.0.0`.
+
+## Cache de build [#build-cache]
+
+<Image
+  src={`${basePath}/screenshots/build-settings/03-build-cache.png`}
+  alt="Le cache de build et l'endroit où tourne le build, dans Paramètres -> Avancé"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+**Paramètres -> Avancé**, la carte **Build et déclencheurs**. **Cache de build** est activé par défaut, donc seul
+le premier build est lent.
+
+- **Vider le cache** fait repartir le prochain deploy de zéro.
+- **Build sur** compile sur un autre serveur. Voir [Serveurs de build](/operations/servers/build-servers).
+
+## Captures des deploys [#deployment-screenshots]
+
+Après chaque deploy, Deplo prend une image du site pour la carte **Deploy de production**. Si une
+bannière de cookies la masque, survolez l'image et cliquez sur **Refaire la capture**.
+
+Pour le désactiver, utilisez **Paramètres -> Avancé -> Captures des deploys**. Cela supprime aussi celles
+déjà enregistrées.
+
+## Bon à savoir [#good-to-know]
+
+- **Railpack lit les variables `RAILPACK_*`** et un `railpack.json` dans le dépôt.
+- **La détection tourne à chaque deploy.** Un **Framework** que vous choisissez reste.
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

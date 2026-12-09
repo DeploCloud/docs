@@ -1,0 +1,116 @@
+---
+title: Dados, armazenamento e backups
+description: Resolva dados de App perdidos ou que não podem ser gravados, conexões e inicialização de bancos de dados, e backups e restaurações que falham.
+---
+
+Encontre o que você vê na App, no banco de dados ou no backup, depois aplique a solução ao lado.
+
+## Os dados somem a cada deploy [#the-data-disappears-on-deploy]
+
+Um contêiner começa vazio a cada deploy. Monte a pasta em que a App grava como **Volume** em
+**Configurações -> Armazenamento**, depois faça deploy de novo. Veja [Armazenamento persistente](/guides/configure/storage).
+
+## Permission denied dentro do contêiner [#permission-denied-inside-the-container]
+
+O usuário do contêiner não é o dono da pasta.
+
+- **Um Volume:** faça a imagem criar a pasta com o próprio usuário dela.
+- **Um Bind:** corrija o dono da pasta no servidor.
+
+Um **Bind** exige **Vincular pastas do servidor**, que um administrador da instância concede em **Configurações -> Usuários**.
+
+## Uma App não alcança o banco de dados dela [#an-app-cannot-reach-its-database]
+
+| Verificação | Solução |
+| --- | --- |
+| Mesmo Environment, mesmo servidor? | Só assim a App o alcança pelo nome. Se não, mova um dos dois, ou ative **Expor publicamente** |
+| `DATABASE_URL comes from orders. orders runs on another server than blog and is not publicly reachable.` | O deploy para. Mova um para perto do outro, ou ative **Expor publicamente** |
+| A variável está conectada? | Use **Conectar App** no card **Apps conectadas** do banco de dados. Um valor digitado ou editado à mão não acompanha uma nova senha ou um novo endereço |
+| Fez deploy de novo desde então? | Uma variável vale a partir do próximo deploy |
+| O banco de dados está rodando? | O selo dele diz. Inicie-o |
+
+Veja [Bancos de dados](/guides/data/databases) e [Não foi possível resolver o host](/troubleshooting/deploys-and-builds#cannot-resolve-host).
+
+## A autenticação falha depois de Trocar a senha [#authentication-fails-after-rotate-password]
+
+A App fica com a senha antiga até fazer deploy de novo. Uma variável conectada recebe a nova nesse
+deploy; uma digitada à mão precisa ser atualizada antes.
+
+## O build não alcança o banco de dados [#the-build-cannot-reach-the-database]
+
+Um build não fica na rede privada da App. Ative **Expor publicamente**: o build passa a receber o
+endereço público.
+
+## Um banco de dados não inicia [#a-database-does-not-start]
+
+- `Database is still provisioning - wait for it to finish before redeploying it.`: espere. Travado? O
+  servidor não conseguiu baixar a imagem, ou está offline.
+- **Logo depois de criá-lo:** o alerta `Database db-main could not be set up` diz o motivo.
+- **Depois de baixar a Versão:** o motor não consegue ler os dados mais novos. Restaure um backup na versão
+  antiga.
+- **Depois de um comando personalizado no Redis:** mantenha `--requirepass`, ou ele fica sem senha e os
+  backups dele falham.
+- **Depois de movê-lo:** `Moved db-main's data to edge-2, but its stack did not start there`. Faça deploy de novo
+  do banco de dados.
+
+## Recriar removeu os dados [#a-rebuild-removed-the-data]
+
+**Recriar** recomeça com um banco de dados vazio, e a string de conexão continua funcionando. Restaure um
+backup. Para uma mudança que mantém os dados, use **Fazer deploy de novo**.
+
+## Uma configuração do banco de dados é recusada [#a-database-setting-is-refused]
+
+- **Excluir:** `db-main was NOT deleted` significa que o servidor não confirmou que os dados foram apagados, ou que um
+  destino dos backups não está acessível. O servidor sumiu de vez? Marque **Excluir do Deplo mesmo assim**.
+- **Environment:** travado enquanto houver Apps conectadas. **Desconectar todas as Apps**, mude-o, conecte-as
+  de novo.
+- **Um arquivo de configuração:** o caminho dele está dentro da pasta de dados do motor. Escolha outro caminho.
+- **Transferir para outra equipe:** `already has a database named "orders"`. Renomeie um dos dois antes.
+
+## O teste de um destino dos backups falha [#a-backup-destination-test-fails]
+
+**Log de conexão**, no menu do destino, mostra a etapa que falhou.
+
+| Erro | Solução |
+| --- | --- |
+| `write probe to bucket "backups"` | A chave é somente leitura. Use uma que possa gravar e excluir |
+| `reach bucket "backups"` | Confira **Endpoint** e **Região** |
+| `bucket "backups" does not exist` | Nome do bucket errado, ou uma chave restrita a outro bucket |
+| `backup store path ... does not exist on this server` | Crie a pasta nesse servidor, ou deixe **Pasta** vazio |
+| `backup store path ... is not empty and holds no Deplo backups` | Aponte **Pasta** para uma pasta vazia |
+| `backup store path ... is not initialized for Deplo` | **Testar conexão** prepara a pasta |
+| Um endereço privado é recusado | Um administrador da instância marca **Este bucket está na minha própria rede** |
+
+## Um backup falha [#a-backup-fails]
+
+- `eu-2 has 2.0 GB free, too little for this backup`: libere espaço nesse servidor, ou escolha outro
+  destino.
+- `edge-2, this backup's destination, is offline`: coloque o servidor online de novo, depois **Fazer backup
+  agora**.
+
+## Um backup agendado não deixou nenhuma execução [#a-scheduled-backup-left-no-run]
+
+- `Nothing to back up yet for web`: os dados dela ainda não têm nenhum arquivo. A primeira execução depois que ela gravar algum
+  o inclui.
+- `Skipped a backup of web: it is not running on eu-1 right now`: inicie-a.
+- **Uma execução falhou com `its archive holds no file of web's data`:** não há nada para restaurar nela. As
+  outras são mantidas.
+
+## Os dados não estavam no backup [#the-data-was-not-in-the-backup]
+
+O backup de uma App contém os Volumes e os Files dela, não um Bind e não os bancos de dados dela. Agende também cada
+banco de dados. Veja [Backups e restauração](/guides/data/backups-and-restore).
+
+## Uma restauração falha [#a-restore-fails]
+
+- `this backup is not the one Deplo wrote`: o arquivo mudou desde que o backup rodou. Escolha outro
+  ponto de restauração.
+- **Um arquivo `.age`:** cole a chave de recuperação do destino que o gravou. Veja
+  [Guardar a chave de recuperação](/guides/data/backups-and-restore#save-the-recovery-key).
+- **Restaurar continua cinza:** digite exatamente o nome da App ou do banco de dados.
+- **Uma restauração do PostgreSQL falhou:** nada mudou, o banco de dados está como estava. Rode de novo.
+
+## Backups antigos estão sumindo [#old-backups-are-disappearing]
+
+**Manter** é uma quantidade, não dias. `Keep 7` mantém os sete backups mais recentes e remove os mais antigos
+depois de cada execução concluída.

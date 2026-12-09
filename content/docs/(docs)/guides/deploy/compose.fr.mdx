@@ -1,0 +1,100 @@
+---
+title: Faire le deploy d'un fichier Compose
+description: Collez un docker-compose.yml et faites tourner ses services comme une seule App, avec domaines, HTTPS, variables et sauvegardes.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Collez un `docker-compose.yml` pour faire tourner plusieurs conteneurs comme une seule App. Deplo ajoute les domaines, le HTTPS,
+les variables, le stockage et les sauvegardes.
+
+Le fichier est dans votre dépôt ? [Faites plutôt le deploy du dépôt](/guides/deploy/from-git) : Deplo
+lit le fichier à chaque deploy.
+
+## Faire le deploy d'un fichier Compose [#deploy-a-compose-file]
+
+<Steps>
+<Step>
+
+### Choisissez Compose [#pick-compose]
+
+**Ajouter -> App -> Compose**, puis **Suivant**.
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
+  alt="L'étape de source Compose de l'assistant"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Collez votre fichier [#paste-your-file]
+
+Cliquez sur **Écrire le compose** et collez-le. L'éditeur signale, au fil de la saisie, ce que Deplo modifie, ce qui demande
+une autorisation et ce qu'il refuse.
+
+</Step>
+<Step>
+
+### Choisissez le service qui reçoit le domaine [#pick-the-service-that-gets-the-domain]
+
+Deplo en coche un et le marque **Principal** : un service avec un port dont aucun autre service ne dépend,
+jamais une base de données. Cochez tout autre service qui a besoin de sa propre adresse.
+
+</Step>
+<Step>
+
+### Faites le deploy [#deploy]
+
+**Nom de l'App** vient du premier service, le serveur se trouve sous **Avancé**. Cliquez sur **Deploy**.
+
+</Step>
+</Steps>
+
+Modifiez le fichier plus tard dans **Paramètres -> Deploys**.
+
+## Ce que Deplo modifie ou refuse [#what-deplo-changes-or-refuses]
+
+| Dans votre fichier | Ce qui se passe |
+| --- | --- |
+| `ports:` | Demande **Publier des ports** |
+| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` et les autres clés au niveau du serveur | Demande **Lier des dossiers du serveur** |
+| Un chemin sur le serveur, comme `/srv/data` ou `../data`, ou un volume `external` | Demande **Lier des dossiers du serveur**. Un chemin `./data` est le dossier propre à l'App, et libre |
+| Les labels `traefik.*` | Demande **Configurer Traefik**. Les domaines sont routés sans eux |
+| `include:`, `extends:` depuis un autre fichier, `label_file:` | Refusé. Collez ce qu'ils apportent |
+| Un nom de service qu'une autre App ou base de données de l'Environment utilise, comme `db` | **Noms déjà utilisés** : **Renommer et faire le deploy** le renomme |
+| `container_name:`, `version:` | Retiré |
+
+Un administrateur de l'instance accorde ces trois droits dans **Paramètres -> Utilisateurs**. Voir
+[Autorisations](/reference/capabilities).
+
+**Un fichier Compose dans votre dépôt** est plus strict : les `ports:` ne sont pas ouverts, les clés qui demandent un droit
+sont refusées, et seuls les labels `traefik.*` de middleware sont gardés.
+
+## En quoi une App Compose diffère [#how-a-compose-app-differs]
+
+- **Chaque domaine nomme un service.** Modifiez-le dans **Domaines**.
+- **Pas de rollback.** Pour revenir en arrière, modifiez le fichier, puis **Refaire le deploy**.
+- **Refaire le deploy retélécharge chaque image**, donc une stack sur `:latest` se met à jour.
+- **Le stockage et les tâches cron nomment un service.**
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
+  alt="Paramètres -> Deploy d'une App Compose en cours d'exécution, avec 'Voir le compose complet'"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Bon à savoir [#good-to-know]
+
+- **Deux services sur un même nom d'hôte**, comme une interface sur `/` et son API sur `/api` : dans **Domaines**, ajoutez une
+  deuxième ligne avec le même nom d'hôte et un **Chemin** `/api`.
+- **Options compose supplémentaires**, dans **Paramètres -> Avancé**, ajoute des options comme `--wait` à
+  `docker compose up`. `-p`, `-f`, `--env-file` et `--project-directory` sont refusées.
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

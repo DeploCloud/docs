@@ -1,0 +1,142 @@
+---
+title: Variables d'environnement
+description: Définissez les variables que lit votre App, gardez les secrets cachés et partagez une valeur entre plusieurs Apps.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Clés d'API, URL de base de données, `NODE_ENV`. Définissez-les dans l'onglet **Variables** de l'App. L'App les reçoit
+au build et à l'exécution.
+
+## Ajouter des variables [#add-variables]
+
+<Steps>
+<Step>
+
+### Ouvrez Variables [#open-environment]
+
+Ouvrez l'App, puis **Variables**, et cliquez sur **Ajouter**. Une nouvelle ligne s'ouvre en haut.
+
+<Image
+  src={`${basePath}/screenshots/environment-variables/01-app-variables.png`}
+  alt="L'onglet Variables d'une App avec ses variables, leurs sources et les valeurs secrètes"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Saisissez le nom et la valeur [#type-the-name-and-the-value]
+
+Activez **Secret** pour un identifiant. Pour en ajouter plusieurs d'un coup, collez un `.env` entier dans le champ
+**Clé** : vous obtenez une ligne par ligne du fichier. **Enregistrer** dans la barre du bas les ajoute toutes.
+
+<Image
+  src={`${basePath}/screenshots/environment-variables/02-add-dialog.png`}
+  alt="La boîte de dialogue Ajouter des variables d'environnement, les lignes clé et valeur et l'interrupteur Secret"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Refaites le deploy [#redeploy]
+
+Les variables arrivent dans l'App au prochain deploy. Cliquez sur **Refaire le deploy** dans l'avis
+**Modifications en attente de deploy**.
+
+</Step>
+</Steps>
+
+La flèche à côté de **Ajouter** propose aussi **Base de données**, pour brancher la chaîne de connexion d'une
+[base de données gérée](/guides/data/databases).
+
+## Variables en clair et secrètes [#plain-and-secret]
+
+| | En clair | Secret |
+| --- | --- | --- |
+| Affichée de nouveau | Oui | Jamais |
+| Modifier | Oui | Non : supprimez-la et ajoutez-la de nouveau |
+| Changer le type | Vers secret, avec **Modifier** ou **Passer en secret** sur les lignes sélectionnées | Jamais de retour en clair |
+
+Une variable en clair dont le nom ressemble à un identifiant, comme `DB_PASSWORD`, reçoit une icône d'avertissement.
+
+## Partager une variable entre plusieurs Apps [#share-a-variable-with-several-apps]
+
+Une valeur, comme un `SENTRY_DSN`, que plusieurs Apps utilisent. Modifiez-la une fois et chaque App la reçoit à son
+prochain deploy.
+
+<Steps>
+<Step>
+
+### Créez-la [#create-it]
+
+**Variables** dans la barre latérale, l'onglet **Partagée**, puis **Nouvelle variable partagée**. **Secret** s'applique
+à chaque ligne.
+
+<Image
+  src={`${basePath}/screenshots/shared-variables/01-variables-page.png`}
+  alt="Toutes les variables de l'équipe sur une seule page, variables partagées comprises"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Choisissez à qui elle est proposée [#pick-who-it-is-offered-to]
+
+| Portée | Proposée à |
+| --- | --- |
+| **Cette équipe** | Chaque App de l'équipe |
+| **Projects** | Les Apps des Projects que vous choisissez, ou seulement de certains de leurs Environments |
+| **Apps précises** | Les Apps que vous choisissez. La seule portée qui la leur ajoute immédiatement |
+
+</Step>
+<Step>
+
+### Ajoutez-la à l'App [#add-it-to-the-app]
+
+Dans l'onglet **Variables** de l'App, la flèche à côté de **Ajouter**, puis **Partagée**. Une variable proposée
+n'atteint rien tant qu'une App ne l'ajoute pas. Ensuite, refaites le deploy.
+
+<Image
+  src={`${basePath}/screenshots/shared-variables/03-used-in-an-app.png`}
+  alt="L'onglet Variables d'une App, où une variable partagée liée affiche sa source"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+</Steps>
+
+**Retirer de cette App**, sur la ligne, la retire de cette App seulement. Créer ou modifier une variable
+partagée demande **Gérer les variables d'environnement** sur toute l'équipe.
+
+## Quelle valeur l'emporte [#which-value-wins]
+
+Quand un même nom est défini à plusieurs endroits, l'App reçoit la première de :
+
+1. Une **surcharge d'aperçu**, sur un [aperçu de pull request](/guides/networking/pull-request-previews)
+   seulement. Elles se trouvent dans la section **Surcharges d'aperçu** de l'onglet **Variables**.
+2. Une **variable partagée** que l'App a ajoutée.
+3. La variable propre à l'App.
+
+Dans une App Compose, une clé que le fichier compose définit lui-même garde la valeur du compose.
+
+## Bon à savoir [#good-to-know]
+
+- **Un build avec `Dockerfile` ne voit que les noms qu'il déclare** avec `ARG`, comme
+  `ARG NEXT_PUBLIC_API_URL`. Tout autre build reçoit toutes les variables.
+- **Un `.env.example` dans le dépôt** affiche ses noms en haut de l'onglet, avec une icône
+  d'avertissement, jusqu'à ce que vous donniez une valeur à chacun.
+- **Un aperçu compilé depuis un fork** reçoit seulement les surcharges d'aperçu en clair.
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

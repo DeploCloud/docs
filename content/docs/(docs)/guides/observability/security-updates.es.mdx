@@ -1,0 +1,110 @@
+---
+title: Actualizaciones de seguridad
+description: Mira qué Apps tienen fallos de seguridad que se pueden corregir, y corrige o ignora cada uno.
+---
+
+Deplo revisa los paquetes de cada App y base de datos en busca de fallos de seguridad conocidos, y te dice qué
+actualizar. Está activo en todos los equipos, a menos que un administrador de la instancia
+[lo desactive](/operations/anonymous-usage-statistics).
+
+## Qué ves [#what-you-see]
+
+- **Un banner en el Resumen de la App**, como "2 actualizaciones de seguridad disponibles", con **Detalles**.
+- **Un escudo en la tarjeta de la App**, junto a su punto de estado. Las bases de datos lo tienen en **Almacenamiento**, las
+  vistas previas de las pull requests en su fila.
+- **Un aviso arriba en el Resumen** que nombra cada App y base de datos por actualizar. **Mostrar estas
+  Apps** filtra la cuadrícula.
+- **Un aviso junto a tu avatar**. **Descartar** lo oculta hasta que aparece algo nuevo.
+- **Detalles** lista cada actualización y qué hacer. También está en el menú de la App (tres puntos, arriba
+  a la derecha) -> **Actualizaciones de seguridad**.
+
+Aquí solo cuentan **Usada en ataques** (ya explotada en ataques reales) y **Crítica**.
+Las **Importante** aparecen en **Menos urgentes**.
+
+## Cómo corregirlo [#how-to-fix-it]
+
+Detalles agrupa las actualizaciones en **Por aplicar**, **A la espera de los mantenedores de la imagen**, **Menos urgentes**,
+**Solo en la build** e **Ignoradas**, con qué hacer:
+
+| Qué dice Detalles | Qué hacer |
+| --- | --- |
+| Actualiza minimist a 1.2.6 en tu código | Sube la versión en `package.json` y haz push |
+| Lo incluye monaco-editor ← @payloadcms/ui: añade un override para dompurify 3.4.17 | [Añade un override](#add-an-override) y haz push |
+| Actualiza @payloadcms/richtext-lexical: la corrección de happy-dom es una nueva versión mayor, que un override podría romper | Actualiza el paquete que nombra tu App a una versión que traiga la corrección |
+| Solo se usa para hacer la build de la App: nunca se ejecuta | Nada urgente: viene de `devDependencies` |
+| Una build más reciente de esta imagen corrige 3 fallos conocidos: actualiza para obtenerla | Pulsa **Actualizar**. Una App vuelve a hacer deploy con la nueva build; una base de datos pregunta primero y luego se reinicia con sus datos |
+| La versión 1.60.2 está disponible y corrige 2 fallos conocidos | Cambia la versión de la imagen en **Configuración -> Deploys** |
+
+### Añade un override [#add-an-override]
+
+Un override hace que cada paquete que incluye una dependencia use la versión que eliges. Añádelo a
+`package.json`, instala para que el lockfile se actualice, y haz push:
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+<Tab value="bun">
+
+```json title="package.json"
+{ "overrides": { "dompurify": "3.4.17" } }
+```
+
+Luego ejecuta `bun install`.
+
+</Tab>
+<Tab value="pnpm">
+
+```json title="package.json"
+{ "pnpm": { "overrides": { "dompurify": "3.4.17" } } }
+```
+
+Luego ejecuta `pnpm install`.
+
+</Tab>
+<Tab value="npm">
+
+```json title="package.json"
+{ "overrides": { "dompurify": "3.4.17" } }
+```
+
+Luego ejecuta `npm install`.
+
+</Tab>
+</Tabs>
+
+## Ignora una actualización [#ignore-an-update]
+
+Para un fallo al que tu App no puede llegar, o uno que corrige tu próxima versión.
+
+<Steps>
+<Step>
+
+### Pulsa Ignorar [#press-ignore]
+
+En **Detalles**, pulsa **Ignorar** en la actualización.
+
+</Step>
+<Step>
+
+### Di por qué y durante cuánto tiempo [#say-why-and-for-how-long]
+
+Escribe el motivo y luego elige 30, 90 o 180 días.
+
+</Step>
+</Steps>
+
+- Pasa a **Ignoradas**, deja de contar y no avisa hasta entonces. **Actividad** registra quién,
+  hasta cuándo y por qué.
+- Cuando se acaba el plazo vuelve a contar. Un fallo **nuevo** en el mismo paquete aparece enseguida.
+- **Dejar de ignorar** lo devuelve al momento.
+
+Requiere **Ignorar actualizaciones de seguridad**. Los propietarios lo tienen; dáselo a un rol en
+[Configuración -> Roles](/guides/team/members#build-a-role).
+
+## A tener en cuenta [#good-to-know]
+
+- **Actualización de seguridad disponible** es una [alerta](/guides/observability/notifications-and-alerts), activa
+  por defecto, para Apps y bases de datos en ejecución.
+- **Justo después de un deploy**, Detalles muestra **Comprobando el nuevo deploy** durante más o menos un minuto.
+- **Solo se revisa lo que elegiste**: las dependencias de tu App y las imágenes que ejecutas, no los paquetes
+  del sistema dentro de una imagen.
+
+¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).

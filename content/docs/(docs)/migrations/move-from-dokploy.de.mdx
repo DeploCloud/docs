@@ -1,0 +1,77 @@
+---
+title: Umzug von Dokploy
+description: Hol eine Dokploy-Installation zu Deplo, Daten inklusive.
+---
+
+<Callout type="info" title="Beta">
+  Diese Funktion ist derzeit in der Beta bzw. experimentell und kann sich noch ändern. Für den
+  Produktivbetrieb wird sie nicht empfohlen. Probier sie aus und teile dein Feedback auf [unserem
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Die Schritte stehen unter [Migrationen](/migrations). Diese Seite behandelt, was speziell für Dokploy gilt.
+
+## API-Schlüssel erstellen [#create-an-api-key]
+
+<Steps>
+<Step>
+
+### API/CLI in Dokploy öffnen [#open-apicli-in-dokploy]
+
+**Settings -> Profile -> API/CLI**.
+
+</Step>
+<Step>
+
+### Schlüssel in diesem Dialog erstellen [#create-the-key-in-that-dialog]
+
+Nicht über die API von Dokploy: Ein so erstellter Schlüssel erlaubt zu wenige Anfragen für einen Import.
+
+</Step>
+<Step>
+
+### Einer pro Organisation [#one-per-organization]
+
+Ein Schlüssel liest nur eine Organisation. Jede ist ein eigener Lauf, nacheinander in die Warteschlange
+gestellt.
+
+</Step>
+</Steps>
+
+## Eine Dokploy-Maschine übernehmen [#take-over-a-dokploy-machine]
+
+Führe den Deplo-Installer darauf aus, wie unter [Diesen Server übernehmen](/migrations#take-over-this-server).
+Hak im Schritt **Übernehmen** das Kästchen **Ich habe keine weiteren Teams auf diesem Dokploy** an und
+tippe `dokploy` ein.
+
+Deplo entfernt Dokploy, seine Container und `/etc/dokploy`. Die Volumes deiner Apps bleiben auf der
+Festplatte.
+
+## Was zu was wird [#what-lands-as-what]
+
+| In Dokploy | In Deplo |
+| --- | --- |
+| Application mit einem Dockerfile | App, aus ihrem Repository gebaut, mit diesem Dockerfile |
+| Application mit Nixpacks, Railpack, Buildpacks oder statisch | App, mit **Railpack** gebaut |
+| Application aus einem Docker-Image | App, die dieses Image ausführt |
+| Compose-Service | Compose-App |
+| PostgreSQL, MySQL, MariaDB, MongoDB, Redis | Dieselbe Datenbank, mit ihren Daten |
+| Volumes und Verzeichnis-Mounts | Volumes, mit ihren Daten |
+| Datei-Mounts | Dateien unter **Speicher** |
+| Umgebungsvariablen | Die Variablen der App, alle im Klartext |
+| Project- und Environment-Variablen | Geteilte Variablen, mit den Apps verknüpft, die sie genutzt haben |
+| Domains, Basic Auth, Limits | Domains, **Zugriff**, **Ressourcen** |
+| Schedules | Cronjobs |
+| S3-Ziele und Backups | Backup-Ziele und Zeitpläne |
+
+## Was du prüfen solltest [#what-needs-a-look]
+
+- **Jede Variable kommt im Klartext an.** Dokploy kennt keine Secrets: Markiere sie in den **Variablen**
+  der App als **Secret**.
+- **Eine Compose-Datei, die in einem Git-Repository liegt**, kommt nicht mit. Füge sie ein.
+- **Bleibt zurück**, und steht im Bericht: LibSQL-Datenbanken, ein eigener Befehl bei einer Image-App
+  und eine Traefik-Middleware in der eigenen Datei einer App.
+
+Was für alle Quellen gilt, steht unter [Was du prüfen solltest](/migrations#what-needs-a-look).
+
+Etwas klappt nicht? Sieh unter [Migrationen](/troubleshooting/migrations) nach.

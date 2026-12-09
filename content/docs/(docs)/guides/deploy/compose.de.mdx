@@ -1,0 +1,102 @@
+---
+title: Eine Compose-Datei deployen
+description: Eine docker-compose.yml einfügen und ihre Services als eine App ausführen, mit Domains, HTTPS, Variablen und Backups.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Füge eine `docker-compose.yml` ein, um mehrere Container als eine App auszuführen. Deplo ergänzt die
+Domains, HTTPS, Variablen, Speicher und Backups.
+
+Die Datei liegt in deinem Repository? [Deploye stattdessen das Repository](/guides/deploy/from-git):
+Deplo liest die Datei bei jedem Deployment.
+
+## Eine Compose-Datei deployen [#deploy-a-compose-file]
+
+<Steps>
+<Step>
+
+### Compose wählen [#pick-compose]
+
+**Neu hinzufügen -> App -> Compose**, dann **Weiter**.
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
+  alt="Der Schritt mit der Quelle Compose im Assistenten"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Deine Datei einfügen [#paste-your-file]
+
+Klicke auf **Compose schreiben** und füge sie ein. Der Editor markiert schon beim Tippen, was Deplo
+ändert, was eine Berechtigung braucht und was es ablehnt.
+
+</Step>
+<Step>
+
+### Den Service wählen, der die Domain bekommt [#pick-the-service-that-gets-the-domain]
+
+Deplo hakt einen an und markiert ihn als **Primär**: einen Service mit einem Port, von dem kein
+anderer Service abhängt, nie eine Datenbank. Hake jeden weiteren Service an, der eine eigene Adresse
+braucht.
+
+</Step>
+<Step>
+
+### Deployen [#deploy]
+
+**App-Name** kommt vom ersten Service, der Server steht unter **Erweitert**. Klicke auf **Deployen**.
+
+</Step>
+</Steps>
+
+Bearbeite die Datei später unter **Einstellungen -> Deployments**.
+
+## Was Deplo ändert oder ablehnt [#what-deplo-changes-or-refuses]
+
+| In deiner Datei | Was passiert |
+| --- | --- |
+| `ports:` | Braucht **Ports veröffentlichen** |
+| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` und andere Schlüssel auf Host-Ebene | Braucht **Serverordner einbinden** |
+| Ein Pfad auf dem Server, wie `/srv/data` oder `../data`, oder ein `external`-Volume | Braucht **Serverordner einbinden**. Ein Pfad `./data` ist der eigene Ordner der App und frei |
+| `traefik.*`-Labels | Braucht **Traefik konfigurieren**. Domains funktionieren auch ohne sie |
+| `include:`, `extends:` aus einer anderen Datei, `label_file:` | Abgelehnt. Füge ein, was sie hereinholen |
+| Ein Service-Name, den eine andere App oder Datenbank im Environment nutzt, wie `db` | **Namen bereits vergeben**: **Umbenennen und deployen** benennt ihn um |
+| `container_name:`, `version:` | Entfernt |
+
+Ein Instanz-Admin vergibt die drei Rechte unter **Einstellungen -> Benutzer**. Siehe
+[Berechtigungen](/reference/capabilities).
+
+**Eine Compose-Datei in deinem Repository** ist strenger: `ports:` werden nicht geöffnet, Schlüssel,
+die ein Recht brauchen, werden abgelehnt, und nur Middleware-Labels `traefik.*` bleiben erhalten.
+
+## Wie sich eine Compose-App unterscheidet [#how-a-compose-app-differs]
+
+- **Jede Domain nennt einen Service.** Ändere das unter **Domains**.
+- **Kein Rollback.** Um zurückzugehen, bearbeite die Datei und klicke auf **Erneut deployen**.
+- **Erneut deployen zieht jedes Image neu**, ein Stack auf `:latest` wird also aktualisiert.
+- **Speicher und Cronjobs nennen einen Service.**
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
+  alt="Einstellungen -> Deployments einer laufenden Compose-App, mit 'Vollständiges Compose ansehen'"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Gut zu wissen [#good-to-know]
+
+- **Zwei Services auf einem Hostnamen**, wie eine UI auf `/` und ihre API auf `/api`: Füge unter
+  **Domains** eine zweite Zeile mit demselben Hostnamen und dem **Pfad** `/api` hinzu.
+- **Zusätzliche Compose-Optionen**, unter **Einstellungen -> Erweitert**, ergänzen
+  `docker compose up` um Optionen wie `--wait`. `-p`, `-f`, `--env-file` und `--project-directory`
+  werden abgelehnt.
+
+Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.

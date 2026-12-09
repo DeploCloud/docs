@@ -1,0 +1,124 @@
+---
+title: Actualización
+description: Actualiza Deplo y sus servidores con un clic, o deja que Deplo se actualice solo por la noche.
+---
+
+Una sola actualización lleva adelante Deplo y el agente de cada servidor. Está en **Configuración ->
+Deplo -> Actualizaciones**, solo para administradores de la instancia.
+
+Tus Apps siguen en ejecución. Solo el panel deja de estar disponible alrededor de un minuto: ni deploys ni
+logs.
+
+## Actualizar ahora [#update-now]
+
+<Steps>
+<Step>
+
+### Abre la pestaña Actualizaciones [#open-the-updates-tab]
+
+**Configuración -> Deplo -> Actualizaciones**. Un indicador en la barra superior muestra una nueva
+versión y abre esta pestaña. Se vuelve rojo y muestra **Corrección de seguridad** cuando la nueva
+versión corrige un fallo que tiene esta instancia.
+
+</Step>
+<Step>
+
+### Lee Antes de actualizar [#read-before-you-update]
+
+Una versión que necesita un paso por tu parte lo indica bajo **Antes de actualizar a v0.9.1**. Una
+versión así nunca se instala sola.
+
+</Step>
+<Step>
+
+### Verifica la versión (opcional) [#verify-the-release-optional]
+
+Cada imagen de Deplo está firmada. Con la [GitHub CLI](https://cli.github.com/) 2.49 o posterior:
+
+```bash
+gh attestation verify oci://ghcr.io/deplocloud/deplo:0.9.1 --repo DeploCloud/deplo
+```
+
+Cualquier cosa que no sea `Verification succeeded!`: no la ejecutes, y repórtalo mediante la
+[política de seguridad de Deplo](https://github.com/DeploCloud/deplo/security/policy).
+
+</Step>
+<Step>
+
+### Haz clic en Actualizar y confirma [#click-update-and-confirm]
+
+La confirmación indica la versión y los servidores que siguen: **¿Actualizar Deplo a v0.9.1 y
+luego sus 3 servidores?**
+
+</Step>
+<Step>
+
+### Espera alrededor de un minuto [#wait-about-a-minute]
+
+La página se recarga en la nueva versión. Los servidores siguen solos, uno a uno:
+`2 of 3 servers are on the latest version.`
+
+</Step>
+</Steps>
+
+## Actualizaciones automáticas [#automatic-updates]
+
+**Activadas por defecto.** Deplo instala solo cada nueva versión estable, por la noche. La pestaña
+indica cuándo: `v0.9.1 installs itself tomorrow at 02:00 (Europe/Rome).`
+
+- **Lo intenta a las 02:00, 03:00 y 04:00**, y se salta un intento mientras se compila un deploy,
+  o se ejecuta una copia de seguridad, una restauración, una limpieza o una migración.
+- **Una versión nueva espera un día.** Una que corrige un fallo de seguridad se instala la primera
+  noche.
+- **Las versiones canary nunca se instalan solas.** Esperan a **Actualizar**.
+
+El menú junto al interruptor **Actualizaciones automáticas**:
+
+| Opción | Qué hace |
+| --- | --- |
+| **Cambiar horario** | La hora del primer intento, y la zona horaria |
+| **Posponer una noche** | Se salta la próxima noche. Elígelo de nuevo para saltar otra más |
+
+Desactiva el interruptor para detener las actualizaciones automáticas. No se instala ni se
+restablece nada. Para gestionar tú mismo las actualizaciones en toda una instalación, define
+`DEPLO_AUTO_UPDATE=off`: consulta [Instaladores](/reference/installers).
+
+## Versiones estables o canary [#stable-or-canary-releases]
+
+**Canary releases**, en la misma pestaña, está desactivado por defecto.
+
+- **Desactivado:** solo se ofrecen versiones estables.
+- **Activado:** también las canary. Pueden tener errores: no son para producción.
+
+El interruptor no instala nada. Desactivarlo nunca te devuelve a la versión estable. Mientras está
+activado, las actualizaciones automáticas se pausan.
+
+## Si una actualización no se completó [#if-an-update-did-not-take]
+
+**Se revierte sola:** vuelve la versión anterior. La pestaña muestra
+**La actualización a Deplo v0.9.1 no se instaló**, con el motivo debajo.
+
+- **Actualizaciones automáticas** vuelve a intentarlo las noches siguientes, hasta 3, y luego
+  espera una versión más reciente. **Actualizar** la sigue instalando.
+- **Registro de actualizaciones**, junto a **Qué cambió**, indica qué pasó con cada actualización
+  y por qué.
+- **El agente de un servidor no se actualizó:** su línea en la pestaña indica por qué.
+  **Reintentar ahora** lo intenta de nuevo al momento.
+- **El panel no puede actualizarse solo:** la pestaña muestra **Deplo no pudo actualizarse**.
+  Ejecuta esto en la máquina en la que se ejecuta Deplo:
+
+```bash
+deplo update
+```
+
+## A tener en cuenta [#good-to-know]
+
+- **Deplo guarda un dump de su base de datos** en `/opt/deplo/backups` antes de cada
+  actualización. Está en el mismo disco: guarda también tu propia copia, consulta
+  [Recuperación](/operations/recovery).
+- **Alertas:** **Actualización de Deplo disponible**, **Corrección de seguridad de Deplo** y
+  **Actualización automática detenida** están activadas por defecto. Consulta
+  [Notificaciones y alertas](/guides/observability/notifications-and-alerts).
+- **Los agentes del servidor solo avanzan.** No hay downgrade ni versión que elegir.
+
+¿Algo no va bien? Consulta [Servidores y agentes](/troubleshooting/servers-and-agents).

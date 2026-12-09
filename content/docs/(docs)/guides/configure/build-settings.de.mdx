@@ -1,0 +1,100 @@
+---
+title: Build-Einstellungen
+description: Einen Build reparieren, der das Falsche wählt oder fehlschlägt, mit der Build-Methode, ihren Befehlen und dem Port.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Deplo liest deinen Code und baut ihn von selbst. Wenn dabei etwas schiefgeht, ändere es auf der Karte
+**Build**, unter **Einstellungen -> Deployments** der App. Ein Docker-Image oder eine eingefügte
+Compose-App hat keine.
+
+## Eine Build-Einstellung ändern [#change-a-build-setting]
+
+<Steps>
+<Step>
+
+### Die Einstellung finden [#find-the-setting]
+
+| Das Problem | Die Einstellung |
+| --- | --- |
+| Die App liegt in einem Unterordner, wie `apps/web` | **Stammverzeichnis**, auf der Karte **Quelle** |
+| Deplo baut ein `Dockerfile` oder eine Compose-Datei, die du nicht willst | **Immer mit Railpack bauen**, unter **Erweitert** |
+| Das falsche Framework | **Framework** |
+| Der Installations-, Build- oder Startschritt ist falsch | **Installationsbefehl**, **Build-Befehl** oder **Startbefehl**, unter **Erweitert** |
+| Eine statische Seite, ausgeliefert aus einem Ordner wie `dist` | **Ausgabeverzeichnis**, plus **Single-Page-Anwendung** für clientseitiges Routing, unter **Erweitert** |
+| Die falsche Node.js-Version | **Node.js-Version**, unter **Erweitert** |
+| Die falsche Version einer anderen Sprache | Eine Variable wie `RAILPACK_PYTHON_VERSION=3.13` |
+| Die App bekommt keinen Traffic | **Port** |
+
+Ein eingetippter Wert gewinnt gegen die Erkennung. Leer geht zurück zur Erkennung.
+
+</Step>
+<Step>
+
+### Speichern, dann erneut deployen [#save-then-redeploy]
+
+**Speichern** in der Leiste unten. Speichern deployt nicht: **Erneut deployen** wendet es an.
+
+</Step>
+</Steps>
+
+## Build-Methoden [#build-methods]
+
+Drei Tabs oben auf der Karte **Build**:
+
+| Tab | Was er macht |
+| --- | --- |
+| **Automatisch** (Standard) | Baut dein `Dockerfile`, wenn es eins gibt, sonst deine Compose-Datei, sonst baut Railpack die App |
+| **Dockerfile** | Baut dein `Dockerfile` so, wie es ist. **Dockerfile-Pfad**, **Build-Kontext** und **Build-Stage** für eine Stage einer Multi-Stage-Datei, wie `runtime` |
+| **Compose** | Baut und startet die Compose-Datei deines Repositorys. Siehe [Docker Compose](/guides/deploy/compose) |
+
+Die Karte zeigt, was zuletzt lief, etwa **Letztes Deployment: Railpack**.
+
+## Der Port [#the-port]
+
+Deplo schickt den Traffic an einen Port pro App. Das Framework legt ihn fest:
+
+| Framework | Port | | Framework | Port |
+| --- | --- | --- | --- | --- |
+| Vite, Preact, Svelte | `4173` | | Astro | `4321` |
+| Angular | `4200` | | AdonisJS | `3333` |
+| Gatsby | `9000` | | Strapi | `1337` |
+| Eleventy, Vue | `8080` | | Alles andere | `3000` |
+
+Lauscht die App auf einem anderen Port, wie `8080`, findet das Deployment ihn, schickt den Traffic
+dorthin und speichert ihn als **Port**. Eine App, die nur auf `127.0.0.1` lauscht, schlägt fehl: Lass
+sie auf `0.0.0.0` lauschen.
+
+## Build-Cache [#build-cache]
+
+<Image
+  src={`${basePath}/screenshots/build-settings/03-build-cache.png`}
+  alt="Der Build-Cache und wo der Build läuft, unter Einstellungen -> Erweitert"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+**Einstellungen -> Erweitert**, Karte **Build und Auslöser**. **Build-Cache** ist standardmäßig an,
+also ist nur der erste Build langsam.
+
+- **Cache leeren** lässt das nächste Deployment von Grund auf bauen.
+- **Bauen auf** baut auf einem anderen Server. Siehe [Build-Server](/operations/servers/build-servers).
+
+## Deployment-Screenshots [#deployment-screenshots]
+
+Nach jedem Deployment macht Deplo ein Bild der Seite für die Karte **Produktions-Deployment**. Wenn
+ein Cookie-Banner es verdeckt, fahre mit der Maus über das Bild und klicke auf **Screenshot neu
+erstellen**.
+
+Zum Ausschalten nutze **Einstellungen -> Erweitert -> Deployment-Screenshots**. Das löscht auch die
+gespeicherten.
+
+## Gut zu wissen [#good-to-know]
+
+- **Railpack liest `RAILPACK_*`-Variablen** und eine `railpack.json` im Repository.
+- **Die Erkennung läuft bei jedem Deployment.** Ein **Framework**, das du wählst, bleibt.
+
+Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.

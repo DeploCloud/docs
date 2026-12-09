@@ -1,0 +1,98 @@
+---
+title: Health checks e reinícios automáticos
+description: Confira se uma App realmente responde e deixe o Deplo reiniciá-la quando ela parar.
+---
+
+O Deplo pergunta a toda App com domínio se ela ainda responde, e a reinicia quando ela não responde.
+Isso vem ativado por padrão.
+
+## Definir seu próprio health check [#set-your-own-health-check]
+
+Seu próprio check decide o que "responder" quer dizer. Para uma App de imagem única.
+
+<Steps>
+<Step>
+
+### Ative [#turn-it-on]
+
+Abra a App, depois **Configurações -> Avançado**, e ative **Health check**.
+
+</Step>
+<Step>
+
+### Escolha o check [#pick-the-check]
+
+- **Requisição HTTP**: um **Caminho**, como `/healthz`. Qualquer status abaixo de 400 é saudável.
+  Preencha **Porta** só se o check responde em uma porta diferente da App.
+- **Comando**: uma linha de shell que sai com 0 quando está tudo bem, como `pg_isready -U app`.
+
+</Step>
+<Step>
+
+### Defina os tempos e salve [#set-the-timings-then-save]
+
+| Campo | O que significa | Padrão |
+| --- | --- | --- |
+| **Intervalo** | Segundos entre os checks | 30 |
+| **Tempo limite** | Segundos que um check pode levar, menos que o intervalo | 5 |
+| **Tentativas** | Falhas seguidas antes de a App ficar com problemas | 3 |
+| **Período de inicialização** | Segundos de tolerância enquanto a App inicia | 10 |
+
+**Salvar**. O check começa com o próximo deploy.
+
+</Step>
+</Steps>
+
+## O que é verificado [#what-gets-checked]
+
+| A App tem | O que o Deplo pergunta | Reiniciada depois de |
+| --- | --- | --- |
+| Um domínio, sem check próprio | `GET /` a cada 30 segundos. Qualquer resposta conta, um `404` também | 3 falhas seguidas |
+| O próprio health check | O seu check | **Tentativas** falhas seguidas |
+| Sem domínio, sem check | Nada | Só um crash a reinicia |
+
+Dê a um worker sem domínio um check de **Comando** para que ele seja reiniciado quando travar.
+
+## Lendo o resultado [#reading-the-result]
+
+O status aparece no selo da App, na Visão geral e em
+[Monitoramento](/guides/observability/monitoring).
+
+- **Saudável**: o último check foi respondido.
+- **Com problemas**: em execução, mas falhou checks suficientes seguidos.
+- **Iniciando**: dentro do período de inicialização.
+
+<Callout type="warn" title="Erro não quer dizer com problemas">
+**Erro** quer dizer que o último deploy falhou. Uma App pode estar com Erro e saudável ao mesmo
+tempo, porque a versão anterior continua servindo.
+</Callout>
+
+## Reinícios automáticos [#automatic-restarts]
+
+O Deplo reinicia uma App que cai ou para de responder, até que reiniciar claramente não ajude:
+
+| A App | O Deplo para de tentar depois de | Então |
+| --- | --- | --- |
+| Está no ar mas não responde | 5 reinícios em 30 minutos | A App continua rodando e mostra **Sem resposta · reinícios pausados** |
+| Cai | 10 reinícios em 30 minutos | A App é parada. **Logs** mostra **Parada**, com um botão **Iniciar** |
+
+Os reinícios pausados voltam depois do seu próximo deploy, de um reinício manual ou de 30 minutos
+sem nenhum check com falha. Um deploy também zera a contagem de crashes.
+
+Você recebe os alertas **O App parou de responder** no primeiro reinício, **O App ainda não responde**
+quando os reinícios pausam e **O App reinicia sem parar** quando uma App que cai é parada.
+[Atividade](/guides/team/activity) registra cada reinício por falta de resposta e cada parada.
+
+As duas chaves ficam em **Configurações -> Avançado** da App:
+
+- **Reiniciar quando parar de responder**: desative para uma App que é lenta para responder de
+  propósito. Vale a partir do próximo deploy.
+- **Proteção contra reinícios em loop**, também em um banco de dados: desative para deixar um
+  contêiner continuar caindo. Vale na hora.
+
+## Bom saber [#good-to-know]
+
+- **Uma App com problemas mantém o tráfego.** Um check nunca muda o roteamento.
+- **Cada réplica é verificada separadamente.** Uma réplica travada reinicia enquanto as outras servem.
+
+Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).

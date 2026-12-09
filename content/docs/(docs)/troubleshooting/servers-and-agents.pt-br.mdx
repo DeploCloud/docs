@@ -1,0 +1,201 @@
+---
+title: Servidores e agentes
+description: Resolva um servidor offline, inutilizável ou cheio, uma atualização, o instalador, alertas, cron jobs e o console.
+---
+
+Encontre o que o servidor ou o alerta diz. **Verificar se está pronto**, na página do servidor, diz o que corrigir.
+
+## O card ou a página do servidor diz [#the-server-card-or-page-says]
+
+| O que você vê | O que fazer |
+| --- | --- |
+| **Em preparação** | [O agente dele nunca se conectou](#a-server-is-stuck-provisioning) |
+| **Offline** | [A máquina está desligada ou offline](#a-server-is-offline) |
+| **Degradado** | O Docker não responde, ou o servidor não alcança o Deplo. O tooltip diz qual dos dois |
+| **Erro** | O tooltip diz o motivo. Em geral: [reinstale o agente do servidor](#a-server-agent-needs-to-be-reinstalled) |
+| **Desconhecido** | A leitura é antiga. **Verificar status** no menu do servidor |
+| `Unusable - it hasn't connected to Deplo yet` | [Ele não alcança o Deplo](#a-server-hasnt-connected-to-deplo-yet) |
+| `Unusable - reinstall its server agent`, **Agente antigo demais** | [Reinstale o agente do servidor](#a-server-agent-needs-to-be-reinstalled) |
+| `Unusable - Deplo is updating it`, `This server is being updated.` | Espere, ou **Tentar de novo agora** na página dele |
+
+Um servidor inutilizável recusa qualquer ação. As Apps dele continuam rodando.
+
+## Um servidor fica travado em preparação [#a-server-is-stuck-provisioning]
+
+O agente dele nunca se conectou. Na máquina, `journalctl -u deplo-agent -f` diz o motivo.
+
+| O que você vê | O que fazer |
+| --- | --- |
+| Nenhuma unit `deplo-agent` | O comando de instalação nunca rodou. Rode-o |
+| `bootstrap token has expired` ou `has already been used` | **Mostrar o comando de instalação** no menu do servidor dá um novo |
+| `Refusing to run an unverified binary` | O download foi alterado. Tente de novo, ou verifique se há um proxy |
+| `This machine is already connected to Deplo as a server.` | Use **Reinstalar o agente do servidor** nesse servidor em vez disso. Em uma máquina virtual copiada, adicione `--force` |
+| O agente roda, nada acontece | [Ele não alcança o Deplo](#a-server-hasnt-connected-to-deplo-yet) |
+
+## Um servidor está offline [#a-server-is-offline]
+
+A máquina está desligada ou perdeu a internet. As Apps dela continuam rodando. Ligue-a ou reconecte-a: nenhuma porta precisa
+estar aberta. Ainda offline? `journalctl -u deplo-agent -f` na máquina diz o motivo.
+
+## Um servidor ainda não se conectou ao Deplo [#a-server-hasnt-connected-to-deplo-yet]
+
+`This server can't reach Deplo at deplo.example.com. Check that it's connected to the internet.`
+Nada precisa ser reinstalado.
+
+- **Ligue ou reconecte a máquina.**
+- **A rede dela filtra o tráfego de saída:** libere `https://deplo.example.com` no proxy ou no
+  firewall.
+- **Ainda nada:** `journalctl -u deplo-agent -f` na máquina diz o motivo.
+
+## O agente de um servidor precisa ser reinstalado [#a-server-agent-needs-to-be-reinstalled]
+
+`This server can't be used until its server agent is reinstalled.` O agente dele é antigo demais para se conectar,
+ou ele foi [deixado para trás](#a-server-was-left-behind).
+
+Um administrador da instância clica em **Reinstalar o agente do servidor** no menu do servidor (três pontos, no canto superior direito) e
+roda o comando na máquina. O servidor volta como estava, incluindo as Apps.
+
+## Um servidor foi deixado para trás [#a-server-was-left-behind]
+
+Deixado para trás em uma atualização, ele fica inutilizável enquanto as Apps dele rodam. A página dele diz
+`Unusable - reinstall its server agent`: [reinstale-o](#a-server-agent-needs-to-be-reinstalled).
+
+## Um servidor estava desligado enquanto o endereço do painel mudou [#a-server-was-off-while-the-panels-address-changed]
+
+Ele encontra o painel pelo **Endereço reserva**, como `deplo-cb00710a.deplo.site`. Esse também estava
+desligado? [Reinstale o agente do servidor](#a-server-agent-needs-to-be-reinstalled).
+
+## Atualizar oferece uma versão mais antiga [#update-offers-an-older-version]
+
+`Deplo v0.9.1 has to come after v0.9.0, so Update installs v0.9.0 first.` Essa versão mais antiga é uma
+parada obrigatória. Clique em **Atualizar** como de costume: quando **Preparando a próxima atualização** sumir, a aba
+oferece a mais nova.
+
+## Uma atualização não foi instalada [#an-update-did-not-install]
+
+| A aba Atualizações diz | O que fazer |
+| --- | --- |
+| `The update to Deplo v0.9.1 did not install` | A versão anterior voltou. O motivo está logo abaixo. **Atualizar** tenta de novo |
+| **A atualização não foi concluída**, ou **O Deplo não conseguiu se atualizar** | Rode `deplo update` na máquina em que o Deplo roda |
+| O alerta **Atualização automática parada** | Três noites falharam. **Atualizar** ainda a instala |
+
+Veja [Atualização](/operations/update#if-an-update-did-not-take).
+
+## O agente de um servidor não foi atualizado [#a-servers-agent-did-not-update]
+
+A linha dele na aba Atualizações ou na página do servidor:
+
+| Ela diz | O que fazer |
+| --- | --- |
+| `Update failed, retrying in 4 min`, ou `(gave up after 24 h)` | Espere, ou **Tentar de novo agora** |
+| `Update stopped: the new server agent did not stay up` | **Tentar de novo agora**, ou espere a próxima versão |
+
+## O instalador para ou dá um aviso [#the-installer-stops-or-warns]
+
+| O que você vê | O que fazer |
+| --- | --- |
+| ``Docker Compose v2 (`docker compose`) is required but was not found.`` | Instale os pacotes do próprio Docker, não o `docker.io` da distribuição |
+| `Only 5 GB free on /.` | Ele precisa de 8 GB livres. Libere espaço ou aumente o disco |
+| Um aviso na etapa do agente do servidor | O painel está no ar. Rode o instalador de novo |
+| `Ports 80/443 are already in use on this host, NOT installing Traefik.` | As Apps ali não recebem tráfego. Pare o outro proxy, rode o comando de novo |
+
+## Adicionar servidor ou o comando dele falha [#add-server-or-its-command-fails]
+
+| O que você vê | O que fazer |
+| --- | --- |
+| `Deplo could not read the certificate its own address (https://deplo.example.com) serves` | O painel não alcança o próprio endereço. Confira o DNS e o acesso de saída dele |
+| `Deplo could not resolve the agent's binary` | O painel não alcança `github.com`. Restaure o acesso de saída dele |
+
+## Duas máquinas estão usando a identidade de um servidor [#two-machines-are-using-the-identity-of-a-server]
+
+Uma máquina virtual foi copiada com o agente dentro, e o Deplo recusa a cópia. Na cópia, rode o
+comando de instalação de um novo servidor.
+
+## O disco está quase cheio [#the-disk-is-almost-full]
+
+`eu-4's disk is 92% full. Biggest: shop (1.6 GB).`, ou `eu-4 is almost out of disk` em **Monitoramento**.
+Clique em **Liberar espaço em disco** no menu do servidor. Não liberou nada? Os dados ou as imagens das suas Apps enchem
+o disco: remova o que você não precisa mais, ou aumente o disco.
+
+## Um servidor está com pouca memória [#a-server-is-low-on-memory]
+
+`eu-4 is low on memory` em **Monitoramento**: ele usa 90% da memória ou mais.
+
+- **Encontre a App:** abra o servidor em **Monitoramento** e escolha **Memória**. **As que mais usam memória**
+  a lista.
+- **Limite-a:** dê a ela um [limite de memória](/guides/configure/resources-and-replicas). Passando dele, essa App
+  reinicia em vez de deixar o servidor inteiro lento.
+- **Abra espaço:** [mova-a para outro servidor](/guides/configure/move), ou adicione memória à máquina.
+
+## Um servidor está muito ocupado [#a-server-is-very-busy]
+
+`eu-4 is very busy` em **Monitoramento**: a CPU dele está em 90% ou mais. Um build faz isso por um minuto ou
+dois. Se durar:
+
+- **Encontre a App:** abra o servidor em **Monitoramento** e escolha **CPU**.
+- **Builds:** rode-os em um [servidor de build](/operations/servers/build-servers).
+- **Uma só App:** dê a ela um [limite de CPU](/guides/configure/resources-and-replicas), ou
+  [mova-a para outro servidor](/guides/configure/move).
+
+## Um deploy diz que o servidor ficou sem redes Docker [#a-deploy-says-the-server-has-run-out-of-docker-networks]
+
+Clique em **Liberar espaço em disco** no menu do servidor. Se o instalador disse
+`Docker is running 3 container(s), so it was NOT restarted.`, rode `systemctl restart docker` em um
+momento tranquilo.
+
+## Remover um servidor é recusado ou deixa coisas para trás [#removing-a-server-is-refused-or-leaves-things-behind]
+
+| O que você vê | O que fazer |
+| --- | --- |
+| **Remover servidor** continua desativado | Mova ou remova tudo o que o diálogo lista |
+| Uma App em vermelho, ainda copiando os dados | Espere, ou os dados dela ficam para trás |
+| Os contêineres dele continuam rodando | Rode na máquina, como root, o comando **Termine a limpeza em edge-2** |
+| O painel parou depois de `uninstall.sh --agent-only` | Isso removeu o proxy que o servia. Rode `install.sh` de novo |
+
+## Um servidor sumiu de vez [#a-server-is-permanently-gone]
+
+**Remover servidor** funciona sem a máquina. Para manter as Apps dele, recrie-as em um novo servidor e
+restaure antes os [backups](/guides/data/backups-and-restore) delas. Perdeu a máquina em que o Deplo roda? Veja
+[Recuperação](/operations/recovery#your-deplo-machine-is-gone).
+
+## O monitoramento mostra traços ou Sem dados [#monitoring-shows-dashes-or-no-data]
+
+- **Um servidor:** ele não está enviando dados. Confira o status dele.
+- **Uma App:** ela está parada, ou o servidor dela não está enviando dados.
+- **Todos os gráficos, depois que o Deplo reiniciou:** é normal.
+
+## Os alertas não chegam [#alerts-do-not-arrive]
+
+| O que você vê | O que fazer |
+| --- | --- |
+| **Enviar um teste** funciona, os alertas de verdade nunca chegam | O seletor de alertas do canal os deixa de fora, ou diz **Nenhum alerta escolhido** |
+| **Precisa configurar** | Preencha o campo obrigatório vazio |
+| **Enviar um teste** falha | A mensagem dele cita a causa |
+| Salvar um canal é recusado | Use uma URL HTTPS pública. Um endereço da rede local é recusado |
+| Nenhum alerta por e-mail | Confira o host SMTP, a porta, as credenciais e o remetente que o seu provedor espera |
+| **Peça a um admin para ativar os alertas no celular** | Alguém com **Gerenciar notificações** ativa os alertas no celular uma vez |
+| **Desativado nas configurações de Notificações** | Ative o canal **Push do navegador** em **Configurações -> Notificações** |
+
+## Um cron job não roda [#a-cron-job-does-not-run]
+
+| O que você vê | O que fazer |
+| --- | --- |
+| Toda execução **Pulado** | O contêiner está parado, ou a execução anterior nunca termina |
+| O contêiner não tem `bash` | Defina o **Shell** do job como `sh` |
+| Nenhum shell | Uma imagem distroless ou scratch não pode rodar cron jobs |
+| Funciona no Console, falha como job | Use caminhos absolutos, ou defina o que falta nas **Variáveis** do job |
+| As execuções terminam em **Desconhecido** | O Deplo perdeu o servidor durante a execução. Confira esse servidor |
+
+## O console não aparece ou um comando falha [#the-console-is-missing-or-a-command-fails]
+
+| O que você vê | O que fazer |
+| --- | --- |
+| Nenhum **Console** na barra lateral da App | Ative **Console** em **Configurações -> Avançado**, inicie a App, ou peça **Abrir o console de uma App** |
+| `! No shell in this container.` | Rode um binário que existe na imagem, sem pipes nem redirecionamentos |
+
+## Mover para outro servidor ou equipe não termina [#a-move-to-another-server-or-team-does-not-finish]
+
+| O que você vê | O que fazer |
+| --- | --- |
+| A App continua parada no novo servidor | O servidor antigo estava inacessível. Faça deploy de novo quando ele voltar, ou **Fazer deploy assim mesmo** sem os dados |
+| Uma transferência para outra equipe é recusada | Um administrador da instância adiciona essa equipe em **Quem pode fazer deploy** do servidor |

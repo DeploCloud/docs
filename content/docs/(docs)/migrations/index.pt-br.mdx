@@ -1,0 +1,167 @@
+---
+title: Migrações
+description: Venha para o Deplo a partir do Dokploy, do Coolify ou de outro Deplo, com os dados.
+---
+
+<Callout type="info" title="Beta">
+  Este recurso está em beta/experimental e sujeito a mudanças. Não é recomendado para produção.
+  Experimente e deixe o seu feedback no [nosso
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Um assistente lê o seu painel antigo pela API dele e o recria no Deplo: Projects, Apps, bancos de
+dados, domínios, variáveis, volumes, cron jobs e backups, com os dados.
+
+## Escolher uma origem [#pick-a-source]
+
+| Vindo de | O que o assistente pede |
+| --- | --- |
+| [Dokploy](/migrations/move-from-dokploy) | Uma chave de API por organização |
+| [Coolify](/migrations/move-from-coolify) | Um token por equipe |
+| [Outro Deplo](/migrations/move-from-another-deplo) | Um código de transferência, ou um token por equipe |
+
+## Escolher um caminho [#pick-a-route]
+
+| | De outro servidor | Assumir este servidor |
+| --- | --- | --- |
+| O Deplo roda em | Uma máquina sua | A máquina em que o painel antigo roda |
+| Você começa por | **Configurações -> Deplo -> Migrações** | O instalador |
+| As Apps vão para | Um servidor que você escolhe, por App | Esta máquina |
+| O painel antigo, depois | Continua lá, continua seu | Removido |
+
+Outro Deplo sempre segue o primeiro caminho.
+
+## Antes de começar [#before-you-start]
+
+- **Tire um snapshot de cada máquina de origem.** Depois de assumir uma, é o único jeito de
+  voltar.
+- **Root em cada máquina de origem**, para executar um comando. Nenhuma porta precisa estar
+  aberta nela.
+- **Disco livre onde as Apps chegam**, o suficiente para todos os dados delas.
+
+## Executar o assistente [#run-the-wizard]
+
+<Steps>
+<Step>
+
+### Conecte [#connect]
+
+**Configurações -> Deplo -> Migrações -> Outros painéis**. Informe o **Endereço do painel**
+antigo, como `http://203.0.113.10:3000`, e cole uma chave por equipe. Cada uma vai para a equipe
+com o mesmo nome, ou para uma nova.
+
+</Step>
+<Step>
+
+### Instale [#install]
+
+Execute cada comando mostrado como root na máquina de origem dele. A linha passa de **Aguardando
+o agente do servidor** para **Conectada**. O Deplo remove o agente de novo quando a execução
+termina.
+
+</Step>
+<Step>
+
+### Revise [#review]
+
+Marque o que vem junto e escolha o servidor em que cada App roda e faz o build (**Build de tudo
+em** define todos os builds de uma vez). Clique em **Iniciar a migração**. Você pode fechar a
+aba: um indicador em todas as páginas mostra o progresso.
+
+</Step>
+<Step>
+
+### Pessoas [#people]
+
+Os membros recebem links de cadastro de uso único e entram como membros comuns. Quem já tem uma
+conta aqui é adicionado à equipe.
+
+</Step>
+<Step>
+
+### Deploy [#deploy]
+
+Nenhum deploy é feito por você. Abra cada App, confira e clique em **Fazer deploy**. Depois
+aponte o DNS dos seus domínios para o novo servidor.
+
+</Step>
+</Steps>
+
+**Cada serviço que você marca para no painel antigo** quando a cópia dos dados dele começa.
+
+## Assumir este servidor [#take-over-this-server]
+
+<Steps>
+<Step>
+
+### Execute o instalador na máquina do painel antigo [#run-the-installer-on-the-old-panels-machine]
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+Ele encontra o Dokploy ou o Coolify e pergunta se o Deplo pode substituí-lo. Responda não e nada
+é instalado.
+
+</Step>
+<Step>
+
+### Abra o endereço que ele mostra [#open-the-address-it-prints]
+
+Crie a sua conta e escolha **Trazer seus dados** ou **Começar do zero**. Começar do zero exclui o
+painel antigo e tudo o que ele executa, e não pode ser desfeito.
+
+</Step>
+<Step>
+
+### Execute o assistente [#run-the-wizard-1]
+
+O endereço do painel já vem preenchido. Siga as [etapas acima](#run-the-wizard): tudo vai para
+esta máquina.
+
+</Step>
+<Step>
+
+### Assuma [#take-over]
+
+Abre quando todas as equipes tiverem chegado. Marque as caixas que ele mostra e digite o nome do
+painel antigo. O Deplo remove o painel antigo, mantém os dados das suas Apps no disco e passa
+para https sozinho.
+
+</Step>
+</Steps>
+
+## Voltar atrás [#back-out]
+
+- **Parar e desfazer**, em qualquer etapa, remove o que a execução criou aqui e inicia de novo os
+  serviços parados no painel antigo.
+- **Uma execução que falha não é desfeita.** Um serviço cujos dados não chegaram se recusa a
+  fazer deploy até você clicar em **Copiar os dados de novo** ou **Fazer deploy assim mesmo**.
+- **Ao assumir, antes de as portas mudarem**, **Cancelar e remover o Deplo** inicia o painel
+  antigo de novo e desinstala o Deplo. Depois disso, só o seu snapshot o traz de volta.
+
+## O que precisa de atenção [#what-needs-a-look]
+
+O relatório no final lista o que não veio. Os casos mais comuns:
+
+- **Senhas de registry e deploy keys do git** nunca vêm. Adicione o registry em
+  [Imagem Docker](/guides/deploy/docker-image) e uma [conexão Git](/guides/deploy/from-git).
+- **Valores que uma App salvou sozinha**, como uma URL do site guardada, mantêm o endereço antigo.
+  Strings de conexão com um banco de dados são reescritas.
+- **Nomes de host temporários** (`sslip.io`, `traefik.me`, `nip.io`) ganham um novo endereço
+  gratuito `deplo.site`. Os seus próprios domínios vêm como estão.
+- **Uma stack que acessa o host** (`privileged`, `network_mode: host`, dispositivos) precisa de
+  **Vincular pastas do servidor**, senão fica para trás.
+- **Mais de uma réplica** chega como uma só: aumente **Réplicas** nas configurações **Avançado**
+  da App.
+- **Estado fora da App**: uma entrada de cron do host, uma unit do systemd, um arquivo para o qual
+  nenhum mount aponta.
+
+## Bom saber [#good-to-know]
+
+- **Migrações anteriores**, no canto superior direito da aba, guarda o relatório e o log de cada
+  execução por 90 dias.
+- **Os cabeçalhos de segurança começam desativados** nos domínios de uma App movida. Ative-os em
+  [Domínios e HTTPS](/guides/networking/domains-and-https).
+
+Algo deu errado? Veja [Migrações](/troubleshooting/migrations).

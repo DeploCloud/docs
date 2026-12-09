@@ -1,0 +1,93 @@
+---
+title: Aperçus de pull request
+description: Chaque pull request ouverte reçoit sa propre copie de l'App en cours d'exécution, à sa propre URL.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Les relecteurs cliquent sur un lien au lieu de récupérer une branche. Chaque pull request ouverte sur la branche de l'App
+reçoit sa propre copie en cours d'exécution, supprimée quand la pull request se ferme. Son URL reste la même
+d'un build à l'autre.
+
+| | URL de l'aperçu |
+| --- | --- |
+| Par défaut | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, en HTTP simple |
+| Avec un **Domaine des aperçus** | `blog-pr-42.preview.example.com`, en HTTPS si vous l'activez |
+
+## Activer les aperçus [#turn-it-on]
+
+Les aperçus demandent une App qui fait son deploy depuis **GitHub**. Pour les autres sources, les paramètres s'affichent, désactivés.
+
+<Steps>
+<Step>
+
+### Ouvrez les paramètres des pull requests [#open-pull-request-settings]
+
+Ouvrez l'App, puis **Paramètres -> Pull requests**.
+
+</Step>
+<Step>
+
+### Activez les aperçus [#turn-on-previews]
+
+Activez **Deploy des pull requests**, puis **Enregistrer** dans la barre du bas.
+
+</Step>
+<Step>
+
+### Utilisez l'onglet [#use-the-tab]
+
+Un onglet **Pull requests** apparaît sur l'App.
+
+</Step>
+</Steps>
+
+## Paramètres [#settings]
+
+| Paramètre | Par défaut | Ce qu'il fait |
+| --- | --- | --- |
+| **Domaine des aperçus** | aucun | Une base comme `preview.example.com`, avec un enregistrement DNS wildcard `*.preview.example.com` qui pointe vers le serveur |
+| **HTTPS** | désactivé | Un certificat par aperçu. Demande un domaine des aperçus |
+| **Recompiler à chaque commit** | activé | Désactivé, seul **Refaire le deploy de l'aperçu** compile le dernier commit |
+| **Aperçus actifs** | 3 | Combien tournent en même temps, de 1 à 50. Au-delà, un nouvel aperçu arrête le moins actif |
+| **Port** | celui de l'App | Le port sur lequel un aperçu répond |
+| **Seulement les pull requests avec le label** | aucun | Un label par ligne. Seules les pull requests qui en portent un reçoivent un aperçu |
+| **Compiler les brouillons** | désactivé | Désactivé, un brouillon attend d'être prêt pour la relecture |
+| **Commenter la pull request** | activé | Publie l'URL sur la pull request et la tient à jour |
+| **Supprimer après** | 3 jours | Jours sans activité avant qu'un aperçu soit détruit, de 1 à 365 |
+| **Pull requests de forks** | Attendre l'approbation | Ou **Les ignorer**, ou **Les compiler automatiquement** |
+| **Serveur** | Comme l'App | Où tournent les aperçus, souvent une machine moins chère |
+
+**Seulement les pull requests avec le label** et toutes les lignes suivantes se trouvent sous **Avancé**.
+
+## L'onglet Pull requests [#the-pull-requests-tab]
+
+Chaque aperçu est une ligne, avec **Refaire le deploy de l'aperçu**, **Détruire l'aperçu** et **Ouvrir la pull request**.
+**Nouvel aperçu** en lance un à la main, brouillons compris.
+
+<Image
+  src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
+  alt="Les deploys d'aperçu dans l'historique, chacun sur l'URL de sa pull request"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Dans un aperçu, `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` et `DEPLO_PR_NUMBER` sont définies.
+
+## Pull requests de forks [#fork-pull-requests]
+
+Un aperçu venant d'un fork ne reçoit aucune des variables de l'App : donnez-lui ce dont il a besoin avec une
+[surcharge d'aperçu](/guides/configure/environment-variables#which-value-wins) en clair. Par défaut, il attend
+sur une ligne marquée **Approbation requise** jusqu'à ce que quelqu'un qui a **Gérer les aperçus de pull requests** clique sur
+**Vérifier et faire le deploy**.
+
+## Bon à savoir [#good-to-know]
+
+- **Un aperçu lit les variables de l'App.** Un `DATABASE_URL` écrit à la main le fait pointer vers la base de données de
+  production : définissez d'abord une [surcharge d'aperçu](/guides/configure/environment-variables#which-value-wins).
+- **Désactiver les aperçus détruit chaque aperçu actif** et ses données, après une confirmation.
+- **Chaque aperçu est une copie en cours d'exécution** qui utilise le CPU et la mémoire du serveur.
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

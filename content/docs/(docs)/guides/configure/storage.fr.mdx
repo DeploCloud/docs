@@ -1,0 +1,94 @@
+---
+title: Stockage persistant
+description: Gardez les fichiers téléversés, les données et les fichiers de configuration d'un deploy à l'autre avec un volume, un fichier ou un dossier du serveur.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Un conteneur démarre vide à chaque deploy. Pour garder des fichiers téléversés ou des données, montez du stockage dans
+**Paramètres -> Stockage** de l'App.
+
+| Type | À utiliser pour |
+| --- | --- |
+| **Volume** | Les fichiers téléversés et les données. Le choix habituel |
+| **File** | Un fichier de configuration que vous écrivez dans le navigateur, jusqu'à 1 MiB |
+| **Bind** | Un dossier qui existe déjà sur le serveur. Demande **Lier des dossiers du serveur** à un administrateur de l'instance |
+
+## Ajouter du stockage [#add-storage]
+
+<Steps>
+<Step>
+
+### Choisissez le type [#pick-the-kind]
+
+**Paramètres -> Stockage -> Ajouter du stockage**, puis **Volume**, **File** ou **Bind**.
+
+<Image
+  src={`${basePath}/screenshots/persistent-storage/02-add-storage.png`}
+  alt="Paramètres -> Stockage d'une App compilée sans rien de monté, où l'on ajoute un volume, un fichier ou un dossier du serveur"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Remplissez la source [#fill-in-the-source]
+
+- **Volume :** un **Nom**, comme `uploads`.
+- **File :** un **Chemin dans Files**, comme `config.toml`, puis son contenu.
+- **Bind :** le **Chemin sur le serveur**, comme `/srv/media`.
+
+</Step>
+<Step>
+
+### Indiquez le chemin dans l'App [#set-the-path-inside-the-app]
+
+Pour une App que Deplo compile, `uploads` suffit : il arrive dans `/app/uploads`. Pour une image Docker ou un
+service Compose, saisissez le chemin complet, comme `/var/lib/app`.
+
+Dans une App Compose, **Quel service utilise ces données ?** choisit le service.
+
+</Step>
+<Step>
+
+### Enregistrez [#save]
+
+Cliquez sur **Enregistrer**. Le stockage est monté au prochain deploy.
+
+</Step>
+</Steps>
+
+Cochez **Laisser l'App lire sans modifier (ro)** pour un montage en lecture seule.
+
+## Les lignes que vous n'avez pas ajoutées [#rows-you-did-not-add]
+
+- **Depuis docker-compose.yml :** ce que votre fichier compose monte. Modifiez-le dans le fichier compose.
+- **Déclaré par l'image** ou **Sans nom dans le fichier compose :** un dossier où l'image garde
+  des données, comme `/var/lib/postgresql/data`. Deplo le garde comme Volume pour qu'il survive à un deploy.
+
+<Image
+  src={`${basePath}/screenshots/persistent-storage/01-app-storage.png`}
+  alt="Paramètres -> Stockage d'une App Compose : les montages que déclare son propre fichier compose"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Ce que la suppression de l'App efface [#what-deleting-the-app-removes]
+
+| Type | Quand vous supprimez l'App |
+| --- | --- |
+| **Volume** | Effacé |
+| **File** | Effacé |
+| **Bind** | Laissé sur le serveur. Supprimez le dossier vous-même |
+
+## Bon à savoir [#good-to-know]
+
+- **Un deploy ne supprime jamais de données.** Retirer une ligne arrête son montage ; les données restent.
+- **Une sauvegarde d'App inclut ses Volumes et ses Files**, pas un Bind. Voir [Sauvegardes](/guides/data/backups-and-restore).
+- **Pour une base de données, créez une [base de données gérée](/guides/data/databases)**, pas un Volume.
+
+Un problème ? Consultez [Données, stockage et sauvegardes](/troubleshooting/databases-and-backups).

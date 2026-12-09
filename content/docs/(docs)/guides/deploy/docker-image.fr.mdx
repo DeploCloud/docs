@@ -1,0 +1,120 @@
+---
+title: Faire le deploy d'une image Docker
+description: Faites tourner une image déjà compilée, depuis Docker Hub, GitHub Container Registry ou n'importe quel registre.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Faites tourner une image déjà compilée, comme `nginx:1.27-alpine` ou `ghcr.io/acme/api:v2.3.1`. Rien
+n'est compilé, donc il n'y a pas de rollback : le tag est votre version.
+
+## Faire le deploy d'une image [#deploy-an-image]
+
+<Steps>
+<Step>
+
+### Saisissez l'image [#type-the-image]
+
+**Ajouter -> App -> Image Docker**, puis saisissez la référence. Les noms Docker Hub se complètent tout seuls,
+et un `:` liste les tags.
+
+<Image
+  src={`${basePath}/screenshots/docker-image/01-wizard-image.png`}
+  alt="L'étape de source Image Docker de l'assistant"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Vérifiez le port [#check-the-port]
+
+Deplo le lit dans l'image : `nginx` donne `80`. Une image qui n'en déclare aucun ou plusieurs, ou une
+image privée, reçoit `3000`. Corrigez-le dans **Avancé -> Port interne**.
+
+</Step>
+<Step>
+
+### Faites le deploy [#deploy]
+
+Cliquez sur **Deploy**.
+
+</Step>
+</Steps>
+
+**Mauvais port après le premier deploy ?** Dans l'onglet **Domaines** de l'App, modifiez le
+**Port de l'App** du nom d'hôte. Il s'applique sans refaire le deploy.
+
+## La configurer [#configure-it]
+
+La plupart des images lisent leurs réglages dans des variables d'environnement, dans l'onglet **Variables** de l'App. Pour
+les données, ajoutez un Volume dans **Paramètres -> Stockage** avec le chemin complet, comme `/var/lib/app`. Voir
+[Stockage persistant](/guides/configure/storage).
+
+## Images privées [#private-images]
+
+Ajoutez le registre une fois dans **Paramètres -> Registres -> Ajouter un registre**. Cela demande **Gérer les registres
+d'images**. Chaque App de l'équipe s'en sert pour télécharger les images, services Compose et images de base des `Dockerfile`
+compris.
+
+Créez d'abord un jeton en lecture seule chez le fournisseur, puis remplissez **Hôte du registre**, **Nom d'utilisateur** et
+**Jeton** :
+
+<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Other']}>
+<Tab value="GHCR">
+
+- **Hôte du registre** : `ghcr.io`
+- **Nom d'utilisateur** : votre nom d'utilisateur GitHub
+- **Jeton** : un personal access token (classic) avec `read:packages`
+
+<Callout type="warn" title="Jeton classic, pas fine-grained">
+Un jeton fine-grained n'a pas d'autorisation sur les packages : le téléchargement échoue avec `unauthorized`.
+</Callout>
+
+</Tab>
+<Tab value="Docker Hub">
+
+- **Hôte du registre** : `docker.io`
+- **Nom d'utilisateur** : votre nom d'utilisateur Docker Hub
+- **Jeton** : un personal access token avec **Read**, pas votre mot de passe
+
+</Tab>
+<Tab value="GitLab">
+
+- **Hôte du registre** : `registry.gitlab.com`, ou celui de votre propre instance
+- **Nom d'utilisateur** et **Jeton** : un deploy token avec `read_registry`
+
+</Tab>
+<Tab value="Other">
+
+Harbor, un registre cloud ou le vôtre : son hôte, et le compte en lecture seule qu'il délivre, comme un compte
+robot.
+
+</Tab>
+</Tabs>
+
+<Image
+  src={`${basePath}/screenshots/docker-image/02-registries.png`}
+  alt="Paramètres -> Registres, où se trouvent les identifiants d'une image privée"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Mettre à jour l'image [#update-the-image]
+
+**Paramètres -> Deploys**, carte **Source** : changez le tag, **Enregistrer**, puis **Refaire le deploy**.
+
+## Bon à savoir [#good-to-know]
+
+- **Fixez un tag**, pas `latest` : `latest` n'est téléchargé de nouveau que lorsque vous refaites le deploy.
+  [Mises à jour de sécurité](/guides/observability/security-updates) propose **Mettre à jour** quand un build plus récent
+  corrige une faille.
+- **Pour une base de données**, utilisez [Bases de données](/guides/data/databases).
+- **Plusieurs conteneurs ?** Utilisez [Compose](/guides/deploy/compose) ou un
+  [modèle](/guides/deploy/from-template).
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

@@ -1,0 +1,178 @@
+---
+title: Deploys et builds
+description: Résolvez un build ou un deploy qui échoue, une App qui ne répond pas, un push qui ne lance pas de deploy et un disque plein.
+---
+
+Trouvez ce que disent le log de build, l'App ou le panneau, puis appliquez la solution indiquée à côté.
+
+## Le build échoue [#the-build-fails]
+
+Les dernières lignes du log de build indiquent en général la solution. Les champs sont dans **Paramètres -> Deploys** :
+voir [Paramètres de build](/guides/configure/build-settings).
+
+| Dans le log de build | Solution |
+| --- | --- |
+| `No start command detected` | Renseignez **Commande de démarrage** |
+| `Railpack does not recognise this folder` | Renseignez **Dossier racine**, ou ajoutez un `Dockerfile` |
+| `Node.js 25 is not available` | Fixez une **Version de Node.js** publiée, ou la variable que le message nomme |
+| `The code needs Node 22 and the build used Node 20` | Choisissez une **Version de Node.js** dans cette plage |
+| `The repository's lockfile does not match its package.json` | Commitez un lockfile à jour, ou renseignez **Commande d'installation** |
+| `command not found` ou `Cannot find module` | Renseignez **Commande de build**, **Dossier racine** ou **Framework** |
+| `The build needed more than 2.9 GB of memory` | Faites le build sur un [serveur de build](/operations/servers/build-servers) plus gros |
+| `GitHub refused a download with its rate limit` | Connectez la [GitHub App](/guides/deploy/from-git), ou réessayez dans une heure |
+| `pull access denied` ou `unauthorized` | Ajoutez le [registre](/guides/deploy/docker-image#private-images). GHCR demande un token classic |
+
+**Chaque build est lent ?** Réactivez **Cache de build**, dans **Paramètres -> Avancé**.
+
+## Le build passe mais le deploy échoue [#the-build-passes-but-the-deploy-fails]
+
+L'App affiche **Erreur** jusqu'à ce qu'un deploy réussisse.
+
+| Dans le log de build | Solution |
+| --- | --- |
+| `keeps restarting` ou `stopped right after it started` | Elle plante au démarrage, en général à cause d'une variable manquante ou d'une base de données injoignable |
+| `The start command runs a program that is not in the image` | Corrigez **Commande de démarrage** |
+| `listens only on 127.0.0.1` | Faites écouter l'App sur `0.0.0.0` |
+| `never listened on port 3000` | Vérifiez qu'elle démarre un serveur web |
+| `was stopped: out of memory` | Augmentez sa [Limite de mémoire](/guides/configure/resources-and-replicas) |
+| `health check fails` | Vérifiez le chemin et le port du [health check](/guides/configure/health-checks) |
+
+## L'onglet Logs affiche un avis [#the-logs-tab-shows-a-notice]
+
+| Avis | Solution |
+| --- | --- |
+| `This container is in a restart loop` | L'erreur est dans la sortie ci-dessous |
+| `This container is running but failing its healthcheck` | Vérifiez le chemin, le port, et que `curl` ou `wget` est dans l'image |
+| `This container is not running` | Lisez ses dernières lignes, puis **Démarrer** |
+| `web has no container on the host`, ou **Pas encore de logs** | **Refaire le deploy** |
+| `Deplo stopped this container after 10 restarts` | Corrigez l'erreur, puis **Démarrer**. Voir [Redémarrages automatiques](/guides/configure/health-checks#automatic-restarts) |
+| **Ne répond pas · redémarrages en pause** | Lisez ses logs. Les redémarrages reprennent après votre prochain deploy |
+
+- **Redémarre sans aucune erreur :** elle dépasse sa **Limite de mémoire**. Augmentez-la.
+- **Vide alors que l'App tourne :** elle écrit ses logs dans un fichier. Écrivez-les sur stdout.
+
+## L'App ne répond pas [#the-app-does-not-answer]
+
+1. **L'adresse gratuite `deplo.site` fonctionne ?** Alors voir [Domaines et TLS](/troubleshooting/domains-and-tls).
+2. **Une image Docker répond 502 ?** Corrigez le **Port de l'App** du domaine dans **Domaines**.
+3. **Une App Compose ne répond rien ?** Vérifiez le **Conteneur** du domaine, et que le service a
+   `expose: ["3000"]`. Un service avec `network_mode:` ne peut pas avoir de domaine.
+
+## Impossible de résoudre l'hôte [#cannot-resolve-host]
+
+```text
+could not translate host name "orders-db" to address: Name or service not known
+```
+
+Ou le log de deploy dit `DATABASE_URL points at orders-db, which lives in Shop / Production and is
+not reachable from here`.
+
+Les Apps se joignent par leur nom seulement **dans le même Environment, sur le même serveur**. Placez l'une à côté de
+l'autre, ou utilisez un [port publié](/guides/networking/published-ports). Voir
+[Quelles Apps peuvent se joindre](/concepts/apps-projects-and-environments#which-apps-can-reach-each-other).
+
+## Un push ne lance pas de deploy [#a-push-does-not-start-a-deploy]
+
+- **Deploy à chaque push** est activé, sur la carte **Versions** de **Paramètres -> Deploys**.
+- Le push est sur la branche de la carte **Source**, et **Chemins surveillés** correspond à un fichier modifié.
+- `Deplo could not add the push webhook` sur la carte **Source** : elle liste les accès manquants du jeton,
+  et l'URL du webhook à ajouter à la main.
+- **Une simple URL Git** n'a pas de webhook : utilisez le deploy hook. Il répond `405` à un navigateur : envoyez un
+  `POST`. Voir [Deploys automatiques](/guides/configure/automatic-deployments#deploy-from-ci-with-a-deploy-hook).
+
+## Un dépôt manque ou ne se clone pas [#a-repository-is-missing-or-does-not-clone]
+
+| Ce que vous voyez | Solution |
+| --- | --- |
+| `No repositories accessible to this App.` | **Configurer l'accès aux dépôts sur GitHub**, et ajoutez-le |
+| `This repository will not clone` | Il est sorti de la sélection de la GitHub App : **Gérer**, dans son menu sur **Paramètres -> Git**, et ajoutez-le de nouveau |
+| `Deplo is missing access on GitHub` | **Mettre à jour sur GitHub**, puis acceptez le changement sur chaque installation |
+| `Authentication failed` pendant le clone | Le jeton a expiré. **Modifier** la connexion sur **Paramètres -> Git** avec un nouveau |
+| `This token is missing access` | Remplacez-le par un jeton qui a les [scopes nécessaires](/guides/deploy/from-git#what-the-token-needs) |
+| `commit 4abcdef is no longer in the repository` | Un force push l'a supprimé. Faites le deploy d'un autre commit |
+
+## Un deploy attend dans la file [#a-deploy-waits-in-the-queue]
+
+- **Un autre deploy tourne sur ce serveur.** Attendez, ou augmentez ses **Deploys simultanés** dans
+  [Paramètres du serveur](/operations/servers/settings). La file d'un serveur de build est partagée de la même façon.
+- **Le serveur est hors ligne.** Voir [Serveurs et agents](/troubleshooting/servers-and-agents).
+
+## No space left on device [#no-space-left-on-device]
+
+**Paramètres -> Serveurs**, le serveur, puis **Libérer de l'espace disque** dans son menu. Voir
+[Nettoyage Docker](/operations/servers/cleanup).
+
+Après un nettoyage, une App ne peut revenir en arrière que sur ses **Rollbacks conservés**, et un nouveau deploy télécharge de nouveau son
+image.
+
+## Enregistré, mais rien n'a changé [#saved-but-nothing-changed]
+
+Les variables, les paramètres de build, les ressources et le stockage s'appliquent au prochain deploy : cliquez sur **Refaire le deploy**.
+Toujours rien ? **Reconstruire de zéro**, dans **Paramètres -> Avancé**.
+
+## Une variable manque ou a la mauvaise valeur [#a-variable-is-missing-or-has-the-wrong-value]
+
+- **Ancienne valeur, ou aucune :** refaites le deploy. Une variable partagée doit aussi être ajoutée : **Variables**, la flèche
+  à côté de **Ajouter**, puis **Partagée**.
+- **Pas la valeur que Deplo affiche :** une surcharge d'aperçu, une variable partagée ou le fichier compose définit le
+  même nom. Voir [Quelle valeur l'emporte](/guides/configure/environment-variables#which-value-wins).
+- **Vide dans le navigateur :** seuls les noms préfixés, comme `NEXT_PUBLIC_` ou `VITE_`, y arrivent. Un
+  `Dockerfile` demande aussi une ligne `ARG`.
+
+## Rollback est grisé ou absent [#rollback-is-greyed-out-or-missing]
+
+- **Grisé :** il vous manque **Revenir en arrière sur des Apps**, ou il ne reste aucun build antérieur.
+- **Absent :** le deploy a échoué, est un aperçu ou est en ligne. Une image Docker ou une App Compose n'en a
+  pas.
+- `This deployment's image is no longer kept on the server` : augmentez
+  [Rollbacks conservés](/guides/configure/rollbacks#rollbacks-kept).
+
+**Le bug a survécu au rollback ?** Il est dans une variable ou dans les données : seul le code revient en arrière.
+
+## Répliques et limites de ressources [#replicas-and-resource-limits]
+
+- `An App that keeps data on its own disk runs one copy` : elle a un Volume, un Bind ou un port
+  publié. Déplacez les données vers une [base de données](/guides/data/databases).
+- `This server's Docker is older than version 25` : mettez à jour Docker sur ce serveur.
+- **Le deploy échoue sur l'option de stockage :** videz **Quota disque** dans **Paramètres -> Ressources**.
+
+## Compose et modèles [#compose-and-templates]
+
+| Ce que vous voyez | Solution |
+| --- | --- |
+| **Noms déjà utilisés** | **Renommer et faire le deploy** |
+| `web is already answered by Shop on that network` | Renommez le service ou son `hostname:` |
+| `traefik is a name Deplo's own infrastructure uses` | Renommez le service ou son `hostname:` |
+| Un deploy refusé avec `no longer has permission` | Quelqu'un qui a **Configurer Traefik** ou **Lier des dossiers du serveur** enregistre de nouveau le fichier |
+| `pull access denied` pour une image qui n'a jamais été dans un registre | Ajoutez `--pull missing` à **Options compose supplémentaires**, dans **Paramètres -> Avancé** |
+| Un conteneur d'un modèle redémarre sans cesse | Une variable obligatoire est vide. Lisez les logs de ce conteneur |
+
+## Erreurs de téléversement et du bouton Deploy [#upload-and-deploy-button-errors]
+
+La plupart des messages indiquent leur solution. Les autres :
+
+- `archive contains a symlink` : remplacez le lien par le vrai fichier.
+- `acme/app isn't a public GitHub repository, or it doesn't exist.` : rendez-le public, ou corrigez le
+  lien après `repo=`.
+
+## Aperçus de pull requests [#pull-request-previews]
+
+- **Pas d'onglet Pull requests :** activez **Deploy des pull requests**. L'App doit faire son deploy depuis GitHub.
+- **L'aperçu d'un fork ne fait jamais de deploy :** cliquez sur **Vérifier et faire le deploy** dans **Approbation requise**, ou vérifiez
+  **Pull requests de forks**.
+- **Gris et Arrêtée :** au-delà de **Aperçus actifs**. Seul **Refaire le deploy de l'aperçu** le relance.
+- **Disparu :** sa branche cible ou son label a changé, ou il est resté inactif au-delà de **Supprimer après**.
+- **Il écrit dans la base de données de production :** donnez à `DATABASE_URL` une surcharge d'aperçu.
+
+Voir [Aperçus de pull requests](/guides/networking/pull-request-previews).
+
+## Un port publié est refusé [#a-published-port-is-refused]
+
+- `port is already allocated` : les propres `ports:` d'une stack Compose, ou un programme que Deplo n'a pas démarré,
+  l'occupent.
+- **La section est en lecture seule :** un administrateur de l'instance accorde **Publier des ports** dans **Paramètres -> Utilisateurs**.
+
+## Les mises à jour de sécurité ne peuvent pas vérifier une image [#security-updates-cannot-check-an-image]
+
+`Its server is too low on disk space to check an image.` : lancez **Libérer de l'espace disque**. Toute autre
+raison : rien à faire, l'App n'est pas concernée.

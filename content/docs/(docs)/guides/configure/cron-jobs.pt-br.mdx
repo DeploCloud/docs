@@ -1,0 +1,121 @@
+---
+title: Cron jobs
+description: Execute um comando em um horário agendado dentro do contêiner de uma App ou de um banco de dados, e veja se funcionou.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Uma limpeza toda noite, um relatório às 6h, `php artisan schedule:run`. Um cron job executa um
+comando no contêiner em execução da App, com as variáveis dela, como o usuário do contêiner.
+
+## Ativar os cron jobs [#turn-on-cron-jobs]
+
+Os cron jobs vêm desativados por padrão, por App e por banco de dados.
+
+<Steps>
+<Step>
+
+### Ative [#turn-it-on]
+
+Abra a App ou o banco de dados, depois **Configurações -> Avançado**, e ative **Cron jobs**.
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
+  alt="A chave Cron jobs em Configurações -> Avançado"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Abra a aba [#open-the-tab]
+
+Uma aba **Cron jobs** aparece na App ou no banco de dados.
+
+</Step>
+</Steps>
+
+Desativar a chave mantém todos os jobs e não executa nenhum.
+
+## Criar um job [#create-a-job]
+
+<Steps>
+<Step>
+
+### Abra Novo cron job [#open-new-cron-job]
+
+Na aba **Cron jobs**, clique em **Novo cron job**.
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
+  alt="A janela Novo cron job: agendamento, fuso horário, próxima execução e comando"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Preencha [#fill-it-in]
+
+<TypeTable
+  type={{
+    Nome: { type: "text", description: "Você escolhe, para a lista." },
+    "Contêiner": { type: "select", description: "O serviço Compose em que rodar, para um stack com vários.", default: "O da App" },
+    Agendamento: { type: "cron expression", description: "Cinco campos, como 0 9 * * MON-FRI, ou @hourly, @daily, @weekly.", default: "0 3 * * *" },
+    "Fuso horário": { type: "zone", description: "Como Europe/Rome.", default: "o seu" },
+    Comando: { type: "text", description: "Executado pelo shell, então pipes e && funcionam. Nada interativo." },
+  }}
+/>
+
+**Avançado** tem o shell (`sh` ou `bash`), o **Tempo limite (minutos)** (60 por padrão),
+**Tentativas**, **Execuções mantidas** e **Variáveis** extras só para este job.
+
+</Step>
+<Step>
+
+### Crie e teste [#create-it-then-try-it]
+
+Clique em **Criar**, depois em **Executar agora** no job para conferir se funciona antes da primeira
+execução agendada.
+
+</Step>
+</Steps>
+
+## Ver se funcionou [#see-if-it-worked]
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
+  alt="Os cron jobs de uma App com o agendamento e o último resultado"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Abra um job para ver as execuções, cada uma com a sua saída.
+
+| Status | O que significa |
+| --- | --- |
+| **Em execução** | Rodando agora. **Tentando de novo** entre as tentativas |
+| **Concluído** | Saiu com o código 0 |
+| **Falhou** | Saiu com outro código |
+| **Tempo esgotado** | Atingiu o tempo limite. Aumente em **Avançado** se o comando precisar de mais tempo |
+| **Pulado** | Nunca começou: o contêiner estava parado, ou a última execução ainda estava rodando |
+| **Desconhecido** | O Deplo perdeu o rastro dela. O comando pode ter terminado ou não |
+| **Perdido: o servidor parou** | O servidor parou durante a execução, então ela pode ter ficado pela metade. O Deplo nunca a executa de novo: use **Executar agora** se for seguro |
+
+**Parar esta execução** para um comando em execução. Os alertas **Tarefa cron falhou** e
+**Tarefa cron concluída** ficam em [Notificações](/guides/observability/notifications-and-alerts).
+
+## Bom saber [#good-to-know]
+
+- **Um job roda sem um login shell.** Um comando que funciona no
+  [Console](/guides/observability/console) pode precisar de um caminho absoluto aqui.
+- **O job segue o contêiner**, então um novo deploy não o quebra.
+- **Criar ou executar um job exige Gerenciar cron jobs.**
+
+Algo deu errado? Veja [Servidores e agentes](/troubleshooting/servers-and-agents).

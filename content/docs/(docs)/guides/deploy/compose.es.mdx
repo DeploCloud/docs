@@ -1,0 +1,100 @@
+---
+title: Haz deploy de un archivo Compose
+description: Pega un docker-compose.yml y ejecuta sus servicios como una sola App, con dominios, HTTPS, variables y copias de seguridad.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Pega un `docker-compose.yml` para ejecutar varios contenedores como una sola App. Deplo añade los dominios, HTTPS,
+las variables, el almacenamiento y las copias de seguridad.
+
+¿El archivo está en tu repositorio? Mejor [haz deploy del repositorio](/guides/deploy/from-git): Deplo
+lee el archivo en cada deploy.
+
+## Haz deploy de un archivo Compose [#deploy-a-compose-file]
+
+<Steps>
+<Step>
+
+### Elige Compose [#pick-compose]
+
+**Añadir nuevo -> App -> Compose**, luego **Siguiente**.
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
+  alt="El paso del asistente con el origen Compose"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Pega tu archivo [#paste-your-file]
+
+Haz clic en **Escribir compose** y pégalo. Mientras escribes, el editor marca lo que Deplo cambia, lo que necesita
+un permiso y lo que rechaza.
+
+</Step>
+<Step>
+
+### Elige el servicio que recibe el dominio [#pick-the-service-that-gets-the-domain]
+
+Deplo selecciona uno y lo marca como **Principal**: un servicio con un puerto del que no depende ningún otro servicio,
+nunca una base de datos. Marca cualquier otro servicio que necesite su propia dirección.
+
+</Step>
+<Step>
+
+### Haz deploy [#deploy]
+
+El **Nombre de la App** sale del primer servicio, el servidor está en **Avanzado**. Haz clic en **Deploy**.
+
+</Step>
+</Steps>
+
+Edita el archivo más tarde en **Configuración -> Deploys**.
+
+## Qué cambia o rechaza Deplo [#what-deplo-changes-or-refuses]
+
+| En tu archivo | Qué pasa |
+| --- | --- |
+| `ports:` | Requiere **Publicar puertos** |
+| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` y otras claves a nivel de host | Requiere **Vincular carpetas del servidor** |
+| Una ruta en el servidor, como `/srv/data` o `../data`, o un volumen `external` | Requiere **Vincular carpetas del servidor**. Una ruta `./data` es la carpeta propia de la App, y es libre |
+| Etiquetas `traefik.*` | Requiere **Configurar Traefik**. Los dominios funcionan sin ellas |
+| `include:`, `extends:` desde otro archivo, `label_file:` | Rechazados. Pega lo que traen |
+| Un nombre de servicio que ya usa otra App o base de datos del Environment, como `db` | **Nombres ya en uso**: **Renombrar y hacer deploy** le cambia el nombre |
+| `container_name:`, `version:` | Se quitan |
+
+Un administrador de la instancia concede los tres permisos en **Configuración -> Usuarios**. Consulta
+[Permisos](/reference/capabilities).
+
+**Un archivo Compose en tu repositorio** es más estricto: los `ports:` no se abren, las claves que necesitan un permiso
+se rechazan, y solo se conservan las etiquetas `traefik.*` de middleware.
+
+## En qué se diferencia una App Compose [#how-a-compose-app-differs]
+
+- **Cada dominio apunta a un servicio.** Cámbialo en **Dominios**.
+- **Sin rollback.** Para volver atrás, edita el archivo y pulsa **Volver a hacer deploy**.
+- **Un nuevo deploy vuelve a descargar cada imagen**, así que un stack en `:latest` se actualiza.
+- **El almacenamiento y los cron jobs apuntan a un servicio.**
+
+<Image
+  src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
+  alt="Configuración -> Deploy de una App Compose en ejecución, con 'Ver el compose completo'"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## A tener en cuenta [#good-to-know]
+
+- **Dos servicios en un mismo hostname**, como una UI en `/` y su API en `/api`: en **Dominios**, añade una
+  segunda fila con el mismo hostname y una **Ruta** `/api`.
+- **Opciones extra de compose**, en **Configuración -> Avanzado**, añade opciones como `--wait` a
+  `docker compose up`. `-p`, `-f`, `--env-file` y `--project-directory` se rechazan.
+
+¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).

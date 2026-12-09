@@ -1,0 +1,117 @@
+---
+title: Serveur MCP
+description: Connectez un agent IA comme Claude Code ou Cursor à Deplo, et choisissez ce qu'il peut faire.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Un agent IA peut faire le deploy d'une App, lire ses logs ou redémarrer une base de données pour vous. Deplo parle MCP à
+`https://deplo.example.com/api/mcp`. Connectez un agent dans **Paramètres -> Agents IA**, sous
+**Compte**.
+
+## Connecter un agent [#connect-an-agent]
+
+<Steps>
+<Step>
+
+### Choisissez l'agent [#pick-the-agent]
+
+Claude Code, Cursor, VS Code, Windsurf, Antigravity, Gemini CLI, Codex CLI, ou **Autre chose**
+pour tout client qui parle Streamable HTTP. Si l'équipe a désactivé les agents IA, cliquez d'abord sur **Activer les agents IA
+pour cette équipe**.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/01-agent-picker.png`}
+  alt="Paramètres -> Agents IA, étape 1 : choisissez l'agent que vous connectez"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Créez un jeton [#create-a-token]
+
+Choisissez les **Autorisations**, puis cliquez sur **Créer le jeton** :
+
+- **MCP et agents IA**, par défaut : lit l'équipe, redémarre les Apps et refait leur deploy.
+- **Configuration d'agent** : crée aussi des Projects, des Apps et des bases de données, pour un agent qui
+  [configure Deplo](/getting-started/agent-setup).
+
+**Accès** laissé vide atteint toutes les équipes où vous pouvez connecter des agents. **Expire** vaut 90 jours par défaut.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/02-permissions.png`}
+  alt="Étape 2 : le jeton que Deplo crée pour l'agent, ses autorisations, sa portée et son expiration"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Collez la configuration [#paste-the-config]
+
+Copiez ce que la page affiche dans l'agent. Pour Claude Code, c'est une seule commande :
+
+```bash
+claude mcp add --scope user --transport http Deplo https://deplo.example.com/api/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+Le jeton n'est affiché **qu'une fois**. Vous en remplacez un dans Claude Code ? Lancez d'abord `claude mcp remove Deplo -s user`.
+
+</Step>
+<Step>
+
+### Démarrez l'agent [#start-the-agent]
+
+Deplo attend son premier appel : démarrez l'agent, ou demandez-lui de lister ses outils.
+
+</Step>
+</Steps>
+
+## Connecter Claude ou ChatGPT sur le web [#connect-claude-or-chatgpt-on-the-web]
+
+Choisissez **Claude** ou **ChatGPT**. Ils ne demandent pas de jeton :
+
+1. Ajoutez `https://deplo.example.com/api/mcp` comme connecteur personnalisé. La page indique où.
+2. Connectez-vous à Deplo quand c'est demandé. Sur l'écran de consentement, restreignez **Autorisations** ou **Accès** si
+   vous le souhaitez, puis cliquez sur **Autoriser**.
+
+L'interface de Deplo doit être servie en HTTPS. Le jeton ainsi créé apparaît dans **Paramètres -> Jetons d'API**
+sous le nom du client. Pour donner un nouveau jeton au client, déconnectez-le et connectez-le de nouveau.
+
+## Choisir ce qu'un agent peut faire [#choose-what-an-agent-may-do]
+
+Un agent ne fonctionne que si les trois le permettent :
+
+| Verrou | Où | Quand il est désactivé |
+| --- | --- | --- |
+| **Autoriser les agents IA** | **Paramètres -> Général** de l'équipe. Demande **Gérer les paramètres de l'équipe** | Tous les agents s'arrêtent dans cette équipe |
+| **Connecter des agents IA** | Une autorisation de votre rôle | Aucun de vos agents n'atteint cette équipe |
+| Les autorisations du jeton | **Paramètres -> Jetons d'API** | L'agent ne peut pas faire cette action |
+
+Un jeton ne fait jamais plus que son propriétaire, et aucun outil n'affiche jamais un secret.
+
+Les outils risqués sont signalés pour que l'agent puisse d'abord vous demander. Si le vôtre ne demande pas, limitez son jeton au
+seul Project ou à la seule App dont il a besoin.
+
+## Voir et retirer les agents connectés [#see-and-remove-connected-agents]
+
+- **Paramètres -> Agents IA -> N agents connectés** liste les vôtres, dans toutes les équipes. **Modifier** change
+  ce qu'un agent peut faire, **Retirer** le coupe immédiatement.
+- **Paramètres -> Jetons d'API** les liste aussi, avec **Révoquer le jeton**.
+- Les administrateurs de l'équipe ne voient que des nombres, dans **Paramètres -> Membres**. Pour couper les agents de quelqu'un d'autre,
+  retirez-lui **Connecter des agents IA** ou retirez-le de l'équipe.
+
+## Bon à savoir [#good-to-know]
+
+- **Un agent, plusieurs équipes.** Il atteint toutes les équipes de son **Accès** ; nommez l'équipe que vous visez
+  et il change d'équipe.
+- **Tous les outils**, avec l'autorisation que chacun demande : [Outils MCP](/api-reference/mcp-tools).
+
+Un problème ? Consultez [Connexion et accès](/troubleshooting/sign-in-and-access).

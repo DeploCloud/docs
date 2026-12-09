@@ -1,0 +1,121 @@
+---
+title: Recursos e réplicas
+description: Limite a memória e a CPU que uma App ou um banco de dados pode usar, e rode várias cópias de uma App.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Os limites impedem que uma App derrube o servidor. As réplicas rodam várias cópias de uma App, com
+os visitantes divididos entre elas.
+
+## Definir um limite de memória e CPU [#set-a-memory-and-cpu-limit]
+
+<Steps>
+<Step>
+
+### Abra Recursos [#open-resources]
+
+Abra a App ou o banco de dados, depois **Configurações -> Recursos**.
+
+</Step>
+<Step>
+
+### Escolha um tamanho [#pick-a-size]
+
+**Nano** (256 MB, 0.25 CPU), **Micro** (512 MB, 0.5), **Pequeno** (1 GB, 1), **Médio** (2 GB, 2) ou
+**Grande** (4 GB, 4). **Sem limite** é o padrão. Ou digite seu próprio **Limite de memória** e
+**Limite de CPU**.
+
+<Image
+  src={`${basePath}/screenshots/resource-limits/01-size-tiles.png`}
+  alt="Os blocos de tamanho com o uso ao vivo e o limite sugerido"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Cada campo mostra o que a App usa agora e o pico recente. **Aplicar** preenche um tamanho sugerido.
+
+</Step>
+<Step>
+
+### Salve e faça deploy de novo [#save-then-redeploy]
+
+**Salvar** na barra inferior. Os limites valem a partir do próximo deploy.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Acima do limite de memória, a App é encerrada e reiniciada">
+Parece um crash, sem nenhum erro nos logs. Defina o limite acima do pico real da App e acompanhe o
+[Monitoramento](/guides/observability/monitoring) antes de apertá-lo.
+</Callout>
+
+## Limites avançados [#advanced-limits]
+
+<Image
+  src={`${basePath}/screenshots/resource-limits/02-advanced-limits.png`}
+  alt="Limites avançados: processos, arquivos e disco além de memória e CPU"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Campo | O que limita |
+| --- | --- |
+| **Reserva de memória** | RAM reservada para ela quando o servidor está ocupado |
+| **Limite de swap** | Memória mais swap |
+| **Cotas de CPU** | A fatia de CPU dela quando o servidor está ocupado. Padrão `1024` |
+| **Núcleos fixos** | Em quais núcleos ela roda, como `0-3` |
+| **Limite de processos** | Processos e threads |
+| **Arquivos abertos** | Arquivos abertos. Aumente em caso de "too many open files" |
+| **Processos por usuário** | Processos por usuário |
+| **Memória compartilhada** | `/dev/shm`, 64 MB por padrão. Alguns bancos de dados e o Chromium precisam de mais |
+| **Cota de disco** | Os arquivos dela, não os volumes. Só funciona em alguns servidores: deixe vazio, a não ser que o seu suporte |
+| **Prioridade OOM** | Quem é encerrado primeiro quando o servidor fica sem memória |
+
+## Rodar várias réplicas [#run-several-replicas]
+
+<Steps>
+<Step>
+
+### Defina as réplicas [#set-replicas]
+
+Abra a App, depois **Configurações -> Avançado -> Réplicas**, e escolha de 1 a 10.
+
+</Step>
+<Step>
+
+### Faça deploy de novo [#redeploy]
+
+As cópias iniciam no próximo deploy, todas no servidor da App. Um deploy usa o dobro de memória por
+um instante enquanto elas iniciam.
+
+</Step>
+</Steps>
+
+**Uma App que guarda dados no próprio disco roda uma cópia só.** Mais do que isso é recusado quando a
+App tem um Volume, um Bind ou uma [porta publicada](/guides/networking/published-ports). Guarde os
+dados em um [banco de dados](/guides/data/databases) para rodar mais.
+
+Uma App que lembra um visitante na própria memória precisa de **Manter cada visitante na mesma
+réplica**, no mesmo lugar. A opção aparece com mais de uma réplica.
+
+Uma App Compose define o número no próprio arquivo:
+
+```yaml
+services:
+  web:
+    image: ghcr.io/acme/web:1.4.0
+    deploy:
+      replicas: 3
+```
+
+## Bom saber [#good-to-know]
+
+- **Em uma App Compose, os limites valem para cada serviço.** Um limite que o arquivo compose define vence.
+- **MySQL e MariaDB precisam de cerca de 512 MB.** Menos que isso pode fazê-los reiniciar em loop.
+- **Réplicas não são adicionadas sob carga.** O número é o que você define.
+
+Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).

@@ -1,0 +1,141 @@
+---
+title: Datenbanken
+description: Ein verwaltetes Postgres, MySQL, MariaDB, MongoDB oder Redis auf einem deiner Server erstellen und eine App damit verbinden.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Eine verwaltete Datenbank auf einem deiner Server: PostgreSQL, MySQL, MariaDB, MongoDB oder Redis.
+Deplo erstellt sie und gibt ihr Logs, Metriken, Backups und eine Konsole. Sie liegen unter **Speicher ->
+Datenbanken**. Für ClickHouse nutze die [ClickHouse-Vorlage](/guides/deploy/from-template).
+
+<Image
+  src={`${basePath}/screenshots/databases/01-storage-list.png`}
+  alt="Speicher -> Datenbanken: jede verwaltete Datenbank mit ihrer Engine und ihrem Connection-String"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Eine Datenbank erstellen [#create-a-database]
+
+<Steps>
+<Step>
+
+### Die Engine wählen [#pick-the-engine]
+
+**Speicher -> Datenbanken -> Neue Datenbank**. Tippe einen **Namen** ein, dann wähle die **Engine**
+und die **Version**.
+
+<Image
+  src={`${basePath}/screenshots/databases/02-create-dialog.png`}
+  alt="Der Dialog Datenbank erstellen: Engine, Version, Zugangsdaten und Environment"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Das Passwort setzen [#set-the-password]
+
+Lass die Zugangsdaten leer, um generierte zu bekommen, oder klicke auf **Generieren**. Benutzername
+und Datenbankname ändern sich danach nie mehr.
+
+</Step>
+<Step>
+
+### Server und Environment wählen [#pick-the-server-and-the-environment]
+
+**Environment** ist, wo die Apps liegen, die sie nutzen. Wähle **Kein Environment**, wenn sie in
+keinem Project sind.
+
+</Step>
+<Step>
+
+### Optional: Server-Port [#optional-host-port]
+
+Schalte **Öffentlich erreichbar machen** nur ein, wenn etwas außerhalb des Servers sie braucht. Das
+braucht **Ports veröffentlichen** und kann warten.
+
+</Step>
+</Steps>
+
+Klicke auf **Datenbank erstellen**.
+
+## Eine App damit verbinden [#connect-an-app-to-it]
+
+Klicke in der **Übersicht** der Datenbank auf **Verbundene Apps -> App verbinden**, oder in der App
+auf **Variablen -> Hinzufügen -> Datenbank**. Die App bekommt eine Variable mit dem
+Connection-String, die bei jedem Deployment aktuell gehalten wird:
+
+```
+DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
+```
+
+Sie heißt `DATABASE_URL` für PostgreSQL, MySQL und MariaDB, `MONGODB_URI` für MongoDB und
+`REDIS_URL` für Redis. **Variablen -> Hinzufügen -> Datenbank -> Neue Datenbank** erstellt eine neben
+der App und verbindet sie in einem Schritt.
+
+## Die Übersicht [#the-overview]
+
+<Image
+  src={`${basePath}/screenshots/databases/03-database-overview.png`}
+  alt="Die Übersicht einer Datenbank: Verbindung, Netzwerk, Zustand, Daten und Backups"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Die Karte **Verbindung** enthält den Connection-String (zum Anzeigen klicken) und zwei Adressen:
+
+- **Intern:** für Apps im selben Environment, auf demselben Server.
+- **Öffentlich:** `203.0.113.10:25432`, sobald **Öffentlich erreichbar machen** an ist. Das Passwort ist ihr einziger Schutz.
+
+**Logs**, **Monitoring** und **Backups** funktionieren wie bei einer App. **Konsole** öffnet die
+eigene Shell der Engine, wie `psql` oder `redis-cli`.
+
+## Aktionen, und welche Daten löschen [#actions-and-which-ones-delete-data]
+
+| Aktion | Was sie macht | Daten |
+| --- | --- | --- |
+| **Starten** / **Stoppen** / **Neu starten** | Lebenszyklus des Containers | bleiben |
+| **Erneut deployen** | Erstellt den Container mit denselben Daten neu | bleiben |
+| **Neu aufbauen** | **Einstellungen -> Erweitert -> Gefahrenzone**. Fängt mit einer leeren Datenbank neu an, gleiche Zugangsdaten | **gelöscht** |
+| **Löschen** | Entfernt die Datenbank, ihre Daten und **jedes Backup, das sie gespeichert hat** | **gelöscht** |
+
+<Callout type="warn" title="Neu aufbauen ist ein Zurücksetzen auf Werkseinstellungen">
+Der Connection-String funktioniert weiter, also sieht alles gut aus, und die Daten sind weg.
+</Callout>
+
+## Einstellungen [#settings]
+
+<Image
+  src={`${basePath}/screenshots/databases/04-database-settings.png`}
+  alt="Die Einstellungen der Datenbank, wo sich der Name im Dashboard ändert, ohne den Connection-String anzufassen"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Seite | Was dort ist |
+| --- | --- |
+| **Allgemein** | Logo, Anzeigename und die Karte **Server** |
+| **Verbindung** | **Öffentlich erreichbar machen** mit dem **Server-Port**, und **Passwort rotieren** |
+| **Ressourcen** | CPU- und Arbeitsspeicherlimits |
+| **Erweitert** | Version, eigenes Image, Konfigurationsdateien wie `postgresql.conf`, Cronjobs, Gefahrenzone |
+
+Um eine Datenbank auf einen anderen Server oder in ein anderes Team zu verschieben, siehe
+[Verschieben](/guides/configure/move).
+
+## Gut zu wissen [#good-to-know]
+
+- **Eine App erreicht eine Datenbank über ihren Namen nur im selben Environment, auf demselben Server.**
+  Überall sonst schalte **Öffentlich erreichbar machen** ein.
+- **Pull-Request-Vorschauen bekommen die Variable nicht.** Gib ihnen einen [Vorschau-Override](/guides/configure/environment-variables#which-value-wins).
+- **Ein Upgrade auf eine neue Major-Version braucht einen Dump und eine Wiederherstellung.**
+  PostgreSQL startet eine neue Major-Version nicht auf älteren Daten.
+
+Etwas klappt nicht? Sieh unter [Daten, Speicher und Backups](/troubleshooting/databases-and-backups) nach.

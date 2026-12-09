@@ -1,0 +1,119 @@
+---
+title: Servidor MCP
+description: Conecte um agente de IA como Claude Code ou Cursor ao Deplo e escolha o que ele pode fazer.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Um agente de IA pode fazer deploy de uma App, ler os logs dela ou reiniciar um banco de dados para
+você. O Deplo fala MCP em `https://deplo.example.com/api/mcp`. Conecte um agente em
+**Configurações -> Agentes de IA**, em **Conta**.
+
+## Conectar um agente [#connect-an-agent]
+
+<Steps>
+<Step>
+
+### Escolha o agente [#pick-the-agent]
+
+Claude Code, Cursor, VS Code, Windsurf, Antigravity, Gemini CLI, Codex CLI, ou **Outro** para
+qualquer cliente que fale Streamable HTTP. Se a equipe estiver com os agentes de IA desativados,
+clique antes em **Ativar agentes de IA nesta equipe**.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/01-agent-picker.png`}
+  alt="Configurações -> Agentes de IA, etapa 1: escolha o agente que você está conectando"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Crie um token [#create-a-token]
+
+Escolha as **Permissões**, depois clique em **Criar token**:
+
+- **MCP e agentes de IA**, o padrão: lê a equipe, reinicia Apps e faz deploy delas de novo.
+- **Configuração de agente**: também cria Projects, Apps e bancos de dados, para um agente que
+  [configura o Deplo](/getting-started/agent-setup).
+
+**Acesso** vazio alcança todas as equipes às quais você pode conectar agentes. **Expira** tem 90 dias
+como padrão.
+
+<Image
+  src={`${basePath}/screenshots/mcp-server/02-permissions.png`}
+  alt="Etapa 2: o token que o Deplo cria para o agente, as permissões, o escopo e a expiração"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Cole a configuração [#paste-the-config]
+
+Copie o que a página mostra para o agente. Para o Claude Code é um comando só:
+
+```bash
+claude mcp add --scope user --transport http Deplo https://deplo.example.com/api/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+O token é mostrado **uma única vez**. Substituindo um no Claude Code? Rode
+`claude mcp remove Deplo -s user` antes.
+
+</Step>
+<Step>
+
+### Inicie o agente [#start-the-agent]
+
+O Deplo espera a primeira chamada: inicie o agente, ou peça para ele listar as ferramentas.
+
+</Step>
+</Steps>
+
+## Conectar o Claude ou o ChatGPT na web [#connect-claude-or-chatgpt-on-the-web]
+
+Escolha **Claude** ou **ChatGPT**. Eles não usam token:
+
+1. Adicione `https://deplo.example.com/api/mcp` como conector personalizado. A página mostra onde.
+2. Entre no Deplo quando for pedido. Na tela de consentimento, restrinja **Permissões** ou
+   **Acesso** se quiser, depois clique em **Autorizar**.
+
+O painel precisa ser servido por HTTPS. O token que isso cria aparece em **Configurações -> Tokens
+de API** com o nome do cliente. Para dar um novo ao cliente, desconecte e conecte de novo.
+
+## Escolher o que um agente pode fazer [#choose-what-an-agent-may-do]
+
+Um agente só funciona quando os três permitem:
+
+| Controle | Onde | Quando está desativado |
+| --- | --- | --- |
+| **Permitir agentes de IA** | **Configurações -> Geral** da equipe. Exige **Gerenciar as configurações da equipe** | Todos os agentes param nessa equipe |
+| **Conectar agentes de IA** | Uma permissão da sua função | Nenhum dos seus agentes alcança essa equipe |
+| As permissões do token | **Configurações -> Tokens de API** | O agente não pode fazer essa ação |
+
+Um token nunca faz mais do que o dono dele pode, e nenhuma ferramenta mostra um segredo.
+
+As ferramentas arriscadas são sinalizadas para que o agente possa perguntar a você antes. Se o seu
+não pergunta, limite o token dele ao único Project ou App de que ele precisa.
+
+## Ver e remover agentes conectados [#see-and-remove-connected-agents]
+
+- **Configurações -> Agentes de IA -> N agentes conectados** lista os seus, em todas as equipes.
+  **Editar** muda o que um deles pode fazer, **Remover** o corta na hora.
+- **Configurações -> Tokens de API** também os lista, com **Revogar token**.
+- Os administradores da equipe só veem contagens, em **Configurações -> Membros**. Para cortar os
+  agentes de outra pessoa, tire dela **Conectar agentes de IA** ou remova-a da equipe.
+
+## Bom saber [#good-to-know]
+
+- **Um agente, várias equipes.** Ele alcança todas as equipes do seu **Acesso**; diga o nome da
+  equipe que você quer e ele troca.
+- **Todas as ferramentas**, com a permissão que cada uma exige: [Ferramentas MCP](/api-reference/mcp-tools).
+
+Algo deu errado? Veja [Login e acesso](/troubleshooting/sign-in-and-access).

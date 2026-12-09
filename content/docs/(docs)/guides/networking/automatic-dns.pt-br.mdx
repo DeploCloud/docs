@@ -1,0 +1,102 @@
+---
+title: DNS automático
+description: Conecte o seu domínio no Cloudflare uma vez, e o Deplo cria o registro DNS de cada domínio que você adiciona a uma App.
+---
+
+<Callout type="info" title="Beta">
+  Este recurso está em beta/experimental e sujeito a mudanças. Não é recomendado para produção.
+  Experimente e deixe o seu feedback no [nosso
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Conecte `example.com` uma vez com um token de API do Cloudflare. A partir daí, adicionar
+`app.example.com` a uma App cria o registro DNS dele no Cloudflare, e remover o domínio o exclui.
+Só Cloudflare, por enquanto.
+
+## Conectar um domínio [#connect-a-domain]
+
+Você precisa do domínio na sua conta Cloudflare e de um token de API com:
+
+| Tipo    | Item              | Permissão                         |
+| ------- | ----------------- | --------------------------------- |
+| Zone    | DNS               | Edit                              |
+| Zone    | Zone              | Read                              |
+| Account | Cloudflare Tunnel | Edit (só para o Cloudflare Tunnel) |
+
+<Steps>
+<Step>
+
+### Abra a janela [#open-the-dialog]
+
+**Configurações -> Geral**, depois **Conectar um domínio** no card **DNS automático**.
+
+</Step>
+<Step>
+
+### Preencha [#fill-it-in]
+
+- **Provedor de DNS:** **Cloudflare**.
+- **Domínio:** `example.com`, exatamente como o Cloudflare o lista. Ele cobre todos os nomes abaixo dele.
+- **Token de API:** **Criar um** abre o formulário de token do Cloudflare com as permissões preenchidas.
+
+</Step>
+<Step>
+
+### Quem pode usar [#who-can-use-it]
+
+Desativado, só você. Ativado, **Qualquer pessoa nestas equipes pode usar** deixa todo membro das
+equipes selecionadas que pode gerenciar domínios usá-lo, com o seu token. Ninguém vê o token.
+
+</Step>
+<Step>
+
+### Conecte [#connect]
+
+**Conectar** confere se o token alcança o domínio, depois o salva.
+
+</Step>
+</Steps>
+
+**Editar** no card muda as equipes ou o token. **Desconectar** remove o token.
+
+## Adicionar um domínio [#add-a-domain]
+
+Abra a App, **Domínios -> Adicionar domínio**, e digite um nome abaixo de um domínio conectado, como
+`app.example.com`. A janela diz **Deplo gerencia o registro DNS em example.com**, com duas chaves,
+ambas desativadas por padrão:
+
+| Chave | Desativada | Ativada |
+| --- | --- | --- |
+| **Passar pelo proxy do Cloudflare** | O registro aponta direto para o servidor | Os visitantes chegam primeiro ao Cloudflare, que esconde o endereço do servidor |
+| **Usar Cloudflare Tunnel** | O registro aponta para o servidor | O Cloudflare alcança o servidor por uma conexão que o servidor abre. Nenhuma porta para abrir, HTTPS incluído |
+
+Clique em **Adicionar domínio**. **Editar** na linha muda qualquer uma das chaves depois.
+
+## Proxy do Cloudflare [#cloudflare-proxy]
+
+- **Ele substitui Atrás de um proxy** em **Configurações avançadas**.
+- **O certificado funciona como em qualquer domínio com proxy.** Veja
+  [Certificados](/guides/networking/domains-and-https#certificates).
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+- **O domínio não precisa de certificado.** Os campos de HTTPS e o redirecionamento www ficam ocultos.
+- **A linha mostra um selo Cloudflare Tunnel.**
+- **O primeiro domínio em túnel de um servidor reinicia o proxy dele** por alguns segundos.
+
+## O que o Deplo exclui [#what-deplo-deletes]
+
+Só os registros que ele criou, quando você remove ou renomeia o domínio ou exclui a App. Um registro
+que já estava no Cloudflare nunca é tocado, e **Desconectar** não exclui nada.
+
+<Callout type="warn" title="Desconectar pausa os domínios em túnel">
+Os domínios servidos por um Cloudflare Tunnel param de responder enquanto o domínio deles está
+desconectado. Conecte o mesmo domínio de novo e eles respondem na hora.
+</Callout>
+
+## Bom saber [#good-to-know]
+
+- **www:** adicione `www.example.com` como um domínio próprio. O redirecionamento www não cria o registro dele.
+- **Toda mudança fica na Atividade da equipe.**
+
+Algo deu errado? Veja [Domínios e TLS](/troubleshooting/domains-and-tls).

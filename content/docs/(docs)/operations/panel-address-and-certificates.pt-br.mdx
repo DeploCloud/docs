@@ -1,0 +1,123 @@
+---
+title: Endereço do painel e certificados
+description: Leve o painel para um novo domínio e envie os seus próprios certificados para wildcards ou nomes de host privados.
+---
+
+O painel responde via HTTPS em dois endereços:
+
+- **O seu domínio**, como `deplo.example.com`, com um certificado Let's Encrypt gratuito.
+- **O endereço reserva**, como `deplo-cb00710a.deplo.site`. Ele não precisa de DNS e continua
+  funcionando quando o seu domínio quebra.
+
+Os administradores da instância os alteram em **Configurações -> Deplo -> Geral**.
+
+## Alterar o endereço do painel [#change-the-panel-address]
+
+<Steps>
+<Step>
+
+### Aponte o DNS para este servidor [#point-dns-at-this-server]
+
+Crie o registro que o card **Endereço do painel** mostra. O card avisa quando o nome resolve para
+cá.
+
+</Step>
+<Step>
+
+### Informe o novo endereço e salve [#enter-the-new-address-and-save]
+
+Digite o nome de host, como `deplo.example.com`, e depois **Salvar** na barra de baixo. Um
+endereço IP é recusado.
+
+</Step>
+<Step>
+
+### Leia o impacto e confirme [#read-the-impact-then-confirm]
+
+**Mover o painel para deplo.example.com?** lista o que quebra:
+
+- as chaves de acesso param de funcionar: cada um registra uma nova
+- os deploy hooks e os links de convite mantêm o endereço antigo: copie-os de novo
+- as notificações do navegador param: cada pessoa as ativa de novo
+- os clientes de IA conectados precisam se reconectar
+- todos os logins terminam, inclusive o seu
+
+Clique em **Alterar endereço**.
+
+</Step>
+</Steps>
+
+Os seus servidores acompanham sozinhos, e o endereço reserva continua funcionando o tempo todo.
+Reaponte qualquer webhook git que cite o endereço antigo.
+
+- **O novo endereço não responde?** Corrija a partir da máquina em que o Deplo roda: veja
+  [Recuperação](/operations/recovery#fix-the-panel-address).
+- **Atrás de um roteador de casa ou do escritório?** Use um [Cloudflare Tunnel](/operations/cloudflare-tunnel)
+  em vez disso.
+
+## Configurações de acesso ao painel [#panel-access-settings]
+
+| Configuração | Onde | O que faz |
+| --- | --- | --- |
+| **Endereço reserva** | Avançado | Ativado por padrão. Desative só se você não quiser o endereço gerado. Não pode ser desativado enquanto for o único endereço do painel |
+| **HTTPS** | Avançado | Desativado só para um painel em uma rede interna que não consegue obter um certificado. As senhas então passam pela rede em texto simples, e as chaves de acesso param de funcionar |
+| **Certificados** | Geral | O e-mail para o qual o Let's Encrypt envia avisos de expiração, para todos os servidores |
+
+## Adicionar um certificado [#add-a-certificate]
+
+Envie o seu próprio certificado para um wildcard como `*.example.com`, uma autoridade
+certificadora privada ou um nome de host que não consegue obter um gratuito.
+**Configurações -> Certificados**, só para administradores da instância.
+
+<Steps>
+<Step>
+
+### Envie o certificado [#upload-it]
+
+**Adicionar certificado** e depois cole os dois, ou escolha cada arquivo com **Escolher arquivo**:
+
+- **Certificado:** a cadeia completa, normalmente `fullchain.pem`.
+- **Chave privada:** sem senha. Ela nunca mais é mostrada.
+
+</Step>
+<Step>
+
+### Compartilhe com as equipes [#share-it-with-teams]
+
+**Todas as equipes** por padrão, ou escolha algumas. Uma equipe sem ele não pode adicionar um
+domínio que o certificado cobre. Altere depois com **Equipes** na linha dele.
+
+</Step>
+<Step>
+
+### Use em um domínio [#use-it-on-a-domain]
+
+Um novo domínio coberto pelo certificado escolhe **Seu próprio certificado** sozinho. Para um
+domínio existente, defina o **Certificado** dele como **Seu próprio certificado**. O campo diz qual
+certificado o cobre:
+
+```txt
+Covered by *.example.com, expires 3/12/2027
+```
+
+</Step>
+</Steps>
+
+O Deplo o instala em todos os servidores que servem um domínio coberto por ele.
+
+## Renovar um certificado [#renew-a-certificate]
+
+**Nada o renova por você.** A lista avisa 21 dias antes de ele expirar, e os administradores da
+instância recebem um alerta.
+
+Envie o renovado com **Adicionar certificado**. Quando ele cobre os mesmos nomes, substitui o
+antigo e mantém as equipes dele: não há mais nada para mudar.
+
+## Bom saber [#good-to-know]
+
+- **Uma equipe nunca vê a chave privada**, só os nomes e a data de expiração do certificado.
+- **Excluir** um certificado só depois de passar os domínios dele para outro: o Deplo recusa
+  enquanto um domínio o usa.
+- **Mudar o e-mail do Let's Encrypt** reinicia o proxy em todos os servidores, por alguns segundos.
+
+Algo deu errado? Veja [Domínios e TLS](/troubleshooting/domains-and-tls).

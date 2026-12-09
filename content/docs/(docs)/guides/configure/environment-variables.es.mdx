@@ -1,0 +1,142 @@
+---
+title: Variables de entorno
+description: Define las variables que lee tu App, mantén ocultos los secretos y comparte un valor con varias Apps.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Claves de API, URLs de bases de datos, `NODE_ENV`. Defínelas en la pestaña **Variables** de la App. La App
+las recibe durante el build y durante la ejecución.
+
+## Añadir variables [#add-variables]
+
+<Steps>
+<Step>
+
+### Abre Variables [#open-environment]
+
+Abre la App, luego **Variables**, y haz clic en **Añadir**. Se abre una fila nueva arriba.
+
+<Image
+  src={`${basePath}/screenshots/environment-variables/01-app-variables.png`}
+  alt="La pestaña Variables de una App con sus variables, sus orígenes y los valores secretos"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Escribe el nombre y el valor [#type-the-name-and-the-value]
+
+Activa **Secreto** para una credencial. Para añadir muchas a la vez, pega un `.env` entero en el campo
+**Clave**: obtienes una fila por línea. **Guardar** en la barra de abajo las añade todas.
+
+<Image
+  src={`${basePath}/screenshots/environment-variables/02-add-dialog.png`}
+  alt="El diálogo Añadir variables de entorno, filas de clave y valor y el interruptor Secreto"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Vuelve a hacer deploy [#redeploy]
+
+Las variables llegan a la App en el siguiente deploy. Haz clic en **Volver a hacer deploy** en el aviso
+**Cambios sin deploy todavía**.
+
+</Step>
+</Steps>
+
+La flecha junto a **Añadir** también ofrece **Base de datos**, para conectar la cadena de conexión
+de una [base de datos gestionada](/guides/data/databases).
+
+## Normales y secretas [#plain-and-secret]
+
+| | Normal | Secreta |
+| --- | --- | --- |
+| Se vuelve a mostrar | Sí | Nunca |
+| Editar | Sí | No: elimínala y añádela de nuevo |
+| Cambiar el tipo | A secreta, con **Editar** o **Hacer secretas** en las filas seleccionadas | Nunca vuelve a normal |
+
+Una variable normal con nombre de credencial, como `DB_PASSWORD`, recibe un icono de aviso.
+
+## Compartir una variable con varias Apps [#share-a-variable-with-several-apps]
+
+Un solo valor, como un `SENTRY_DSN`, que usan varias Apps. Lo cambias una vez y cada App lo recibe en
+su siguiente deploy.
+
+<Steps>
+<Step>
+
+### Créala [#create-it]
+
+**Variables** en la barra lateral, la pestaña **Compartida** y luego **Nueva variable compartida**.
+**Secreto** se aplica a todas las filas.
+
+<Image
+  src={`${basePath}/screenshots/shared-variables/01-variables-page.png`}
+  alt="Todas las variables del equipo en una sola página, incluidas las compartidas"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Elige a quién se ofrece [#pick-who-it-is-offered-to]
+
+| Alcance | Se ofrece a |
+| --- | --- |
+| **Este equipo** | Todas las Apps del equipo |
+| **Projects** | Las Apps de los Projects que elijas, o solo de algunos de sus Environments |
+| **Apps concretas** | Las Apps que elijas. El único alcance que la añade a ellas al momento |
+
+</Step>
+<Step>
+
+### Añádela a la App [#add-it-to-the-app]
+
+En la pestaña **Variables** de la App, la flecha junto a **Añadir** y luego **Compartida**. Una variable
+ofrecida no llega a nada hasta que una App la añade. Después vuelve a hacer deploy.
+
+<Image
+  src={`${basePath}/screenshots/shared-variables/03-used-in-an-app.png`}
+  alt="La pestaña Variables de una App, donde una variable compartida vinculada muestra su origen"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+</Steps>
+
+**Quitar de esta App**, en la fila, la quita solo de esta App. Crear o cambiar una variable compartida
+requiere **Gestionar variables de entorno** en todo el equipo.
+
+## Qué valor gana [#which-value-wins]
+
+Cuando un nombre está definido en varios sitios, la App recibe el primero de:
+
+1. Una **sustitución de vista previa**, solo en una [vista previa de la pull request](/guides/networking/pull-request-previews).
+   Están en la sección **Sustituciones de vista previa** de la pestaña **Variables**.
+2. Una **variable compartida** que la App ha añadido.
+3. La variable propia de la App.
+
+En una App de Compose, una clave que el propio archivo compose define conserva el valor del compose.
+
+## A tener en cuenta [#good-to-know]
+
+- **Un build con `Dockerfile` solo ve los nombres que declara** con `ARG`, como
+  `ARG NEXT_PUBLIC_API_URL`. Cualquier otro build recibe todas las variables.
+- **Un `.env.example` en el repositorio** muestra sus nombres arriba de la pestaña, con un icono de aviso,
+  hasta que le das un valor a cada uno.
+- **Una vista previa compilada desde un fork** solo recibe las sustituciones de vista previa normales.
+
+¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).

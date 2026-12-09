@@ -1,0 +1,120 @@
+---
+title: Haz deploy de una imagen de Docker
+description: Ejecuta una imagen ya compilada, desde Docker Hub, GitHub Container Registry o cualquier registro.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Ejecuta una imagen ya compilada, como `nginx:1.27-alpine` o `ghcr.io/acme/api:v2.3.1`. No se
+compila nada, así que no hay rollback: el tag es tu versión.
+
+## Haz deploy de una imagen [#deploy-an-image]
+
+<Steps>
+<Step>
+
+### Escribe la imagen [#type-the-image]
+
+**Añadir nuevo -> App -> Imagen de Docker**, luego escribe la referencia. Los nombres de Docker Hub se autocompletan,
+y un `:` muestra los tags.
+
+<Image
+  src={`${basePath}/screenshots/docker-image/01-wizard-image.png`}
+  alt="El paso del asistente con el origen Imagen de Docker"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Revisa el puerto [#check-the-port]
+
+Deplo lo lee de la imagen: `nginx` da `80`. Una imagen que no declara ninguno o declara varios, o una
+privada, recibe `3000`. Corrígelo en **Avanzado -> Puerto interno**.
+
+</Step>
+<Step>
+
+### Haz deploy [#deploy]
+
+Haz clic en **Deploy**.
+
+</Step>
+</Steps>
+
+**¿Puerto equivocado tras el primer deploy?** En la pestaña **Dominios** de la App, cambia el
+**Puerto de la App** del hostname. Se aplica sin volver a hacer deploy.
+
+## Configúrala [#configure-it]
+
+La mayoría de las imágenes leen su configuración de variables de entorno, en la pestaña **Variables** de la App. Para
+los datos, añade un Volume en **Configuración -> Almacenamiento** con la ruta completa, como `/var/lib/app`. Consulta
+[Almacenamiento persistente](/guides/configure/storage).
+
+## Imágenes privadas [#private-images]
+
+Añade el registro una vez en **Configuración -> Registros -> Añadir registro**. Requiere **Gestionar registros
+de imágenes**. Todas las Apps del equipo descargan con él, incluidos los servicios Compose y las imágenes base
+de los `Dockerfile`.
+
+Primero crea un token de solo lectura en el proveedor, luego rellena **Host del registro**, **Nombre de usuario** y
+**Token**:
+
+<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Other']}>
+<Tab value="GHCR">
+
+- **Host del registro**: `ghcr.io`
+- **Nombre de usuario**: tu nombre de usuario de GitHub
+- **Token**: un personal access token (classic) con `read:packages`
+
+<Callout type="warn" title="Token classic, no fine-grained">
+Un token fine-grained no tiene permiso sobre los packages: el pull falla con `unauthorized`.
+</Callout>
+
+</Tab>
+<Tab value="Docker Hub">
+
+- **Host del registro**: `docker.io`
+- **Nombre de usuario**: tu nombre de usuario de Docker Hub
+- **Token**: un personal access token con **Read**, no tu contraseña
+
+</Tab>
+<Tab value="GitLab">
+
+- **Host del registro**: `registry.gitlab.com`, o el de tu propia instancia
+- **Nombre de usuario** y **Token**: un deploy token con `read_registry`
+
+</Tab>
+<Tab value="Other">
+
+Harbor, un registro en la nube o uno propio: su host, y la cuenta de solo lectura que emite, como una robot
+account.
+
+</Tab>
+</Tabs>
+
+<Image
+  src={`${basePath}/screenshots/docker-image/02-registries.png`}
+  alt="Configuración -> Registros, donde están las credenciales de una imagen privada"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Actualiza la imagen [#update-the-image]
+
+**Configuración -> Deploys**, tarjeta **Origen**: cambia el tag, **Guardar**, luego **Volver a hacer deploy**.
+
+## A tener en cuenta [#good-to-know]
+
+- **Fija un tag**, no `latest`: `latest` solo se vuelve a descargar al volver a hacer deploy.
+  [Actualizaciones de seguridad](/guides/observability/security-updates) ofrece **Actualizar** cuando un build más nuevo
+  corrige un fallo.
+- **Para una base de datos**, usa [Bases de datos](/guides/data/databases).
+- **¿Varios contenedores?** Usa [Compose](/guides/deploy/compose) o una
+  [plantilla](/guides/deploy/from-template).
+
+¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).

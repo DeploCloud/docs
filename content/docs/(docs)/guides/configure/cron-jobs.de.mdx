@@ -1,0 +1,120 @@
+---
+title: Cronjobs
+description: Einen Befehl nach Zeitplan im Container einer App oder einer Datenbank ausführen und sehen, ob er geklappt hat.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+
+Ein nächtliches Aufräumen, ein Bericht um 6 Uhr, `php artisan schedule:run`. Ein Cronjob führt einen
+Befehl im laufenden Container der App aus, mit ihren Variablen, als Benutzer des Containers.
+
+## Cronjobs einschalten [#turn-on-cron-jobs]
+
+Cronjobs sind standardmäßig aus, pro App und pro Datenbank.
+
+<Steps>
+<Step>
+
+### Einschalten [#turn-it-on]
+
+Öffne die App oder die Datenbank, dann **Einstellungen -> Erweitert**, und schalte **Cronjobs** ein.
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
+  alt="Der Schalter Cronjobs unter Einstellungen -> Erweitert"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Den Tab öffnen [#open-the-tab]
+
+Auf der App oder der Datenbank erscheint ein Tab **Cronjobs**.
+
+</Step>
+</Steps>
+
+Schaltest du den Schalter aus, bleiben alle Jobs erhalten und keiner läuft.
+
+## Einen Job erstellen [#create-a-job]
+
+<Steps>
+<Step>
+
+### Neuer Cronjob öffnen [#open-new-cron-job]
+
+Klicke im Tab **Cronjobs** auf **Neuer Cronjob**.
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
+  alt="Der Dialog Neuer Cronjob: Zeitplan, Zeitzone, nächster Lauf und Befehl"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+</Step>
+<Step>
+
+### Ausfüllen [#fill-it-in]
+
+<TypeTable
+  type={{
+    Name: { type: "text", description: "Frei wählbar, für die Liste." },
+    Container: { type: "select", description: "Der Compose-Service, in dem er läuft, für einen Stack mit mehreren.", default: "der eigene der App" },
+    Zeitplan: { type: "cron expression", description: "Fünf Felder, wie 0 9 * * MON-FRI, oder @hourly, @daily, @weekly.", default: "0 3 * * *" },
+    Zeitzone: { type: "zone", description: "Wie Europe/Rome.", default: "deine" },
+    Befehl: { type: "text", description: "Läuft in der Shell, also funktionieren Pipes und &&. Nichts Interaktives." },
+  }}
+/>
+
+**Erweitert** enthält die Shell (`sh` oder `bash`), den **Timeout (Minuten)** (standardmäßig 60),
+**Versuche**, **Behaltene Läufe** und zusätzliche **Variablen** nur für diesen Job.
+
+</Step>
+<Step>
+
+### Erstellen, dann ausprobieren [#create-it-then-try-it]
+
+Klicke auf **Erstellen**, dann auf **Jetzt ausführen** beim Job, um zu prüfen, dass er vor seinem ersten geplanten Lauf funktioniert.
+
+</Step>
+</Steps>
+
+## Sehen, ob es geklappt hat [#see-if-it-worked]
+
+<Image
+  src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
+  alt="Die Cronjobs einer App mit ihrem Zeitplan und dem letzten Ergebnis"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+Öffne einen Job, um seine Läufe zu sehen, jeden mit seiner Ausgabe.
+
+| Status | Was das heißt |
+| --- | --- |
+| **Läuft** | Läuft gerade. **Neuer Versuch** zwischen den Versuchen |
+| **Erfolgreich** | Er wurde mit Code 0 beendet |
+| **Fehlgeschlagen** | Er wurde mit einem anderen Code beendet |
+| **Zeit überschritten** | Er hat den Timeout erreicht. Erhöhe ihn unter **Erweitert**, wenn der Befehl länger braucht |
+| **Übersprungen** | Er ist nie gestartet: Der Container war gestoppt, oder der letzte Lauf lief noch |
+| **Unbekannt** | Deplo hat ihn aus den Augen verloren. Der Befehl ist vielleicht fertig geworden, vielleicht nicht |
+| **Verloren: Sein Server hat gestoppt** | Der Server hat während des Laufs gestoppt, er ist also vielleicht nur halb fertig. Deplo führt ihn nie erneut aus: Nutze **Jetzt ausführen**, wenn das gefahrlos geht |
+
+**Diesen Lauf stoppen** stoppt einen laufenden Befehl. Die Warnungen **Cronjob fehlgeschlagen** und
+**Cronjob abgeschlossen** findest du unter [Benachrichtigungen](/guides/observability/notifications-and-alerts).
+
+## Gut zu wissen [#good-to-know]
+
+- **Ein Job läuft ohne Login-Shell.** Ein Befehl, der in der
+  [Konsole](/guides/observability/console) funktioniert, braucht hier eventuell einen absoluten Pfad.
+- **Der Job folgt dem Container**, ein erneutes Deployment macht ihn also nicht kaputt.
+- **Einen Job erstellen oder ausführen braucht Cronjobs verwalten.**
+
+Etwas klappt nicht? Sieh unter [Server und Agents](/troubleshooting/servers-and-agents) nach.

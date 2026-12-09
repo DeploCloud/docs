@@ -1,0 +1,111 @@
+---
+title: Sicherheitsupdates
+description: Sehen, welche Apps behebbare Sicherheitslücken haben, und jede beheben oder ignorieren.
+---
+
+Deplo prüft die Pakete in jeder App und Datenbank auf bekannte Sicherheitslücken und sagt dir, was du
+aktualisieren solltest. Es ist für jedes Team an, außer ein Instanz-Admin
+[schaltet es aus](/operations/anonymous-usage-statistics).
+
+## Was du siehst [#what-you-see]
+
+- **Ein Banner in der Übersicht der App**, etwa "2 Sicherheitsupdates verfügbar", mit **Details**.
+- **Ein Schild auf der Karte der App**, neben ihrem Statuspunkt. Datenbanken bekommen es unter
+  **Speicher**, Pull-Request-Vorschauen in ihrer Zeile.
+- **Ein Hinweis oben in der Übersicht**, der jede zu aktualisierende App und Datenbank nennt. **Diese
+  Apps anzeigen** filtert das Raster.
+- **Ein Hinweis neben deinem Avatar**. **Ausblenden** versteckt ihn, bis etwas Neues auftaucht.
+- **Details** listet jedes Update und was zu tun ist. Es steht auch im Menü der App (drei Punkte, oben
+  rechts) -> **Sicherheitsupdates**.
+
+Nur **In Angriffen genutzt** (schon in echten Angriffen ausgenutzt) und **Kritisch** zählen hier.
+**Wichtig** steht unter **Weniger dringend**.
+
+## So behebst du es [#how-to-fix-it]
+
+Details gruppiert die Updates unter **Einzuspielen**, **Wartet auf die Maintainer des Images**,
+**Weniger dringend**, **Nur im Build** und **Ignoriert**, jeweils mit dem, was zu tun ist:
+
+| Was Details sagt | Was du tust |
+| --- | --- |
+| Aktualisiere minimist in deinem Code auf 1.2.6 | Erhöhe die Version in `package.json` und pushe |
+| Eingebunden über monaco-editor ← @payloadcms/ui: Füge ein Override für dompurify 3.4.17 hinzu | [Füge ein Override hinzu](#add-an-override) und pushe |
+| Aktualisiere @payloadcms/richtext-lexical: Die Korrektur für happy-dom ist eine neue Hauptversion, die ein Override kaputt machen könnte | Aktualisiere das Paket, das deine App nennt, auf eine Version, die die Korrektur mitbringt |
+| Nur für den Build der App genutzt: Es läuft nie | Nichts Dringendes: Es kommt aus `devDependencies` |
+| Ein neuerer Build dieses Images behebt 3 bekannte Lücken: Aktualisiere, um ihn zu bekommen | Drücke **Aktualisieren**. Eine App wird mit dem neuen Build erneut deployt; eine Datenbank fragt vorher und startet dann mit ihren Daten neu |
+| Version 1.60.2 ist verfügbar und behebt 2 bekannte Lücken | Ändere die Image-Version unter **Einstellungen -> Deployments** |
+
+### Ein Override hinzufügen [#add-an-override]
+
+Ein Override lässt jedes Paket, das eine Abhängigkeit einbindet, die Version nutzen, die du wählst.
+Füge es in `package.json` hinzu, installiere, damit die Lockfile nachzieht, und pushe:
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+<Tab value="bun">
+
+```json title="package.json"
+{ "overrides": { "dompurify": "3.4.17" } }
+```
+
+Dann führe `bun install` aus.
+
+</Tab>
+<Tab value="pnpm">
+
+```json title="package.json"
+{ "pnpm": { "overrides": { "dompurify": "3.4.17" } } }
+```
+
+Dann führe `pnpm install` aus.
+
+</Tab>
+<Tab value="npm">
+
+```json title="package.json"
+{ "overrides": { "dompurify": "3.4.17" } }
+```
+
+Dann führe `npm install` aus.
+
+</Tab>
+</Tabs>
+
+## Ein Update ignorieren [#ignore-an-update]
+
+Für eine Lücke, die deine App nicht erreichen kann, oder eine, die dein nächstes Release behebt.
+
+<Steps>
+<Step>
+
+### Ignorieren drücken [#press-ignore]
+
+Drücke in **Details** beim Update auf **Ignorieren**.
+
+</Step>
+<Step>
+
+### Grund und Dauer angeben [#say-why-and-for-how-long]
+
+Schreib den Grund, dann wähle 30, 90 oder 180 Tage.
+
+</Step>
+</Steps>
+
+- Es wandert nach **Ignoriert**, zählt nicht mehr und warnt bis dahin nie. **Aktivität** zeichnet auf,
+  wer, bis wann und warum.
+- Ist die Zeit um, zählt es wieder. Eine **neue** Lücke im selben Paket erscheint sofort.
+- **Nicht mehr ignorieren** holt es sofort zurück.
+
+Das braucht **Sicherheitsupdates ignorieren**. Inhaber haben es; gib es einer Rolle unter
+[Einstellungen -> Rollen](/guides/team/members#build-a-role).
+
+## Gut zu wissen [#good-to-know]
+
+- **Sicherheitsupdate verfügbar** ist eine [Warnung](/guides/observability/notifications-and-alerts),
+  standardmäßig an, für laufende Apps und Datenbanken.
+- **Direkt nach einem Deployment** zeigt Details etwa eine Minute lang **Das neue Deployment wird
+  geprüft**.
+- **Nur was du gewählt hast, wird geprüft**: die Abhängigkeiten deiner App und die Images, die du
+  ausführst, nicht die Systempakete in einem Image.
+
+Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.

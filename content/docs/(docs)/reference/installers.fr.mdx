@@ -1,0 +1,161 @@
+---
+title: Installeurs
+description: Chaque option de l'installeur de Deplo, de l'installeur des serveurs et du désinstalleur, et les paramètres de /opt/deplo/.env.
+---
+
+Trois scripts, tous exécutés en root sur le serveur :
+
+| Script | À utiliser pour |
+| --- | --- |
+| `install.sh` | Installer Deplo, ou le mettre à jour sur place |
+| `install-agent.sh` | Ajouter un serveur, avec la commande de **Paramètres -> Serveurs** |
+| `uninstall.sh` | Retirer l'agent d'un serveur, ou Deplo lui-même |
+
+## Installer Deplo [#install-deplo]
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash
+```
+
+Sans option, il ne demande rien et sert Deplo sur une adresse gratuite comme
+`deplo-cb00710a.deplo.site`. Les options se placent après `bash -s --` :
+
+```bash
+curl -fsSL https://deplo.build/install.sh | bash -s -- --domain deplo.example.com
+```
+
+<TypeTable
+  type={{
+    "--domain <d>": { type: "domain", description: "Sert Deplo sur ce domaine en HTTPS. Équivaut à DEPLO_DOMAIN." },
+    "--email <e>": { type: "email", default: "admin@ + the panel's host", description: "Le contact pour Let's Encrypt. Équivaut à ACME_EMAIL." },
+    "--version <v>": { type: "version", default: "latest", description: "Installe cette version de Deplo au lieu de la plus récente. Équivaut à DEPLO_VERSION." },
+    "--ipv4": { type: "flag", description: "Sert Deplo sur l'adresse IPv4 du serveur. C'est le choix par défaut dès qu'il en a une." },
+    "--ipv6": { type: "flag", description: "Sert Deplo sur l'adresse IPv6 du serveur. Automatique sur un serveur uniquement IPv6." },
+    "--owner-email <e>": { type: "email", description: "Crée le compte Propriétaire pendant l'installation, au lieu d'afficher un lien de configuration. Demande --owner-password." },
+    "--owner-password <p>": { type: "string", description: "Le mot de passe temporaire pour --owner-email, d'au moins 8 caractères. Le propriétaire le remplace à la première connexion." },
+    "--check": { type: "flag", description: "Lance les vérifications ci-dessous et s'arrête, sans rien changer." },
+    "--force": { type: "flag", description: "Installe même si une vérification a échoué." },
+    "--yes": { type: "flag", description: "Accepte toutes les valeurs par défaut." },
+    "--quiet": { type: "flag", description: "N'affiche que les avertissements, les erreurs et le récapitulatif." },
+    "--plain": { type: "flag", description: "Sortie en texte brut, sans couleur. --no-color retire seulement la couleur." },
+    "--log-file <p>": { type: "path", default: "/var/log/deplo-install.log", description: "Où va la transcription." },
+  }}
+/>
+
+`--owner-email` est la façon dont un hébergeur livre Deplo préinstallé : voir
+[Proposer Deplo à vos clients](/hosting-providers/vps-template).
+
+### Ce qui arrête l'installation [#these-stop-the-run]
+
+Sauf si vous passez `--force` :
+
+- Un CPU autre que `x86-64` ou `arm64`, Bash antérieur à 4, ou pas de `curl` ni d'`openssl`.
+- **Moins de 8 Go libres sur `/`.**
+- Les ports `80`, `443` ou `3000` occupés par autre chose que Deplo.
+- Pas de HTTPS sortant vers `ghcr.io`, ou vers `get.docker.com` quand Docker doit être installé.
+- Docker installé mais qui ne répond pas, ou sans Compose v2.
+
+Une petite machine reçoit seulement un avertissement : voir [Prérequis du serveur](/reference/server-requirements).
+
+### Inspecter avant d'exécuter [#inspect-before-running]
+
+Téléchargez le script, lisez-le, puis exécutez-le :
+
+```bash
+curl -fsSL https://deplo.build/install.sh -o install.sh
+less install.sh
+sudo bash install.sh
+```
+
+### Ce que l'installeur change sur votre machine [#what-the-installer-changes-on-your-machine]
+
+- Installe Docker et `git` s'ils manquent.
+- Crée `/opt/deplo`, avec les paramètres et les secrets dans `/opt/deplo/.env`.
+- Démarre Deplo, sa base de données et le proxy Traefik, qui répond sur les ports `80` et `443`.
+- Élargit les plages d'adresses de Docker dans `/etc/docker/daemon.json`, sauf si vous avez défini les vôtres. Votre
+  fichier d'origine est conservé sous `daemon.json.deplo-bak`.
+- Ajoute la commande `deplo` : `deplo update`, `deplo logs`, `deplo restart` et `deplo recover`.
+- Ajoute cette machine comme votre premier serveur.
+
+Le relancer sur une machine où Deplo est installé le met à jour, et ne change jamais un secret.
+
+## Ajouter un serveur [#add-a-server]
+
+Copiez la commande de **Paramètres -> Serveurs -> Ajouter le serveur** et exécutez-la sur la nouvelle machine : elle
+contient un jeton à usage unique. Pour vérifier d'abord la machine, ajoutez `--check` à la fin :
+
+```bash
+curl -fsSL 'https://deplo.example.com/install-agent.sh' --output /tmp/deplo-agent-install.sh && echo '<token>' | sudo bash /tmp/deplo-agent-install.sh - 'https://deplo.example.com' '<fingerprint>' --check
+```
+
+<TypeTable
+  type={{
+    "--check": { type: "flag", description: "Lance les vérifications et s'arrête, sans rien changer." },
+    "--force": { type: "flag", description: "Installe même si une vérification a échoué." },
+    "--plain": { type: "flag", description: "Sortie en texte brut, sans couleur." },
+  }}
+/>
+
+Il demande `systemd` et au moins 5 Go libres sur `/`, et installe Docker s'il manque. Suivez ensuite le
+serveur avec `journalctl -u deplo-agent -f`. La transcription de l'installation se trouve dans
+`/var/log/deplo-agent-install.log`.
+
+## Désinstaller [#uninstall]
+
+```bash
+curl -fsSL https://deplo.example.com/uninstall.sh | sudo bash -s -- --yes
+```
+
+Quelles options choisir : [Retirer un serveur ou désinstaller](/operations/remove-a-server-or-uninstall).
+
+<TypeTable
+  type={{
+    "--yes": { type: "flag", description: "Obligatoire. Sans elle, rien n'est retiré." },
+    "--agent-only": { type: "flag", description: "Retire seulement l'agent du serveur et ce dont il a fait le deploy. Deplo dans /opt/deplo reste." },
+    "--purge-data": { type: "flag", description: "Supprime aussi les volumes de Deplo et les images qu'il a compilées. Sans --agent-only, aussi /opt/deplo, .env compris. Irréversible." },
+    "--purge-backups": { type: "flag", description: "Supprime aussi les sauvegardes stockées sur cette machine, dans /data/backups. Irréversible." },
+    "--plain": { type: "flag", description: "Sortie en texte brut, sans couleur. La transcription va dans /var/log/deplo-uninstall.log." },
+  }}
+/>
+
+<Callout type="warn" title="--purge-data supprime /opt/deplo/.env">
+Les sauvegardes de Deplo sont chiffrées avec une clé qui en dépend. Copiez d'abord le fichier si vous risquez un jour
+d'en restaurer une.
+</Callout>
+
+Il ne retire jamais Docker et peut être lancé deux fois sans risque. Si Deplo lui-même ne répond pas, le même script
+se trouve à `https://deplo.build/uninstall.sh`.
+
+## Paramètres de /opt/deplo/.env [#settings-in-optdeploenv]
+
+L'installeur écrit ce fichier une seule fois. Modifiez-le, puis appliquez le changement :
+
+```bash
+docker compose -f /opt/deplo/docker-compose.yml --env-file /opt/deplo/.env up -d
+```
+
+<TypeTable
+  type={{
+    DEPLO_AUTO_UPDATE: { type: "off", description: "Désactive les mises à jour automatiques et verrouille leur interrupteur dans Paramètres -> Deplo -> Mises à jour, pour quand vous mettez à jour Deplo vous-même." },
+    DEPLO_SECRET: { type: "generated", description: "Ne le changez jamais : chaque secret que Deplo stocke en dépend. Gardez une copie du fichier en lieu sûr." },
+    "DEPLO_DOMAIN / ACME_EMAIL / DEPLO_IP_FAMILY": { type: "written by the flags", description: "Définis par --domain, --email, --ipv4 et --ipv6. Pour en changer un, relancez l'installeur avec l'option." },
+  }}
+/>
+
+### Variables lues par Deplo [#variables-read-by-deplo]
+
+Elles se placent sous `environment:` du service `deplo` dans `/opt/deplo/docker-compose.yml`, et s'appliquent
+avec la même commande :
+
+<TypeTable
+  type={{
+    DEPLO_TEMPLATES_API_URL: { type: "url", default: "https://templates.deplo.build", description: "D'où vient le catalogue de modèles. Pointez-le vers votre propre miroir." },
+    DO_NOT_TRACK: { type: "1", description: "Désactive définitivement Statistiques d'utilisation anonymes. L'interrupteur affiche alors Désactivées par l'installation." },
+    DEPLO_CERT_RESOLVER: { type: "string", default: "letsencrypt", description: "Le resolver de certificats de Traefik pour les domaines sur Let's Encrypt." },
+    DEPLO_CLOUDFLARE_CERT_RESOLVER: { type: "string", default: "cloudflare", description: "Le resolver de certificats de Traefik pour les domaines sur Cloudflare. Aucun n'existe par défaut." },
+  }}
+/>
+
+<Callout type="warn" title="Une mise à jour réécrit docker-compose.yml">
+Ajoutez de nouveau ces lignes après chaque mise à jour.
+</Callout>

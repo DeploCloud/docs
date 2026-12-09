@@ -1,0 +1,100 @@
+---
+title: Apps, Projects et Environments
+description: Ce que sont une App, un Dossier, un Project et un Environment, et quand utiliser chacun.
+---
+
+import Image from "next/image";
+import { basePath } from "@/lib/base-path";
+import { HierarchyDiagram } from "@/components/diagrams/apps-projects-and-environments";
+
+Une **App** est ce qui tourne. Un **Dossier** regroupe des Apps. Un **Project** est un dossier divisé
+en **Environments**, chacun une copie isolée de ses Apps. Rien de tout cela n'est obligatoire : une
+simple liste d'Apps est une configuration normale.
+
+<HierarchyDiagram />
+
+## Lequel choisir [#which-one-do-i-want]
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/01-overview.png`}
+  alt="La vue d'ensemble avec des Apps, des dossiers et des Projects côte à côte"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+| Situation | Utilisez |
+| --- | --- |
+| Quelques Apps, une de chaque | Rien. Laissez-les au premier niveau |
+| "Ces six Apps appartiennent au site marketing" | Un **Dossier** |
+| "Sara doit gérer ces six-là et rien d'autre" | Un **Dossier**, partagé avec elle |
+| "Staging et production des trois mêmes Apps" | Un **Project** avec deux **Environments** |
+| "Chaque pull request doit avoir sa propre copie" | [Aperçus de pull request](/guides/networking/pull-request-previews) |
+
+## App [#app]
+
+Ce dont vous faites le deploy : un dépôt, une image, une archive ou un fichier Compose. Elle a ses
+propres paramètres de build, domaines, variables, stockage et historique des deploys, et se trouve
+à un seul endroit : le premier niveau, un Dossier ou un Environment d'un Project.
+
+Son **slug** est tiré du nom à la création et ne change jamais ; il fait partie de l'adresse
+gratuite. Le nom affiché peut changer. Pour la signification de son statut, consultez
+[Faire le deploy de votre première App](/getting-started/first-app#good-to-know).
+
+## Dossier [#folder]
+
+Un groupe d'Apps avec un nom, une couleur et un propriétaire. Les dossiers peuvent s'imbriquer.
+Partagez un dossier avec un membre pour qu'il gère ce qu'il contient : consultez
+[Membres](/guides/team/members).
+
+## Project [#project]
+
+Un dossier dont les Apps sont réparties par Environment. Un Project ne s'imbrique jamais dans un
+autre et ne contient aucun Dossier. Il n'a pas de page à lui : vous le parcourez dans la Vue
+d'ensemble.
+
+<Image
+  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
+  alt="Un Project filtré dans la vue d'ensemble, avec ses Environments et ses Apps"
+  width={1728}
+  height={1080}
+  className="w-full rounded-lg"
+/>
+
+## Environment [#environment]
+
+Une copie des Apps d'un Project, avec ses propres conteneurs, adresses, branche git et variables.
+Un nouveau Project commence avec **Development**, **Preview** et **Production**. Renommez-les ou
+ajoutez-en d'autres, jusqu'à dix.
+
+Une [variable partagée](/guides/configure/environment-variables) limitée à un Environment est
+proposée à ses Apps ; chaque App doit quand même la lier.
+
+## Quelles Apps peuvent se joindre [#which-apps-can-reach-each-other]
+
+Les Apps et les bases de données gérées se joignent par leur nom, comme `db-orders` :
+
+| Où se trouvent les deux | Par nom |
+| --- | --- |
+| Même Environment, même serveur | Oui |
+| Toutes deux hors de tout Project, même équipe, même serveur | Oui |
+| Même Environment, serveurs différents | Non |
+| Environments, Projects ou équipes différents | Non |
+
+**Un Dossier ne change rien ici.** Pour séparer des Apps, mettez-les dans des Environments
+différents.
+
+<Callout type="warn" title="Un aperçu ne peut pas joindre votre base de données">
+Un aperçu de pull request a son propre réseau, il ne peut donc pas joindre la base de données
+gérée de son Environment. Mettez une base de données dans le fichier Compose, ou utilisez-en une
+avec un [port publié](/guides/networking/published-ports).
+</Callout>
+
+## Bon à savoir [#good-to-know]
+
+- **Supprimer un dossier conserve ses Apps**, sauf si vous choisissez autrement dans la
+  confirmation.
+- **Une App déplacée vers une autre équipe** laisse derrière elle son dossier, son Project et ses
+  variables partagées. Consultez [Déplacer une App](/guides/configure/move).
+
+Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).
