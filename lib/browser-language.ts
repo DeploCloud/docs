@@ -3,6 +3,13 @@ import { i18n } from "./i18n";
 /** The language picked in a switcher, shared with the site on the same origin. */
 export const LANGUAGE_KEY = "deplo-language";
 
+/** Remembers a switcher pick, so an English URL stops following the browser. */
+export function rememberLanguage(lang: string) {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, lang);
+  } catch {}
+}
+
 // An English URL opens in the visitor's language: the switcher's last pick, else the browser's.
 // In the browser, not in proxy.ts: Cloudflare keeps one body per URL, and the site sets no cookie.
 // The site carries the same script in i18n/browser-language.ts: fix one, fix both.

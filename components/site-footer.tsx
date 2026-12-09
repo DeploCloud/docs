@@ -4,6 +4,7 @@ import { SITE, footerBottomLinks, footerColumns, footerLegal, footerTagline, sit
 import { type Lang, localize } from "@/lib/i18n";
 import { translator } from "@/lib/messages";
 import { GithubBadge } from "@/components/github-badge";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { SiteLink } from "@/components/site-link";
 import { socialIcons } from "@/components/social-icons";
 
@@ -20,7 +21,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
             <a href={siteUrl(lang, "")} className="interact">
               <Image src={`${basePath}/logo.svg`} alt="Deplo" width={108} height={32} draggable={false} className="h-8 w-auto" />
             </a>
-            <p className="max-w-xs leading-[1.75] text-fd-muted-foreground">{t(footerTagline)}</p>
+            <p className="max-w-xs leading-[1.75] text-balance text-fd-muted-foreground">{t(footerTagline)}</p>
             <div className="flex items-stretch gap-2">
               <GithubBadge />
               {socials.map(({ platform, label, href }) => {
@@ -49,12 +50,6 @@ export function SiteFooter({ lang }: { lang: Lang }) {
                         href={href(link.href)}
                         className="interact flex items-center justify-center gap-2 text-sm text-fd-muted-foreground hover:text-white md:justify-start"
                       >
-                        {link.logo && (
-                          <>
-                            <span>vs.</span>
-                            <Image src={`${basePath}${link.logo}`} alt="" width={16} height={16} draggable={false} />
-                          </>
-                        )}
                         {t(link.label)}
                       </SiteLink>
                     </li>
@@ -65,13 +60,16 @@ export function SiteFooter({ lang }: { lang: Lang }) {
           </div>
         </div>
         <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-sm text-fd-muted-foreground md:flex-row">
-          <span>{t(footerLegal)}</span>
+          <span className="text-center text-balance md:text-left">{t(footerLegal)}</span>
           <div className="flex flex-wrap items-center justify-center gap-6">
             {footerBottomLinks.map((link) => (
               <SiteLink key={link.label} href={href(link.href)} className="interact hover:text-white">
                 {t(link.label)}
               </SiteLink>
             ))}
+            <div>
+              <LanguageSwitcher base={basePath} />
+            </div>
           </div>
         </div>
       </div>
