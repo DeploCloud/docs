@@ -11,7 +11,7 @@ export default async function Layout({ children, params }: LayoutProps<"/[lang]"
   const lang = asLang((await params).lang);
   return (
     <>
-      <DocsLayout tree={source.getPageTree(lang)} {...baseOptions()} i18n sidebar={{ collapsible: false }}>
+      <DocsLayout tree={source.getPageTree(lang)} {...baseOptions()} i18n={false} sidebar={{ collapsible: false }}>
         <SidebarActiveIndicator />
         <TabsActiveIndicator />
         {children}
