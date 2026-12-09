@@ -1,13 +1,9 @@
-import { defineConfig, defineDocs } from "fumadocs-mdx/config";
+import { defineConfig } from "fumadocs-mdx/config";
 import type { StructuredDataContent as Content } from "fumadocs-core/mdx-plugins";
 import { replaceSource, type Stringifier } from "fumadocs-core/mdx-plugins/stringifier";
 import type { Expression, ObjectExpression } from "estree";
 import type { Nodes, Root } from "mdast";
 import type { VFile } from "vfile";
-
-export const docs = defineDocs({
-  dir: "content/docs",
-});
 
 const BLOCK_TYPES = ["heading", "paragraph", "blockquote", "tableRow"];
 // Navigation and lookup lists stay out of search: the page they point at is the hit (AGENTS.md).
