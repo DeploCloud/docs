@@ -1,22 +1,19 @@
 import type { MetadataRoute } from "next";
 
-import { source } from "@/lib/source";
+import { isFallback, languageAlternates, source } from "@/lib/source";
 import { pageUrl } from "@/lib/base-path";
+import { unlocalize } from "@/lib/i18n";
 
-/**
- * The docs sitemap. deplo.build serves this app under /docs, so the main
- * site's sitemap cannot see these pages: it walks the CMS, and the manual
- * is not in it. The URLs are absolute and carry the deployment's basePath,
- * which Next does not add to what a sitemap returns.
- *
- * Nothing is listed by hand: a new page under content/docs/ shows up here
- * the moment it is built. deplo-web's robots.txt points crawlers at it.
- */
-
+// deplo.build's sitemap walks its CMS and cannot see the manual: its robots.txt points here.
+// Absolute URLs with the basePath, which Next does not add; untranslated fallbacks stay out.
 export default function sitemap(): MetadataRoute.Sitemap {
-  return source.getPages().map((page) => ({
-    url: pageUrl(page.url),
-    changeFrequency: "weekly",
-    priority: page.url === "/" ? 0.9 : 0.7,
-  }));
+  return source
+    .getPages()
+    .filter((page) => !isFallback(page))
+    .map((page) => ({
+      url: pageUrl(page.url),
+      changeFrequency: "weekly",
+      priority: unlocalize(page.url) === "/" ? 0.9 : 0.7,
+      alternates: { languages: languageAlternates(page.slugs) },
+    }));
 }

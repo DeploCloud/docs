@@ -12,7 +12,8 @@ export const docs = defineDocs({
 const BLOCK_TYPES = ["heading", "paragraph", "blockquote", "tableRow"];
 // Navigation and lookup lists stay out of search: the page they point at is the hit (AGENTS.md).
 const SKIPPED = ["Accordions", "Cards", "Card", "a"];
-const NAV_HEADINGS = ["Next steps", "See also"];
+// By id, which a translation keeps: "## Prossimi passi [#next-steps]".
+const NAV_HEADINGS = ["next-steps", "see-also"];
 
 // Words outside code and links: "See [Deploys and builds] for more." has three.
 function proseWords(node: Nodes): number {
@@ -23,9 +24,6 @@ function proseWords(node: Nodes): number {
 
 const hasLink = (node: Nodes): boolean =>
   node.type === "link" || ("children" in node && node.children.some(hasLink));
-
-const plainText = (node: Nodes): string =>
-  "value" in node ? node.value : "children" in node ? node.children.map(plainText).join("") : "";
 
 const literal = (value: Expression) =>
   value.type === "Literal" && typeof value.value === "string" ? value.value : undefined;
@@ -59,7 +57,7 @@ function remarkSearch() {
       if (node.type === "mdxJsxFlowElement" && (SKIPPED.includes(node.name ?? "") || !node.children.length)) {
         node.data = { ...node.data, structuredData: { contents: node.name === "TypeTable" ? typeTableRows(node) : [] } };
       } else if (node.type === "heading") {
-        if (NAV_HEADINGS.includes(plainText(node).trim())) node.children.forEach(drop);
+        if (NAV_HEADINGS.includes(String(node.data?.hProperties?.id))) node.children.forEach(drop);
       } else if (BLOCK_TYPES.includes(node.type)) {
         // Fragments ("Save.", a lone `reset_role`) and "See [that page]." lines.
         const words = proseWords(node);

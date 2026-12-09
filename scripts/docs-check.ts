@@ -1,5 +1,6 @@
 // Docs style check: `bun scripts/docs-check.ts [path-prefix]`. The rules are in AGENTS.md.
 import { Glob } from "bun";
+import { i18n } from "../lib/i18n";
 
 const ROOT = "content/docs/(docs)/";
 
@@ -35,6 +36,8 @@ function prose(src: string): string {
 const words = (s: string) => s.match(/[\p{L}\p{N}][\p{L}\p{N}'._/-]*/gu)?.length ?? 0;
 
 const filter = process.argv[2] ?? "";
+// A translation runs longer than its English page, and the budget is the English one's.
+const translation = new RegExp(`\\.(${i18n.languages.join("|")})\\.mdx$`);
 let failed = 0;
 
 for await (const rel of new Glob("**/*.mdx").scan(ROOT)) {
@@ -45,7 +48,7 @@ for await (const rel of new Glob("**/*.mdx").scan(ROOT)) {
 
   const budget = BUDGETS.find(([p]) => rel.startsWith(p))![1];
   const n = words(body);
-  if (n > budget) problems.push(`${n} words, budget ${budget}`);
+  if (n > budget && !translation.test(rel)) problems.push(`${n} words, budget ${budget}`);
 
   if (!rel.startsWith("troubleshooting/") && /^## Troubleshooting\b/m.test(src))
     problems.push("## Troubleshooting belongs in troubleshooting/");

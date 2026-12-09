@@ -106,12 +106,39 @@ of each folder and the rules above it can match. Copy `getting-started/first-app
   card and the `Experiment` card on every page it owns; a section of it inside another page says
   **Beta** inline instead, since the card would mark the whole page.
 
+## Every page exists in six languages
+
+English at the root (`/docs/guides/deploy`), then `/docs/it`, `/es`, `/de`, `/fr` and `/pt-br`
+(`lib/i18n.ts`). **A change that adds or edits a page ships its five translations in the same
+commit.** An English-only edit leaves the other languages stale, and nothing flags it.
+
+- **A translation sits beside its page:** `deploy.mdx`, `deploy.it.mdx`, `deploy.pt-br.mdx`. A
+  `meta.json` gets `meta.it.json` too, repeating every field and translating only `title`,
+  `description` and the `---separators---`.
+- **A missing translation shows the English page** with a "not translated yet" notice, its
+  canonical pointing at the English one. The **API reference stays English** on purpose.
+- **Every heading keeps its English anchor:** `## Aggiungi un dominio [#add-a-domain]`, so
+  `#anchors` in links and in `scripts/search-check.ts` work in every language.
+- **Links stay English.** `[Deploy](/guides/deploy)` in a translation opens `/it/guides/deploy`
+  by itself (`mdx-components.tsx`); only a raw `<a href={`${basePath}/...`}>` takes the
+  language by hand.
+- **Panel labels are the panel's own translation**: the same key in
+  `DeploCloud/deplo` `lib/i18n/messages/<locale>/` as the English label in `messages/en/`.
+- **Words and voice follow the panel's glossaries** (`lib/i18n/glossary/<locale>.md` in
+  `DeploCloud/deplo`): App, Environment, Project and deploy are never translated; it, es, de
+  use the informal you, fr "vous" (with a non-breaking space before `: ; ! ?`), pt-BR "você".
+  Code, commands, file names, variables and URLs never change.
+- **UI text** (labels outside the pages) is in `messages/<locale>.json`, keyed by the English
+  text; fumadocs-ui reads its own keys from the same files.
+- The proxy (`proxy.ts`) sets no cookie: deplo.build promises its visitors none.
+
 ## Search (Ctrl+K)
 
 The index and ranking are ours: `source.config.ts` decides what a page contributes,
 `lib/search.ts` ranks it (stop words, plurals, `ALIASES`, section weight).
 
-- **Indexed:** title, description, headings, paragraphs, table rows, `TypeTable` rows.
+- **Indexed:** title, description, headings, paragraphs, table rows, `TypeTable` rows, once
+  per language: a search finds the pages of the language it is typed in.
 - **Skipped:** `Accordions`, `Cards`, raw `<a>` links, "Next steps" / "See also", lines that
   only point elsewhere ("See [Update] for more.") and fragments under two words.
 - **Name things the way readers type them.** A page is found by its title, description and

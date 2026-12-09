@@ -1,7 +1,8 @@
 import { create, insertMultiple, search } from "zbsearch";
 import { createContentHighlighter, type SortedResult } from "fumadocs-core/search";
 import { findPath } from "fumadocs-core/page-tree";
-import { source } from "@/lib/source";
+import { isFallback, source } from "@/lib/source";
+import { i18n, isLang, type Lang, localize, unlocalize } from "@/lib/i18n";
 
 const MAX_PAGES = 10;
 const ROWS_PER_PAGE = 3;
@@ -10,10 +11,16 @@ const MAX_QUERY_LENGTH = 200;
 const MAX_TERMS = 10;
 
 // Words that never narrow a search: "how do i ..." phrasing, and "deplo", which is on every page.
+// One list for every language: the words of one rarely carry a query in another.
 const STOP_WORDS = new Set(
   (
     "a an and are as at be by can deplo do does for from get how i in into is it its me my no not of on or " +
-    "our so that the their them then this to was we what when where which who why will with you your"
+    "our so that the their them then this to was we what when where which who why will with you your " +
+    "il lo la le gli un una di da del della dei delle che come per con su non mio mia si se e o " +
+    "el los las unos y que como para por mi es en al " +
+    "der die das den dem ein eine einen und oder wie ist im mit zu von auf ich mein meine kann " +
+    "les des une du et je mon ma est sur pour avec dans comment " +
+    "os um uma do dos das em na nas eu meu minha"
   ).split(" "),
 );
 
@@ -50,24 +57,33 @@ const SECTION_WEIGHT: [string, number][] = [
   ["/reference", 0.8],
 ];
 
-type Doc = { page: string; type: "page" | "heading" | "text"; url: string; content: string; tag: string };
+type Doc = { page: string; type: "page" | "heading" | "text"; url: string; content: string; tag: string; langs: Lang[] };
 type Page = { title: string; breadcrumbs: string[]; weight: number };
 
 const pages = new Map<string, Page>();
 const db = (async () => {
-  const db = create({ schema: { page: "string", type: "string", url: "string", content: "string", tag: "enum" } as const });
+  const db = create({
+    schema: { page: "string", type: "string", url: "string", content: "string", tag: "enum", langs: "enum[]" } as const,
+  });
   const docs: Doc[] = [];
+  // An untranslated page shows its English text in every language: indexed once, for all of them.
+  const shownIn = new Map<unknown, Lang[]>();
+  for (const page of source.getPages()) shownIn.set(page.data, [...(shownIn.get(page.data) ?? []), page.locale as Lang]);
   for (const page of source.getPages()) {
+    if (isFallback(page)) continue;
     const { title = "", description, structuredData } = page.data;
-    const tag = page.url.startsWith("/api-reference") ? "api-reference" : "docs";
+    const path = unlocalize(page.url);
+    const tag = path.startsWith("/api-reference") ? "api-reference" : "docs";
+    const langs = shownIn.get(page.data)!;
     const add = (type: Doc["type"], content: string, hash?: string) =>
-      docs.push({ page: page.url, type, url: hash ? `${page.url}#${hash}` : page.url, content, tag });
+      docs.push({ page: page.url, type, url: hash ? `${page.url}#${hash}` : page.url, content, tag, langs });
     // The tree's own name would open every trail with a second "Docs".
-    const trail = findPath(source.pageTree.children, (node) => node.type === "page" && node.url === page.url) ?? [];
+    const tree = source.getPageTree(page.locale);
+    const trail = findPath(tree.children, (node) => node.type === "page" && node.url === page.url) ?? [];
     pages.set(page.url, {
       title,
       breadcrumbs: trail.slice(0, -1).flatMap((node) => (typeof node.name === "string" && node.name ? [node.name] : [])),
-      weight: SECTION_WEIGHT.find(([prefix]) => page.url.startsWith(prefix))?.[1] ?? 1,
+      weight: SECTION_WEIGHT.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 1,
     });
     add("page", title);
     if (description) add("text", description);
@@ -138,10 +154,13 @@ function parse(input: string) {
 
 type Row = { doc: Doc; score: number; covered: number; near: boolean };
 
-export async function searchDocs(query: string, tag: string | null): Promise<SortedResult[]> {
+export async function searchDocs(query: string, tag: string | null, locale: string | null): Promise<SortedResult[]> {
   const { terms, engineTerm, highlight } = parse(query);
   if (!terms.length) return [];
-  const where = tag ? { tag: { eq: tag } } : undefined;
+  const lang = isLang(locale) ? locale : i18n.defaultLanguage;
+  const where = { ...(tag && { tag: { eq: tag } }), langs: { containsAll: [lang] } };
+  // An English page found for another language opens under that language's URL.
+  const href = (url: string) => localize(lang, unlocalize(url));
   const run = async (tolerance: number) =>
     (await search(await db, { term: engineTerm, properties: ["content"], limit: 1000, tolerance, where })).hits;
   // Nothing at all: a typo, so retry forgiving one letter per word.
@@ -210,12 +229,12 @@ export async function searchDocs(query: string, tag: string | null): Promise<Sor
 
   const mark = createContentHighlighter(highlight);
   return ranked.slice(0, MAX_PAGES).flatMap(({ url, page, rows }) => [
-    { id: url, type: "page" as const, url, content: mark.highlightMarkdown(page.title), breadcrumbs: page.breadcrumbs },
+    { id: url, type: "page" as const, url: href(url), content: mark.highlightMarkdown(page.title), breadcrumbs: page.breadcrumbs },
     // Only the page's best-matching rows: one word of two is not an answer when a row has both.
     ...rows.filter((row) => row.covered === rows[0].covered).slice(0, ROWS_PER_PAGE).map(({ doc }, i) => ({
       id: `${url}#${i}`,
       type: doc.type,
-      url: doc.url,
+      url: href(doc.url),
       content: mark.highlightMarkdown(doc.content),
     })),
   ]);

@@ -1,5 +1,10 @@
+import type { Lang } from "@/lib/i18n";
+
 // deplo.build's own footer, mirrored: the site's copy lives in its CMS, not here.
 export const SITE = "https://deplo.build";
+
+/** A deplo.build page in a language: the site prefixes it as the docs do, "/it/features". */
+export const siteUrl = (lang: Lang, path: string) => `${SITE}${lang === "en" ? "" : `/${lang}`}${path}`;
 
 export type SiteLink = { label: string; href: string; logo?: string };
 

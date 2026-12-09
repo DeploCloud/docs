@@ -4,21 +4,26 @@ import Link from "next/link";
 import { Globe, Mail, Menu, Heart } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "fumadocs-ui/components/ui/popover";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
+import { useTranslations } from "@fuma-translate/react";
+import { useI18n } from "fumadocs-ui/contexts/i18n";
 import { DiscordIcon, GithubIcon } from "@/components/social-icons";
-
-const items = [
-  { icon: GithubIcon, label: "GitHub", href: "https://github.com/DeploCloud/deplo" },
-  { icon: Globe, label: "Website", href: "https://deplo.build" },
-  { icon: DiscordIcon, label: "Discord", href: "https://ds.deplo.build" },
-  { icon: Mail, label: "Email", href: "mailto:info@deplo.build" },
-  { icon: Heart, label: "Sponsor", href: "https://github.com/sponsors/IdraDev" },
-];
+import { siteUrl } from "@/lib/site";
+import { type Lang, i18n } from "@/lib/i18n";
 
 export function SidebarMenu() {
+  const t = useTranslations();
+  const lang = (useI18n().locale ?? i18n.defaultLanguage) as Lang;
+  const items = [
+    { icon: GithubIcon, label: "GitHub", href: "https://github.com/DeploCloud/deplo" },
+    { icon: Globe, label: t("Website"), href: siteUrl(lang, "") },
+    { icon: DiscordIcon, label: "Discord", href: "https://ds.deplo.build" },
+    { icon: Mail, label: t("Email"), href: "mailto:info@deplo.build" },
+    { icon: Heart, label: t("Sponsor"), href: "https://github.com/sponsors/IdraDev" },
+  ];
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="More links"
+        aria-label={t("More links")}
         className={buttonVariants({
           color: "ghost",
           size: "icon-sm",

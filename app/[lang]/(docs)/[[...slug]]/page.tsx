@@ -8,23 +8,32 @@ import {
   PageBreadcrumb,
 } from "fumadocs-ui/layouts/docs/page";
 import { getMDXComponents } from "@/mdx-components";
-import { source } from "@/lib/source";
+import { isFallback, languageAlternates, source } from "@/lib/source";
+import { type Lang, localize, unlocalize } from "@/lib/i18n";
+import { translator } from "@/lib/messages";
 import { pageUrl } from "@/lib/base-path";
 import { PageFeedback } from "@/components/page-feedback";
 import { ViewOptions } from "@/components/view-options";
 import { BetaChip } from "@/components/beta-chip";
 import { BETA_PAGES } from "@/lib/beta-pages";
 import { IsoHero } from "@/components/iso-hero";
+import { Callout } from "fumadocs-ui/components/callout";
 
-export default async function Page(props: PageProps<"/[[...slug]]">) {
+export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
   const params = await props.params;
-  const page = source.getPage(params.slug);
+  const lang = params.lang as Lang;
+  const page = source.getPage(params.slug, lang);
   if (!page) notFound();
 
   const MDXContent = page.data.body;
-  const markdownUrl = page.url === "/" ? "/index.mdx" : `${page.url}.mdx`;
-  const isHome = page.url === "/";
-  const isBeta = BETA_PAGES.has(page.url);
+  const path = unlocalize(page.url);
+  const markdownUrl = path === "/" ? localize(lang, "/index.mdx") : `${page.url}.mdx`;
+  const isHome = path === "/";
+  const isBeta = BETA_PAGES.has(path);
+  const t = translator(lang);
+  const notice = isFallback(page)
+    ? t(path.startsWith("/api-reference") ? "The API reference is written in English only." : "This page is not translated yet, so it is shown in English.")
+    : undefined;
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full} breadcrumb={{ enabled: false }}>
@@ -51,8 +60,9 @@ export default async function Page(props: PageProps<"/[[...slug]]">) {
           </div>
         </IsoHero>
       )}
+      {notice && <Callout className="mt-0">{notice}</Callout>}
       <DocsBody className={isHome ? "max-w-none" : undefined}>
-        <MDXContent components={getMDXComponents()} />
+        <MDXContent components={getMDXComponents(undefined, lang)} />
       </DocsBody>
       <PageFeedback />
     </DocsPage>
@@ -60,12 +70,12 @@ export default async function Page(props: PageProps<"/[[...slug]]">) {
 }
 
 export async function generateStaticParams() {
-  return source.generateParams();
+  return source.generateParams("slug", "lang");
 }
 
-export async function generateMetadata(props: PageProps<"/[[...slug]]">) {
+export async function generateMetadata(props: PageProps<"/[lang]/[[...slug]]">) {
   const params = await props.params;
-  const page = source.getPage(params.slug);
+  const page = source.getPage(params.slug, params.lang);
   if (!page) notFound();
 
   return {
@@ -73,6 +83,10 @@ export async function generateMetadata(props: PageProps<"/[[...slug]]">) {
     description: page.data.description,
     // Without one Google picks a canonical itself and files the page as a
     // duplicate. Absolute because Next does not add basePath to metadata.
-    alternates: { canonical: pageUrl(page.url) },
+    // An untranslated page is the English one, so that is its canonical.
+    alternates: {
+      canonical: pageUrl(isFallback(page) ? unlocalize(page.url) : page.url),
+      languages: languageAlternates(page.slugs),
+    },
   };
 }

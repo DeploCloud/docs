@@ -9,10 +9,17 @@ import { CtaCard } from "@/components/cta-card";
 import { CtaChevron } from "@/components/cta-chevron";
 import { DeployButton } from "@/components/deploy-button";
 import { IsoHero } from "@/components/iso-hero";
+import { type Lang, i18n, localize } from "@/lib/i18n";
 
-export function getMDXComponents(components?: MDXComponents): MDXComponents {
+const { a: Anchor, Card } = defaultMdxComponents;
+
+export function getMDXComponents(components?: MDXComponents, lang: Lang = i18n.defaultLanguage): MDXComponents {
+  // A translation keeps the English links: the language is added here.
+  const href = (to?: string) => (to?.startsWith("/") ? localize(lang, to) : to);
   return {
     ...defaultMdxComponents,
+    a: (props) => <Anchor {...props} href={href(props.href)} />,
+    Card: (props) => <Card {...props} href={href(props.href)} />,
     Accordion,
     Accordions,
     Step,

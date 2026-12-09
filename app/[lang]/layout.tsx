@@ -1,10 +1,13 @@
-import "./global.css";
+import "../global.css";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { ClipboardFallback } from "@/components/clipboard-fallback";
 import { DocsRootProvider } from "@/components/docs-root-provider";
 import Script from "next/script";
+import { htmlLang, i18n, isLang } from "@/lib/i18n";
+import { messages, translator } from "@/lib/messages";
 
 const funnelDisplay = Funnel_Display({
   variable: "--font-funnel-display",
@@ -18,18 +21,25 @@ const funnelSans = Funnel_Sans({
   weight: ["400", "500", "600"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    template: "%s | Deplo Docs",
-    default: "Deplo Docs",
-  },
-  description: "Documentation for Deplo.",
-};
+export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  return {
+    title: {
+      template: "%s | Deplo Docs",
+      default: "Deplo Docs",
+    },
+    description: isLang(lang) ? translator(lang)("Documentation for Deplo.") : undefined,
+  };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
+  const { lang } = await params;
+  if (!isLang(lang)) notFound();
+  const locales = i18n.languages.map((locale) => ({ locale, name: messages[locale].displayName }));
+
   return (
     <html
-      lang="en"
+      lang={htmlLang(lang)}
       className={`${funnelDisplay.variable} ${funnelSans.variable} antialiased selection:bg-white selection:text-black`}
       suppressHydrationWarning
     >
@@ -39,7 +49,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         strategy="afterInteractive"
       />
       <body className="flex min-h-screen flex-col font-sans">
-        <DocsRootProvider>
+        <DocsRootProvider
+          i18n={{
+            locale: lang,
+            defaultLanguage: i18n.defaultLanguage,
+            hideLocale: i18n.hideLocale,
+            translations: messages[lang],
+            locales,
+          }}
+        >
           <ScrollToTop />
           <ClipboardFallback />
           {children}

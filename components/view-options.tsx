@@ -5,6 +5,7 @@ import { usePathname } from "fumadocs-core/framework";
 import { ChevronDown, ExternalLinkIcon, TextIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "fumadocs-ui/components/ui/popover";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
+import { useTranslations } from "@fuma-translate/react";
 
 /**
  * Same as fumadocs-ui's own ViewOptionsPopover, minus "Open in Scira AI" (not
@@ -20,12 +21,14 @@ export function ViewOptions({
   githubUrl?: string;
 } & React.ComponentProps<"button">) {
   const pathname = usePathname();
+  // fumadocs-ui's own keys, so its translations of these labels apply.
+  const t = useTranslations({ note: "page actions" });
   const items = useMemo(() => {
     const pageUrl = typeof window === "undefined" ? pathname : new URL(pathname, window.location.origin);
-    const q = `Read ${String(pageUrl)}, I want to ask questions about it.`;
+    const q = t("Read {url}, I want to ask questions about it.", { variables: { url: String(pageUrl) } });
     return [
       githubUrl && {
-        title: "Open in GitHub",
+        title: t("Open in GitHub"),
         href: githubUrl,
         icon: (
           <svg fill="currentColor" role="img" viewBox="0 0 24 24">
@@ -35,12 +38,12 @@ export function ViewOptions({
         ),
       },
       markdownUrl && {
-        title: "View as Markdown",
+        title: t("View as Markdown"),
         href: markdownUrl,
         icon: <TextIcon />,
       },
       {
-        title: "Open in ChatGPT",
+        title: t("Open in ChatGPT"),
         href: `https://chatgpt.com/?${new URLSearchParams({ prompt: q, hints: "search" })}`,
         icon: (
           <svg role="img" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -50,7 +53,7 @@ export function ViewOptions({
         ),
       },
       {
-        title: "Open in Claude",
+        title: t("Open in Claude"),
         href: `https://claude.ai/new?${new URLSearchParams({ q })}`,
         icon: (
           <svg fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -60,7 +63,7 @@ export function ViewOptions({
         ),
       },
       {
-        title: "Open in Cursor",
+        title: t("Open in Cursor"),
         icon: (
           <svg fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <title>Cursor</title>
@@ -70,7 +73,7 @@ export function ViewOptions({
         href: `https://cursor.com/link/prompt?${new URLSearchParams({ text: q })}`,
       },
     ].filter((v) => !!v);
-  }, [githubUrl, markdownUrl, pathname]);
+  }, [githubUrl, markdownUrl, pathname, t]);
 
   return (
     <Popover>
@@ -82,7 +85,7 @@ export function ViewOptions({
           className: "gap-2 data-[state=open]:bg-fd-accent data-[state=open]:text-fd-accent-foreground",
         })}
       >
-        Open
+        {t("Open")}
         <ChevronDown className="size-3.5 text-fd-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent className="flex flex-col">
