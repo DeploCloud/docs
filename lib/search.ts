@@ -48,6 +48,9 @@ const ALIASES: Record<string, string[]> = {
   forgot: ["reset", "recover", "lost"],
   telemetry: ["usage statistics"],
   webhook: ["deploy hook"],
+  whitelabel: ["branding"],
+  white: ["branding"],
+  rebrand: ["branding"],
 };
 
 // A generic word should lead to the guide that teaches it, not to a page that lists it.
