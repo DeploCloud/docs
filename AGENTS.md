@@ -102,7 +102,7 @@ of each folder and the rules above it can match. Copy `getting-started/first-app
   lives in the `.mdx` content; the chip and the flask both read the one `BETA_PAGES` set in
   `lib/beta-pages.ts`, so adding or moving a page with this callout means adding or updating its
   URL there. They must never be out of sync.
-- **An experiment is beta.** A feature behind **Settings -> Deplo -> Advanced -> Experiments** gets the Beta
+- **An experiment is beta.** A feature behind **Settings -> Platform -> General -> Experimental features** gets the Beta
   card and the `Experiment` card on every page it owns; a section of it inside another page says
   **Beta** inline instead, since the card would mark the whole page.
 
