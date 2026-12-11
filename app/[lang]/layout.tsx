@@ -43,7 +43,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       suppressHydrationWarning
     >
       <Script
-        src="https://stats.deplo.build/api/script.js"
+        src="https://stats.idra.app/api/script.js"
         data-site-id="92b1aeff6a32"
         strategy="afterInteractive"
       />
