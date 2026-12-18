@@ -6,7 +6,7 @@ import type { SVGProps } from "react";
  *
  * Same grammar as Deplo's own illustrations (see DeploCloud/deplo,
  * NoResultsGraphic / NotificationIllustration): recessive muted structure
- * (the page, its lines), the subject in primary (the badge ring and check),
+ * (the page, its lines), the subject in the site blue (badge ring and check),
  * pure SVG + CSS keyframes (see global.css) so it costs one paint, needs no
  * JS, and renders in a server component. Decoration only, next to a card
  * that already asks the question in text, so the figure is aria-hidden.
@@ -23,12 +23,12 @@ export function FeedbackIllustration({ className, ...props }: SVGProps<SVGSVGEle
       <line x1="40" y1="50" x2="80" y2="50" className="stroke-fd-border" strokeWidth="2.5" strokeLinecap="round" />
       <line x1="40" y1="62" x2="64" y2="62" className="stroke-fd-border" strokeWidth="2.5" strokeLinecap="round" />
       {/* The halo, breathing behind the badge on the same clock as the check. */}
-      <circle cx="86" cy="90" r="24" className="animate-feedback-halo fill-fd-primary" />
+      <circle cx="86" cy="90" r="24" className="animate-feedback-halo fill-blue-500" />
       {/* The badge: filled so it reads as sitting on top of the page, not cut into it. */}
-      <circle cx="86" cy="90" r="19" className="fill-fd-background stroke-fd-primary" strokeWidth="2.5" />
+      <circle cx="86" cy="90" r="19" className="fill-fd-background stroke-blue-500" strokeWidth="2.5" />
       <path
         d="M78 90l6 6 13-15"
-        className="animate-feedback-check stroke-fd-primary"
+        className="animate-feedback-check stroke-blue-500"
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
