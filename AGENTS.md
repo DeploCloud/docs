@@ -207,6 +207,11 @@ committed until the user asks for it explicitly.
   CMS: when its footer changes, update `lib/site.ts` by hand (the GitHub star threshold in
   `components/github-badge.tsx`, the language flags in `public/flags/`). Buttons come from `lib/button-styles.ts`,
   the primary one with `CtaChevron`, the same GSAP hover as the site.
+- **No white line thinner than 2px**, the site's rule (2026-12-18): a border,
+  ring, divider or SVG stroke in pure or near-white is never 1px as rendered.
+  `fd-primary` is white, so `border-fd-primary` and `stroke-fd-primary` need
+  2px or another colour (the site blue is `blue-500`). Fills and lucide icons
+  are not lines.
 
 ## Comments and commits
 
