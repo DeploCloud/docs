@@ -37,7 +37,7 @@ const config = {
     return [
       { source: "/guides/deploy-from-git", destination: "/guides/deploy/from-git", permanent: true },
       { source: "/guides/deploy-a-docker-image", destination: "/guides/deploy/docker-image", permanent: true },
-      { source: "/guides/deploy-from-a-template", destination: "/guides/deploy/from-template", permanent: true },
+      { source: "/guides/deploy-from-a-template", destination: "/guides/deploy/app-store", permanent: true },
       { source: "/guides/upload-your-code", destination: "/guides/deploy/upload-code", permanent: true },
       { source: "/guides/build-settings", destination: "/guides/configure/build-settings", permanent: true },
       { source: "/guides/automatic-deployments", destination: "/guides/configure/automatic-deployments", permanent: true },
@@ -152,6 +152,8 @@ const config = {
       { source: "/reference/ports-networks-and-files", destination: "/reference/server-requirements", permanent: true },
       { source: "/reference/supported-operating-systems", destination: "/reference/server-requirements", permanent: true },
       { source: "/advanced/host-access-and-privileges", destination: "/reference/capabilities", permanent: true },
+      // 2026-12: Templates became the App Store, the panel's own word.
+      { source: "/guides/deploy/from-template", destination: "/guides/deploy/app-store", permanent: true },
     ];
   },
 };
