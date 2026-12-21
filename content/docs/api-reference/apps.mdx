@@ -82,7 +82,7 @@ query {
 
 Any signed-in principal. Returns [`AppRuntime`](/api-reference/types/objects#appruntime).
 
-Live container state for an app, straight from the owning agent - the truth behind the stored status. Polled by the app's status badge.
+Live container state for an app, straight from the owning server agent - the truth behind the stored status. Polled by the app's status badge.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -172,7 +172,8 @@ Create an app from a repository, an uploaded archive, a Docker image or a compos
 | `input.extraDomains` | [`[ExtraDomainInput!]`](/api-reference/types/inputs#extradomaininput) |  |
 | `input.folderId` | `ID` |  |
 | `input.logo` | `String` |  |
-| `input.logoFromTemplate` | `Boolean` | The logo above is a template's own. Deplo reads it once for the plate that keeps a monochrome mark visible on both themes. |
+| `input.logoFromStore` | `Boolean` | The logo above is an App Store app's own. Deplo reads it once for the plate that keeps a monochrome mark visible on both themes. |
+| `input.logoFromTemplate` | `Boolean` |  |
 | `input.mounts` | [`[MountInput!]`](/api-reference/types/inputs#mountinput) |  |
 | `input.name` | `String!` |  |
 | `input.projectId` | `ID` |  |
@@ -203,11 +204,66 @@ mutation {
 }
 ```
 
+### `storeApps`
+
+Any signed-in principal. Returns [`[StoreAppVariant!]`](/api-reference/types/objects#storeappvariant).
+
+List the deployable variants of the apps in the App Store.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `category` | `String` | Filter by the category slug. |
+| `q` | `String` | Keep variants whose app, variant, category or description matches. |
+
+```graphql
+query {
+  storeApps(category: "productivity") {
+    name
+    category
+    docsUrl
+    shortDescription
+  }
+}
+```
+
+### `createAppFromStore`
+
+Needs `create_apps`. Returns [`App`](/api-reference/types/objects#app).
+
+Create an idle App from an app in the App Store.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `input` | [`CreateAppFromStoreInput!`](/api-reference/types/inputs#createappfromstoreinput) |  |
+| `input.deploy` | `Boolean` | Request the first deployment. Defaults to false; a token also needs deploy_apps. |
+| `input.environmentId` | `ID` |  |
+| `input.folderId` | `ID` |  |
+| `input.inputs` | [`[StoreAppInputValue!]`](/api-reference/types/inputs#storeappinputvalue) | A value for each input the variant lists in storeApps. Refused when one is missing. |
+| `input.name` | `String` | The new App name. Omitted uses the app's own name. |
+| `input.projectId` | `ID` |  |
+| `input.serverId` | `ID` |  |
+| `input.storeAppSlug` | `String!` | The app's slug from storeApps. |
+| `input.variantSlug` | `String` | The variant slug. Omitted uses the "default" variant. |
+
+```graphql
+mutation {
+  createAppFromStore(input: { storeAppSlug: "n8n" }) {
+    id
+    slug
+    name
+    status
+    productionUrl
+  }
+}
+```
+
 ### `createAppFromTemplate`
 
 Needs `create_apps`. Returns [`App`](/api-reference/types/objects#app).
 
 Create an app from the public template catalog. `deploy: true` builds it right away.
+
+**Deprecated.** Use createAppFromStore.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -215,10 +271,11 @@ Create an app from the public template catalog. `deploy: true` builds it right a
 | `input.deploy` | `Boolean` | Request the first deployment. Defaults to false; a token also needs deploy_apps. |
 | `input.environmentId` | `ID` |  |
 | `input.folderId` | `ID` |  |
-| `input.name` | `String` | The new App name. Omitted uses the template name. |
+| `input.inputs` | [`[TemplateInputValue!]`](/api-reference/types/inputs#templateinputvalue) | A value for each input the variant lists in templateVariants. Refused when one is missing. |
+| `input.name` | `String` | The new App name. Omitted uses the app's own name. |
 | `input.projectId` | `ID` |  |
 | `input.serverId` | `ID` |  |
-| `input.templateSlug` | `String!` | The catalog template slug from templateVariants. |
+| `input.templateSlug` | `String!` | The app's slug from templateVariants. |
 | `input.variantSlug` | `String` | The variant slug. Omitted uses the "default" variant. |
 
 ```graphql
@@ -239,12 +296,14 @@ mutation {
 
 Any signed-in principal. Returns [`[TemplateVariantSummary!]`](/api-reference/types/objects#templatevariantsummary).
 
-List the compact deployable variants in the public template catalog.
+List the deployable variants of the apps in the App Store.
+
+**Deprecated.** Use storeApps.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `category` | `String` | Filter by the category slug. |
-| `q` | `String` | Keep variants whose template, variant, category or description matches. |
+| `q` | `String` | Keep variants whose app, variant, category or description matches. |
 
 ```graphql
 query {
@@ -462,11 +521,12 @@ mutation {
 
 Needs `control_apps`. Returns [`BulkAppActionResult`](/api-reference/types/objects#bulkappactionresult).
 
-Start, stop or restart EVERY app in one folder (its whole subtree) or one project (every environment). Gated again per app, so it only touches the ones the caller may control; one failure never stops the rest. Give exactly one of folderId / projectId.
+Start, stop or restart EVERY app in one folder (its whole subtree), one project (every environment) or a list of apps. Gated again per app, so it only touches the ones the caller may control; one failure never stops the rest. Give exactly one of folderId / projectId / appIds.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `action` | [`BulkAppAction!`](/api-reference/types/enums#bulkappaction) | One of `restart`, `start`, `stop`. |
+| `appIds` | `[ID!]` |  |
 | `folderId` | `ID` |  |
 | `projectId` | `ID` |  |
 
@@ -483,10 +543,11 @@ mutation {
 
 Needs `deploy_apps`. Returns [`BulkAppActionResult`](/api-reference/types/objects#bulkappactionresult).
 
-Redeploy EVERY app in one folder (its whole subtree) or one project (every environment): the bulk twin of `redeploy`. Give exactly one of folderId / projectId.
+Redeploy EVERY app in one folder (its whole subtree), one project (every environment) or a list of apps: the bulk twin of `redeploy`. Give exactly one of folderId / projectId / appIds.
 
 | Argument | Type | Description |
 | --- | --- | --- |
+| `appIds` | `[ID!]` |  |
 | `folderId` | `ID` |  |
 | `projectId` | `ID` |  |
 
@@ -548,6 +609,7 @@ Hand this app over to another team the viewer belongs to. A live app restarts br
 
 | Argument | Type | Description |
 | --- | --- | --- |
+| `databaseIds` | `[ID!]` | Databases to hand over with it, from appTransferInfo. Each needs move_databases in both teams; all of it moves, or nothing does. |
 | `id` | `ID!` |  |
 | `teamId` | `ID!` |  |
 

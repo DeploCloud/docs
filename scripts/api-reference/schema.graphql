@@ -30,6 +30,11 @@ type Activity {
   actor: String
 
   """
+  The slug of the extension that acted, beside `actor` it acted for. Null when no extension did.
+  """
+  actorExtension: String
+
+  """
   The git host `actor` is a login on, when a webhook push wrote this row (`github`, `gitlab`, `bitbucket`, `gitea`). Null for a person on this instance and for an actor with no host, like `system`.
   """
   actorProvider: GitProviderKind
@@ -39,8 +44,21 @@ type Activity {
   createdAt: String
   cursor: String
   databaseId: ID
-  id: ID
+  id: ID!
+
+  """
+  Experimental: where the App or database name starts in `message`, or null.
+  """
+  mentionAt: Int
+
+  """
+  What happened, in the panel's language for a session and in English for an API token.
+  """
   message: String
+
+  """
+  Null for an instance event, which every team lists to an instance admin only.
+  """
   teamId: ID
   type: ActivityType
 }
@@ -90,6 +108,10 @@ input AddRegistryInput {
 Register a remote server. Provisioned by a call-home bootstrap (no SSH-in): you run the returned install command on the box.
 """
 input AddServerInput {
+  """
+  Required when this Deplo is on an http address: the admin accepts that the install command and its token travel unencrypted.
+  """
+  acceptUnencrypted: Boolean
   allTeams: Boolean
   buildOnly: Boolean
 
@@ -106,7 +128,7 @@ input AddServerInput {
 """A newly registered server + its one-time agent install command."""
 type AddServerPayload {
   """
-  Paste-on-the-server command to provision the agent. Shown once; embeds a single-use token.
+  Paste-on-the-server command to provision the server agent. Shown once; embeds a single-use token.
   """
   installCommand: String
   server: Server
@@ -117,10 +139,10 @@ enum AddressFamily {
   ipv6
 }
 
-"""What this Deplo can do with a server's agent."""
+"""What this Deplo can do with a server agent."""
 enum AgentReach {
   """
-  The server can never connect: its agent is too old to, or it was left behind at an update stop on a version Deplo never read. Only reinstalling its server agent brings it back.
+  The server can never connect: its server agent is too old to, or it was left behind at an update stop on a version Deplo never read. Only reinstalling its server agent brings it back.
   """
   reinstall
 
@@ -171,7 +193,7 @@ type ApiToken {
   Whole folders in the scope: every app in them and in the folders nested under them. Most apps live in a folder, so this is usually the level a scope is drawn at.
   """
   folderIds: [ID!]
-  id: ID
+  id: ID!
 
   """
   The token may administer the whole instance (users, servers and the global environment), not just its team. Mutually exclusive with a project scope.
@@ -265,7 +287,7 @@ type App {
   The health check baked into this app's compose, or null when it has none.
   """
   healthCheck: HealthCheck
-  id: ID
+  id: ID!
   latestDeployment: Deployment
   logo: String
 
@@ -288,6 +310,9 @@ type App {
   How many replicas of this single-image app run on its server (1 to 10).
   """
   replicas: Int
+
+  """Where a git app is cloned from; null for any other source."""
+  repo: GitRepo
 
   """
   Per-app resource caps applied at deploy time, or null when the app has no limits set.
@@ -346,7 +371,7 @@ type AppEnvGroup {
 }
 
 type AppEnvGroupApp {
-  id: ID
+  id: ID!
   name: String
   slug: String
 }
@@ -373,7 +398,7 @@ type AppLinkOption {
   Why it cannot be connected, naming both places and the fix. Null when reachable.
   """
   hint: String
-  id: ID
+  id: ID!
   logo: String
   name: String
   place: String
@@ -415,7 +440,7 @@ type AppPreview {
   headBranch: String
   headRepo: String
   host: String
-  id: ID
+  id: ID!
 
   """
   The head lives in a repository the operator does not control, so its code is untrusted and it never receives secret-typed variables.
@@ -507,7 +532,7 @@ type AppPreviewsView {
 }
 
 """
-What an app's containers are ACTUALLY doing on the host, read live from the owning agent. `App.status` only records the last thing the control plane asked for (deploy / start / stop), so it keeps saying 'active' for an app that has been crash-looping since its deploy succeeded.
+What an app's containers are ACTUALLY doing on the host, read live from the owning server agent. `App.status` only records the last thing the control plane asked for (deploy / start / stop), so it keeps saying 'active' for an app that has been crash-looping since its deploy succeeded.
 """
 type AppRuntime {
   containers: [RuntimeContainer!]
@@ -525,7 +550,7 @@ type AppRuntime {
   """
   unhealthy: Int
 
-  """The agent did not answer: the counts are unknown, not zero."""
+  """The server agent did not answer: the counts are unknown, not zero."""
   unreachable: Boolean
 }
 
@@ -597,7 +622,7 @@ input AppSettingsInput {
 A shared variable as seen from one app. `linked` is the explicit opt-in (the only thing that injects - ADR-0012); `inScope`/`scope` say whether an availability scope suggests it here.
 """
 type AppSharedVar {
-  id: ID
+  id: ID!
 
   """An availability scope (team / environment / project) covers this app."""
   inScope: Boolean
@@ -643,6 +668,23 @@ type AppStorageFile {
   text: String
 }
 
+"""A database the app uses, which can go to the new team with it."""
+type AppTransferDatabase {
+  """
+  Other apps of the active team that use it. They stop reaching it once it leaves.
+  """
+  alsoUsedBy: [String!]
+  id: ID!
+  logo: String
+  name: String
+
+  """
+  What handing it over would cost and which teams could take it. Null when the viewer cannot transfer it.
+  """
+  transfer: DatabaseTransferInfo
+  type: DatabaseType
+}
+
 """
 What a transfer of this app would cost, plus the teams that could take it.
 """
@@ -650,7 +692,7 @@ type AppTransferInfo {
   appName: String
 
   """
-  Backup schedules targeting this app - removed on transfer, because they point at the current team's backup destination.
+  Backup schedules targeting this app - removed on transfer, because they point at the active team's backup destination.
   """
   backupCount: Int
 
@@ -658,12 +700,17 @@ type AppTransferInfo {
   cronCount: Int
 
   """
-  Databases of the current team this app names by host. They stay behind, so the app stops reaching them once it moves.
+  The same databases, with what it takes to transfer each one along through transferAppToTeam's databaseIds.
+  """
+  databases: [AppTransferDatabase!]
+
+  """
+  Databases of the active team this app names by host. They stay behind, so the app stops reaching them once it moves.
   """
   databasesLost: [String!]
 
   """
-  The git connection authenticating this app's clone, or null. It is always dropped on transfer - a token is owned by the current team and cannot be assumed to reach the repository from another one.
+  The git connection authenticating this app's clone, or null. It is always dropped on transfer - a token is owned by the active team and cannot be assumed to reach the repository from another one.
   """
   gitConnectionLabel: String
   githubConnected: Boolean
@@ -685,7 +732,7 @@ type AppTransferInfo {
   serverName: String
 
   """
-  Shared variables linked to this app. The links do not survive the move (the variables belong to the current team).
+  Shared variables linked to this app. The links do not survive the move (the variables belong to the active team).
   """
   sharedVarCount: Int
   targets: [AppTransferTarget!]
@@ -704,7 +751,7 @@ type AppTransferTarget {
   True when the repository connection survives the move, because that team has its own GitHub App installed on the repository's account. False ⇒ the connection and auto-deploy are dropped and must be reconnected there. Always true when the app has no GitHub connection.
   """
   githubFollows: Boolean
-  id: ID
+  id: ID!
   name: String
 
   """
@@ -808,7 +855,7 @@ type BackupDestination {
   encrypted: Boolean
   endpoint: String
   freeBytes: Float
-  id: ID
+  id: ID!
   kind: DestinationKind
   lastTestAt: String
   lastTestError: String
@@ -836,7 +883,7 @@ A backup destination as a picker shows it. No credentials, no test history: read
 """
 type BackupDestinationOption {
   encrypted: Boolean
-  id: ID
+  id: ID!
   kind: DestinationKind
   name: String
   recoveryKeySavedAt: String
@@ -859,7 +906,7 @@ type BackupRun {
   How long the App was paused so its data could be copied consistently, in milliseconds. Null when it was not paused.
   """
   heldMs: Float
-  id: ID
+  id: ID!
 
   """Object key of the stored artifact."""
   objectKey: String
@@ -894,7 +941,7 @@ type BackupSchedule {
   destinationId: ID
   destinationName: String
   enabled: Boolean
-  id: ID
+  id: ID!
   lastRunAt: String
   lastStatus: BackupStatus
   name: String
@@ -935,7 +982,7 @@ type BasicAuthUser {
 
   """Who added the credential."""
   createdBy: VarAuthor
-  id: ID
+  id: ID!
 
   """
   The credential was carried over from another platform verbatim, so it never went through Deplo's password rules. Shown as a warning next to the user.
@@ -999,10 +1046,10 @@ type BuildServerChoice {
   buildOnly: Boolean
 
   """
-  Its CPU architecture ("amd64" | "arm64"), or "" when the agent is too old to report one. An image only runs on a host of the same architecture, so a choice whose arch differs from the app's server must be disabled rather than offered.
+  Its CPU architecture ("amd64" | "arm64"), or "" when the server agent is too old to report one. An image only runs on a host of the same architecture, so a choice whose arch differs from the app's server must be disabled rather than offered.
   """
   hostArch: String
-  id: ID
+  id: ID!
 
   """
   Whether this is the host running Deplo itself, as opposed to a remote that only runs the deploy agent.
@@ -1101,7 +1148,7 @@ type Certificate {
 
   """Its SHA-256 fingerprint."""
   fingerprint: String
-  id: ID
+  id: ID!
 
   """Who signed it."""
   issuer: String
@@ -1159,7 +1206,7 @@ type CleanupRun {
   actor: String
   error: String
   finishedAt: String
-  id: ID
+  id: ID!
   reclaimedBytes: Float
   serverId: ID
   serverName: String
@@ -1379,13 +1426,13 @@ type ContainerInstanceMetrics {
   service: String
 
   """
-  Raw docker state: running | restarting | exited | created | paused | dead | removing. Empty from an agent too old to report it.
+  Runtime state: running | restarting | exited | created | paused | dead | removing. Empty from a server agent too old to report it.
   """
   state: String
 }
 
 """
-A fresh live metrics snapshot for one app/database stack: the aggregate across its containers, plus the per-container breakdown and an `unsupported` flag (the owning server's agent is too old for per-container metrics - the tab shows 'update the agent').
+A fresh live metrics snapshot for one app/database stack: the aggregate across its containers, plus the per-container breakdown and an `unsupported` flag (the owning server agent is too old for per-container metrics - the tab shows 'update the server agent').
 """
 type ContainerMetrics {
   blockRead: Float
@@ -1395,7 +1442,7 @@ type ContainerMetrics {
 
   """The owning machine's core count - see the sample type."""
   hostCores: Int
-  id: ID
+  id: ID!
 
   """Per-container usage (multi-container stacks). Live only."""
   instances: [ContainerInstanceMetrics!]
@@ -1429,7 +1476,7 @@ type ContainerMetricsSample {
   The owning machine's core count. `cpu` is a percentage of ONE core (like `docker stats` and htop), so 299% is three busy cores of this many. 0 before the first frame.
   """
   hostCores: Int
-  id: ID
+  id: ID!
   memLimit: Float
   memPct: Float
   memUsed: Float
@@ -1456,6 +1503,31 @@ type ContainerMetricsShare {
   server: String
 }
 
+input CreateAppFromStoreInput {
+  """
+  Request the first deployment. Defaults to false; a token also needs deploy_apps.
+  """
+  deploy: Boolean
+  environmentId: ID
+  folderId: ID
+
+  """
+  A value for each input the variant lists in storeApps. Refused when one is missing.
+  """
+  inputs: [StoreAppInputValue!]
+
+  """The new App name. Omitted uses the app's own name."""
+  name: String
+  projectId: ID
+  serverId: ID
+
+  """The app's slug from storeApps."""
+  storeAppSlug: String!
+
+  """The variant slug. Omitted uses the "default" variant."""
+  variantSlug: String
+}
+
 input CreateAppFromTemplateInput {
   """
   Request the first deployment. Defaults to false; a token also needs deploy_apps.
@@ -1464,12 +1536,17 @@ input CreateAppFromTemplateInput {
   environmentId: ID
   folderId: ID
 
-  """The new App name. Omitted uses the template name."""
+  """
+  A value for each input the variant lists in templateVariants. Refused when one is missing.
+  """
+  inputs: [TemplateInputValue!]
+
+  """The new App name. Omitted uses the app's own name."""
   name: String
   projectId: ID
   serverId: ID
 
-  """The catalog template slug from templateVariants."""
+  """The app's slug from templateVariants."""
   templateSlug: String!
 
   """The variant slug. Omitted uses the "default" variant."""
@@ -1509,9 +1586,10 @@ input CreateAppInput {
   logo: String
 
   """
-  The logo above is a template's own. Deplo reads it once for the plate that keeps a monochrome mark visible on both themes.
+  The logo above is an App Store app's own. Deplo reads it once for the plate that keeps a monochrome mark visible on both themes.
   """
-  logoFromTemplate: Boolean
+  logoFromStore: Boolean
+  logoFromTemplate: Boolean @deprecated(reason: "Use logoFromStore.")
   mounts: [MountInput!]
   name: String!
   projectId: ID
@@ -1585,6 +1663,11 @@ input CreateDestinationInput {
 input CreateRoleInput {
   capabilities: [Capability!]
   description: String
+
+  """
+  Experimental: the installed extensions' function permissions the role holds. Omit to leave them as they are.
+  """
+  extensionPermissions: [String!]
   name: String!
   requireTwoFactor: Boolean
   scope: RoleScopeInput
@@ -1630,7 +1713,7 @@ type CronJob {
   The NAMES of the job's extra variables. The values are write-only and have no read path.
   """
   envKeys: [String!]
-  id: ID
+  id: ID!
   keepRuns: Int
   lastRunAt: String
   lastStatus: CronRunStatus
@@ -1666,7 +1749,7 @@ type CronJob {
   targetKind: WorkloadKind
 
   """
-  Per ATTEMPT - it is the agent's exec deadline. timeout x attempts is capped at 24 hours.
+  Per ATTEMPT - it is the server agent's exec deadline. timeout x attempts is capped at 24 hours.
   """
   timeoutSeconds: Int
 
@@ -1762,7 +1845,7 @@ type CronRun {
   error: String
   exitCode: Int
   finishedAt: String
-  id: ID
+  id: ID!
   jobId: ID
   maxAttempts: Int
 
@@ -1772,7 +1855,7 @@ type CronRun {
   startedAt: String
 
   """
-  `skipped` never started (the container was stopped, or the previous run was still going), `lost` means the outcome is unknown - the agent restarted mid-run - and `server_lost` means the server running it stopped. None of the three is retried; run a lost one again with runCronJobNow.
+  `skipped` never started (the container was stopped, or the previous run was still going), `lost` means the outcome is unknown - the server agent restarted mid-run - and `server_lost` means the server running it stopped. None of the three is retried; run a lost one again with runCronJobNow.
   """
   status: CronRunStatus
   stderr: String
@@ -1832,7 +1915,7 @@ type Database {
   exposedPort: Int
   exposedPublicly: Boolean
   host: String
-  id: ID
+  id: ID!
 
   """
   Uploaded display logo as an image data-URI, or null to fall back to the engine's own brand mark (which is what the UI draws by default).
@@ -1880,6 +1963,9 @@ type DatabaseAppLink {
   appSlug: String
   canManage: Boolean
 
+  """The Environment the app is in, null outside any."""
+  environmentId: ID
+
   """
   Why it cannot be connected, naming both places and the fix. Null when reachable.
   """
@@ -1905,7 +1991,7 @@ type DatabaseLinkOption {
   Why it cannot be connected, naming both places and the fix. Null when reachable.
   """
   hint: String
-  id: ID
+  id: ID!
   logo: String
   name: String
   place: String
@@ -1954,7 +2040,7 @@ What a transfer of this database would cost, plus the teams that could take it.
 """
 type DatabaseTransferInfo {
   """
-  Backup schedules for this database - removed on transfer, because they write to the current team's storage. Backups already taken stay.
+  Backup schedules for this database - removed on transfer, because they write to the active team's storage. Backups already taken stay.
   """
   backupCount: Int
 
@@ -1971,7 +2057,7 @@ type DatabaseTransferInfo {
   targets: [DatabaseTransferTarget!]
 
   """
-  Apps of the current team whose variables or compose name this database's host. They stop reaching it once it leaves.
+  Apps of the active team whose variables or compose name this database's host. They stop reaching it once it leaves.
   """
   usedBy: [String!]
 }
@@ -1981,7 +2067,7 @@ A team the viewer could hand this database to - one of their own other teams whe
 """
 type DatabaseTransferTarget {
   avatarUrl: String
-  id: ID
+  id: ID!
   name: String
 
   """
@@ -2096,7 +2182,7 @@ type DeploMoveDatabaseHost {
   Unique per server only: two databases with the same one cannot land on one server here.
   """
   host: String
-  id: ID
+  id: ID!
   name: String
 }
 
@@ -2110,7 +2196,7 @@ type DeploMovePreview {
   """
   The move's id. It is also the key to its public progress page, /moving/<id>.
   """
-  id: ID
+  id: ID!
   peerUrl: String
 
   """
@@ -2152,7 +2238,7 @@ type DeploMovePreviewServer {
 
   """False for a server that never finished connecting."""
   enrolled: Boolean
-  id: ID
+  id: ID!
 
   """The machine the old Deplo itself runs on."""
   isPanelHost: Boolean
@@ -2188,7 +2274,7 @@ type DeploMoveReadiness {
 """Where one of the old Deplo's servers landed here."""
 type DeploMoveServer {
   """The old Deplo's server id."""
-  id: ID
+  id: ID!
   name: String
 
   """The server here that takes its place. Null: not copied."""
@@ -2257,7 +2343,7 @@ type DeploMoveStatus {
   """
   error: String
   finishedAt: String
-  id: ID
+  id: ID!
 
   """
   The copy landed, so cancelling, finishing or skipping needs an instance admin signed in here, and the viewer is not one.
@@ -2316,7 +2402,7 @@ type DeploMoveTargetServer {
   It runs apps and databases: not a storage, build or migration-source server.
   """
   canHostWorkloads: Boolean
-  id: ID
+  id: ID!
 
   """The machine this Deplo itself runs on."""
   isThisMachine: Boolean
@@ -2331,7 +2417,7 @@ type DeploMoveWorkload {
   Why it failed or was left out, or for a copied one what was not copied. Empty otherwise.
   """
   error: String
-  id: ID
+  id: ID!
   kind: DeploMoveWorkloadKind
   name: String
   state: DeploMoveWorkloadState
@@ -2380,7 +2466,7 @@ type DeploUpdateLogEntry {
   at: String
   finishedAt: String
   fromVersion: String
-  id: ID
+  id: ID!
   outcome: DeploUpdateOutcome
 
   """Why it rolled back or failed, in one plain sentence."""
@@ -2477,7 +2563,7 @@ type Deployment {
   """
   deployKey: String
   environment: DeploymentEnvironment
-  id: ID
+  id: ID!
 
   """
   Build logs for this deployment (most recent lines, capped). With `after`, only the lines after that many, oldest first.
@@ -2595,7 +2681,7 @@ type DevUpdate {
 }
 
 """
-Developer mode: Updates also offers the newest commits of a branch that pass lint.
+Developer mode: Updates also offers the newest commits of a branch that pass lint and CI.
 """
 type DeveloperMode {
   branch: String
@@ -2614,7 +2700,7 @@ type DiskWorkload {
   bytes: Float
   engine: String
   href: String
-  id: ID
+  id: ID!
   kind: WorkloadKind
   logo: String
   logoTone: String
@@ -2626,7 +2712,7 @@ A DNS provider account the caller connected for automatic DNS. Its API token bel
 """
 type DnsProvider {
   createdAt: String
-  id: ID
+  id: ID!
   provider: DnsProviderKind
 
   """Whether every member of its teams may use it, not only the caller."""
@@ -2648,7 +2734,7 @@ enum DnsProviderKind {
 }
 
 type DnsProviderTeam {
-  id: ID
+  id: ID!
   name: String
   slug: String
 }
@@ -2674,7 +2760,7 @@ type Domain {
   corsOrigins: [String!]
   createdAt: String
   entrypoint: DomainEntrypoint
-  id: ID
+  id: ID!
 
   """
   The hostname this domain REPLACED on the platform the app was imported from, or null when it is the address the app always had. An import cannot keep the source's own throwaway host (it carries that server's IP) nor a name another team here already serves, so the route is re-hosted onto an address Deplo mints - this is what the app's Domains section reads to say which address became which. Cleared by `dismissImportedDomains`.
@@ -2840,7 +2926,7 @@ type EnvAutoLink {
 type EnvDatabaseRef {
   """Why the app cannot reach it, with the fix. Null when it can."""
   hint: String
-  id: ID
+  id: ID!
   name: String
   reachable: Boolean
   type: DatabaseType
@@ -2897,7 +2983,7 @@ type EnvVar {
   The connected database; null when not connected or the viewer cannot see databases.
   """
   database: EnvDatabaseRef
-  id: ID
+  id: ID!
   isMasked: Boolean
   key: String
 
@@ -2923,7 +3009,7 @@ A per-Project, first-class isolated deploy target (Development/Preview/Productio
 type Environment {
   createdAt: String
   gitBranch: String
-  id: ID
+  id: ID!
   isDefault: Boolean
   kind: EnvironmentKind
   name: String
@@ -2985,6 +3071,57 @@ type ExperimentalFeatures {
   features: [ExperimentalFeature!]
 }
 
+"""An extension installed on this instance."""
+type Extension {
+  author: ExtensionAuthor
+
+  """The space its data takes in bytes. Null when it keeps no data."""
+  dataBytes: Float
+  description: String
+  id: ID!
+  installedAt: String
+  name: String
+  slug: String
+  status: ExtensionStatus
+
+  """Signed by the marketplace. A package uploaded by hand is not."""
+  verified: Boolean
+  version: String
+
+  """Null for an extension with no code on the server."""
+  worker: ExtensionWorker
+}
+
+type ExtensionAuthor {
+  name: String
+  url: String
+}
+
+"""`incompatible`: this Deplo version cannot run it."""
+enum ExtensionStatus {
+  active
+  incompatible
+}
+
+"""How the extension's code on the server is doing."""
+type ExtensionWorker {
+  lastError: String
+  lastErrorAt: String
+
+  """When it tries again on its own; set only while paused."""
+  pausedUntil: String
+  state: ExtensionWorkerState
+}
+
+"""
+`error`: its last run failed. `paused`: it failed too often and waits until `pausedUntil`.
+"""
+enum ExtensionWorkerState {
+  error
+  paused
+  running
+}
+
 """
 An extra (non-primary) routed host: the compose service + port it targets, its hostname and the path it answers on. No hostname ⇒ one is generated. Registered as an auto Domain row at creation; the `domains` table is the sole routing source after.
 """
@@ -2997,7 +3134,7 @@ input ExtraDomainInput {
 
 """One server whose agent is older than the fleet version."""
 type FleetAgent {
-  id: ID
+  id: ID!
   name: String
 
   """
@@ -3007,19 +3144,19 @@ type FleetAgent {
   update: ServerAgentUpdate
 
   """
-  False when the agent is older than `FleetAgents.minimum`, or the server has not connected to Deplo yet or never can: it refuses everything meanwhile.
+  False when the server agent is older than `FleetAgents.minimum`, or the server has not connected to Deplo yet or never can: it refuses everything meanwhile.
   """
   usable: Boolean
   version: String
 }
 
 """
-How far the server agents are from the agent this Deplo is pinned to. Deplo updates every server that is behind on its own, so `behind` is what it has not carried yet.
+How far the server agents are from the server agent this Deplo is pinned to. Deplo updates every server that is behind on its own, so `behind` is what it has not carried yet.
 """
 type FleetAgents {
   behind: [FleetAgent!]
 
-  """The agent version this Deplo installs everywhere."""
+  """The server agent version this Deplo installs everywhere."""
   expected: String
 
   """
@@ -3083,7 +3220,7 @@ type Folder {
   capabilities: [String!]
   color: String
   createdAt: String
-  id: ID
+  id: ID!
 
   """
   Whether the caller owns this folder or is a folder super-user (manage_team / admin).
@@ -3123,7 +3260,7 @@ type FolderShareCandidate {
 }
 
 """
-The addresses this server's generated (.deplo.site) names can carry, read live from its agent and DNS.
+The addresses this server's generated (.deplo.site) names can carry, read live from its server agent and DNS.
 """
 type GeneratedAddresses {
   """
@@ -3163,7 +3300,7 @@ type GitConnection {
 
   """The provider's own refusal when health is failing."""
   healthError: String
-  id: ID
+  id: ID!
   label: String
   lastCheckedAt: String
   provider: GitConnectionProvider
@@ -3184,7 +3321,7 @@ type GitProvider {
   defaultBaseUrl: String
   defaultUsername: String
   hasApi: Boolean
-  id: ID
+  id: ID!
   label: String
 
   """
@@ -3202,6 +3339,21 @@ enum GitProviderKind {
   gitea
   github
   gitlab
+}
+
+"""
+The repository an app deploys from, as updateAppSource takes it back in GitRepoInput.
+"""
+type GitRepo {
+  branch: String
+  connectionId: ID
+  installationId: ID
+  provider: GitProviderKind
+  repo: String
+  submodules: Boolean
+  triggerType: GitTrigger
+  url: String
+  watchPaths: [String!]
 }
 
 input GitRepoInput {
@@ -3243,7 +3395,7 @@ type GithubApp {
   appId: Int
   createdAt: String
   htmlUrl: String
-  id: ID
+  id: ID!
 
   """Installations of this App."""
   installations: [GithubInstallation!]
@@ -3268,7 +3420,7 @@ type GithubInstallation {
   """Name of the connected GitHub App this installation is of."""
   appName: String
   avatarUrl: String
-  id: ID
+  id: ID!
   installationId: Int
 }
 
@@ -3309,7 +3461,7 @@ type GlobalUser {
 }
 
 """
-What Deplo writes into the app's compose `healthcheck:`. Docker runs it inside the container and the agent reports the verdict, which is what the status dot follows. Null on an app that has none.
+What Deplo writes into the app's compose `healthcheck:`. Docker runs it inside the container and the server agent reports the verdict, which is what the status dot follows. Null on an app that has none.
 """
 type HealthCheck {
   command: String
@@ -3325,7 +3477,7 @@ type HealthCheck {
 }
 
 """
-A health check to save. Send null instead to turn it off. An http check is asked BY DEPLO through the agent, so it works on any image and never changes routing; a command check runs inside the container as a compose `healthcheck:`.
+A health check to save. Send null instead to turn it off. An http check is asked BY DEPLO through the server agent, so it works on any image and never changes routing; a command check runs inside the container as a compose `healthcheck:`.
 """
 input HealthCheckInput {
   command: String
@@ -3371,18 +3523,143 @@ type HostnameCertificate {
 }
 
 """
+The name, images and links this instance shows instead of Deplo's own (white-label). One brand per instance.
+"""
+type InstanceBranding {
+  """The name set here, null while the instance is called Deplo."""
+  customName: String
+
+  """
+  Show the "Learn more" links to Deplo's manual. Off hides every one; they never point anywhere else.
+  """
+  docsLinks: Boolean
+
+  """One text under every instance email, the same in every language."""
+  emailSignature: String
+
+  """Where the square icon loads from (browser tab, home screen), or null."""
+  icon: String
+
+  """Where the logo for dark backgrounds loads from, or null."""
+  logoDark: String
+
+  """Where the logo for light backgrounds loads from, or null."""
+  logoLight: String
+
+  """
+  The name every page, email and message uses: the custom name, or Deplo.
+  """
+  name: String
+
+  """
+  Show "Powered by Deplo" under the login, the sidebar and instance email. On by default; turning it off is free.
+  """
+  poweredBy: Boolean
+  privacyUrl: String
+
+  """The address instance email is sent from."""
+  senderAddress: String
+  senderName: String
+  supportUrl: String
+  termsUrl: String
+
+  """True when the instance has a name of its own or "Powered by" is off."""
+  whiteLabeled: Boolean
+}
+
+"""
+Only the fields given change; null or an empty string clears one. An image is a base64 data URI.
+"""
+input InstanceBrandingInput {
+  docsLinks: Boolean
+  emailSignature: String
+  icon: String
+  logoDark: String
+  logoLight: String
+  name: String
+  poweredBy: Boolean
+  privacyUrl: String
+  senderAddress: String
+  senderName: String
+  supportUrl: String
+  termsUrl: String
+}
+
+"""
+How the instance sends its own email. The sender's name and address, the signature and the logo come from the brand (InstanceBranding).
+"""
+type InstanceEmail {
+  """Null: the instance sends no email of its own."""
+  provider: InstanceEmailProvider
+
+  """
+  Whether a password or API key is stored. It is write-only: nothing reads it back.
+  """
+  secretSet: Boolean
+  smtpHost: String
+  smtpPort: Int
+  smtpUser: String
+}
+
+input InstanceEmailInput {
+  """Null turns the instance's email off and forgets the secret."""
+  provider: InstanceEmailProvider
+
+  """
+  The SMTP password or the Resend API key. Omit it to keep the stored one; a new provider or host needs it again.
+  """
+  secret: String
+  smtpHost: String
+
+  """Defaults to 587."""
+  smtpPort: Int
+  smtpUser: String
+}
+
+enum InstanceEmailProvider {
+  resend
+  smtp
+}
+
+"""
 Settings that belong to this Deplo instance rather than to a team or a host: the address the panel answers on, and what version it runs.
 """
 type InstanceSettings {
   """
+  How many days an Activity entry is kept before the automatic cleanup removes it, in every team.
+  """
+  activityKeepDays: Int
+
+  """The brand this instance shows: name, images, links and switches."""
+  branding: InstanceBranding
+
+  """
   The running build as the update log names it: v1.2.3, or v1.2.3 (dev abc1234) when developer mode built it.
   """
   build: String
+
+  """
+  The language of everyone who has not chosen one, of pages outside login, and of the team's notification channels.
+  """
+  defaultLocale: Locale
   deploHostId: ID
 
   """The IPv4 an A record for the panel's domain should point at."""
   deploHostIp: String
   deploHostName: String
+
+  """
+  How many deployments of each App the automatic cleanup keeps, with their build logs and pictures. Never removes the live deployment, one still running, or one a rollback can go back to.
+  """
+  deploymentsKept: Int
+
+  """How the instance sends its own email."""
+  email: InstanceEmail
+
+  """
+  The domain new generated App addresses are named in (`<app>-<words>.<zone>`), behind a wildcard DNS record the instance's owner points at its server. Null is deplo.site, which needs no DNS. The panel's own backup address stays on deplo.site either way.
+  """
+  generatedDomainZone: String
 
   """
   How far back the log viewer's time range may reach, in days. Instance-wide because the logs live on the host, which several teams share. It bounds what may be ASKED for and nothing else: docker rotates its json-file logs by size, so no setting here makes the host actually hold that much.
@@ -3435,6 +3712,16 @@ The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://
 """
 scalar JSON @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
+"""A language the panel speaks. `pt_BR` is Brazilian Portuguese."""
+enum Locale {
+  de
+  en
+  es
+  fr
+  it
+  pt_BR
+}
+
 enum LogLevel {
   command
   debug
@@ -3470,8 +3757,17 @@ type LogsInfo {
   """
   supportsTimeline: Boolean
 
-  """The owning server's agent could not be reached."""
+  """The owning server agent could not be reached."""
   unreachable: Boolean
+}
+
+"""The tail of a container's output, read once."""
+type LogsSnapshot {
+  container: String
+  text: String
+
+  """The output was cut to stay readable."""
+  truncated: Boolean
 }
 
 """
@@ -3487,7 +3783,7 @@ A team as the MCP server names it: whether the team allows agents at all, and wh
 type McpTeam {
   """Whether the caller holds `manage_mcp` in this team."""
   canConnect: Boolean
-  id: ID
+  id: ID!
 
   """The team's own MCP switch."""
   mcpEnabled: Boolean
@@ -3695,7 +3991,7 @@ type MigrationPlanItem {
   engine: String
 
   """
-  The host port this database publishes over there, so a review can say what will be published and offer another port when that one is taken here. Describes the SOURCE: it is reported whether or not the caller holds the publish-ports grant, and null only for something that is not a database or publishes nothing.
+  The host port this database publishes over there, so a review can say what will be published and offer another port when that one is taken here. Describes the SOURCE: it is reported whether or not the caller holds the `canExposePorts`, and null only for something that is not a database or publishes nothing.
   """
   exposedPort: Int
 
@@ -3758,13 +4054,13 @@ type MigrationPlanServer {
   cloudflare: Boolean
 
   """
-  The Deplo server at that same address, or null when Deplo has no agent there. Data cannot be copied off a machine Deplo cannot reach: a volume is read by the agent ON its host, and agents cannot dial each other.
+  The Deplo server at that same address, or null when Deplo has no agent there. Data cannot be copied off a machine Deplo cannot reach: a volume is read by the server agent ON its host, and agents cannot dial each other.
   """
   deploServerId: ID
   deploServerName: String
 
   """
-  Whether that server's agent answers. A row a failed attempt left behind sits at the same address and is matched all the same, so this - not the id - is what says the machine is ready to be read.
+  Whether that server agent answers. A row a failed attempt left behind sits at the same address and is matched all the same, so this - not the id - is what says the machine is ready to be read.
   """
   deploServerOnline: Boolean
   ipAddress: String
@@ -3862,7 +4158,7 @@ type MigrationRun {
   When the control plane driving this run last said it was alive, or null while nothing has picked it up. A run is a row that says `running` whether or not anybody is driving it, so this is the only honest answer to "is it actually doing something": older than 90 seconds (or null) means no runner has it, and the next tick anywhere on the instance will take it over.
   """
   heartbeatAt: String
-  id: ID
+  id: ID!
 
   """The report. Only loaded by the single-run query."""
   items: [MigrationRunItem!]
@@ -3900,7 +4196,7 @@ type MigrationRun {
   startedAt: String
 
   """
-  running | done | failed. A run left open by a closed tab is failed as `Interrupted` by the next one.
+  Where the run is: queued, running, then done, failed or stopped; reverted once undone, partly_reverted when the undo left something behind. A run left open by a closed tab is failed as `Interrupted` by the next one.
   """
   status: MigrationRunStatus
   stepLabel: String
@@ -3948,7 +4244,11 @@ enum MigrationRunPhase {
 enum MigrationRunStatus {
   done
   failed
+  partly_reverted
+  queued
+  reverted
   running
+  stopped
 }
 
 input MigrationRunTargetInput {
@@ -4118,14 +4418,14 @@ type Mutation {
   beginMigration(kind: MigrationPlatform, orgName: String, url: String!): String
 
   """
-  Start, stop or restart EVERY app in one folder (its whole subtree) or one project (every environment). Gated again per app, so it only touches the ones the caller may control; one failure never stops the rest. Give exactly one of folderId / projectId.
+  Start, stop or restart EVERY app in one folder (its whole subtree), one project (every environment) or a list of apps. Gated again per app, so it only touches the ones the caller may control; one failure never stops the rest. Give exactly one of folderId / projectId / appIds.
   """
-  bulkAppAction(action: BulkAppAction!, folderId: ID, projectId: ID): BulkAppActionResult
+  bulkAppAction(action: BulkAppAction!, appIds: [ID!], folderId: ID, projectId: ID): BulkAppActionResult
 
   """
-  Redeploy EVERY app in one folder (its whole subtree) or one project (every environment): the bulk twin of `redeploy`. Give exactly one of folderId / projectId.
+  Redeploy EVERY app in one folder (its whole subtree), one project (every environment) or a list of apps: the bulk twin of `redeploy`. Give exactly one of folderId / projectId / appIds.
   """
-  bulkRedeployApps(folderId: ID, projectId: ID): BulkAppActionResult
+  bulkRedeployApps(appIds: [ID!], folderId: ID, projectId: ID): BulkAppActionResult
 
   """
   Cancel every in-progress deployment (queued/building) for one app (appId given) or across the whole active team (appId omitted), optionally narrowed to the deployments view filters: one owning server (serverId), one environment, and/or one status. Terminal deployments are left. Returns how many builds were stopped.
@@ -4162,7 +4462,7 @@ type Mutation {
   changePassword(currentPassword: String!, newPassword: String!): Boolean
 
   """
-  Probe every provisioned server's agent and persist each outcome; returns every server (unprovisioned ones pass through untouched). This is what the Servers page runs on load, so a reload always reflects reality rather than the status a server had when it first called home.
+  Probe every provisioned server agent and persist each outcome; returns every server (unprovisioned ones pass through untouched). This is what the Servers page runs on load, so a reload always reflects reality rather than the status a server had when it first called home.
   """
   checkAllServerHealth(
     """Bypass the ambient throttle (the header's 'Check all' button)."""
@@ -4180,7 +4480,7 @@ type Mutation {
   checkForUpdates: UpdateInfo
 
   """
-  Probe ONE server's agent right now (a live Hello) and persist what it reports: online, warning (agent up, Docker unreachable), error (agent untrusted or broken) or offline. Returns the refreshed server. Throttled server-side even when forced, so it cannot be used to hammer a host; an inconclusive probe leaves the previous observation untouched rather than guessing.
+  Probe ONE server agent right now (a live Hello) and persist what it reports: online, warning (agent up, Docker unreachable), error (agent untrusted or broken) or offline. Returns the refreshed server. Throttled server-side even when forced, so it cannot be used to hammer a host; an inconclusive probe leaves the previous observation untouched rather than guessing.
   """
   checkServerHealth(
     """
@@ -4191,12 +4491,12 @@ type Mutation {
   ): Server
 
   """
-  Read what this server IS, right now: CPU model and core count, installed RAM, disk, distribution, kernel, architecture, Docker version and data root, uptime, and the host's own clock and timezone. Also reports whether Deplo manages the Traefik here and whether the Deplo panel runs in a container the agent could restart. Persists nothing. Errors clearly when the agent is unreachable or too old for host management.
+  Read what this server IS, right now: CPU model and core count, installed RAM, disk, distribution, kernel, architecture, Docker version and data root, uptime, and the host's own clock and timezone. Also reports whether Deplo manages the Traefik here and whether the Deplo panel runs in a container the server agent could restart. Persists nothing. Errors clearly when the server agent is unreachable or too old for host management.
   """
   checkServerHostInfo(id: ID!): ServerHostInfo
 
   """
-  Check whether ONE server's installation is complete enough to run deployments, right now. Dials the agent (Hello), bind-tests host ports 80 and 443, and reads host metrics, then reports what it found: the agent's handshake/protocol/version and which build methods and platform features it supports, whether Docker answers, whether a Traefik container is running and holds the web ports, disk headroom, and this server's team access and deploy concurrency. Never persisted - it does not touch `status`, so it can neither create nor cure a stale badge. Degrades honestly: an agent too old to bind-test ports reports those rows as skipped, never as a pass.
+  Check whether ONE server's installation is complete enough to run deployments, right now. Dials the server agent (Hello), bind-tests host ports 80 and 443, and reads host metrics, then reports what it found: the server agent's handshake/protocol/version and which build methods and platform features it supports, whether Docker answers, whether a Traefik container is running and holds the web ports, disk headroom, and this server's team access and deploy concurrency. Never persisted - it does not touch `status`, so it can neither create nor cure a stale badge. Degrades honestly: a server agent too old to bind-test ports reports those rows as skipped, never as a pass.
   """
   checkServerReadiness(id: ID!): ServerReadinessReport
 
@@ -4238,7 +4538,12 @@ type Mutation {
   """
   connectGitProvider(input: ConnectGitProviderInput!): GitConnection
   createApp(input: CreateAppInput!): App
-  createAppFromTemplate(input: CreateAppFromTemplateInput!): App
+
+  """Create an idle App from an app in the App Store."""
+  createAppFromStore(input: CreateAppFromStoreInput!): App
+
+  """Create an idle App from an app in the App Store."""
+  createAppFromTemplate(input: CreateAppFromTemplateInput!): App @deprecated(reason: "Use createAppFromStore.")
 
   """Create a backup schedule. Returns true."""
   createBackupSchedule(input: CreateBackupScheduleInput!): Boolean
@@ -4276,7 +4581,7 @@ type Mutation {
   createTeam(image: String, name: String!): Team
 
   """
-  Create a personal API token with its own permissions. It reaches the teams where you hold `manage_tokens` and can never do more than you. The raw secret is returned once in the payload.
+  Create a personal API token with its own Capabilities. It reaches the teams where you hold `manage_tokens` and can never do more than you. The raw secret is returned once in the payload.
   """
   createToken(input: CreateTokenInput!): CreateTokenPayload
 
@@ -4322,7 +4627,7 @@ type Mutation {
   deleteDeployments(ids: [ID!]!): Int
 
   """
-  Delete the destination, and with it every schedule and run record that points at it. With `deleteArtifacts`, the stored backup files go too - otherwise they stay where they are, which for a server destination means on that disk with nothing left in Deplo that can name them. Returns true.
+  Delete the destination, and with it every schedule and run record that points at it. With `deleteArtifacts`, the stored backup files go too - otherwise they stay where they are, which for a server destination means on that disk with nothing left in Deplo that can name them. `deleteArtifacts` needs `delete_backups`. Keeping encrypted files is refused until the recovery key was downloaded, since removing the destination deletes it. Returns true.
   """
   deleteDestination(deleteArtifacts: Boolean, id: ID!): Boolean
 
@@ -4357,6 +4662,11 @@ type Mutation {
 
   """Delete a registry credential. Returns true."""
   deleteRegistry(id: ID!): Boolean
+
+  """
+  Experimental: Delete for good the data an uninstalled extension left behind. Returns true.
+  """
+  deleteRemovedExtensionData(slug: ID!): Boolean
 
   """
   Delete a custom role. Refuses while any member still holds it. Returns true.
@@ -4477,12 +4787,12 @@ type Mutation {
   finishSetup(image: String, name: String!, password: String!, teamImage: String, teamName: String!, username: String): AuthPayload
 
   """
-  Suggest a host port that is currently free on the target server, for the database 'Expose publicly' flow. Requires the publish-ports grant.
+  Suggest a host port that is currently free on the target server, for the database 'Expose publicly' flow. Requires `canExposePorts`.
   """
   generateAvailableDbPort(serverId: ID): Int
 
   """
-  Experimental: Point a migration at another team: the machines Deplo installed its agent on to READ the panel are granted to the team it now lands in. Called right after switching, since every lookup that reads a source is team-scoped. Refused while a run is in flight in the team being left. Returns how many machines moved.
+  Experimental: Point a migration at another team: the machines Deplo installed its server agent on to READ the panel are granted to the team it now lands in. Called right after switching, since every lookup that reads a source is team-scoped. Refused while a run is in flight in the team being left. Returns how many machines moved.
   """
   handOverMigrationSources(fromTeamId: ID!): Int
 
@@ -4533,6 +4843,11 @@ type Mutation {
     serviceIds: [ID!]
   ): MigrationProjectResult
 
+  """
+  Experimental: Install a package staged by POST /api/extensions/packages, checked again from disk. A staged package expires after an hour.
+  """
+  installExtension(stagedId: String!): Extension
+
   """Sign in with email + password. Sets the session cookie."""
   login(email: String!, password: String!): AuthPayload
 
@@ -4576,9 +4891,15 @@ type Mutation {
   moveAppsToFolder(appIds: [ID!]!, folderId: ID): Int
 
   """
-  Move a database into an Environment, or out to the team's top level (null). The placement is also the network it answers on, so the container is brought up again on the new one before this returns - an app reaches `db-<slug>` only from the same Environment. Refused while any app is connected to it: disconnectDatabaseFromAllApps first.
+  Move a database into an Environment, or out to the team's top level (null). The placement is also the network it answers on, so the container is brought up again on the new one before this returns - an app reaches `db-<slug>` only from the same Environment. Refused while a connected app is anywhere else: pass withApp when it is the only one, or disconnectDatabaseFromAllApps first.
   """
-  moveDatabaseToEnvironment(environmentId: ID, id: ID!): Boolean
+  moveDatabaseToEnvironment(
+    environmentId: ID
+    id: ID!
+
+    """Move the one app connected to it there too. Needs move_apps on it."""
+    withApp: Boolean
+  ): Boolean
 
   """
   Move a folder under a new parent folder, or to the top level when parentId is omitted/null. Rejects moving a folder into itself or a descendant.
@@ -4656,7 +4977,13 @@ type Mutation {
   """
   Mint a fresh install command for a server still provisioning (the original token expired or was lost).
   """
-  reissueServerBootstrap(id: ID!): AddServerPayload
+  reissueServerBootstrap(
+    """
+    Required when this Deplo is on an http address and the server is another machine: the admin accepts that the install command and its token travel unencrypted.
+    """
+    acceptUnencrypted: Boolean
+    id: ID!
+  ): AddServerPayload
 
   """
   Re-apply the app's routing (domains + basic auth) to the running stack without a rebuild. Returns 'rerouted', 'unchanged', or 'deferred'.
@@ -4679,7 +5006,7 @@ type Mutation {
   removeDestinationOffServer(deleteArtifacts: Boolean, id: ID!, serverId: ID!): Boolean
 
   """
-  Disconnect a domain from automatic DNS: its token is forgotten and its Cloudflare Tunnel connectors stop. Its tunnels and records stay, so connecting the same domain again serves them at once. Returns what Deplo could not stop, or null.
+  Disconnect a domain from automatic DNS: its token is forgotten and its Cloudflare Tunnel connectors stop. Its tunnels and records stay, so connecting the same domain again serves them at once. Returns what Deplo could not stop, or null. Only the person who connected it.
   """
   removeDnsProvider(id: ID!): String
 
@@ -4709,7 +5036,7 @@ type Mutation {
   ): Boolean
 
   """
-  Remove a server: revoke its agent's trust and forget the row. This does NOT uninstall anything on the host (the agent, Traefik and the Deplo network keep running there), so the returned payload always carries the host-side uninstall command. Blocked while any App or database still lives on the server.
+  Remove a server: revoke its server agent's trust and forget the row. This does NOT uninstall anything on the host (the server agent, Traefik and the Deplo network keep running there), so the returned payload always carries the host-side uninstall command. Blocked while any App or database still lives on the server.
   """
   removeServer(id: ID!): ServerRemoval
   renameApp(id: ID!, name: String!): App
@@ -4837,6 +5164,11 @@ type Mutation {
   restoreBackup(runId: ID!): Boolean
 
   """
+  Experimental: Turn a paused extension back on now, instead of at its next retry.
+  """
+  resumeExtension(id: ID!): Extension
+
+  """
   Turn on the cron jobs and backup schedules a Deplo move left paused here, so they never run on both Deplos at once.
   """
   resumeMoveSchedules: Boolean
@@ -4857,7 +5189,7 @@ type Mutation {
   retryNetworkIsolation: Boolean
 
   """
-  Try again, now, to update this server's agent to the version this Deplo is pinned to. Only after Deplo's own attempt failed: it cancels the scheduled retry, keeps the 24-hour window running, and is refused while another attempt is in progress. Returns the attempt as it starts; poll `server(id).agentUpdate` for the outcome.
+  Try again, now, to update this server agent to the version this Deplo is pinned to. Only after Deplo's own attempt failed: it cancels the scheduled retry, keeps the 24-hour window running, and is refused while another attempt is in progress. Returns the attempt as it starts; poll `server(id).agentUpdate` for the outcome.
   """
   retryServerAgentUpdate(id: ID!): ServerAgentUpdate
 
@@ -4867,7 +5199,7 @@ type Mutation {
   revealAppDeployHook(id: ID!): String
 
   """
-  Reveal one credential's password. A basic-auth login is handed to a person, so whoever may change it may also read it back, otherwise the only answer to “what is the password?” is to reset it and lock everyone out. A mutation, not a query, so it is never cached or prefetched.
+  Reveal one credential's password. Needs reveal_secrets on top of manage_basic_auth, like every other read-back of a stored secret. A mutation, not a query, so it is never cached or prefetched.
   """
   revealBasicAuthPassword(id: ID!): String
 
@@ -4947,7 +5279,7 @@ type Mutation {
   runDatabaseBackup(databaseId: ID!, destinationId: ID!): Boolean
 
   """
-  Connect a domain for automatic DNS in the given teams, or replace the token of one the caller already connected.
+  Connect a domain for automatic DNS in the given teams, or replace the token of one the caller already connected. Needs Manage domains in every team named.
   """
   saveDnsProvider(apiToken: String!, provider: DnsProviderKind!, shared: Boolean!, teamIds: [ID!]!, zone: String!): DnsProvider
 
@@ -4970,12 +5302,17 @@ type Mutation {
   ): MigrationPlan
 
   """
+  Send a test email from the instance to the caller's own address, which it returns.
+  """
+  sendInstanceTestEmail: String
+
+  """
   Replace an app's whole env set from the .env editor (upsert the given entries, delete the rest). New vars default to plain; existing secrets are left untouched. Returns the resulting variable count.
   """
   setAppEnv(defaultTargets: [EnvTarget!], entries: [EnvEntryInput!]!, id: ID!): Int
 
   """
-  Replace the host ports an app publishes. Needs the publish-ports grant, and is refused for a compose stack, which publishes its own.
+  Replace the host ports an app publishes. Needs `canExposePorts`, and is refused for a compose stack, which publishes its own.
   """
   setAppPorts(id: ID!, ports: [PublishedPortInput!]!): App
 
@@ -5034,6 +5371,11 @@ type Mutation {
   setDefaultEnvironment(id: ID!): Boolean
 
   """
+  Set the instance's default language: what the panel speaks to everyone who has not chosen one and whose browser asks for none it has, and what team notifications are written in. Only a published language is accepted. Recorded in Activity.
+  """
+  setDefaultLocale(locale: Locale!): InstanceSettings
+
+  """
   Experimental: Turn developer mode on or off. On needs Canary releases on.
   """
   setDeveloperMode(enabled: Boolean!): DeveloperMode
@@ -5069,6 +5411,16 @@ type Mutation {
   setFolderColor(color: String, id: ID!): Boolean
 
   """
+  Name new generated App addresses in this domain instead of deplo.site: `<app>-<words>.<zone>`, each with its own Let's Encrypt certificate. Point a wildcard record (`*.<zone>`) at the server first. Null, an empty string or deplo.site goes back to the default. Addresses already given keep their name.
+  """
+  setGeneratedDomainZone(zone: String): InstanceSettings
+
+  """
+  Set how much history the automatic cleanup keeps: deployments per App (10 to 1000) and days of Activity (30 to 3650). An omitted argument keeps its value; one outside the bounds is clamped. Recorded in Activity.
+  """
+  setHistoryRetention(activityKeepDays: Int, deploymentsKept: Int): InstanceSettings
+
+  """
   Set how far back the log viewer's time range may reach, in days. It is a ceiling on the ranges the picker offers, not a retention policy: docker rotates a container's logs by SIZE, so nothing here makes a host hold more of them, and a window that comes back empty says the host rotated them rather than pretending the app was quiet. Clamped rather than rejected - the field is a number input with the same bounds, so a value outside them arrived from an API client, and the honest answer to "keep 900 days" is the ceiling.
   """
   setLogMaxDays(days: Int!): InstanceSettings
@@ -5084,7 +5436,7 @@ type Mutation {
   setMemberAccess(input: SetMemberAccessInput!): [UserTeamAccess!]
 
   """
-  Experimental: Point Deplo at where a machine of this panel really is, and remember it for the next attempt. Its agent links in, so the address is saved without Deplo contacting the machine. Returns null. The source server row is removed at the end of every migration, which is why this is remembered against the SOURCE rather than against that row.
+  Experimental: Point Deplo at where a machine of this panel really is, and remember it for the next attempt. Its server agent links in, so the address is saved without Deplo contacting the machine. Returns null. The source server row is removed at the end of every migration, which is why this is remembered against the SOURCE rather than against that row.
   """
   setMigrationMachineAddress(
     address: String!
@@ -5096,6 +5448,11 @@ type Mutation {
     sourceId: ID!
     url: String!
   ): String
+
+  """
+  Choose the language the panel speaks to the current user, or pass null for automatic. Only a published language is accepted. Returns true.
+  """
+  setMyLocale(locale: Locale): Boolean
 
   """
   Turn the generated `deplo-<hexip>.deplo.site` backup route on or off. Off drops the second router from the panel's own Traefik file and remembers the choice, so moving the address or the scheme afterwards does not put it back - which is the whole reason this is stored rather than read off the host. The panel then answers on its domain and nowhere else: if that domain, its DNS or its certificate breaks, the way back in is `deplo recover panel-address` on the server. Refused while the generated address IS the panel's own address, which would leave no route at all.
@@ -5166,7 +5523,7 @@ type Mutation {
   setServerTeams(input: SetServerTeamsInput!): Server
 
   """
-  Set the host clock's timezone to an IANA zone name (e.g. "Europe/Rome"). Changes the wall-clock LABEL, not the instant: nothing restarts, and Deplo's own schedules (backups, cleanup) stay on UTC. Aliases are accepted and canonicalised ("US/Eastern" is stored as "America/New_York"); a bare UTC offset is not a zone and is refused. Returns a fresh reading of the host, so the moved clock is visible without a second call. The agent rejects a zone the host does not carry.
+  Set the host clock's timezone to an IANA zone name (e.g. "Europe/Rome"). Changes the wall-clock LABEL, not the instant: nothing restarts, and Deplo's own schedules (backups, cleanup) stay on UTC. Aliases are accepted and canonicalised ("US/Eastern" is stored as "America/New_York"); a bare UTC offset is not a zone and is refused. Returns a fresh reading of the host, so the moved clock is visible without a second call. The server agent rejects a zone the host does not carry.
   """
   setServerTimezone(id: ID!, timezone: String!): ServerHostInfo
 
@@ -5244,12 +5601,12 @@ type Mutation {
   ): String
 
   """
-  Options for `navigator.credentials.create`. Requires the account password.
+  Options for `navigator.credentials.create`. Requires the account password, and when the account already has a second factor, a passkey sign-in or a two-factor `code`.
   """
-  startPasskeyRegistration(password: String!): JSON
+  startPasskeyRegistration(code: String, password: String!): JSON
 
   """
-  Mint a TOTP secret and recovery codes. Requires the account password. Refused when two-factor is already on.
+  Mint a TOTP secret and recovery codes. Requires the account password, and a passkey sign-in when the account has a passkey. Refused when two-factor is already on.
   """
   startTwoFactorEnrolment(password: String!): TwoFactorEnrolment
 
@@ -5271,7 +5628,7 @@ type Mutation {
   switchTeam(teamId: ID!): Boolean
 
   """
-  Probe the destination through its agent - for a bucket, head/write/remove; for a server, resolve the folder, check it is writable and report its free space, and return BOTH the repainted destination and the verdict. A failed probe resolves normally with `report.ok = false`: check it rather than assuming success, and show `report.error` verbatim.
+  Probe the destination through its server agent - for a bucket, head/write/remove; for a server, resolve the folder, check it is writable and report its free space, and return BOTH the repainted destination and the verdict. A failed probe resolves normally with `report.ok = false`: check it rather than assuming success, and show `report.error` verbatim.
   """
   testDestination(id: ID!): DestinationTestResult
 
@@ -5291,7 +5648,14 @@ type Mutation {
   """
   Hand this app over to another team the viewer belongs to. A live app restarts briefly on that team's network (nothing is rebuilt); it leaves its folder/project, loses its shared-variable links, backup schedules and cron jobs, and keeps its GitHub connection only if the destination team has its own installation on that account. Returns true.
   """
-  transferAppToTeam(id: ID!, teamId: ID!): Boolean
+  transferAppToTeam(
+    """
+    Databases to hand over with it, from appTransferInfo. Each needs move_databases in both teams; all of it moves, or nothing does.
+    """
+    databaseIds: [ID!]
+    id: ID!
+    teamId: ID!
+  ): Boolean
 
   """
   Hand this database, with its data, to another team the viewer belongs to. It lands at that team's top level and restarts on its network; backup schedules and cron jobs are removed. Returns true.
@@ -5322,7 +5686,16 @@ type Mutation {
   ): Boolean
 
   """
-  Take Deplo off a MIGRATION SOURCE: uninstall the agent from the host (systemd unit, binary, state dir - never Docker), then forget the server. Only a server whose role is "import" - an ordinary server is removed with removeServer, which is trust revocation and leaves the host alone. `removed: false` means the host still has the agent on it and the server row was KEPT; `uninstallCommand` is returned either way, because an unreachable or de-trusted host will always need the host-side path. A registration whose install command was never run has nothing to uninstall and is simply forgotten.
+  Experimental: Uninstall an extension and delete its files. Its data is kept unless deleteData is true. Returns true.
+  """
+  uninstallExtension(
+    """Delete the extension's data for good. Defaults to false."""
+    deleteData: Boolean
+    id: ID!
+  ): Boolean
+
+  """
+  Take Deplo off a MIGRATION SOURCE: uninstall the server agent from the host (systemd unit, binary, state dir - never Docker), then forget the server. Only a server whose role is "import" - an ordinary server is removed with removeServer, which is trust revocation and leaves the host alone. `removed: false` means the host still has the server agent on it and the server row was KEPT; `uninstallCommand` is returned either way, because an unreachable or de-trusted host will always need the host-side path. A registration whose install command was never run has nothing to uninstall and is simply forgotten.
   """
   uninstallServerAgent(id: ID!): ServerUninstall
 
@@ -5364,7 +5737,7 @@ type Mutation {
   updateCronJob(id: ID!, input: CronJobInput!): CronJob
 
   """
-  Edit a database's public exposure (publish/unpublish + host port) and, optionally, the server it runs on. An in-place edit re-renders the compose and reroutes the container on its current host (data volume preserved). A server change recreates the container on the new host, COPIES its data volume there host-to-host (relayed through the control plane, not via S3) so the data follows the move, then tears down the old host's stack. The copy runs with both stacks stopped and rolls back on failure (the DB stays put). The connection string is re-derived. Everything else is create-only. The publish-ports grant is enforced in the data layer when exposure is on.
+  Edit a database's public exposure (publish/unpublish + host port) and, optionally, the server it runs on. An in-place edit re-renders the compose and reroutes the container on its current host (data volume preserved). A server change recreates the container on the new host, COPIES its data volume there host-to-host (relayed through the control plane, not via S3) so the data follows the move, then tears down the old host's stack. The copy runs with both stacks stopped and rolls back on failure (the DB stays put). The connection string is re-derived. Everything else is create-only. `canExposePorts` is enforced in the data layer when exposure is on.
   """
   updateDatabase(id: ID!, input: UpdateDatabaseInput!): Database
 
@@ -5394,7 +5767,7 @@ type Mutation {
   ): DeploUpdateStarted
 
   """
-  Change which teams may use a connected domain, who in them, and, when `apiToken` is given, the API token it uses.
+  Change which teams may use a connected domain, who in them, and, when `apiToken` is given, the API token it uses. Only the person who connected it; a team added needs Manage domains there.
   """
   updateDnsProvider(apiToken: String, id: ID!, shared: Boolean!, teamIds: [ID!]!): DnsProvider
 
@@ -5408,8 +5781,29 @@ type Mutation {
   """
   updateEmail(currentPassword: String!, email: String!): Boolean
 
+  """
+  Experimental: Update an installed extension to a higher version staged by POST /api/extensions/packages, checked again from disk. Nothing changes until it all succeeds.
+  """
+  updateExtension(
+    """
+    The installed version the update was staged against; refused if it changed since.
+    """
+    fromVersion: String!
+    stagedId: String!
+  ): Extension
+
   """Experimental: Rename a git connection or rotate its token."""
   updateGitConnection(id: ID!, input: UpdateGitConnectionInput!): GitConnection
+
+  """
+  Change the instance's brand. Takes effect at once for every page, email and message, and is recorded in Activity.
+  """
+  updateInstanceBranding(input: InstanceBrandingInput!): InstanceBranding
+
+  """
+  Choose how the instance sends its own email: an SMTP server or a Resend key, or null for none. The sender comes from the brand.
+  """
+  updateInstanceEmail(input: InstanceEmailInput!): InstanceEmail
 
   """Change a member's role and/or capabilities."""
   updateMember(input: UpdateMemberInput!): Member
@@ -5436,7 +5830,7 @@ type Mutation {
   updateTeamAvatar(image: String): Team
 
   """
-  Change one of your tokens' name, permissions or scope. The secret is unchanged, so tightening a live token costs no rotation; `rotateToken` issues a new secret. Returns true.
+  Change one of your tokens' name, Capabilities or scope. The secret is unchanged, so tightening a live token costs no rotation; `rotateToken` issues a new secret. Returns true.
   """
   updateToken(input: UpdateTokenInput!): Boolean
 
@@ -5533,7 +5927,7 @@ type NotificationChannel {
   emailFrom: String
   emailProvider: EmailProvider
   enabled: Boolean
-  id: ID
+  id: ID!
   kind: NotificationChannelKind
   name: String
 
@@ -5737,7 +6131,7 @@ A WebAuthn credential on this account. Carries no key material: the public key a
 """
 type Passkey {
   createdAt: String
-  id: ID
+  id: ID!
   kind: PasskeyKind
 
   """The label shown in the list, e.g. "Chrome on macOS"."""
@@ -5791,7 +6185,7 @@ type Project {
   environmentCount: Int
   environments: [Environment!]
   folderCount: Int
-  id: ID
+  id: ID!
   name: String
   ownerUserId: ID
   slug: String
@@ -5803,7 +6197,7 @@ type Project {
 A host port an app publishes, for what the proxy cannot route - a game server, an SMTP relay, a database the app exposes.
 """
 type PublishedPort {
-  id: ID
+  id: ID!
   protocol: PortProtocol
 
   """The port on the host."""
@@ -5883,6 +6277,21 @@ type Query {
   """
   appDatabaseOptions(appId: ID!): [DatabaseLinkOption!]
 
+  """
+  The tail of an app's container output. An app with replicas reads every replica merged and tagged web-1, web-2.
+  """
+  appLogsSnapshot(
+    appId: ID!
+
+    """
+    One container, by compose service name; defaults to the workload's own.
+    """
+    container: String
+
+    """How many lines back, at most 500 (default 200)."""
+    lines: Int
+  ): LogsSnapshot
+
   """A fresh live per-container metrics snapshot for one app."""
   appMetrics(appId: ID!): ContainerMetrics
 
@@ -5905,7 +6314,7 @@ type Query {
   appPreviews(appId: ID!): AppPreviewsView
 
   """
-  Live container state for an app, straight from the owning agent - the truth behind the stored status. Polled by the app's status badge.
+  Live container state for an app, straight from the owning server agent - the truth behind the stored status. Polled by the app's status badge.
   """
   appRuntime(appId: ID!): AppRuntime
 
@@ -5946,9 +6355,18 @@ type Query {
   backupDestinations: [BackupDestination!]
 
   """
-  Recorded backup runs for one target (an app OR a database), newest first. Pass exactly one of appId / databaseId.
+  Recorded backup runs for one target (an app OR a database), newest first. Pass exactly one of appId / databaseId. Without `limit`, every run.
   """
-  backupRuns(appId: ID, databaseId: ID): [BackupRun!]
+  backupRuns(
+    appId: ID
+    databaseId: ID
+
+    """Rows to return, 1 to 1000. Without it, the field says its default."""
+    limit: Int
+
+    """Rows to skip before the first one returned. Default 0."""
+    offset: Int
+  ): [BackupRun!]
 
   """All backup schedules in the active team, newest first."""
   backupSchedules: [BackupSchedule!]
@@ -6005,6 +6423,18 @@ type Query {
   """Container list for a database's logs viewer."""
   databaseLogsInfo(databaseId: ID!): LogsInfo
 
+  """The tail of a database's container output."""
+  databaseLogsSnapshot(
+    """
+    One container, by compose service name; defaults to the workload's own.
+    """
+    container: String
+    databaseId: ID!
+
+    """How many lines back, at most 500 (default 200)."""
+    lines: Int
+  ): LogsSnapshot
+
   """A fresh live per-container metrics snapshot for one database."""
   databaseMetrics(databaseId: ID!): ContainerMetrics
 
@@ -6019,7 +6449,7 @@ type Query {
   databaseMetricsMarkers(databaseId: ID!): [MetricsMarker!]
 
   """
-  Live container state for a database, straight from the owning agent. Polled by the database's status badge (same shape as appRuntime).
+  Live container state for a database, straight from the owning server agent. Polled by the database's status badge (same shape as appRuntime).
   """
   databaseRuntime(databaseId: ID!): AppRuntime
 
@@ -6060,9 +6490,29 @@ type Query {
   """
   Every update of Deplo in the last 90 days, newest first: who or what started it and how it ended.
   """
-  deploUpdateLog: [DeploUpdateLogEntry!]
+  deploUpdateLog(
+    """Rows to return, 1 to 1000. Without it, the field says its default."""
+    limit: Int
+
+    """Rows to skip before the first one returned. Default 0."""
+    offset: Int
+  ): [DeploUpdateLogEntry!]
   deployment(id: ID!): Deployment
-  deployments(appId: ID, environment: DeploymentEnvironment, status: DeploymentStatus): [Deployment!]
+
+  """
+  Deployments in the active team, newest first: 200 without `limit`, and pages reach back over the newest 1000.
+  """
+  deployments(
+    appId: ID
+    environment: DeploymentEnvironment
+
+    """Rows to return, 1 to 1000. Without it, the field says its default."""
+    limit: Int
+
+    """Rows to skip before the first one returned. Default 0."""
+    offset: Int
+    status: DeploymentStatus
+  ): [Deployment!]
 
   """
   What deleting this destination would destroy. Read by the confirm dialog, so it can name the schedules and restore points instead of saying backups will 'stop running'.
@@ -6126,6 +6576,9 @@ type Query {
   """
   experimentalFeatures: ExperimentalFeatures
 
+  """Experimental: The extensions installed on this instance, newest first."""
+  extensions: [Extension!]
+
   """
   The fleet's agent versions, and whether Deplo is still rolling an update out to them.
   """
@@ -6183,9 +6636,12 @@ type Query {
   githubSignInUrl(installationId: ID!, returnTo: String): String
 
   """
-  Which of these host ports are already taken on a server - both by something listening right now and by a database that has reserved one. For a screen that has to say so before anything is created, such as the import review. `checked` is false when the server's agent could not answer (too old, or unreachable); the reason says which. Requires the publish-ports grant.
+  Which of these host ports are already taken on a server - both by something listening right now and by a database that has reserved one. For a screen that has to say so before anything is created, such as the import review. `checked` is false when the server agent could not answer (too old, or unreachable); the reason says which. Requires `canExposePorts`.
   """
   hostPortsInUse(ports: [Int!]!, serverId: ID!): HostPortCheck
+
+  """This instance's brand, as set under Settings, Platform, Branding."""
+  instanceBranding: InstanceBranding
 
   """
   This instance's own settings. A plain database read: it never dials a server, so it answers even when the fleet is down.
@@ -6219,7 +6675,13 @@ type Query {
   me: Viewer
 
   """Members of the active team, oldest first."""
-  members: [Member!]
+  members(
+    """Rows to return, 1 to 1000. Without it, the field says its default."""
+    limit: Int
+
+    """Rows to skip before the first one returned. Default 0."""
+    offset: Int
+  ): [Member!]
 
   """
   The active team as another Deplo reads it to migrate it: projects, apps, databases, variables, domains, schedules and the volumes that hold their data - secret values DECRYPTED. Needs `reveal_secrets` over the whole team, and every read is recorded in Activity. Versioned (`version`); the shape is lib/migration/deplo/export-shape.ts.
@@ -6297,6 +6759,11 @@ type Query {
   registries: [Registry!]
 
   """
+  Experimental: The data of every uninstalled extension that was not deleted.
+  """
+  removedExtensionData: [RemovedExtensionData!]
+
+  """
   The update of Deplo under way, or null. A second update is refused until it ends or stalls.
   """
   runningDeploUpdate: RunningDeploUpdate
@@ -6330,7 +6797,7 @@ type Query {
   server(id: ID!): Server
 
   """
-  What takes one server's disk: every team's apps and databases, and what a cleanup would free. Instance admins only; null when its agent cannot measure.
+  What takes one server's disk: every team's apps and databases, and what a cleanup would free. Instance admins only; null when its server agent cannot measure.
   """
   serverDiskUsage(serverId: ID!): ServerDiskUsage
 
@@ -6378,6 +6845,15 @@ type Query {
   """
   sourceMove: SourceMove
 
+  """List the deployable variants of the apps in the App Store."""
+  storeApps(
+    """Filter by the category slug."""
+    category: String
+
+    """Keep variants whose app, variant, category or description matches."""
+    q: String
+  ): [StoreAppVariant!]
+
   """
   Experimental: The takeover in progress, or null. The screen that replaces the dashboard reads its own state server-side; this is the poll behind the buttons, and only an instance admin has any.
   """
@@ -6401,16 +6877,14 @@ type Query {
   """Every role of the active team - defaults first, then the team's own."""
   teamRoles: [TeamRole!]
 
-  """List the compact deployable variants in the public template catalog."""
+  """List the deployable variants of the apps in the App Store."""
   templateVariants(
     """Filter by the category slug."""
     category: String
 
-    """
-    Keep variants whose template, variant, category or description matches.
-    """
+    """Keep variants whose app, variant, category or description matches."""
     q: String
-  ): [TemplateVariantSummary!]
+  ): [TemplateVariantSummary!] @deprecated(reason: "Use storeApps.")
 
   """
   Check the upstream repository for a newer Deplo release; cached for an hour.
@@ -6511,7 +6985,7 @@ type RegistrationLink {
   createdAt: String
   createdBy: String
   expiresAt: String
-  id: ID
+  id: ID!
 
   """
   The link with its token blanked, for display while it is covered. Never carries the token.
@@ -6545,7 +7019,7 @@ A container-image registry credential owned by a team. The password / access tok
 """
 type Registry {
   createdAt: String
-  id: ID
+  id: ID!
   name: String
   registryUrl: String
   type: RegistryType
@@ -6557,6 +7031,18 @@ enum RegistryType {
   generic
   ghcr
   gitlab
+}
+
+"""
+The data an uninstalled extension left behind. Installing the same extension again finds it.
+"""
+type RemovedExtensionData {
+  bytes: Float
+
+  """The name of its last installation, or its slug."""
+  name: String
+  removedAt: String
+  slug: ID!
 }
 
 """
@@ -6658,12 +7144,12 @@ type RuntimeContainer {
   service: String
 
   """
-  When it last started, epoch seconds. 0 when it has never started, or when the owning agent predates the field - both mean there is no uptime to show, never 1970.
+  When it last started, epoch seconds. 0 when it has never started, or when the owning server agent predates the field - both mean there is no uptime to show, never 1970.
   """
   startedAtUnix: Int
 
   """
-  Raw docker state ("running" | "restarting" | "exited" | …), or "" when the owning agent is too old to report it.
+  Runtime state ("running" | "restarting" | "exited" | …), or "" when the owning server agent is too old to report it.
   """
   state: String
 }
@@ -6685,7 +7171,7 @@ type S3TestLogLine {
 }
 
 """
-The result of testing a destination: the verdict, the probe sequence, the agent's verbatim output, and the commands that reproduce the same three S3 calls by hand. `never` ⇒ it has not been tested yet.
+The result of testing a destination: the verdict, the probe sequence, the server agent's verbatim output, and the commands that reproduce the same three S3 calls by hand. `never` ⇒ it has not been tested yet.
 """
 type S3TestReport {
   command: String
@@ -6700,7 +7186,7 @@ type S3TestReport {
 }
 
 """
-One step of the fixed probe sequence the agent performs (pick a server, open the endpoint, head the bucket, write a probe file, remove it).
+One step of the fixed probe sequence the server agent performs (pick a server, open the endpoint, head the bucket, write a probe file, remove it).
 """
 type S3TestStep {
   detail: String
@@ -6746,8 +7232,13 @@ input SaveSharedVarInput {
 An app a search matched. Deliberately small: enough to recognise it and to read it in full with `app(slug:)` afterwards.
 """
 type SearchApp {
-  id: ID
+  id: ID!
   logo: String
+
+  """
+  `dark` or `light` when the logo is a single flat tone that needs a contrasting plate behind it.
+  """
+  logoTone: String
   name: String
   productionUrl: String
   slug: String
@@ -6758,7 +7249,7 @@ type SearchApp {
 """A cron job a search matched, with the app or database it runs on."""
 type SearchCron {
   enabled: Boolean
-  id: ID
+  id: ID!
   name: String
   schedule: String
   targetKind: WorkloadKind
@@ -6771,7 +7262,7 @@ type SearchCron {
 
 """A database a search matched."""
 type SearchDatabase {
-  id: ID
+  id: ID!
   logo: String
   name: String
   status: DatabaseStatus
@@ -6783,7 +7274,7 @@ type SearchDatabase {
 type SearchDomain {
   appName: String
   appSlug: String
-  id: ID
+  id: ID!
   name: String
   status: DomainStatus
   team: SearchTeam
@@ -6791,7 +7282,7 @@ type SearchDomain {
 
 """An environment a search matched, with the project it is in."""
 type SearchEnvironment {
-  id: ID
+  id: ID!
   kind: EnvironmentKind
   name: String
   projectId: ID
@@ -6803,7 +7294,7 @@ type SearchEnvironment {
 """A folder a search matched. Folders have no slug: open one by id."""
 type SearchFolder {
   appCount: Int
-  id: ID
+  id: ID!
   name: String
   team: SearchTeam
 }
@@ -6820,7 +7311,10 @@ enum SearchKind {
   project
   role
   server
-  template
+
+  """An app in the App Store."""
+  store_app
+  template @deprecated(reason: "Use store_app.")
 }
 
 """
@@ -6839,7 +7333,7 @@ type SearchMember {
 """A project a search matched."""
 type SearchProject {
   appCount: Int
-  id: ID
+  id: ID!
   name: String
   slug: String
   team: SearchTeam
@@ -6857,13 +7351,14 @@ type SearchResults {
   projects: [SearchProject!]
   roles: [SearchRole!]
   servers: [SearchServer!]
-  templates: [SearchTemplate!]
+  storeApps: [SearchStoreApp!]
+  templates: [SearchTemplate!] @deprecated(reason: "Use storeApps.")
 }
 
 """A team role a search matched, by name or description."""
 type SearchRole {
   description: String
-  id: ID
+  id: ID!
   memberCount: Int
   name: String
   team: SearchTeam
@@ -6874,22 +7369,39 @@ A server a search matched. Servers are the one resource shared across teams, so 
 """
 type SearchServer {
   host: String
-  id: ID
+  id: ID!
   name: String
   status: ServerStatus
+}
+
+"""An app in the App Store a search matched. Public, so it names no team."""
+type SearchStoreApp {
+  logo: String
+
+  """
+  `dark` or `light` when the logo is a single flat tone that needs a contrasting plate behind it.
+  """
+  logoTone: String
+  name: String
+  slug: String
 }
 
 """The team a search hit was found in."""
 type SearchTeam {
   avatarUrl: String
-  id: ID
+  id: ID!
   name: String
   slug: String
 }
 
-"""A catalogue template a search matched. Public, so it names no team."""
+"""An app in the App Store a search matched. Public, so it names no team."""
 type SearchTemplate {
   logo: String
+
+  """
+  `dark` or `light` when the logo is a single flat tone that needs a contrasting plate behind it.
+  """
+  logoTone: String
   name: String
   slug: String
 }
@@ -6923,7 +7435,7 @@ type SecuritySubject {
   count: Int
   databaseType: DatabaseType
   exploited: Int
-  id: ID
+  id: ID!
   kind: WorkloadKind
   logo: String
   logoTone: String
@@ -7091,20 +7603,20 @@ type SecurityUpdatesStatus {
   lastCheckedAt: String
 }
 
-"""A connected host running deployments (reached via its agent)."""
+"""A connected host running deployments (reached via its server agent)."""
 type Server {
   """
-  Deplo's update of this server's agent, while one is in flight or has failed. Null otherwise. Requires instanceAdmin.
+  Deplo's update of this server agent, while one is in flight or has failed. Null otherwise. Requires instanceAdmin.
   """
   agentUpdate: ServerAgentUpdate
 
   """
-  Whether this Deplo talks to the server's agent at all. False when the agent is older than the minimum this version of Deplo supports, which it updates on its own; when the server has not connected to Deplo yet, which it does by itself once it can; or when it can never connect (its agent too old to, or left behind at an update stop on a version Deplo never read), which only reinstalling its server agent fixes. Everything on the server is refused meanwhile, though its apps keep running. True while it is not provisioned yet.
+  Whether this Deplo talks to the server agent at all. False when the server agent is older than the minimum this version of Deplo supports, which it updates on its own; when the server has not connected to Deplo yet, which it does by itself once it can; or when it can never connect (its server agent too old to, or left behind at an update stop on a version Deplo never read), which only reinstalling its server agent fixes. Everything on the server is refused meanwhile, though its apps keep running. True while it is not provisioned yet.
   """
   agentUsable: Boolean
 
   """
-  The agent binary version last reported by this server on its last Hello. Null until the server's agent has called home and been provisioned.
+  The server agent binary version last reported by this server on its last Hello. Null until the server agent has called home and been provisioned.
   """
   agentVersion: String
 
@@ -7119,7 +7631,7 @@ type Server {
   buildFallback: Boolean
 
   """
-  Where this server's agent link last came from, as the panel's proxy saw it. Information only: a server is known by its agent's key, never by an address, and two servers may share one (several machines behind one router).
+  Where this server agent link last came from, as the panel's proxy saw it. Information only: a server is known by its server agent's key, never by an address, and two servers may share one (several machines behind one router).
   """
   connectedFrom: String
   cpuCores: Int
@@ -7133,7 +7645,7 @@ type Server {
   dockerVersion: String
 
   """
-  The agent version this server should be running: the one release of DeploCloud/deplo-agent this Deplo is pinned to. A newer agent is left alone, never downgraded.
+  The server agent version this server should be running: the one release of DeploCloud/deplo-agent this Deplo is pinned to. A newer agent is left alone, never downgraded.
   """
   expectedAgentVersion: String
 
@@ -7143,16 +7655,16 @@ type Server {
   generatedAddressFamily: AddressFamily
 
   """
-  Live: asks the server's agent and DNS, so select it on one server at a time. Requires instanceAdmin.
+  Live: asks the server agent and DNS, so select it on one server at a time. Requires instanceAdmin.
   """
   generatedAddresses: GeneratedAddresses
   host: String
 
   """
-  This host's CPU architecture ("amd64" | "arm64"), observed from the agent. Empty when the agent is too old to report it. A build server can only build for a host of the SAME architecture.
+  This host's CPU architecture ("amd64" | "arm64"), observed from the server agent. Empty when the server agent is too old to report it. A build server can only build for a host of the SAME architecture.
   """
   hostArch: String
-  id: ID
+  id: ID!
   ip: String
 
   """
@@ -7170,7 +7682,7 @@ type Server {
   """
   preferredAddress: String
 
-  """True once the server's agent has called home and been trusted."""
+  """True once the server agent has called home and been trusted."""
   provisioned: Boolean
 
   """
@@ -7185,7 +7697,7 @@ type Server {
   statusCheckedAt: String
 
   """
-  Why `status` is not `online` - e.g. "The agent is up but Docker is unreachable". Null when online or never probed. Requires instanceAdmin.
+  Why `status` is not `online` - e.g. "The server agent is up but Docker is unreachable". Null when online or never probed. Requires instanceAdmin.
   """
   statusMessage: String
 
@@ -7197,18 +7709,18 @@ type Server {
   type: ServerType
 
   """
-  Why Deplo could not take its agent off this migration source, after it stopped trying (three attempts over several minutes). Empty otherwise. This is the only state that needs a person: surface it verbatim next to the host-side uninstall command.
+  Why Deplo could not take its server agent off this migration source, after it stopped trying (three attempts over several minutes). Empty otherwise. This is the only state that needs a person: surface it verbatim next to the host-side uninstall command.
   """
   uninstallError: String
 
   """
-  Deplo is still trying to take its agent off this migration source, and will try again on its own. Nothing is asked of anyone while this is true. False for every other server.
+  Deplo is still trying to take its server agent off this migration source, and will try again on its own. Nothing is asked of anyone while this is true. False for every other server.
   """
   uninstallPending: Boolean
 }
 
 """
-Where Deplo's update of one server's agent stands. Deplo retries a failed update on its own (1, 2, 4 … up to 60 minutes apart) for 24 hours from the first failure; `retryServerAgentUpdate` tries again now.
+Where Deplo's update of one server agent stands. Deplo retries a failed update on its own (1, 2, 4 … up to 60 minutes apart) for 24 hours from the first failure; `retryServerAgentUpdate` tries again now.
 """
 type ServerAgentUpdate {
   attempts: Int
@@ -7241,19 +7753,22 @@ type ServerDiskUsage {
   cleanableBytes: Float
   measuredAt: String
 
+  """A newer measurement is running; this one stays until it lands."""
+  refreshing: Boolean
+
   """Apps and databases keeping data, biggest first."""
   workloads: [DiskWorkload!]
 }
 
 """
-What a server IS (its hardware, OS and clock) read live from its agent and stored nowhere. Distinct from the usage gauges on Monitoring: this is the make and model, not the load.
+What a server IS (its hardware, OS and clock) read live from its server agent and stored nowhere. Distinct from the usage gauges on Monitoring: this is the make and model, not the load.
 """
 type ServerHostInfo {
   """Machine architecture, e.g. "x86_64"."""
   arch: String
 
   """
-  Whether the Deplo panel runs in a container on this host that the agent could restart. False when Deplo was started some other way, in which case the restart action is not offered.
+  Whether the Deplo panel runs in a container on this host that the server agent could restart. False when Deplo was started some other way, in which case the restart action is not offered.
   """
   canRestartControlPlane: Boolean
 
@@ -7275,7 +7790,7 @@ type ServerHostInfo {
   """Logical processors - what schedulers and `nproc` count."""
   cpuThreads: Int
 
-  """Size of the filesystem the agent's data lives on, in bytes."""
+  """Size of the filesystem the server agent's data lives on, in bytes."""
   diskTotalBytes: Float
 
   """Used bytes on that filesystem."""
@@ -7371,7 +7886,7 @@ type ServerReadinessCheck {
   hint: String
 
   """Stable row id, e.g. "docker.available" or "build.railpack"."""
-  id: ID
+  id: ID!
   label: String
   severity: ServerReadinessSeverity
 }
@@ -7401,7 +7916,7 @@ type ServerReadinessReport {
 }
 
 """
-How much a readiness row matters. fail = a deployment to this server cannot succeed. warn = a deployment succeeds, but the result is not fully usable. info = a true, neutral fact. pass = verified good. skip = we could not evaluate it (the agent is too old, or an upstream fact is missing) - a skip never moves the verdict.
+How much a readiness row matters. fail = a deployment to this server cannot succeed. warn = a deployment succeeds, but the result is not fully usable. info = a true, neutral fact. pass = verified good. skip = we could not evaluate it (the server agent is too old, or an upstream fact is missing) - a skip never moves the verdict.
 """
 enum ServerReadinessSeverity {
   fail
@@ -7422,11 +7937,11 @@ enum ServerReadinessVerdict {
 }
 
 """
-The result of removing a server. Removal revokes the agent's trust and forgets the row - it does NOT uninstall anything on the host, so the uninstall command is always returned.
+The result of removing a server. Removal revokes the server agent's trust and forgets the row - it does NOT uninstall anything on the host, so the uninstall command is always returned.
 """
 type ServerRemoval {
   """
-  Paste-on-the-server command that removes the agent, Traefik and the Deplo network from the host. Deplo cannot do this remotely: revoking trust is precisely what ends its right to command that agent.
+  Paste-on-the-server command that removes the server agent, Traefik and the Deplo network from the host. Deplo cannot do this remotely: revoking trust is precisely what ends its right to command that server agent.
   """
   uninstallCommand: String
 
@@ -7459,7 +7974,7 @@ type ServerRemovalBlockers {
 type ServerRemovalDestination {
   """Backup files kept there."""
   artifacts: Int
-  id: ID
+  id: ID!
   name: String
 
   """Backup schedules that go with it."""
@@ -7474,7 +7989,7 @@ An App or database that keeps a server from being removed until it moves.
 type ServerRemovalItem {
   """A database's engine ("postgres"); null otherwise."""
   engine: String
-  id: ID
+  id: ID!
   logo: String
   logoTone: String
 
@@ -7494,7 +8009,7 @@ type ServerRemovalItem {
 
 """A server something can move to."""
 type ServerRemovalTarget {
-  id: ID
+  id: ID!
   name: String
 }
 
@@ -7531,14 +8046,14 @@ enum ServerType {
 }
 
 """
-The result of uninstalling the agent from a MIGRATION SOURCE. Unlike ServerRemoval this one DOES touch the host - it is the only case where Deplo installed the agent on a machine that is not part of the fleet, so taking it back off is Deplo's job and not the operator's.
+The result of uninstalling the server agent from a MIGRATION SOURCE. Unlike ServerRemoval this one DOES touch the host - it is the only case where Deplo installed the server agent on a machine that is not part of the fleet, so taking it back off is Deplo's job and not the operator's.
 """
 type ServerUninstall {
   """Why the uninstall did not happen, or null. Surface it verbatim."""
   error: String
 
   """
-  True when the host is clean AND the server row is gone. False leaves both in place - the agent is still installed there, and pretending otherwise would strand a running agent nobody can see.
+  True when the host is clean AND the server row is gone. False leaves both in place - the server agent is still installed there, and pretending otherwise would strand a running agent nobody can see.
   """
   removed: Boolean
 
@@ -7562,12 +8077,18 @@ type ServerWorkload {
 
   """Its page, or null when the viewer is not in the owning team."""
   href: String
-  id: ID
+  id: ID!
   kind: WorkloadKind
   logo: String
   logoTone: String
   memUsed: Float
   name: String
+
+  """Bytes per second received, over its last two samples."""
+  netRx: Float
+
+  """Bytes per second sent, over its last two samples."""
+  netTx: Float
   project: String
   restarts: Int
 
@@ -7582,6 +8103,11 @@ type ServerWorkload {
 
 input SetMemberAccessInput {
   capabilities: [Capability!]
+
+  """
+  Experimental: the installed extensions' function permissions of their own set. Omit to keep them as they are.
+  """
+  extensionPermissions: [String!]
   granular: Boolean!
   roleId: ID!
   targets: [AccessTargetInput!]
@@ -7610,7 +8136,7 @@ type SharedVar {
   createdBy: VarAuthor
   environmentIds: [ID!]
   environments: [SharedVarEnvironment!]
-  id: ID
+  id: ID!
   key: String
   masked: Boolean
 
@@ -7633,19 +8159,19 @@ type SharedVar {
 }
 
 type SharedVarApp {
-  id: ID
+  id: ID!
   name: String
   slug: String
 }
 
 type SharedVarEnvironment {
-  id: ID
+  id: ID!
   name: String
   projectName: String
 }
 
 type SharedVarProject {
-  id: ID
+  id: ID!
   name: String
   slug: String
 }
@@ -7690,7 +8216,7 @@ type SourceMove {
 
   """When the copy finished, once it is done."""
   finishedAt: String
-  id: ID
+  id: ID!
 
   """The new Deplo's address, once one has connected with the code."""
   peerUrl: String
@@ -7708,9 +8234,39 @@ enum SourceMoveState {
   done
 }
 
+"""
+A value only the user has, such as an API key, that the app needs before its first deploy.
+"""
+type StoreAppInput {
+  """The App variable it fills; the key in createAppFromStore inputs."""
+  env: String
+  help: String
+  label: String
+  secret: Boolean
+}
+
+input StoreAppInputValue {
+  env: String!
+  value: String!
+}
+
+"""A deployable variant of an app in the App Store."""
+type StoreAppVariant {
+  category: String
+  docsUrl: String
+
+  """What createAppFromStore must be given in inputs."""
+  inputs: [StoreAppInput!]
+  name: String
+  shortDescription: String
+  storeAppSlug: String
+  variantName: String
+  variantSlug: String
+}
+
 """An offline server whose agent the offered Deplo version would refuse."""
 type StrandedServer {
-  id: ID
+  id: ID!
   name: String
   version: String
 }
@@ -7796,7 +8352,7 @@ type TakeoverPreflight {
   agentMessage: String
 
   """
-  Whether the agent on this machine answers a live probe. Without it no volume can be read at all.
+  Whether the server agent on this machine answers a live probe. Without it no volume can be read at all.
   """
   agentReady: Boolean
   diskFreeBytes: Float
@@ -7826,7 +8382,7 @@ type Team {
   """The team's picture, or null for its two-letter monogram."""
   avatarUrl: String
   createdAt: String
-  id: ID
+  id: ID!
   name: String
   plan: TeamPlan
 
@@ -7839,7 +8395,7 @@ type Team {
 type TeamMembership {
   avatarUrl: String
   createdAt: String
-  id: ID
+  id: ID!
   memberCount: Int
   name: String
   plan: TeamPlan
@@ -7873,7 +8429,12 @@ type TeamRole {
   capabilities: [Capability!]
   createdAt: String
   description: String
-  id: ID
+
+  """
+  Experimental: the function permissions (`ext.<slug>.<function>`) of installed extensions this role holds, apart from `capabilities`.
+  """
+  extensionPermissions: [String!]
+  id: ID!
 
   """
   The Owner default: always full access, not editable, so a team can never edit its way out of administering itself.
@@ -7896,10 +8457,29 @@ type TeamRole {
   scope: RoleScope
 }
 
-"""A compact, deployable variant from the public template catalog."""
+"""
+A value only the user has, such as an API key, that the app needs before its first deploy.
+"""
+type TemplateInput {
+  """The App variable it fills; the key in createAppFromTemplate inputs."""
+  env: String
+  help: String
+  label: String
+  secret: Boolean
+}
+
+input TemplateInputValue {
+  env: String!
+  value: String!
+}
+
+"""A deployable variant of an app in the App Store."""
 type TemplateVariantSummary {
   category: String
   docsUrl: String
+
+  """What createAppFromTemplate must be given in inputs."""
+  inputs: [TemplateInput!]
   name: String
   shortDescription: String
   templateSlug: String
@@ -8038,6 +8618,11 @@ input UpdateRoleInput {
   capabilities: [Capability!]
   clearScope: Boolean
   description: String
+
+  """
+  Experimental: the installed extensions' function permissions the role holds. Omit to leave them as they are.
+  """
+  extensionPermissions: [String!]
   id: ID!
   name: String!
   requireTwoFactor: Boolean
@@ -8196,7 +8781,7 @@ type UserSession {
   current: Boolean
   device: DeviceKind
   expiresAt: String
-  id: ID
+  id: ID!
   ipAddress: String
 
   """Human description, e.g. "Chrome on macOS"."""
@@ -8220,6 +8805,11 @@ type UserTeamAccess {
 
   """That set is theirs, so saving their role no longer rewrites it."""
   customCapabilities: Boolean
+
+  """
+  Experimental: the function permissions (`ext.<slug>.<function>`) of installed extensions they hold, from their role or their own set.
+  """
+  extensionPermissions: [String!]
 
   """
   Their reach IS the targets below: they touch those and nothing else, whatever their role reaches. Stored as the admin's choice, so deleting the last target doesn't silently turn it off.
@@ -8250,7 +8840,7 @@ type VarAuthor {
   Resolved profile picture: a chosen face or an uploaded image, else null for the monogram.
   """
   avatarUrl: String
-  id: ID
+  id: ID!
   name: String
   username: String
 }
@@ -8264,8 +8854,13 @@ type Viewer {
   """
   avatarUrl: String
   email: String
-  id: ID
+  id: ID!
   isInstanceAdmin: Boolean
+
+  """
+  The language the panel speaks to this person, or null for automatic: the browser's language, then the instance default.
+  """
+  locale: Locale
   name: String
   role: String
 
@@ -8281,7 +8876,7 @@ A persistent volume mounted into an app - a docker named volume, an app-files bi
 """
 type Volume {
   hostPath: String
-  id: ID
+  id: ID!
   mountPath: String
   name: String
 

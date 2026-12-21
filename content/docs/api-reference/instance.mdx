@@ -53,6 +53,73 @@ mutation {
 }
 ```
 
+### `setHistoryRetention`
+
+Instance admin only. Returns [`InstanceSettings`](/api-reference/types/objects#instancesettings).
+
+Set how much history the automatic cleanup keeps: deployments per App (10 to 1000) and days of Activity (30 to 3650). An omitted argument keeps its value; one outside the bounds is clamped. Recorded in Activity.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `activityKeepDays` | `Int` |  |
+| `deploymentsKept` | `Int` |  |
+
+```graphql
+mutation {
+  setHistoryRetention(activityKeepDays: 1) {
+    panelUrl
+    panelUrlSource
+    gravatarEnabled
+    logMaxDays
+    version
+  }
+}
+```
+
+### `setDefaultLocale`
+
+Instance admin only. Returns [`InstanceSettings`](/api-reference/types/objects#instancesettings).
+
+Set the instance's default language: what the panel speaks to everyone who has not chosen one and whose browser asks for none it has, and what team notifications are written in. Only a published language is accepted. Recorded in Activity.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `locale` | [`Locale!`](/api-reference/types/enums#locale) | One of `de`, `en`, `es`, `fr`, `it`, `pt_BR`. |
+
+```graphql
+mutation {
+  setDefaultLocale(locale: de) {
+    panelUrl
+    panelUrlSource
+    gravatarEnabled
+    logMaxDays
+    version
+  }
+}
+```
+
+### `setGeneratedDomainZone`
+
+Instance admin only. Returns [`InstanceSettings`](/api-reference/types/objects#instancesettings).
+
+Name new generated App addresses in this domain instead of deplo.site: `<app>-<words>.<zone>`, each with its own Let's Encrypt certificate. Point a wildcard record (`*.<zone>`) at the server first. Null, an empty string or deplo.site goes back to the default. Addresses already given keep their name.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `zone` | `String` |  |
+
+```graphql
+mutation {
+  setGeneratedDomainZone(zone: "apps.example.com") {
+    panelUrl
+    panelUrlSource
+    gravatarEnabled
+    logMaxDays
+    version
+  }
+}
+```
+
 ### `welcomeSeen`
 
 Any signed-in principal. Returns `Boolean`.
@@ -93,6 +160,102 @@ mutation {
       username
     }
   }
+}
+```
+
+## Branding
+
+### `instanceBranding`
+
+Instance admin only. Returns [`InstanceBranding`](/api-reference/types/objects#instancebranding).
+
+This instance's brand, as set under Settings, Platform, Branding.
+
+```graphql
+query {
+  instanceBranding {
+    name
+    customName
+    docsLinks
+    emailSignature
+  }
+}
+```
+
+### `updateInstanceBranding`
+
+Instance admin only. Returns [`InstanceBranding`](/api-reference/types/objects#instancebranding).
+
+Change the instance's brand. Takes effect at once for every page, email and message, and is recorded in Activity.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `input` | [`InstanceBrandingInput!`](/api-reference/types/inputs#instancebrandinginput) |  |
+| `input.docsLinks` | `Boolean` |  |
+| `input.emailSignature` | `String` |  |
+| `input.icon` | `String` |  |
+| `input.logoDark` | `String` |  |
+| `input.logoLight` | `String` |  |
+| `input.name` | `String` |  |
+| `input.poweredBy` | `Boolean` |  |
+| `input.privacyUrl` | `String` |  |
+| `input.senderAddress` | `String` |  |
+| `input.senderName` | `String` |  |
+| `input.supportUrl` | `String` |  |
+| `input.termsUrl` | `String` |  |
+
+```graphql
+mutation {
+  updateInstanceBranding(
+    input: { name: "Acme Cloud", supportUrl: "https://acme.com/support", poweredBy: false }
+  ) {
+    name
+    customName
+    docsLinks
+    emailSignature
+  }
+}
+```
+
+## Email
+
+### `updateInstanceEmail`
+
+Instance admin only. Returns [`InstanceEmail`](/api-reference/types/objects#instanceemail).
+
+Choose how the instance sends its own email: an SMTP server or a Resend key, or null for none. The sender comes from the brand.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `input` | [`InstanceEmailInput!`](/api-reference/types/inputs#instanceemailinput) |  |
+| `input.provider` | [`InstanceEmailProvider`](/api-reference/types/enums#instanceemailprovider) | Null turns the instance's email off and forgets the secret. One of `resend`, `smtp`. |
+| `input.secret` | `String` | The SMTP password or the Resend API key. Omit it to keep the stored one; a new provider or host needs it again. |
+| `input.smtpHost` | `String` |  |
+| `input.smtpPort` | `Int` | Defaults to 587. |
+| `input.smtpUser` | `String` |  |
+
+```graphql
+mutation {
+  updateInstanceEmail(
+    input: { provider: smtp, smtpHost: "smtp.acme.com", smtpPort: 587, smtpUser: "deplo@acme.com", secret: "<smtp password>" }
+  ) {
+    provider
+    secretSet
+    smtpHost
+    smtpPort
+  }
+}
+```
+
+### `sendInstanceTestEmail`
+
+Instance admin only. Returns `String`.
+
+Send a test email from the instance to the caller's own address, which it returns.
+
+```graphql
+mutation {
+  sendInstanceTestEmail
 }
 ```
 
@@ -338,9 +501,14 @@ Instance admin only. Returns [`[DeploUpdateLogEntry!]`](/api-reference/types/obj
 
 Every update of Deplo in the last 90 days, newest first: who or what started it and how it ended.
 
+| Argument | Type | Description |
+| --- | --- | --- |
+| `limit` | `Int` | Rows to return, 1 to 1000. Without it, the field says its default. |
+| `offset` | `Int` | Rows to skip before the first one returned. Default 0. |
+
 ```graphql
 query {
-  deploUpdateLog {
+  deploUpdateLog(limit: 20) {
     id
     actor
     at
@@ -566,6 +734,155 @@ mutation {
 }
 ```
 
+## Extensions
+
+Experimental, behind the `extensions` experimental feature. A package is staged with `POST /api/extensions/packages` first, then installed or updated from its staged id.
+
+### `extensions`
+
+Instance admin only. Returns [`[Extension!]`](/api-reference/types/objects#extension).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+The extensions installed on this instance, newest first.
+
+```graphql
+query {
+  extensions {
+    id
+    slug
+    name
+    status
+  }
+}
+```
+
+### `installExtension`
+
+Instance admin only. Returns [`Extension`](/api-reference/types/objects#extension).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+Install a package staged by POST /api/extensions/packages, checked again from disk. A staged package expires after an hour.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `stagedId` | `String!` |  |
+
+```graphql
+mutation {
+  installExtension(stagedId: "id_9f1c2ab7d3e4f5a6") {
+    id
+    slug
+    name
+    status
+  }
+}
+```
+
+### `updateExtension`
+
+Instance admin only. Returns [`Extension`](/api-reference/types/objects#extension).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+Update an installed extension to a higher version staged by POST /api/extensions/packages, checked again from disk. Nothing changes until it all succeeds.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `fromVersion` | `String!` | The installed version the update was staged against; refused if it changed since. |
+| `stagedId` | `String!` |  |
+
+```graphql
+mutation {
+  updateExtension(fromVersion: "fromVersion", stagedId: "id_9f1c2ab7d3e4f5a6") {
+    id
+    slug
+    name
+    status
+  }
+}
+```
+
+### `resumeExtension`
+
+Instance admin only. Returns [`Extension`](/api-reference/types/objects#extension).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+Turn a paused extension back on now, instead of at its next retry.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `id` | `ID!` |  |
+
+```graphql
+mutation {
+  resumeExtension(id: "id_9f1c2ab7d3e4f5a6") {
+    id
+    slug
+    name
+    status
+  }
+}
+```
+
+### `uninstallExtension`
+
+Instance admin only. Returns `Boolean`.
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+Uninstall an extension and delete its files. Its data is kept unless deleteData is true. Returns true.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `deleteData` | `Boolean` | Delete the extension's data for good. Defaults to false. |
+| `id` | `ID!` |  |
+
+```graphql
+mutation {
+  uninstallExtension(id: "id_9f1c2ab7d3e4f5a6")
+}
+```
+
+### `removedExtensionData`
+
+Instance admin only. Returns [`[RemovedExtensionData!]`](/api-reference/types/objects#removedextensiondata).
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+The data of every uninstalled extension that was not deleted.
+
+```graphql
+query {
+  removedExtensionData {
+    slug
+    name
+    bytes
+    removedAt
+  }
+}
+```
+
+### `deleteRemovedExtensionData`
+
+Instance admin only. Returns `Boolean`.
+
+**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+Delete for good the data an uninstalled extension left behind. Returns true.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `slug` | `ID!` |  |
+
+```graphql
+mutation {
+  deleteRemovedExtensionData(slug: "shop")
+}
+```
+
 ## Moving Deplo to another machine
 
 The old Deplo mints a move code with `createMoveCode`; a fresh Deplo on the new machine connects with it and starts the copy. The calls keyed by the move's `id` are public on purpose: the copy signs everyone out, so the progress page cannot lean on a session.
@@ -768,7 +1085,7 @@ mutation {
 
 ### `finishDeploMoveWithoutSource`
 
-Public, no authentication. Returns [`DeploMoveStatus`](/api-reference/types/objects#deplomovestatus).
+Instance admin only. Returns [`DeploMoveStatus`](/api-reference/types/objects#deplomovestatus).
 
 Finish a stopped move when the old Deplo is gone for good: every app or database whose data never came across is left out, not deployed. Refused while the old Deplo answers. For an instance admin only: it runs after the copy landed.
 

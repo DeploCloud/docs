@@ -241,7 +241,11 @@ Check that an API token reaches this domain at the provider, without saving anyt
 
 ```graphql
 mutation {
-  checkDnsProvider(apiToken: "apiToken", provider: cloudflare, zone: "zone") {
+  checkDnsProvider(
+    apiToken: "apiToken"
+    provider: cloudflare
+    zone: "apps.example.com"
+  ) {
     tunnels
     zoneName
   }
@@ -252,7 +256,7 @@ mutation {
 
 Any signed-in principal. Returns [`DnsProvider`](/api-reference/types/objects#dnsprovider).
 
-Connect a domain for automatic DNS in the given teams, or replace the token of one the caller already connected.
+Connect a domain for automatic DNS in the given teams, or replace the token of one the caller already connected. Needs Manage domains in every team named.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -269,7 +273,7 @@ mutation {
     provider: cloudflare
     shared: true
     teamIds: [["team_9f1c2ab7d3e4f5a6"]]
-    zone: "zone"
+    zone: "apps.example.com"
   ) {
     id
     createdAt
@@ -283,7 +287,7 @@ mutation {
 
 Any signed-in principal. Returns [`DnsProvider`](/api-reference/types/objects#dnsprovider).
 
-Change which teams may use a connected domain, who in them, and, when `apiToken` is given, the API token it uses.
+Change which teams may use a connected domain, who in them, and, when `apiToken` is given, the API token it uses. Only the person who connected it; a team added needs Manage domains there.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -311,7 +315,7 @@ mutation {
 
 Any signed-in principal. Returns `String`.
 
-Disconnect a domain from automatic DNS: its token is forgotten and its Cloudflare Tunnel connectors stop. Its tunnels and records stay, so connecting the same domain again serves them at once. Returns what Deplo could not stop, or null.
+Disconnect a domain from automatic DNS: its token is forgotten and its Cloudflare Tunnel connectors stop. Its tunnels and records stay, so connecting the same domain again serves them at once. Returns what Deplo could not stop, or null. Only the person who connected it.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -512,9 +516,9 @@ mutation {
 
 ### `revealBasicAuthPassword`
 
-Needs `manage_basic_auth`. Returns `String`.
+Needs `reveal_secrets`. Returns `String`.
 
-Reveal one credential's password. A basic-auth login is handed to a person, so whoever may change it may also read it back, otherwise the only answer to "what is the password?" is to reset it and lock everyone out. A mutation, not a query, so it is never cached or prefetched.
+Reveal one credential's password. Needs reveal_secrets on top of manage_basic_auth, like every other read-back of a stored secret. A mutation, not a query, so it is never cached or prefetched.
 
 | Argument | Type | Description |
 | --- | --- | --- |

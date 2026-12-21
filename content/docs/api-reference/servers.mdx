@@ -99,7 +99,7 @@ query {
 
 Instance admin only. Returns [`ServerDiskUsage`](/api-reference/types/objects#serverdiskusage).
 
-What takes one server's disk: every team's apps and databases, and what a cleanup would free. Instance admins only; null when its agent cannot measure.
+What takes one server's disk: every team's apps and databases, and what a cleanup would free. Instance admins only; null when its server agent cannot measure.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -110,6 +110,7 @@ query {
   serverDiskUsage(serverId: "srv_9f1c2ab7d3e4f5a6") {
     cleanableBytes
     measuredAt
+    refreshing
   }
 }
 ```
@@ -125,6 +126,7 @@ Enrol a machine. Returns the install command to paste on the host; the row stays
 | Argument | Type | Description |
 | --- | --- | --- |
 | `input` | [`AddServerInput!`](/api-reference/types/inputs#addserverinput) |  |
+| `input.acceptUnencrypted` | `Boolean` | Required when this Deplo is on an http address: the admin accepts that the install command and its token travel unencrypted. |
 | `input.allTeams` | `Boolean` |  |
 | `input.buildOnly` | `Boolean` |  |
 | `input.host` | `String` | Only a migration source takes it: the other platform's machine. Deplo finds every other server's addresses itself, and refuses one given here. |
@@ -156,6 +158,7 @@ Mint a fresh install command for a server still provisioning (the original token
 
 | Argument | Type | Description |
 | --- | --- | --- |
+| `acceptUnencrypted` | `Boolean` | Required when this Deplo is on an http address and the server is another machine: the admin accepts that the install command and its token travel unencrypted. |
 | `id` | `ID!` |  |
 
 ```graphql
@@ -236,7 +239,7 @@ mutation {
 
 Instance admin only. Returns [`ServerRemoval`](/api-reference/types/objects#serverremoval).
 
-Remove a server: revoke its agent's trust and forget the row. This does NOT uninstall anything on the host (the agent, Traefik and the Deplo network keep running there), so the returned payload always carries the host-side uninstall command. Blocked while any App or database still lives on the server.
+Remove a server: revoke its server agent's trust and forget the row. This does NOT uninstall anything on the host (the server agent, Traefik and the Deplo network keep running there), so the returned payload always carries the host-side uninstall command. Blocked while any App or database still lives on the server.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -255,7 +258,7 @@ mutation {
 
 Instance admin only. Returns [`ServerUninstall`](/api-reference/types/objects#serveruninstall).
 
-Take Deplo off a MIGRATION SOURCE: uninstall the agent from the host (systemd unit, binary, state dir - never Docker), then forget the server. Only a server whose role is "import" - an ordinary server is removed with removeServer, which is trust revocation and leaves the host alone. `removed: false` means the host still has the agent on it and the server row was KEPT; `uninstallCommand` is returned either way, because an unreachable or de-trusted host will always need the host-side path. A registration whose install command was never run has nothing to uninstall and is simply forgotten.
+Take Deplo off a MIGRATION SOURCE: uninstall the server agent from the host (systemd unit, binary, state dir - never Docker), then forget the server. Only a server whose role is "import" - an ordinary server is removed with removeServer, which is trust revocation and leaves the host alone. `removed: false` means the host still has the server agent on it and the server row was KEPT; `uninstallCommand` is returned either way, because an unreachable or de-trusted host will always need the host-side path. A registration whose install command was never run has nothing to uninstall and is simply forgotten.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -420,7 +423,7 @@ mutation {
 
 Instance admin only. Returns [`ServerHostInfo`](/api-reference/types/objects#serverhostinfo).
 
-Set the host clock's timezone to an IANA zone name (e.g. "Europe/Rome"). Changes the wall-clock LABEL, not the instant: nothing restarts, and Deplo's own schedules (backups, cleanup) stay on UTC. Aliases are accepted and canonicalised ("US/Eastern" is stored as "America/New_York"); a bare UTC offset is not a zone and is refused. Returns a fresh reading of the host, so the moved clock is visible without a second call. The agent rejects a zone the host does not carry.
+Set the host clock's timezone to an IANA zone name (e.g. "Europe/Rome"). Changes the wall-clock LABEL, not the instant: nothing restarts, and Deplo's own schedules (backups, cleanup) stay on UTC. Aliases are accepted and canonicalised ("US/Eastern" is stored as "America/New_York"); a bare UTC offset is not a zone and is refused. Returns a fresh reading of the host, so the moved clock is visible without a second call. The server agent rejects a zone the host does not carry.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -476,7 +479,7 @@ mutation {
 
 Instance admin only. Returns [`Server`](/api-reference/types/objects#server).
 
-Probe ONE server's agent right now (a live Hello) and persist what it reports: online, warning (agent up, Docker unreachable), error (agent untrusted or broken) or offline. Returns the refreshed server. Throttled server-side even when forced, so it cannot be used to hammer a host; an inconclusive probe leaves the previous observation untouched rather than guessing.
+Probe ONE server agent right now (a live Hello) and persist what it reports: online, warning (agent up, Docker unreachable), error (agent untrusted or broken) or offline. Returns the refreshed server. Throttled server-side even when forced, so it cannot be used to hammer a host; an inconclusive probe leaves the previous observation untouched rather than guessing.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -497,7 +500,7 @@ mutation {
 
 Instance admin only. Returns [`[Server!]`](/api-reference/types/objects#server).
 
-Probe every provisioned server's agent and persist each outcome; returns every server (unprovisioned ones pass through untouched). This is what the Servers page runs on load, so a reload always reflects reality rather than the status a server had when it first called home.
+Probe every provisioned server agent and persist each outcome; returns every server (unprovisioned ones pass through untouched). This is what the Servers page runs on load, so a reload always reflects reality rather than the status a server had when it first called home.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -517,7 +520,7 @@ mutation {
 
 Instance admin only. Returns [`ServerHostInfo`](/api-reference/types/objects#serverhostinfo).
 
-Read what this server IS, right now: CPU model and core count, installed RAM, disk, distribution, kernel, architecture, Docker version and data root, uptime, and the host's own clock and timezone. Also reports whether Deplo manages the Traefik here and whether the Deplo panel runs in a container the agent could restart. Persists nothing. Errors clearly when the agent is unreachable or too old for host management.
+Read what this server IS, right now: CPU model and core count, installed RAM, disk, distribution, kernel, architecture, Docker version and data root, uptime, and the host's own clock and timezone. Also reports whether Deplo manages the Traefik here and whether the Deplo panel runs in a container the server agent could restart. Persists nothing. Errors clearly when the server agent is unreachable or too old for host management.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -539,7 +542,7 @@ mutation {
 
 Instance admin only. Returns [`ServerReadinessReport`](/api-reference/types/objects#serverreadinessreport).
 
-Check whether ONE server's installation is complete enough to run deployments, right now. Dials the agent (Hello), bind-tests host ports 80 and 443, and reads host metrics, then reports what it found: the agent's handshake/protocol/version and which build methods and platform features it supports, whether Docker answers, whether a Traefik container is running and holds the web ports, disk headroom, and this server's team access and deploy concurrency. Never persisted - it does not touch `status`, so it can neither create nor cure a stale badge. Degrades honestly: an agent too old to bind-test ports reports those rows as skipped, never as a pass.
+Check whether ONE server's installation is complete enough to run deployments, right now. Dials the server agent (Hello), bind-tests host ports 80 and 443, and reads host metrics, then reports what it found: the server agent's handshake/protocol/version and which build methods and platform features it supports, whether Docker answers, whether a Traefik container is running and holds the web ports, disk headroom, and this server's team access and deploy concurrency. Never persisted - it does not touch `status`, so it can neither create nor cure a stale badge. Degrades honestly: a server agent too old to bind-test ports reports those rows as skipped, never as a pass.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -564,7 +567,7 @@ mutation {
 
 Instance admin only. Returns [`ServerAgentUpdate`](/api-reference/types/objects#serveragentupdate).
 
-Try again, now, to update this server's agent to the version this Deplo is pinned to. Only after Deplo's own attempt failed: it cancels the scheduled retry, keeps the 24-hour window running, and is refused while another attempt is in progress. Returns the attempt as it starts; poll `server(id).agentUpdate` for the outcome.
+Try again, now, to update this server agent to the version this Deplo is pinned to. Only after Deplo's own attempt failed: it cancels the scheduled retry, keeps the 24-hour window running, and is refused while another attempt is in progress. Returns the attempt as it starts; poll `server(id).agentUpdate` for the outcome.
 
 | Argument | Type | Description |
 | --- | --- | --- |

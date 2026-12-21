@@ -122,12 +122,14 @@ mutation {
 
 Any signed-in principal. Returns [`[BackupRun!]`](/api-reference/types/objects#backuprun).
 
-Recorded backup runs for one target (an app OR a database), newest first. Pass exactly one of appId / databaseId.
+Recorded backup runs for one target (an app OR a database), newest first. Pass exactly one of appId / databaseId. Without `limit`, every run.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `appId` | `ID` |  |
 | `databaseId` | `ID` |  |
+| `limit` | `Int` | Rows to return, 1 to 1000. Without it, the field says its default. |
+| `offset` | `Int` | Rows to skip before the first one returned. Default 0. |
 
 ```graphql
 query {
@@ -354,7 +356,7 @@ mutation {
 
 Needs `manage_backup_destinations`. Returns [`DestinationTestResult`](/api-reference/types/objects#destinationtestresult).
 
-Probe the destination through its agent - for a bucket, head/write/remove; for a server, resolve the folder, check it is writable and report its free space, and return BOTH the repainted destination and the verdict. A failed probe resolves normally with `report.ok = false`: check it rather than assuming success, and show `report.error` verbatim.
+Probe the destination through its server agent - for a bucket, head/write/remove; for a server, resolve the folder, check it is writable and report its free space, and return BOTH the repainted destination and the verdict. A failed probe resolves normally with `report.ok = false`: check it rather than assuming success, and show `report.error` verbatim.
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -460,7 +462,7 @@ mutation {
 
 Needs `manage_backup_destinations`. Returns `Boolean`.
 
-Delete the destination, and with it every schedule and run record that points at it. With `deleteArtifacts`, the stored backup files go too - otherwise they stay where they are, which for a server destination means on that disk with nothing left in Deplo that can name them. Returns true.
+Delete the destination, and with it every schedule and run record that points at it. With `deleteArtifacts`, the stored backup files go too - otherwise they stay where they are, which for a server destination means on that disk with nothing left in Deplo that can name them. `deleteArtifacts` needs `delete_backups`. Keeping encrypted files is refused until the recovery key was downloaded, since removing the destination deletes it. Returns true.
 
 | Argument | Type | Description |
 | --- | --- | --- |

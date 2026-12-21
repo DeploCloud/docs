@@ -74,6 +74,9 @@ export const VALUES: Record<string, string> = {
   service: '"web"',
   fromTeamId: '"team_9f1c2ab7d3e4f5a6"',
   expectedTeamId: '"team_9f1c2ab7d3e4f5a6"',
+  storeAppSlug: '"n8n"',
+  category: '"productivity"',
+  zone: '"apps.example.com"',
 };
 
 /** Int argument values by argument name. */
@@ -143,6 +146,8 @@ export const EXAMPLES: {
     CreateDestinationInput: `{ name: "R2 backups", kind: s3, provider: CLOUDFLARE_R2, bucket: "deplo-backups", endpoint: "https://<account>.r2.cloudflarestorage.com", accessKey: "…", secretKey: "…" }`,
     AddRegistryInput: `{ name: "GHCR", type: ghcr, username: "ada", password: "<personal access token>" }`,
     AddServerInput: `{ name: "eu-1", host: "203.0.113.10", allTeams: true }`,
+    InstanceBrandingInput: `{ name: "Acme Cloud", supportUrl: "https://acme.com/support", poweredBy: false }`,
+    InstanceEmailInput: `{ provider: smtp, smtpHost: "smtp.acme.com", smtpPort: 587, smtpUser: "deplo@acme.com", secret: "<smtp password>" }`,
     SetServerTeamsInput: `{ serverId: "srv_9f1c2ab7d3e4f5a6", allTeams: false, teamIds: ["team_9f1c2ab7d3e4f5a6"] }`,
     ConnectGitProviderInput: `{ provider: "gitlab", label: "GitLab", baseUrl: "https://gitlab.com", token: "<personal access token>" }`,
     UpdateGitConnectionInput: `{ label: "GitLab (ops)" }`,
@@ -802,7 +807,7 @@ The sign-in mutations are public. They set the session cookie the browser sends 
         ops: [m("login"), m("verifyTwoFactorLogin"), m("passkeyChallenge"), m("verifyPasskeyLogin"), m("logout")],
       },
       { title: "Signed-in devices", ops: [q("mySessions"), m("revokeSession"), m("revokeOtherSessions")] },
-      { title: "Profile", ops: [m("updateProfile"), m("updateEmail"), m("changePassword"), m("updateMyAvatar")] },
+      { title: "Profile", ops: [m("updateProfile"), m("updateEmail"), m("changePassword"), m("updateMyAvatar"), m("setMyLocale")] },
       {
         title: "Two-factor authentication",
         ops: [m("startTwoFactorEnrolment"), m("confirmTwoFactorEnrolment"), m("regenerateRecoveryCodes"), m("disableTwoFactor")],
@@ -979,7 +984,7 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
       {
         title: "Creating",
         intro: `\`createApp\` takes the whole first configuration in one input. The new-app wizard runs \`detectRepoFramework\` while you pick a repository and \`composeNameClashes\` before it submits a stack.`,
-        ops: [m("createApp"), m("createAppFromTemplate"), q("templateVariants"), q("composeNameClashes"), q("detectRepoFramework")],
+        ops: [m("createApp"), q("storeApps"), m("createAppFromStore"), m("createAppFromTemplate"), q("templateVariants"), q("composeNameClashes"), q("detectRepoFramework")],
       },
       {
         title: "Deploy buttons",
@@ -1201,8 +1206,8 @@ The console and the log viewer are byte streams, so they are REST, not GraphQL: 
 Opening an app console needs \`open_app_console\`; a database console needs \`open_database_console\`. Both are arbitrary code execution inside the container.
 `,
     sections: [
-      { title: "App", ops: [q("consoleInfo"), q("shellLabel"), m("execConsole"), q("logsInfo")] },
-      { title: "Database", ops: [q("databaseConsoleInfo"), q("databaseShellLabel"), m("execDatabaseConsole"), q("databaseLogsInfo")] },
+      { title: "App", ops: [q("consoleInfo"), q("shellLabel"), m("execConsole"), q("logsInfo"), q("appLogsSnapshot")] },
+      { title: "Database", ops: [q("databaseConsoleInfo"), q("databaseShellLabel"), m("execDatabaseConsole"), q("databaseLogsInfo"), q("databaseLogsSnapshot")] },
     ],
     seeAlso: [
       { title: "REST endpoints", description: "The attach and log streams", href: "/api-reference/rest" },
@@ -1400,7 +1405,9 @@ The panel publishes itself through its host's proxy, so the address it answers o
 </Callout>
 `,
     sections: [
-      { title: "Settings", ops: [q("instanceSettings"), m("setLogMaxDays"), m("welcomeSeen"), m("finishSetup")] },
+      { title: "Settings", ops: [q("instanceSettings"), m("setLogMaxDays"), m("setHistoryRetention"), m("setDefaultLocale"), m("setGeneratedDomainZone"), m("welcomeSeen"), m("finishSetup")] },
+      { title: "Branding", ops: [q("instanceBranding"), m("updateInstanceBranding")] },
+      { title: "Email", ops: [m("updateInstanceEmail"), m("sendInstanceTestEmail")] },
       { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelHttps"), m("setPanelFallback")] },
       { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("replacePanelTunnelToken"), m("disablePanelTunnel")] },
       { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), q("runningDeploUpdate"), m("setCanaryReleases")] },
@@ -1411,6 +1418,11 @@ The panel publishes itself through its host's proxy, so the address it answers o
       },
       { title: "Usage reports", ops: [q("usageReport"), m("setUsageReportsEnabled")] },
       { title: "Experimental features", ops: [q("experimentalFeatures"), m("setExperimentalFeatures")] },
+      {
+        title: "Extensions",
+        intro: `Experimental, behind the \`extensions\` experimental feature. A package is staged with \`POST /api/extensions/packages\` first, then installed or updated from its staged id.`,
+        ops: [q("extensions"), m("installExtension"), m("updateExtension"), m("resumeExtension"), m("uninstallExtension"), q("removedExtensionData"), m("deleteRemovedExtensionData")],
+      },
       {
         title: "Moving Deplo to another machine",
         intro: `The old Deplo mints a move code with \`createMoveCode\`; a fresh Deplo on the new machine connects with it and starts the copy. The calls keyed by the move's \`id\` are public on purpose: the copy signs everyone out, so the progress page cannot lean on a session.`,

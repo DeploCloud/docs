@@ -44,6 +44,7 @@ Register a remote server. Provisioned by a call-home bootstrap (no SSH-in): you 
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `acceptUnencrypted` | `Boolean` | Required when this Deplo is on an http address: the admin accepts that the install command and its token travel unencrypted. |
 | `allTeams` | `Boolean` |  |
 | `buildOnly` | `Boolean` |  |
 | `host` | `String` | Only a migration source takes it: the other platform's machine. Deplo finds every other server's addresses itself, and refuses one given here. |
@@ -182,6 +183,20 @@ A certificate and the private key it was issued for, as PEM text.
 | `token` | `String!` | Access token. Write-only. |
 | `username` | `String` | Basic-auth username for the clone. Defaults per provider. |
 
+### CreateAppFromStoreInput
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `deploy` | `Boolean` | Request the first deployment. Defaults to false; a token also needs deploy_apps. |
+| `environmentId` | `ID` |  |
+| `folderId` | `ID` |  |
+| `inputs` | [`[StoreAppInputValue!]`](/api-reference/types/inputs#storeappinputvalue) | A value for each input the variant lists in storeApps. Refused when one is missing. |
+| `name` | `String` | The new App name. Omitted uses the app's own name. |
+| `projectId` | `ID` |  |
+| `serverId` | `ID` |  |
+| `storeAppSlug` | `String!` | The app's slug from storeApps. |
+| `variantSlug` | `String` | The variant slug. Omitted uses the "default" variant. |
+
 ### CreateAppFromTemplateInput
 
 | Field | Type | Description |
@@ -189,10 +204,11 @@ A certificate and the private key it was issued for, as PEM text.
 | `deploy` | `Boolean` | Request the first deployment. Defaults to false; a token also needs deploy_apps. |
 | `environmentId` | `ID` |  |
 | `folderId` | `ID` |  |
-| `name` | `String` | The new App name. Omitted uses the template name. |
+| `inputs` | [`[TemplateInputValue!]`](/api-reference/types/inputs#templateinputvalue) | A value for each input the variant lists in templateVariants. Refused when one is missing. |
+| `name` | `String` | The new App name. Omitted uses the app's own name. |
 | `projectId` | `ID` |  |
 | `serverId` | `ID` |  |
-| `templateSlug` | `String!` | The catalog template slug from templateVariants. |
+| `templateSlug` | `String!` | The app's slug from templateVariants. |
 | `variantSlug` | `String` | The variant slug. Omitted uses the "default" variant. |
 
 ### CreateAppInput
@@ -215,7 +231,8 @@ A certificate and the private key it was issued for, as PEM text.
 | `extraDomains` | [`[ExtraDomainInput!]`](/api-reference/types/inputs#extradomaininput) |  |
 | `folderId` | `ID` |  |
 | `logo` | `String` |  |
-| `logoFromTemplate` | `Boolean` | The logo above is a template's own. Deplo reads it once for the plate that keeps a monochrome mark visible on both themes. |
+| `logoFromStore` | `Boolean` | The logo above is an App Store app's own. Deplo reads it once for the plate that keeps a monochrome mark visible on both themes. |
+| `logoFromTemplate` | `Boolean` |  |
 | `mounts` | [`[MountInput!]`](/api-reference/types/inputs#mountinput) |  |
 | `name` | `String!` |  |
 | `projectId` | `ID` |  |
@@ -289,6 +306,7 @@ A certificate and the private key it was issued for, as PEM text.
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
 | `description` | `String` |  |
+| `extensionPermissions` | `[String!]` | Experimental: the installed extensions' function permissions the role holds. Omit to leave them as they are. |
 | `name` | `String!` |  |
 | `requireTwoFactor` | `Boolean` |  |
 | `scope` | [`RoleScopeInput`](/api-reference/types/inputs#rolescopeinput) |  |
@@ -456,7 +474,7 @@ An extra (non-primary) routed host: the compose service + port it targets, its h
 
 ### HealthCheckInput
 
-A health check to save. Send null instead to turn it off. An http check is asked BY DEPLO through the agent, so it works on any image and never changes routing; a command check runs inside the container as a compose `healthcheck:`.
+A health check to save. Send null instead to turn it off. An http check is asked BY DEPLO through the server agent, so it works on any image and never changes routing; a command check runs inside the container as a compose `healthcheck:`.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -468,6 +486,35 @@ A health check to save. Send null instead to turn it off. An http check is asked
 | `startPeriodS` | `Int!` |  |
 | `timeoutS` | `Int!` |  |
 | `type` | [`HealthCheckType!`](/api-reference/types/enums#healthchecktype) | One of `command`, `http`. |
+
+### InstanceBrandingInput
+
+Only the fields given change; null or an empty string clears one. An image is a base64 data URI.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `docsLinks` | `Boolean` |  |
+| `emailSignature` | `String` |  |
+| `icon` | `String` |  |
+| `logoDark` | `String` |  |
+| `logoLight` | `String` |  |
+| `name` | `String` |  |
+| `poweredBy` | `Boolean` |  |
+| `privacyUrl` | `String` |  |
+| `senderAddress` | `String` |  |
+| `senderName` | `String` |  |
+| `supportUrl` | `String` |  |
+| `termsUrl` | `String` |  |
+
+### InstanceEmailInput
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `provider` | [`InstanceEmailProvider`](/api-reference/types/enums#instanceemailprovider) | Null turns the instance's email off and forgets the secret. One of `resend`, `smtp`. |
+| `secret` | `String` | The SMTP password or the Resend API key. Omit it to keep the stored one; a new provider or host needs it again. |
+| `smtpHost` | `String` |  |
+| `smtpPort` | `Int` | Defaults to 587. |
+| `smtpUser` | `String` |  |
 
 ### MigrationPlacementInput
 
@@ -635,6 +682,7 @@ Create (omit id) or update (provide id) one shared variable. It must be shared w
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
+| `extensionPermissions` | `[String!]` | Experimental: the installed extensions' function permissions of their own set. Omit to keep them as they are. |
 | `granular` | `Boolean!` |  |
 | `roleId` | `ID!` |  |
 | `targets` | [`[AccessTargetInput!]`](/api-reference/types/inputs#accesstargetinput) |  |
@@ -657,6 +705,20 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | --- | --- | --- |
 | `appId` | `ID!` |  |
 | `containerName` | `String` |  |
+
+### StoreAppInputValue
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `env` | `String!` |  |
+| `value` | `String!` |  |
+
+### TemplateInputValue
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `env` | `String!` |  |
+| `value` | `String!` |  |
 
 ### TraefikLabelInput
 
@@ -715,6 +777,7 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
 | `clearScope` | `Boolean` |  |
 | `description` | `String` |  |
+| `extensionPermissions` | `[String!]` | Experimental: the installed extensions' function permissions the role holds. Omit to leave them as they are. |
 | `id` | `ID!` |  |
 | `name` | `String!` |  |
 | `requireTwoFactor` | `Boolean` |  |
