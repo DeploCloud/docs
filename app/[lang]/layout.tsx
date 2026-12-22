@@ -8,6 +8,7 @@ import Script from "next/script";
 import { asLang, htmlLang, i18n, isLang } from "@/lib/i18n";
 import { messages, translator } from "@/lib/messages";
 import { browserLanguage } from "@/lib/browser-language";
+import { origin } from "@/lib/base-path";
 
 const funnelDisplay = Funnel_Display({
   variable: "--font-funnel-display",
@@ -24,6 +25,7 @@ const funnelSans = Funnel_Sans({
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   return {
+    metadataBase: new URL(origin),
     title: {
       template: "%s | Deplo Docs",
       default: "Deplo Docs",
