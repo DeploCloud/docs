@@ -1,0 +1,106 @@
+---
+title: Billing
+description: Collega WHMCS o il tuo sistema di billing, così un ordine crea un servizio e una fattura non pagata lo sospende.
+---
+
+<Callout type="info" title="Beta">
+  Questa funzionalità è in beta e soggetta a modifiche. Non è consigliata in
+  produzione. Provala e lascia il tuo feedback sul [nostro
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Il tuo sistema di billing tiene prezzi, fatture e pagamenti. Deplo fa il resto quando glielo chiede:
+crea, sospende, chiude o ridimensiona un servizio.
+
+## Collega WHMCS [#connect-whmcs]
+
+Ti servono WHMCS su PHP 8.1 o successivo e il nostro modulo: per averlo scrivi a
+[hello@deplo.build](mailto:hello@deplo.build).
+
+<Steps>
+<Step>
+
+### Aggiungilo in Deplo [#add-it-in-deplo]
+
+**Impostazioni -> Hosting -> Integrazioni -> Collega un sistema di billing**, poi **WHMCS** e
+l'indirizzo del tuo WHMCS. **Crea e mostra la chiave** ti dà una chiave e un segreto, mostrati una sola
+volta.
+
+</Step>
+<Step>
+
+### Copia il modulo [#copy-the-module]
+
+Metti la cartella `modules/servers/deplo` nella stessa cartella del tuo WHMCS.
+
+</Step>
+<Step>
+
+### Aggiungi il server in WHMCS [#add-the-server-in-whmcs]
+
+In **System Settings -> Servers**, aggiungi un server di tipo **Deplo Hosting**:
+
+| Campo | Valore |
+| --- | --- |
+| **Hostname** | L'indirizzo del tuo pannello, come `panel.example.com` |
+| **Password** | La chiave |
+| **Access Hash** | Il segreto |
+| **Secure** | Spuntato |
+
+Premi **Test Connection**, poi metti il server in un gruppo di server. La pagina in Deplo passa da sola
+a **Collegato**.
+
+</Step>
+<Step>
+
+### Crea un prodotto in WHMCS [#create-a-product-in-whmcs]
+
+Scegli il modulo **Deplo Hosting** e il tuo gruppo di server, poi cosa vende in **Deplo product**.
+
+- Lascia vuota la sua email di benvenuto: al cliente scrive Deplo.
+- Per un **Pacchetto di risorse**, togli la spunta a **Require Domain**.
+
+</Step>
+</Steps>
+
+Fai un ordine di prova. WHMCS dice che Deplo sta preparando il servizio: è normale, e diventa attivo da
+solo in pochi minuti.
+
+## Vendi extra in WHMCS [#sell-extras-in-whmcs]
+
+Aggiungi delle **Configurable Options** con questi nomi. La parte dopo la barra è quella che legge il
+cliente:
+
+| Nome dell'opzione | Aggiunge |
+| --- | --- |
+| `deplo_memory_mb\|Altra memoria` | MB di memoria |
+| `deplo_cpu_millis\|Altro processore` | Millesimi di vCPU: 1000 ne fa una |
+| `deplo_disk_gb\|Altro disco` | GB di disco |
+| `deplo_backup_gb\|Altro spazio per i backup` | GB di backup |
+| `deplo_dedicated_ips\|IP dedicato` | Indirizzi IP |
+
+Anche il prodotto in Deplo deve avere quell'extra, sotto **Extra**.
+
+## Collega il tuo sistema di billing [#connect-your-own-billing-system]
+
+Scegli **Uno tuo** in **Collega un sistema di billing**. Il tuo sistema usa la
+[Billing API](/api-reference/billing-api): una richiesta per ogni ordine, sospensione o chiusura.
+
+## Proteggi il collegamento [#protect-the-connection]
+
+Apri l'integrazione, poi **Collegamento**:
+
+- **Accetta ordini solo da questi indirizzi IP**: metti quelli del tuo sistema di billing.
+- **Nuova chiave** sostituisce subito la chiave. Gli ordini si fermano finché quella nuova non è nel tuo
+  sistema di billing.
+- **Disattiva** rifiuta ogni richiesta. I servizi già venduti restano attivi.
+
+**Richieste** mostra cosa ha chiesto il tuo sistema di billing e cosa ha risposto Deplo.
+
+## Scegli chi invia il link di attivazione [#choose-who-sends-the-activation-link]
+
+Un nuovo cliente riceve un link per scegliere la password. Lo invia Deplo via email. Per inviarlo dal
+tuo sistema di billing, cambia **Chi invia il link di attivazione a un nuovo cliente**, sotto **Altre
+opzioni**.
+
+Qualcosa non va? Vedi [Estensioni e hosting](/troubleshooting/extensions-and-hosting).

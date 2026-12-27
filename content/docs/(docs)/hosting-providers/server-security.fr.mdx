@@ -1,0 +1,69 @@
+---
+title: Sécurité des serveurs
+description: Ce que fait un Deplo pour l'hébergement pour séparer les clients, quels serveurs il accepte et ce qui vous revient.
+---
+
+<Callout type="info" title="Beta">
+  Cette fonctionnalité est en bêta et susceptible de changer. Elle n'est pas
+  recommandée en production. Essayez-la et donnez votre avis sur [notre
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Sur un Deplo pour l'hébergement, les apps des clients tournent côte à côte sur vos serveurs. Deplo prépare
+chaque serveur pour les garder séparées, sans rien à configurer de votre côté.
+
+## Ce que Deplo fait sur chaque serveur [#what-deplo-does-on-every-server]
+
+- **Une app n'a aucun pouvoir sur le serveur.** Même un administrateur dans une app n'est personne en dehors.
+- **Une app ne peut pas obtenir plus de droits** qu'au démarrage.
+- **Les clients n'accèdent pas aux apps des autres**, sauf à leurs adresses publiques.
+- **Les apps ne peuvent pas joindre** le serveur, votre panneau ni votre réseau interne. Pour vérifier, ouvrez
+  la page **Réseau** du serveur : **Ce que les Apps des clients atteignent**.
+- **L'envoi d'e-mails sur le port 25 est fermé**, pour tous les clients.
+- **Votre personnel a besoin de l'authentification à deux facteurs** ou d'une clé d'accès.
+
+## Ouvrir le port 25 pour un client [#open-port-25-for-a-customer]
+
+Les e-mails envoyés par un service sur les ports `465` ou `587` marchent toujours. Pour laisser un client gérer
+son propre serveur de messagerie :
+
+1. Ouvrez **Paramètres -> Équipes**.
+2. Dans le menu du client, choisissez **Ouvrir le port 25**. **Fermer le port 25** revient en arrière.
+
+## Ajouter un serveur [#add-a-server]
+
+**Paramètres -> Serveurs -> Ajouter**, comme dans
+[Ajouter un serveur](/operations/servers/add-a-server). La machine doit être :
+
+- **Vierge**, sans conteneurs.
+- **Une machine virtuelle ou physique.** Un conteneur LXC non privilégié ne peut pas séparer complètement les
+  apps, il est donc refusé.
+
+### Accepter un serveur refusé [#accept-a-server-that-is-refused]
+
+<Callout type="warn" title="Seulement si vous n'avez pas d'autre serveur">
+  Sur un tel serveur, une intrusion dans une app pourrait toucher le serveur et les apps d'autres clients.
+</Callout>
+
+- **Le premier serveur :** ajoutez `--no-userns-remap` à la commande d'installation.
+- **Un autre serveur :** dans la même fenêtre, ouvrez **Avancé** et cochez **Ce serveur ne peut pas séparer les
+  utilisateurs des conteneurs des clients**.
+- **Un serveur déjà ajouté :** **Paramètres -> Hosting -> Serveurs -> Accepter ce serveur**.
+
+## Voir ce qu'il reste à vendre [#see-what-is-left-to-sell]
+
+**Paramètres -> Hosting -> Serveurs** montre ce que vous avez vendu et ce qu'il reste sur chaque serveur.
+
+- **La mémoire et le disque** ne sont jamais vendus deux fois.
+- **vCPU par cœur** est le nombre de vCPU que vous vendez pour chaque cœur réel : 4 par défaut, de 1 à 32. Avec
+  4, un serveur de 16 cœurs en vend 64. Changez-le dans **Hosting -> Paramètres**.
+
+## Ce qui vous revient [#what-is-left-to-you]
+
+- Gardez à jour le système d'exploitation de vos serveurs.
+- Lisez les [signalements d'abus](/hosting-providers/ip-addresses#answer-an-abuse-report) et agissez.
+- Gardez un peu de disque libre : les
+  [limites de disque](/hosting-providers/products-and-services#know-what-a-limit-does) vous préviennent, elles
+  n'arrêtent pas une app.
+
+Un problème ? Consultez [Extensions et hébergement](/troubleshooting/extensions-and-hosting).

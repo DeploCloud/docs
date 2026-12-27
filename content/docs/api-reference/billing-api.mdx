@@ -1,0 +1,275 @@
+---
+title: Billing API
+description: How a billing system creates, suspends, closes and resizes services on a Deplo for hosting, with every request, error and callback.
+---
+
+<Callout type="info" title="Beta">
+This feature is in beta and subject to change. It is
+not recommended for production. Try it out and share your feedback on
+[our GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+This REST API is for the billing system of a hosting provider. It answers only on a Deplo installed with `--hosting`: see [Sell apps to your customers](/hosting-providers/sell-apps). The WHMCS module uses the same API, so any other billing system can do the same.
+
+```text
+https://panel.example.com/api/extensions/hosting/hooks/billing/v1
+```
+
+You use only your own numbers: `order_id` is one service sold, `customer_id` is one customer. You never store an id of Deplo, and no password ever travels.
+
+## Authenticate
+
+Create the key in **Settings -> Hosting -> Integrations -> Connect a billing system -> Your own**, and send it with every request:
+
+```bash
+curl https://panel.example.com/api/extensions/hosting/hooks/billing/v1/ping \
+  -H "Authorization: Bearer <key>"
+```
+
+```json
+{ "integration": { "name": "Main billing", "type": "custom" }, "version": "v1" }
+```
+
+- Each key accepts 120 requests a minute unless staff change it. Over it, the answer is `429` with `Retry-After`.
+- An address that sends 20 wrong keys in a minute gets `429` until the minute is over.
+- Staff can limit a key to some IP addresses.
+
+This key is not an [API token](/api-reference/api-tokens): it opens nothing else.
+
+## Requests
+
+| Request | What it does |
+| --- | --- |
+| `GET /ping` | Check the key |
+| `GET /products` | The products on sale |
+| `POST /services` | Create a service |
+| `GET /services?customer_id=` | The services of one customer, newest first, deleted ones included |
+| `GET /services/{order_id}` | One service |
+| `POST /services/{order_id}/suspend` | Stop it and keep its data |
+| `POST /services/{order_id}/unsuspend` | Start it again |
+| `POST /services/{order_id}/terminate` | Close it, with the grace period |
+| `POST /services/{order_id}/cancel-termination` | Cancel the closure within the grace period |
+| `POST /services/{order_id}/change-plan` | New product or extras |
+| `POST /services/{order_id}/login-link` | A link that signs the customer in, valid once and for 2 minutes |
+| `GET /services/{order_id}/usage` | What it used this month and the previous one |
+| `GET /usage` | The same for every active and suspended service, 200 at a time |
+| `GET /customers/{customer_id}` | The customer and their services |
+| `PATCH /customers/{customer_id}` | Change `name`, `email` or `locale` |
+| `POST /customers/{customer_id}/activation-link` | A new activation link, valid for 7 days. The old one stops working |
+
+An id is 1 to 64 letters, digits, dots, dashes or underscores. A body is JSON, 256 KiB at most.
+
+## Create a service
+
+```bash
+curl -X POST https://panel.example.com/api/extensions/hosting/hooks/billing/v1/services \
+  -H "Authorization: Bearer <key>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "order_id": "1042",
+    "product": "n8n-small",
+    "customer": { "id": "55", "name": "Ada Rossi", "email": "ada@example.com", "locale": "it" },
+    "addons": { "memory_mb": 1024 },
+    "domain": "flows.example.com"
+  }'
+```
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `order_id` | string, required | Your number for this service |
+| `product` | string, required | The **Product id** in Deplo |
+| `customer` | object, required | `id`, `name` and `email`, plus an optional `locale`: `en`, `it`, `es`, `de`, `fr` or `pt-BR`. For a customer that exists only `id` counts |
+| `addons` | object | Extras on top of the product, name and quantity to add. The product must accept them |
+| `domain` | string | A domain of the customer, only for a single app |
+
+The extras are `cpu_millis` (1000 is one vCPU), `memory_mb`, `processes`, `disk_gb`, `backup_gb`, `bandwidth_mbit`, `apps`, `databases` and `dedicated_ips`.
+
+- **A single app** takes minutes: the answer is `202` with `provisioning`. Read the service again, or wait for `service.ready` or `service.failed`.
+- **A resource package** is ready at once: `200` with `active`.
+- **No room**: `503` `no_capacity`, and nothing is created.
+
+### Repeat a creation
+
+The same `order_id` with the same data gives the same service, never a second one. If its creation had failed, it starts again, also with another `product`, `addons` or `domain`. Otherwise the same `order_id` with different data answers `409` `order_conflict`.
+
+Once staff close an order whose creation failed, sending it again creates nothing. To sell it again, send a new `order_id`.
+
+## The service
+
+Every request that creates or changes a service answers with it:
+
+```json
+{
+  "order_id": "1042",
+  "customer_id": "55",
+  "state": "active",
+  "mode": "app",
+  "product": { "id": "n8n-small", "name": "n8n Small" },
+  "addons": { "memory_mb": 1024 },
+  "domain": null,
+  "url": "https://n8n-rossi.apps.example.com",
+  "ips": [{ "address": "203.0.113.10", "kind": "shared" }],
+  "team": "Ada Rossi apps",
+  "app": "n8n",
+  "staff_url": "https://panel.example.com/extensions/hosting/customers?customer=55",
+  "error": null,
+  "created_at": "2026-12-25T10:00:00Z",
+  "ready_at": "2026-12-25T10:03:10Z",
+  "suspended_at": null,
+  "delete_after": null,
+  "deleted_at": null
+}
+```
+
+`mode` is `app` for a single app and `managed` for a resource package, where `url` and `app` are `null`.
+
+| State | Meaning |
+| --- | --- |
+| `provisioning` | Deplo is preparing it |
+| `active` | It works |
+| `suspended` | Stopped, data kept |
+| `closing` | Stopped and hidden, deleted at `delete_after` |
+| `deleted` | Gone for good |
+| `failed` | It could not be created and nothing was left behind. `error` says why |
+
+What each request does in each state:
+
+| | `provisioning` | `active` | `suspended` | `closing` | `deleted` | `failed` |
+| --- | --- | --- | --- | --- | --- | --- |
+| suspend | 409 | suspends | no change | 409 | 409 | 409 |
+| unsuspend | 409 | no change | starts it | 409 | 409 | 409 |
+| terminate | 409 | closes | closes | no change | no change | marks it deleted |
+| cancel-termination | 409 | 409 | no change | back to `suspended` | 409 | 409 |
+| change-plan | 409 | changes | changes | 409 | 409 | 409 |
+| login-link | 409 | link | link | 409 | 409 | 409 |
+
+"No change" is a `200` with the service as it is, so you can repeat every request safely.
+
+## Suspend and close
+
+- **`suspend`** takes an optional `pay_url`, an `https` page where the customer pays. Send it again to change the link, or `null` to remove it.
+- **`unsuspend`** answers `409` `suspended_by_staff` when staff suspended the service too. Wait for `service.state_changed`.
+- **`terminate`** stops the service now and deletes it at `delete_after`. Repeating it does not move the date.
+
+## Change the plan
+
+`change-plan` takes `product`, `addons` or both. `addons` replaces the whole set of extras; a field left out does not change. The new product must be the same kind of service, and for a single app the same app. New vCPU and memory count at once: a single app stops for a few seconds.
+
+## Sign the customer in
+
+`login-link` answers `{ "url", "expires_at" }`. Send the browser there right away and do not store it. A customer with two-factor authentication or a passkey is asked for it.
+
+## Usage
+
+```json
+{
+  "order_id": "1042",
+  "sold": { "cpu_millis": 1000, "memory_mb": 2048, "disk_gb": 10 },
+  "current_month": { "month": "2026-12", "disk_mb": 812, "traffic_mb": 5120, "cpu_millis": 140, "memory_mb": 611 },
+  "previous_month": { "month": "2026-11", "disk_mb": null, "traffic_mb": 4210, "cpu_millis": null, "memory_mb": null }
+}
+```
+
+`null` means not measured. Traffic counts in and out since the start of the month, UTC; the other numbers of the current month are the last reading.
+
+`GET /usage` answers `{ "usage": [...], "next_cursor": "..." }`. Call it again with `?cursor=` until `next_cursor` is `null`: a page can be short, even empty, and not be the last.
+
+## Errors
+
+```json
+{ "error": { "code": "order_conflict", "message": "Order 1042 already exists with another product.", "owner": "billing" } }
+```
+
+`code` never changes meaning. `message` is for your staff. `owner` says whose problem it is: `billing` (the request), `provider` (something to do in Deplo) or `deplo` (try again later).
+
+| Status | Code | Owner | When |
+| --- | --- | --- | --- |
+| 400 | `invalid_request` | billing | The body is not JSON, or a field is missing or has the wrong type |
+| 401 | `invalid_key` | billing | The key is missing, wrong or removed |
+| 403 | `ip_not_allowed` | provider | The key does not accept this IP address |
+| 403 | `staff_account` | provider | The account belongs to the provider's staff |
+| 404 | `service_not_found`, `customer_not_found`, `not_found` | billing | No such order, customer or path |
+| 409 | `order_conflict` | billing | The order exists with other data |
+| 409 | `email_in_use` | provider | The email belongs to a user not linked to this customer. Staff link it on the customer's page |
+| 409 | `different_service_type` | billing | The new product is another kind of service or another app |
+| 409 | `plan_too_small` | billing | The customer already uses more disk than the new plan has |
+| 409 | `service_not_ready` | billing | Deplo is still preparing it |
+| 409 | `service_failed` | provider | Its creation failed |
+| 409 | `service_closed` | billing | It is closing or deleted |
+| 409 | `service_not_closing` | billing | There is no closure to cancel |
+| 409 | `suspended_by_staff` | provider | Only staff can start it again |
+| 409 | `app_in_another_team` | provider | Staff moved its app to another team |
+| 409 | `service_moving` | provider | Staff are moving it to another server. Try again later |
+| 409 | `customer_activated` | billing | The customer already has a password |
+| 409 | `customer_shared` | provider | The customer is linked to another billing system too, and has no password yet |
+| 409 | `customer_no_access` | provider | The account is suspended, or no longer in the team |
+| 413 | `invalid_request` | billing | The body is over 256 KiB |
+| 422 | `product_not_found` | provider | No product on sale with this id |
+| 422 | `addon_not_available` | provider | The product does not sell this extra |
+| 422 | `invalid_value` | billing | A name, email, domain or link that cannot be used |
+| 429 | `rate_limited` | billing | Over the requests per minute of this key |
+| 503 | `no_capacity` | provider | No server or IP address has room. Nothing was created |
+| 503 | `server_unreachable` | provider | The server does not answer. Repeat the request as it is |
+| 502, 503, 504 | `unavailable` | deplo | Deplo could not answer. The work may still finish: repeat the request as it is |
+
+A `502` or `504` can also come from a proxy in front of Deplo, without this body.
+
+## Callbacks
+
+Deplo calls your **Address for notices** when something happens on its own:
+
+| Type | When |
+| --- | --- |
+| `service.ready` | A creation ended well. `activation_url` is set when your billing system sends the activation link |
+| `service.failed` | A creation failed. `service.error` says why |
+| `service.usage_warning` | Disk or backups reached 80% of what was sold. `warning` has `resource`, `used_mb` and `sold_mb` |
+| `service.state_changed` | Staff suspended, reactivated or closed it, or cancelled a closure |
+| `service.address_changed` | It has a new address or new IP addresses. The customer's DNS must follow |
+| `service.deleted` | Everything was deleted |
+| `connection.test` | Staff pressed **Send a test notice**. It has no `service` |
+
+The body has `id`, `type`, `created_at` and `service`, the same object as above.
+
+### Check the signature
+
+Every callback carries `X-Deplo-Signature: t=<unix seconds>,v1=<signature>`. The signature is the HMAC-SHA256 of `<t>.<raw body>` with the secret of the integration, in lowercase hex.
+
+<Tabs items={['Node.js', 'PHP']}>
+<Tab value="Node.js">
+
+```js
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function isFromDeplo(header, rawBody, secret) {
+  const [, t, v1] = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(header ?? "") ?? [];
+  if (!t || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const expected = createHmac("sha256", secret).update(`${t}.${rawBody}`).digest();
+  return timingSafeEqual(expected, Buffer.from(v1, "hex"));
+}
+```
+
+</Tab>
+<Tab value="PHP">
+
+```php
+function isFromDeplo(string $header, string $rawBody, string $secret): bool
+{
+    if (!preg_match('/^t=(\d+),v1=([0-9a-f]{64})$/D', $header, $m)) return false;
+    if (abs(time() - (int) $m[1]) > 300) return false;
+    return hash_equals(hash_hmac('sha256', "$m[1].$rawBody", $secret), $m[2]);
+}
+```
+
+</Tab>
+</Tabs>
+
+### Answer it
+
+- Answer any `2xx` within 8 seconds. Redirects are not followed.
+- Otherwise Deplo tries again for 24 hours, with a new signature and the same `id`.
+- The same `id` can arrive twice, and events can arrive out of order: compare `created_at`.
+- **Do not call this API before you have answered.** Deplo may be waiting for your answer before it handles other requests.
+
+## What can change
+
+New fields, error codes, extras and callbacks can appear at any time: ignore what you do not know. An incompatible change becomes a `v2` next to `v1`.

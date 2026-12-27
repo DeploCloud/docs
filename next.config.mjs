@@ -152,6 +152,8 @@ const config = {
       { source: "/reference/ports-networks-and-files", destination: "/reference/server-requirements", permanent: true },
       { source: "/reference/supported-operating-systems", destination: "/reference/server-requirements", permanent: true },
       { source: "/advanced/host-access-and-privileges", destination: "/reference/capabilities", permanent: true },
+      // Installers up to 1.0.0-rc.4 link here.
+      { source: "/hosting/server-security", destination: "/hosting-providers/server-security", permanent: true },
       // 2026-12: Templates became the App Store, the panel's own word.
       { source: "/guides/deploy/from-template", destination: "/guides/deploy/app-store", permanent: true },
     ];

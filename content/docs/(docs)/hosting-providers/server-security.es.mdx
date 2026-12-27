@@ -1,0 +1,71 @@
+---
+title: Seguridad de los servidores
+description: Qué hace un Deplo para hosting para mantener separados a los clientes, qué servidores acepta y qué te toca a ti.
+---
+
+<Callout type="info" title="Beta">
+  Esta función está en beta y puede cambiar. No se recomienda en
+  producción. Pruébala y comparte tu opinión en [nuestro
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+En un Deplo para hosting, las apps de los clientes funcionan unas junto a otras en tus servidores. Deplo
+prepara cada servidor para mantenerlas separadas, sin que tengas que configurar nada.
+
+## Qué hace Deplo en cada servidor [#what-deplo-does-on-every-server]
+
+- **Una app no tiene poder sobre el servidor.** Ni siquiera un administrador dentro de una app es alguien
+  fuera de ella.
+- **Una app no puede conseguir más derechos** que los que tenía al empezar.
+- **Los clientes no acceden a las apps de los demás**, salvo en sus direcciones públicas.
+- **Las apps no se conectan** al servidor, a tu panel ni a tu red interna. Para comprobarlo, abre la
+  página **Red** del servidor: **Qué alcanzan las Apps de los clientes**.
+- **El envío de correo por el puerto 25 está cerrado**, para todos los clientes.
+- **Tu personal necesita la verificación en dos pasos** o una llave de acceso.
+
+## Abre el puerto 25 a un cliente [#open-port-25-for-a-customer]
+
+El correo enviado con un servicio por los puertos `465` o `587` siempre funciona. Para que un cliente
+tenga su propio servidor de correo:
+
+1. Abre **Configuración -> Equipos**.
+2. En el menú del cliente, elige **Abrir el puerto 25**. **Cerrar el puerto 25** lo deshace.
+
+## Añade un servidor [#add-a-server]
+
+**Configuración -> Servidores -> Añadir**, como en
+[Añadir un servidor](/operations/servers/add-a-server). La máquina debe ser:
+
+- **Limpia**, sin contenedores.
+- **Una máquina virtual o física.** Un contenedor LXC sin privilegios no puede mantener las apps del todo
+  separadas, así que se rechaza.
+
+### Acepta un servidor rechazado [#accept-a-server-that-is-refused]
+
+<Callout type="warn" title="Solo si no tienes otro servidor">
+  En un servidor así, quien entre a la fuerza en una app podría llegar al servidor y a las apps de otros
+  clientes.
+</Callout>
+
+- **El primer servidor:** añade `--no-userns-remap` al comando de instalación.
+- **Otro servidor:** en la misma ventana, abre **Avanzado** y marca **Este servidor no puede mantener
+  separados los usuarios de los contenedores de los clientes**.
+- **Uno ya añadido:** **Configuración -> Hosting -> Servidores -> Aceptar este servidor**.
+
+## Mira qué queda por vender [#see-what-is-left-to-sell]
+
+**Configuración -> Hosting -> Servidores** muestra lo que vendiste y lo que queda en cada servidor.
+
+- **La memoria y el disco** nunca se venden dos veces.
+- **vCPU por núcleo** es cuántas vCPU vendes por cada núcleo real: 4 por defecto, de 1 a 32. Con 4, un
+  servidor de 16 núcleos vende 64. Cámbialo en **Hosting -> Configuración**.
+
+## Qué te toca a ti [#what-is-left-to-you]
+
+- Mantén actualizado el sistema operativo de tus servidores.
+- Lee las [denuncias de abuso](/hosting-providers/ip-addresses#answer-an-abuse-report) y actúa.
+- Deja algo de disco libre: los
+  [límites de disco](/hosting-providers/products-and-services#know-what-a-limit-does) te avisan, no
+  detienen una app.
+
+¿Algo no va bien? Consulta [Extensiones y hosting](/troubleshooting/extensions-and-hosting).

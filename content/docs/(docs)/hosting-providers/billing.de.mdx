@@ -1,0 +1,105 @@
+---
+title: Abrechnung
+description: Verbinde WHMCS oder dein eigenes Abrechnungssystem, damit eine Bestellung einen Dienst erstellt und eine offene Rechnung ihn sperrt.
+---
+
+<Callout type="info" title="Beta">
+  Diese Funktion ist derzeit in der Beta und kann sich noch ändern. Für den
+  Produktivbetrieb wird sie nicht empfohlen. Probier sie aus und teile dein Feedback auf [unserem
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+Dein Abrechnungssystem verwaltet Preise, Rechnungen und Zahlungen. Deplo erledigt den Rest, wenn es darum
+bittet: einen Dienst erstellen, sperren, schließen oder seine Größe ändern.
+
+## WHMCS verbinden [#connect-whmcs]
+
+Du brauchst WHMCS mit PHP 8.1 oder neuer und unser Modul: Schreib an
+[hello@deplo.build](mailto:hello@deplo.build), um es zu bekommen.
+
+<Steps>
+<Step>
+
+### Füge es in Deplo hinzu [#add-it-in-deplo]
+
+**Einstellungen -> Hosting -> Integrationen -> Abrechnungssystem verbinden**, dann **WHMCS** und die
+Adresse deines WHMCS. **Erstellen und Schlüssel zeigen** gibt dir einen Schlüssel und ein Secret, die nur
+einmal zu sehen sind.
+
+</Step>
+<Step>
+
+### Kopiere das Modul [#copy-the-module]
+
+Lege den Ordner `modules/servers/deplo` in denselben Ordner deines WHMCS.
+
+</Step>
+<Step>
+
+### Füge den Server in WHMCS hinzu [#add-the-server-in-whmcs]
+
+Füge unter **System Settings -> Servers** einen Server vom Typ **Deplo Hosting** hinzu:
+
+| Feld | Wert |
+| --- | --- |
+| **Hostname** | Die Adresse deines Panels, etwa `panel.example.com` |
+| **Password** | Der Schlüssel |
+| **Access Hash** | Das Secret |
+| **Secure** | Angehakt |
+
+Klicke auf **Test Connection** und lege den Server in eine Servergruppe. Die Seite in Deplo wechselt von
+selbst auf **Verbunden**.
+
+</Step>
+<Step>
+
+### Erstelle ein Produkt in WHMCS [#create-a-product-in-whmcs]
+
+Wähle das Modul **Deplo Hosting** und deine Servergruppe, dann unter **Deplo product**, was es verkauft.
+
+- Lass die Willkommens-E-Mail leer: Deplo schreibt dem Kunden.
+- Bei einem **Ressourcenpaket** nimm den Haken bei **Require Domain** weg.
+
+</Step>
+</Steps>
+
+Gib eine Testbestellung auf. WHMCS meldet, dass Deplo den Dienst vorbereitet: Das ist normal, und nach ein
+paar Minuten wird er von selbst aktiv.
+
+## Extras in WHMCS verkaufen [#sell-extras-in-whmcs]
+
+Füge **Configurable Options** mit diesen Namen hinzu. Den Teil nach dem Strich liest der Kunde:
+
+| Name der Option | Fügt hinzu |
+| --- | --- |
+| `deplo_memory_mb\|Mehr Arbeitsspeicher` | MB Arbeitsspeicher |
+| `deplo_cpu_millis\|Mehr Prozessor` | Tausendstel einer vCPU: 1000 ist eine |
+| `deplo_disk_gb\|Mehr Festplatte` | GB Festplatte |
+| `deplo_backup_gb\|Mehr Platz für Backups` | GB Backups |
+| `deplo_dedicated_ips\|Eigene IP` | IP-Adressen |
+
+Auch das Produkt in Deplo muss das Extra unter **Extras** haben.
+
+## Dein eigenes Abrechnungssystem verbinden [#connect-your-own-billing-system]
+
+Wähle **Ein eigenes** unter **Abrechnungssystem verbinden**. Dein System spricht mit der
+[Billing API](/api-reference/billing-api): eine Anfrage pro Bestellung, Sperrung oder Schließung.
+
+## Die Verbindung schützen [#protect-the-connection]
+
+Öffne die Integration, dann **Verbindung**:
+
+- **Bestellungen nur von diesen IP-Adressen annehmen**: Trage die deines Abrechnungssystems ein.
+- **Neuer Schlüssel** ersetzt den Schlüssel sofort. Bis der neue in deinem Abrechnungssystem steht, kommt
+  keine Bestellung an.
+- **Deaktivieren** lehnt jede Anfrage ab. Die verkauften Dienste laufen weiter.
+
+**Anfragen** zeigt, worum dein Abrechnungssystem gebeten und was Deplo geantwortet hat.
+
+## Wählen, wer den Aktivierungslink schickt [#choose-who-sends-the-activation-link]
+
+Ein neuer Kunde bekommt einen Link, um sein Passwort zu wählen. Deplo schickt ihn per E-Mail. Soll dein
+Abrechnungssystem ihn schicken, ändere **Wer einem neuen Kunden den Aktivierungslink schickt** unter
+**Weitere Optionen**.
+
+Etwas klappt nicht? Sieh unter [Erweiterungen und Hosting](/troubleshooting/extensions-and-hosting) nach.

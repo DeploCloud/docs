@@ -7,4 +7,13 @@ export const BETA_PAGES = new Set([
   "/migrations/move-from-coolify",
   "/migrations/move-from-another-deplo",
   "/troubleshooting/migrations",
+  "/guides/integrations/extensions",
+  "/guides/integrations/build-an-extension",
+  "/hosting-providers/sell-apps",
+  "/hosting-providers/products-and-services",
+  "/hosting-providers/billing",
+  "/hosting-providers/server-security",
+  "/hosting-providers/ip-addresses",
+  "/troubleshooting/extensions-and-hosting",
+  "/api-reference/billing-api",
 ]);

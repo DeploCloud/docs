@@ -1,0 +1,102 @@
+---
+title: Faturamento
+description: Conecte o WHMCS ou o seu próprio sistema de faturamento, para que um pedido crie um serviço e uma fatura não paga o suspenda.
+---
+
+<Callout type="info" title="Beta">
+  Este recurso está em beta e sujeito a mudanças. Não é recomendado para produção.
+  Experimente e deixe o seu feedback no [nosso
+  GitHub](https://github.com/DeploCloud/deplo/issues).
+</Callout>
+
+O seu sistema de faturamento cuida dos preços, das faturas e dos pagamentos. O Deplo faz o resto quando ele pede:
+criar, suspender, encerrar ou redimensionar um serviço.
+
+## Conectar o WHMCS [#connect-whmcs]
+
+Você precisa do WHMCS com PHP 8.1 ou mais novo e do nosso módulo: escreva para
+[hello@deplo.build](mailto:hello@deplo.build) para recebê-lo.
+
+<Steps>
+<Step>
+
+### Adicione no Deplo [#add-it-in-deplo]
+
+**Configurações -> Hosting -> Integrações -> Conectar um sistema de faturamento**, depois **WHMCS** e o endereço do
+seu WHMCS. **Criar e mostrar a chave** dá uma chave e um segredo, mostrados uma única vez.
+
+</Step>
+<Step>
+
+### Copie o módulo [#copy-the-module]
+
+Coloque a pasta `modules/servers/deplo` na mesma pasta do seu WHMCS.
+
+</Step>
+<Step>
+
+### Adicione o servidor no WHMCS [#add-the-server-in-whmcs]
+
+Em **System Settings -> Servers**, adicione um servidor do tipo **Deplo Hosting**:
+
+| Campo | Valor |
+| --- | --- |
+| **Hostname** | O endereço do seu painel, como `panel.example.com` |
+| **Password** | A chave |
+| **Access Hash** | O segredo |
+| **Secure** | Marcado |
+
+Clique em **Test Connection** e coloque o servidor em um grupo de servidores. A página no Deplo muda sozinha para
+**Conectado**.
+
+</Step>
+<Step>
+
+### Crie um produto no WHMCS [#create-a-product-in-whmcs]
+
+Escolha o módulo **Deplo Hosting** e o seu grupo de servidores, e depois o que ele vende em **Deplo product**.
+
+- Deixe o e-mail de boas-vindas vazio: quem escreve ao cliente é o Deplo.
+- Em um **Pacote de recursos**, desmarque **Require Domain**.
+
+</Step>
+</Steps>
+
+Faça um pedido de teste. O WHMCS diz que o Deplo está preparando o serviço: é normal, e ele fica ativo sozinho em
+alguns minutos.
+
+## Vender extras no WHMCS [#sell-extras-in-whmcs]
+
+Adicione **Configurable Options** com estes nomes. A parte depois da barra é a que o cliente lê:
+
+| Nome da opção | Adiciona |
+| --- | --- |
+| `deplo_memory_mb\|Mais memória` | MB de memória |
+| `deplo_cpu_millis\|Mais processador` | Milésimos de vCPU: 1000 é uma |
+| `deplo_disk_gb\|Mais disco` | GB de disco |
+| `deplo_backup_gb\|Mais espaço para backups` | GB de backups |
+| `deplo_dedicated_ips\|IP dedicado` | Endereços IP |
+
+O produto no Deplo também precisa ter esse extra, em **Extras**.
+
+## Conectar o seu próprio sistema de faturamento [#connect-your-own-billing-system]
+
+Escolha **Um próprio** em **Conectar um sistema de faturamento**. O seu sistema usa a
+[Billing API](/api-reference/billing-api): uma requisição para cada pedido, suspensão ou encerramento.
+
+## Proteger a conexão [#protect-the-connection]
+
+Abra a integração e depois **Conexão**:
+
+- **Aceitar pedidos só destes endereços IP**: coloque os do seu sistema de faturamento.
+- **Nova chave** troca a chave na hora. Os pedidos param até a nova estar no seu sistema de faturamento.
+- **Desativar** recusa todas as requisições. Os serviços já vendidos continuam funcionando.
+
+**Requisições** mostra o que o seu sistema de faturamento pediu e o que o Deplo respondeu.
+
+## Escolher quem envia o link de ativação [#choose-who-sends-the-activation-link]
+
+Um cliente novo recebe um link para escolher a senha. O Deplo envia por e-mail. Para enviar pelo seu sistema de
+faturamento, mude **Quem envia o link de ativação a um cliente novo**, em **Mais opções**.
+
+Algo deu errado? Veja [Extensões e hospedagem](/troubleshooting/extensions-and-hosting).
