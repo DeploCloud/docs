@@ -23,7 +23,7 @@ One capability set, applied to every target named here. Send several to give dif
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | One of `member`, `owner`, `viewer`. |
+| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | With hand-picked capabilities. Left out, `member`. One of `member`, `owner`, `viewer`. |
 | `roleId` | `ID` |  |
 | `teamId` | `ID` | Another team than the active one. Only an instance admin may name one, with a roleId. |
 | `userId` | `ID!` |  |
@@ -44,6 +44,7 @@ Register a remote server. Provisioned by a call-home bootstrap (no SSH-in): you 
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `acceptSharedUserIds` | `Boolean` | Beta: on a hosting Deplo, staff accept a server that cannot keep its containers' users apart. Refused otherwise. |
 | `acceptUnencrypted` | `Boolean` | Required when this Deplo is on an http address: the admin accepts that the install command and its token travel unencrypted. |
 | `allTeams` | `Boolean` |  |
 | `buildOnly` | `Boolean` |  |
@@ -97,7 +98,7 @@ An App's settings, one field each. Only the fields sent change; a field sent as 
 | `replicas` | `Int` | Run a single-image App as 1 to 10 replicas. Refused with a Volume, a Bind or a published host port. Applies from the next deploy. |
 | `restartLoopGuard` | `Boolean` | Restart loop protection. Applies at once. |
 | `restartWhenUnresponsive` | `Boolean` | Restart the App when it stops answering. Applies from the next deploy. |
-| `rollbackKeep` | `Int` | How many previous deployments the App can be rolled back to (0-20, default 3): the server keeps this many images behind the running one. Lowering it removes nothing now; raising it cannot bring back images already removed. |
+| `rollbackKeep` | `Int` | How many previous deployments the App can be rolled back to (0-20, default 1): the server keeps this many images behind the running one, and at most 1 while its disk is almost full. Lowering it removes nothing now; raising it cannot bring back images already removed. |
 | `screenshots` | `Boolean` | Deployment screenshots. Off stops taking them and deletes every saved one. |
 | `stickySessions` | `Boolean` | Keep each visitor on the same replica with a cookie. Needs more than one replica. Applies from the next deploy. |
 
@@ -296,7 +297,7 @@ A certificate and the private key it was issued for, as PEM text.
 | `path` | `String` |  |
 | `provider` | [`S3Provider`](/api-reference/types/enums#s3provider) | One of `AWS`, `BACKBLAZE_B2`, `CLOUDFLARE_R2`, `DIGITALOCEAN`, `MINIO`, `OTHER`, `WASABI`. |
 | `region` | `String` |  |
-| `s3ExtraArgs` | `String` | Experimental: advanced per-store quirk flags, as typed. |
+| `s3ExtraArgs` | `String` | Beta: advanced per-store quirk flags, as typed. |
 | `secretKey` | `String` |  |
 | `serverId` | `ID` |  |
 
@@ -306,7 +307,7 @@ A certificate and the private key it was issued for, as PEM text.
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
 | `description` | `String` |  |
-| `extensionPermissions` | `[String!]` | Experimental: the installed extensions' function permissions the role holds. Omit to leave them as they are. |
+| `extensionPermissions` | `[String!]` | Beta: the installed extensions' function permissions the role holds. Omit to leave them as they are. |
 | `name` | `String!` |  |
 | `requireTwoFactor` | `Boolean` |  |
 | `scope` | [`RoleScopeInput`](/api-reference/types/inputs#rolescopeinput) |  |
@@ -446,6 +447,14 @@ Partial domain edit; only the provided fields are changed. Null clears an overri
 | --- | --- | --- |
 | `command` | `String!` |  |
 | `databaseId` | `ID!` |  |
+
+### ExtensionSettingInput
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `allowPrivate` | `Boolean` | Let this destination be a private address. This machine and Deplo's own networks stay closed. Defaults to false. |
+| `name` | `String!` |  |
+| `value` | `String` | Empty or null clears the setting. |
 
 ### ExtraDomainInput
 
@@ -626,7 +635,7 @@ A host port an app publishes.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
+| `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) | Left out, the person takes that role as the team has it when they register. |
 | `rank` | [`MemberRank!`](/api-reference/types/enums#memberrank) | One of `member`, `owner`, `viewer`. |
 | `teamId` | `ID!` |  |
 
@@ -682,7 +691,7 @@ Create (omit id) or update (provide id) one shared variable. It must be shared w
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `extensionPermissions` | `[String!]` | Experimental: the installed extensions' function permissions of their own set. Omit to keep them as they are. |
+| `extensionPermissions` | `[String!]` | Beta: the installed extensions' function permissions of their own set. Left out, a new role brings its own and the same role leaves them as they are. |
 | `granular` | `Boolean!` |  |
 | `roleId` | `ID!` |  |
 | `targets` | [`[AccessTargetInput!]`](/api-reference/types/inputs#accesstargetinput) |  |
@@ -713,6 +722,22 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | `env` | `String!` |  |
 | `value` | `String!` |  |
 
+### TeamQuotaInput
+
+What a team was sold. A field left out or null is not sold.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `backupGb` | `Int` | Backup space, in GiB. |
+| `bandwidthMbit` | `Int` | Bandwidth each way, in Mbit/s. |
+| `cpuMillis` | `Int` | CPU, in thousandths of a core. |
+| `diskGb` | `Int` | Disk, in GiB. |
+| `maxApps` | `Int` | Apps. |
+| `maxDatabases` | `Int` | Databases. |
+| `memoryMb` | `Int` | Memory, in MiB. |
+| `pids` | `Int` | Processes running at once. |
+| `upgradeUrl` | `String` | Where the team goes for a bigger plan: an absolute https URL of at most 2048 characters. |
+
 ### TemplateInputValue
 
 | Field | Type | Description |
@@ -733,7 +758,7 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | --- | --- | --- |
 | `destinationId` | `ID!` |  |
 | `name` | `String!` |  |
-| `retentionCount` | `Int!` |  |
+| `retentionCount` | `Int` | Left out, the schedule keeps the one it has. |
 | `schedule` | `String!` |  |
 | `timezone` | `String` |  |
 
@@ -766,7 +791,7 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | Field | Type | Description |
 | --- | --- | --- |
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
-| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | One of `member`, `owner`, `viewer`. |
+| `rank` | [`MemberRank`](/api-reference/types/enums#memberrank) | With hand-picked capabilities. Left out, it stays as it is. One of `member`, `owner`, `viewer`. |
 | `roleId` | `ID` |  |
 | `userId` | `ID!` |  |
 
@@ -777,7 +802,7 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | `capabilities` | [`[Capability!]`](/api-reference/types/enums#capability) |  |
 | `clearScope` | `Boolean` |  |
 | `description` | `String` |  |
-| `extensionPermissions` | `[String!]` | Experimental: the installed extensions' function permissions the role holds. Omit to leave them as they are. |
+| `extensionPermissions` | `[String!]` | Beta: the installed extensions' function permissions the role holds. Omit to leave them as they are. |
 | `id` | `ID!` |  |
 | `name` | `String!` |  |
 | `requireTwoFactor` | `Boolean` |  |
@@ -821,6 +846,7 @@ Set which teams may target a server. allTeams: true opens it to every team (clea
 | `canConfigureTraefik` | `Boolean` |  |
 | `canExposePorts` | `Boolean` |  |
 | `canMountHostVolumes` | `Boolean` |  |
+| `extensionGrants` | `[String!]` | Beta: every extension function this person may use in every team. Left out, they stay as they are. |
 | `isInstanceAdmin` | `Boolean!` |  |
 | `newPassword` | `String` |  |
 | `suspended` | `Boolean!` |  |

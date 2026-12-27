@@ -696,31 +696,31 @@ mutation {
 }
 ```
 
-## Experimental features
+## Beta features
 
-### `experimentalFeatures`
+### `betaFeatures`
 
-Instance admin only. Returns [`ExperimentalFeatures`](/api-reference/types/objects#experimentalfeatures).
+Instance admin only. Returns [`BetaFeatures`](/api-reference/types/objects#betafeatures).
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
-The experimental features switch and the features it turns on.
+The beta features switch and the features it turns on.
 
 ```graphql
 query {
-  experimentalFeatures {
+  betaFeatures {
     enabled
   }
 }
 ```
 
-### `setExperimentalFeatures`
+### `setBetaFeatures`
 
-Instance admin only. Returns [`ExperimentalFeatures`](/api-reference/types/objects#experimentalfeatures).
+Instance admin only. Returns [`BetaFeatures`](/api-reference/types/objects#betafeatures).
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
-Turn every experimental feature on or off. Off is refused while a feature still needs it (`lockedOn`).
+Turn every beta feature on or off. Off is refused while a feature still needs it (`lockedOn`).
 
 | Argument | Type | Description |
 | --- | --- | --- |
@@ -728,21 +728,22 @@ Turn every experimental feature on or off. Off is refused while a feature still 
 
 ```graphql
 mutation {
-  setExperimentalFeatures(enabled: true) {
+  setBetaFeatures(enabled: true) {
     enabled
+    features { key label }
   }
 }
 ```
 
 ## Extensions
 
-Experimental, behind the `extensions` experimental feature. A package is staged with `POST /api/extensions/packages` first, then installed or updated from its staged id.
+In Beta, behind the `extensions` beta feature. A package is staged with `POST /api/extensions/packages` first, then installed or updated from its staged id.
 
 ### `extensions`
 
 Instance admin only. Returns [`[Extension!]`](/api-reference/types/objects#extension).
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 The extensions installed on this instance, newest first.
 
@@ -761,12 +762,16 @@ query {
 
 Instance admin only. Returns [`Extension`](/api-reference/types/objects#extension).
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Install a package staged by POST /api/extensions/packages, checked again from disk. A staged package expires after an hour.
 
 | Argument | Type | Description |
 | --- | --- | --- |
+| `settings` | [`[ExtensionSettingInput!]`](/api-reference/types/inputs#extensionsettinginput) | The values of its settings. A required one not kept from an earlier install must be here. |
+| `settings.allowPrivate` | `Boolean` | Let this destination be a private address. This machine and Deplo's own networks stay closed. Defaults to false. |
+| `settings.name` | `String!` |  |
+| `settings.value` | `String` | Empty or null clears the setting. |
 | `stagedId` | `String!` |  |
 
 ```graphql
@@ -784,7 +789,7 @@ mutation {
 
 Instance admin only. Returns [`Extension`](/api-reference/types/objects#extension).
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Update an installed extension to a higher version staged by POST /api/extensions/packages, checked again from disk. Nothing changes until it all succeeds.
 
@@ -804,11 +809,37 @@ mutation {
 }
 ```
 
+### `setExtensionSettings`
+
+Any signed-in principal. Returns [`Extension`](/api-reference/types/objects#extension).
+
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+
+Change an extension's settings. One left out stays as it is. For an instance admin, or a person signed in to the panel whom one gave `ext.<slug>.settings.write`; that person reads no worker, data, webhooks or approved addresses back.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `id` | `ID!` |  |
+| `settings` | [`[ExtensionSettingInput!]!`](/api-reference/types/inputs#extensionsettinginput) |  |
+| `settings.allowPrivate` | `Boolean` | Let this destination be a private address. This machine and Deplo's own networks stay closed. Defaults to false. |
+| `settings.name` | `String!` |  |
+| `settings.value` | `String` | Empty or null clears the setting. |
+
+```graphql
+mutation {
+  setExtensionSettings(id: "ext_9f1c2ab7d3e4f5a6", settings: [{ name: "apiUrl", value: "https://api.example.com" }]) {
+    id
+    name
+    settings { name set }
+  }
+}
+```
+
 ### `resumeExtension`
 
 Instance admin only. Returns [`Extension`](/api-reference/types/objects#extension).
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Turn a paused extension back on now, instead of at its next retry.
 
@@ -831,7 +862,7 @@ mutation {
 
 Instance admin only. Returns `Boolean`.
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Uninstall an extension and delete its files. Its data is kept unless deleteData is true. Returns true.
 
@@ -850,7 +881,7 @@ mutation {
 
 Instance admin only. Returns [`[RemovedExtensionData!]`](/api-reference/types/objects#removedextensiondata).
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 The data of every uninstalled extension that was not deleted.
 
@@ -869,7 +900,7 @@ query {
 
 Instance admin only. Returns `Boolean`.
 
-**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.
+**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.
 
 Delete for good the data an uninstalled extension left behind. Returns true.
 

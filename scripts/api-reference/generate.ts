@@ -291,7 +291,8 @@ function fieldDoc(desc: string | null | undefined, t: GraphQLInputType): string 
   return [desc ?? "", hint].filter(Boolean).join(" ");
 }
 
-const EXPERIMENTAL = "Experimental:";
+const BETA = "Beta:";
+const sentence = (text: string) => text.trim().replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
 function renderOp(kind: OpKind, name: string): string {
   const root = ROOTS[kind];
@@ -303,12 +304,14 @@ function renderOp(kind: OpKind, name: string): string {
   out.push("");
   out.push(`${gateLine(kind, name)}. Returns ${typeRef(field.type)}.`);
   out.push("");
-  const experimental = field.description?.startsWith(EXPERIMENTAL);
-  if (experimental) {
-    out.push(`**Experimental.** Outside the [stability promise](/api-reference/stability): it can change in any release.`);
+  // A field with no words of its own takes its type's.
+  const described = field.description ?? getNamedType(field.type).description;
+  const beta = described?.startsWith(BETA);
+  if (beta) {
+    out.push(`**Beta.** Outside the [stability promise](/api-reference/stability): it can change in any release.`);
     out.push("");
   }
-  const doc = prose(override ?? (experimental ? field.description!.slice(EXPERIMENTAL.length).trim() : field.description));
+  const doc = prose(override ?? (beta ? sentence(described!.slice(BETA.length)) : field.description));
   if (doc) {
     out.push(doc);
     out.push("");
@@ -501,7 +504,7 @@ const subRows = Object.values(ROOTS.subscription?.getFields() ?? {}).map((f) => 
   const slug = seen.get(`subscription.${f.name}`)!;
   const page = PAGES.find((p) => p.slug === slug)!;
   const args = f.args.length ? `(${f.args.map((a) => a.name).join(", ")})` : "";
-  const emits = (f.description ?? "").replace(/^Experimental:\s*/, "").split(/(?<=\.)\s/)[0];
+  const emits = (f.description ?? "").replace(/^Beta:\s*/, "").split(/(?<=\.)\s/)[0];
   return `| \`${f.name}${args}\` | ${cell(emits)} | [${page.title}](/api-reference/${slug}) |`;
 });
 const before = readFileSync(conventions, "utf8");

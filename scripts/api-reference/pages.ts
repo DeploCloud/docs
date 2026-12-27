@@ -77,6 +77,7 @@ export const VALUES: Record<string, string> = {
   storeAppSlug: '"n8n"',
   category: '"productivity"',
   zone: '"apps.example.com"',
+  assignmentId: '"ipa_9f1c2ab7d3e4f5a6"',
 };
 
 /** Int argument values by argument name. */
@@ -162,6 +163,8 @@ export const EXAMPLES: {
     RoleScopeInput: `{ projectIds: ["prc_9f1c2ab7d3e4f5a6"] }`,
     GitRepoInput: `{ provider: "github", repo: "acme/shop", branch: "main", url: "https://github.com/acme/shop", installationId: "ghi_9f1c2ab7d3e4f5a6" }`,
     ExtraDomainInput: `{ service: "api", port: 4000, path: "/api" }`,
+    TeamQuotaInput: `{ cpuMillis: 2000, memoryMb: 4096, diskGb: 40, maxApps: 5, maxDatabases: 2 }`,
+    ExtensionSettingInput: `{ name: "apiUrl", value: "https://api.example.com" }`,
     AppEnvInput: `{ key: "NODE_ENV", value: "production" }`,
   },
   selections: {
@@ -271,6 +274,19 @@ export const EXAMPLES: {
     ComposeNameClash: "{ name owner renamedTo }",
     BuildServerChoice: "{ id name buildOnly hostArch }",
     UserSearchResult: "{ userId username name }",
+    InstanceTeam: "{ id slug name appCount suspendedAt closesAt }",
+    InstanceApp: "{ id slug name suspendedAt closesAt }",
+    TeamResources: "{ appCount quota { memoryMb diskGb } usage { memoryBytes diskBytes } }",
+    TeamNetwork: "{ smtpOpen addresses { serverName address appName } }",
+    TeamSubnet: "{ serverName cidr held nextFree }",
+    TeamQuota: "{ cpuMillis memoryMb diskGb maxApps }",
+    TeamSwitchResult: "{ failed { kind name error } }",
+    TeamSmtpChange: "{ open notApplied }",
+    NetworkLogDaysChange: "{ connections access notApplied }",
+    IpPoolAddress: "{ address family kind holder { teamName appName } }",
+    IpAssignment: "{ address teamName appName assignedAt releasedAt }",
+    HostAudit: "{ checkedAt findings probes { target port reachable expected } }",
+    ActivityRunStep: "{ action target allowed reason createdAt }",
   },
   ops: {
     apps: `query {
@@ -753,6 +769,64 @@ export const EXAMPLES: {
     name
   }
 }`,
+    activateAccount: `mutation {
+  activateAccount(token: "<token from the activation link>", password: "correct-horse-battery-staple") {
+    viewer { id username }
+  }
+}`,
+    setBetaFeatures: `mutation {
+  setBetaFeatures(enabled: true) {
+    enabled
+    features { key label }
+  }
+}`,
+    searchNetworkLogs: `query {
+  searchNetworkLogs(ip: "203.0.113.10", at: "2026-12-06T21:40:00.000Z", windowMinutes: 30, host: "shop.example.com") {
+    searched
+    matches { teamName name address }
+    unreachable { serverName reason }
+  }
+}`,
+    setPoolAddress: `mutation {
+  setPoolAddress(serverId: "srv_9f1c2ab7d3e4f5a6", address: "203.0.113.20", kind: dedicated)
+}`,
+    setTeamCeiling: `mutation {
+  setTeamCeiling(teamId: "team_9f1c2ab7d3e4f5a6", capabilities: [create_apps, deploy_apps, view_logs])
+}`,
+    setTeamQuota: `mutation {
+  setTeamQuota(teamId: "team_9f1c2ab7d3e4f5a6", quota: { cpuMillis: 2000, memoryMb: 4096, diskGb: 40, maxApps: 5 }) {
+    cpuMillis
+    memoryMb
+    diskGb
+    maxApps
+  }
+}`,
+    setQuotaCpuOvercommit: `mutation {
+  setQuotaCpuOvercommit(ratio: 2)
+}`,
+    setTeamSuspensionPayUrl: `mutation {
+  setTeamSuspensionPayUrl(teamId: "team_9f1c2ab7d3e4f5a6", url: "https://acme.com/billing")
+}`,
+    setAppSuspensionPayUrl: `mutation {
+  setAppSuspensionPayUrl(appId: "prj_9f1c2ab7d3e4f5a6", url: "https://acme.com/billing")
+}`,
+    setNetworkLogDays: `mutation {
+  setNetworkLogDays(connections: 90, access: 30) {
+    connections
+    access
+    notApplied
+  }
+}`,
+    releaseAddress: `mutation {
+  releaseAddress(id: "ipa_9f1c2ab7d3e4f5a6")
+}`,
+    setExtensionSettings: `mutation {
+  setExtensionSettings(id: "ext_9f1c2ab7d3e4f5a6", settings: [{ name: "apiUrl", value: "https://api.example.com" }]) {
+    id
+    name
+    settings { name set }
+  }
+}`,
     revealConnection: `mutation {
   revealConnection(id: "db_9f1c2ab7d3e4f5a6")
 }`,
@@ -932,7 +1006,7 @@ Everything here is gated on **instance admin**, except the two public mutations 
         title: "Registration links",
         ops: [q("registrationLinks"), m("mintRegistrationLink"), m("revealRegistrationLink"), m("revokeRegistrationLink"), m("revokeAllRegistrationLinks")],
       },
-      { title: "Creating an account", ops: [m("registerThroughLink"), m("completeSetup")] },
+      { title: "Creating an account", ops: [m("registerThroughLink"), m("activateAccount"), m("completeSetup")] },
     ],
     seeAlso: [
       { title: "Instance administration", description: "The dashboard view", href: "/operations/instance-administration" },
@@ -997,7 +1071,7 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
       },
       {
         title: "Renaming, moving and deleting",
-        ops: [m("renameApp"), m("reorderApps"), m("transferAppToTeam"), m("deleteApp"), m("deleteApps")],
+        ops: [m("renameApp"), m("reorderApps"), m("transferAppToTeam"), q("deletingEmptiesTeam"), m("deleteApp"), m("deleteApps")],
       },
       { title: "Logo and framework", ops: [m("updateAppLogo"), m("findAppLogo")] },
       { title: "Subscription", ops: [s("appStatus"), s("appsStatus")] },
@@ -1380,7 +1454,7 @@ A channel is a webhook (Slack, Discord, a generic URL) with its own set of subsc
     intro: `
 One read-only query. Nothing writes to the trail directly; every mutation that changes state is what populates a row. Page with \`cursor\`: pass the last row's \`cursor\` to get the next page.
 `,
-    sections: [{ title: "Operations", ops: [q("activity")] }],
+    sections: [{ title: "Operations", ops: [q("activity"), q("extensionRunSteps")] }],
     seeAlso: [{ title: "Activity", description: "The same trail, in the dashboard", href: "/guides/team/activity" }],
   },
   {
@@ -1417,11 +1491,11 @@ The panel publishes itself through its host's proxy, so the address it answers o
         ops: [m("setAutoUpdates"), m("postponeAutoUpdate"), m("adoptAutoUpdateTimezone")],
       },
       { title: "Usage reports", ops: [q("usageReport"), m("setUsageReportsEnabled")] },
-      { title: "Experimental features", ops: [q("experimentalFeatures"), m("setExperimentalFeatures")] },
+      { title: "Beta features", ops: [q("betaFeatures"), m("setBetaFeatures")] },
       {
         title: "Extensions",
-        intro: `Experimental, behind the \`extensions\` experimental feature. A package is staged with \`POST /api/extensions/packages\` first, then installed or updated from its staged id.`,
-        ops: [q("extensions"), m("installExtension"), m("updateExtension"), m("resumeExtension"), m("uninstallExtension"), q("removedExtensionData"), m("deleteRemovedExtensionData")],
+        intro: `In Beta, behind the \`extensions\` beta feature. A package is staged with \`POST /api/extensions/packages\` first, then installed or updated from its staged id.`,
+        ops: [q("extensions"), m("installExtension"), m("updateExtension"), m("setExtensionSettings"), m("resumeExtension"), m("uninstallExtension"), q("removedExtensionData"), m("deleteRemovedExtensionData")],
       },
       {
         title: "Moving Deplo to another machine",
@@ -1439,6 +1513,36 @@ The panel publishes itself through its host's proxy, so the address it answers o
       { title: "Update", description: "Updating Deplo", href: "/operations/update" },
       { title: "Move Deplo to another machine", description: "The dashboard flow", href: "/migrations/move-from-another-deplo" },
       { title: "Instance administration", description: "The dashboard view", href: "/operations/instance-administration" },
+    ],
+  },
+  {
+    slug: "hosting",
+    title: "Team limits and hosting",
+    description: "Suspending and closing teams, what a team was sold, dedicated IP addresses, and the network logs of a hosting Deplo.",
+    intro: `
+What an instance admin uses to run Deplo for other teams, and what each team sees of it. Everything here is in **Beta**, outside the [stability promise](/api-reference/stability).
+
+Some operations only answer on a Deplo installed for a hosting provider, and say so. \`instanceSettings.profile\` tells which one yours is.
+`,
+    sections: [
+      { title: "What a team sees", ops: [q("teamResources"), m("setAppPriority"), m("setDatabasePriority"), q("teamNetwork"), q("teamSubnets"), m("takeAddress"), m("leaveAddress")] },
+      { title: "Teams on the instance", ops: [q("instanceTeams"), q("instanceTeamApps"), m("setTeamCeiling"), m("setTeamQuota"), q("quotaCpuOvercommit"), m("setQuotaCpuOvercommit")] },
+      {
+        title: "Suspending and closing",
+        intro: `A suspended team or App is stopped and read-only until it is reactivated. A closing one is suspended too, and deleted once the grace period ends.`,
+        ops: [m("suspendTeam"), m("setTeamSuspensionPayUrl"), m("reactivateTeam"), m("closeTeam"), m("cancelTeamClosure"), m("suspendApp"), m("setAppSuspensionPayUrl"), m("reactivateApp"), m("closeApp"), m("cancelAppClosure"), q("teamClosureGraceDays"), m("setTeamClosureGraceDays"), m("setTeamDeleteWhenEmpty")],
+      },
+      {
+        title: "Dedicated IP addresses",
+        intro: `A server's addresses are put in a pool, then given to one team or App. Its Apps leave from that address and publish their ports on it.`,
+        ops: [q("serverAddressPool"), m("setPoolAddress"), m("assignAddress"), m("releaseAddress"), q("ipAssignmentHistory")],
+      },
+      { title: "Network", ops: [m("setTeamSmtp"), q("searchNetworkLogs"), m("setNetworkLogDays"), q("serverHostAudit"), m("auditServerHostReach")] },
+    ],
+    seeAlso: [
+      { title: "Teams", description: "The active team and its settings", href: "/api-reference/teams" },
+      { title: "Servers", description: "Enrolling and running the machines", href: "/api-reference/servers" },
+      { title: "Instance settings", description: "Instance-wide switches", href: "/api-reference/instance" },
     ],
   },
   {
@@ -1478,7 +1582,7 @@ The source's API key rides every call in \`MigrationSourceInput\` and is stored 
       },
       {
         title: "Takeover",
-        intro: `A takeover runs after a migration finished on the same machine: the installer stops the other platform, inherits its certificates, moves the proxy onto 80/443 and removes the other platform. The installer's own endpoint is REST, see [REST endpoints](/api-reference/rest#internal-endpoints).`,
+        intro: `A takeover runs after a migration finished on the same machine: the installer stops the other platform, inherits its certificates, moves the proxy onto 80/443 and removes the other platform. The installer's own endpoint is REST, see [REST endpoints](/api-reference/rest#other-endpoints).`,
         ops: [q("takeover"), q("takeoverPreflight"), m("requestTakeover"), m("cancelTakeover")],
       },
     ],
