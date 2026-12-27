@@ -2372,6 +2372,13 @@ Where a team is told about deploys and alerts. Which fields matter depends on `k
 | `runtime` | [`OverviewRuntime`](/api-reference/types/objects#overviewruntime) |  |
 | `status` | [`AppStatus!`](/api-reference/types/enums#appstatus) |  |
 
+### OverviewDatabaseState
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `databaseId` | `ID!` |  |
+| `runtime` | [`OverviewRuntime`](/api-reference/types/objects#overviewruntime) |  |
+
 ### OverviewRuntime
 
 | Field | Type | Description |
@@ -2395,7 +2402,6 @@ What moving the panel to a given address would break, counted live and instance-
 | `gitConnections` | `Int` | Git connections whose webhook is registered against the address the INSTALLER was given, not this setting - so this change does not move them. |
 | `githubApps` | `Int` |  |
 | `hostChanges` | `Boolean` | Whether the hostname moves. Everything a browser welds to an origin - passkeys, cookies, push subscriptions - dies on this. |
-| `losesHttps` | `Boolean` | https to http. Browsers that already loaded the panel over https keep refusing plain http on that hostname until the HSTS they remember expires. |
 | `mcpConnections` | `Int` |  |
 | `panelFallbackUrl` | `String` |  |
 | `passkeyPeople` | `Int` |  |
@@ -2425,11 +2431,11 @@ How the Deplo panel itself is served, read live off the router that publishes it
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `certificateTrusted` | `Boolean` | Whether a browser accepts the certificate this address serves. False on the generated host, which no public certificate authority issues for, so the browser warns once. Null when it could not be read, which is not the same as untrusted. |
+| `certificateTrusted` | `Boolean` | Whether a browser accepts the certificate this address serves. False on an IP address or a generated host on a private network, which no public certificate authority issues for, so the browser warns once. Null when it could not be read, which is not the same as untrusted. |
 | `domain` | `String` | The host the panel's route answers on, as the proxy has it. |
-| `enabled` | `Boolean` | Whether the panel is served over https. False means plain http on :80, and it is an advanced opt-out: the only case for it is a panel no certificate can be issued for, on a network Let's Encrypt cannot reach. |
+| `enabled` | `Boolean` | Whether the panel is served over https. Always true on a route Deplo publishes, with a certificate the proxy signs itself where none can be issued. False only while `unavailable` says why the panel is not Deplo's to serve. |
 | `fallbackDomain` | `String` | The generated host the panel also answers on, or null when that IS the address above. |
-| `provider` | `String` | The certificate resolver it is ordered from, named as this host names it. Null when https is off, or when this host orders from nobody and serves a certificate you installed. |
+| `provider` | `String` | The certificate resolver it is ordered from, named as this host names it. Null when the address gets the proxy's own certificate, or when this host orders from nobody and serves a certificate you installed. |
 | `unavailable` | `String` |  |
 
 ### PanelTunnel
@@ -3334,7 +3340,7 @@ The takeover this instance is in the middle of. Null on an ordinary install.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `dataLoss` | `[String!]` | Services of every finished run that arrived without their data. The cutover stops the old panel for good (its volumes stay on the disk, unread), so requestTakeover refuses unless acceptDataLoss says so. |
+| `dataLoss` | `[String!]` | Services of every finished run that did not come across, or arrived without their data. The cutover stops the old panel for good (its volumes stay on the disk, unread), so requestTakeover refuses unless acceptDataLoss says so. |
 | `error` | `String` | Why the last cutover rolled back, in the installer's words. Null unless the state is failed. |
 | `platform` | [`TakeoverPlatform`](/api-reference/types/enums#takeoverplatform) |  |
 | `runId` | `ID` |  |

@@ -155,7 +155,7 @@ function scalarValue(typeName: string, argName: string, opName: string): string 
   if (typeName === "String" || typeName === "ID") {
     if (VALUES[argName] !== undefined) return VALUES[argName]!;
     if (/Id$/.test(argName)) return idFor(argName.replace(/Id$/, ""));
-    if (/Ids$/.test(argName)) return `[${idFor(argName.replace(/Ids$/, ""))}]`;
+    if (/Ids$/.test(argName)) return idFor(argName.replace(/Ids$/, ""));
     if (argName === "id") return idFor(opName);
     return `"${argName}"`;
   }

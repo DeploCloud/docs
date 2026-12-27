@@ -203,7 +203,7 @@ export const EXAMPLES: {
     ContainerMetrics: "{ cpu memUsed memLimit netRx netTx }",
     ServerMetrics: "{ cpu memPct diskPct online }",
     InstanceSettings: "{ panelUrl panelUrlSource gravatarEnabled logMaxDays version }",
-    PanelAddressImpact: "{ sessions passkeys deployHooks mcpConnections losesHttps }",
+    PanelAddressImpact: "{ sessions passkeys deployHooks mcpConnections }",
     MigrationPlan: "{ platform orgName projects { name sourceId exists } }",
     MigrationRun: "{ id status phase created failed }",
     MigrationProjectResult: "{ projectName created skipped failed }",
@@ -429,13 +429,6 @@ export const EXAMPLES: {
     passkeys
     deployHooks
     mcpConnections
-    losesHttps
-  }
-}`,
-    setPanelHttps: `mutation {
-  setPanelHttps(enabled: false) {
-    enabled
-    domain
   }
 }`,
     subscribeWebPush: `mutation {
@@ -691,6 +684,14 @@ export const EXAMPLES: {
 }`,
     deleteDatabase: `mutation {
   deleteDatabase(id: "db_9f1c2ab7d3e4f5a6")
+}`,
+    updateDestination: `mutation {
+  updateDestination(id: "dst_9f1c2ab7d3e4f5a6", input: { name: "Nightly backups" }) {
+    id
+    name
+    status
+    lastTestError
+  }
 }`,
     deleteDestination: `mutation {
   deleteDestination(id: "dst_9f1c2ab7d3e4f5a6", deleteArtifacts: false)
@@ -1239,7 +1240,7 @@ A managed database is provisioned and versioned the same way an app is, and reac
 </Callout>
 `,
     sections: [
-      { title: "Reading", ops: [q("databases"), q("database"), q("databaseRuntime")] },
+      { title: "Reading", ops: [q("databases"), q("database"), q("databaseRuntime"), q("overviewDatabaseStates")] },
       {
         title: "Creating and settings",
         ops: [m("createDatabase"), m("updateDatabase"), m("updateDatabaseImage"), m("updateDatabaseResources"), m("setDatabaseMounts"), m("renameDatabase"), m("updateDatabaseLogo"), m("reorderDatabases"), m("generateAvailableDbPort")],
@@ -1338,7 +1339,7 @@ Downloading an artifact and restoring from an uploaded file are byte streams, so
       },
       {
         title: "Destinations",
-        ops: [q("backupDestinations"), q("backupDestinationOptions"), m("createDestination"), m("testDestination"), m("testDestinations"), q("destinationTestReport"), q("destinationRemovalImpact"), m("destinationRecoveryKey"), m("deleteDestination")],
+        ops: [q("backupDestinations"), q("backupDestinationOptions"), m("createDestination"), m("updateDestination"), m("testDestination"), m("testDestinations"), q("destinationTestReport"), q("destinationRemovalImpact"), m("destinationRecoveryKey"), m("deleteDestination")],
       },
     ],
     seeAlso: [
@@ -1482,7 +1483,7 @@ The panel publishes itself through its host's proxy, so the address it answers o
       { title: "Settings", ops: [q("instanceSettings"), m("setLogMaxDays"), m("setHistoryRetention"), m("setDefaultLocale"), m("setGeneratedDomainZone"), m("welcomeSeen"), m("finishSetup")] },
       { title: "Branding", ops: [q("instanceBranding"), m("updateInstanceBranding")] },
       { title: "Email", ops: [m("updateInstanceEmail"), m("sendInstanceTestEmail")] },
-      { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelHttps"), m("setPanelFallback")] },
+      { title: "Panel address and HTTPS", ops: [q("panelAddressImpact"), m("setPanelUrl"), m("panelDns"), m("panelHttps"), m("setPanelFallback")] },
       { title: "Cloudflare Tunnel for the panel", ops: [m("panelTunnel"), m("setPanelTunnel"), m("replacePanelTunnelToken"), m("disablePanelTunnel")] },
       { title: "Updates", ops: [q("updateInfo"), q("deploChangelog"), q("deploUpdateLog"), m("checkForUpdates"), m("updateDeplo"), q("runningDeploUpdate"), m("setCanaryReleases")] },
       {
