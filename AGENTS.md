@@ -97,13 +97,13 @@ of each folder and the rules above it can match. Copy `getting-started/first-app
   `run dev`, etc.) gets a `Tabs` with bun, pnpm and npm variants, not just one.
 - **Hyphen only, never an em dash or en dash**, in any doc content (same rule as chat).
 - **Beta callout needs the title chip too.** Any page carrying the standard
-  `<Callout type="info" title="Beta">This feature is currently beta/experimental...</Callout>`
+  `<Callout type="info" title="Beta">This feature is in beta...</Callout>`
   card must also render the `BETA` chip next to its H1 and the flask in the sidebar. The card
   lives in the `.mdx` content; the chip and the flask both read the one `BETA_PAGES` set in
   `lib/beta-pages.ts`, so adding or moving a page with this callout means adding or updating its
   URL there. They must never be out of sync.
-- **An experiment is beta.** A feature behind **Settings -> Platform -> General -> Experimental features** gets the Beta
-  card and the `Experiment` card on every page it owns; a section of it inside another page says
+- **A feature behind the beta switch is beta.** One behind **Settings -> Platform -> General -> Beta features** gets the Beta
+  card on every page it owns; a section of it inside another page says
   **Beta** inline instead, since the card would mark the whole page.
 
 ## Every page exists in six languages
