@@ -846,7 +846,9 @@ type AutoDnsZone {
 Why the automatic updates are paused. The admin's choice is kept and comes back when this goes.
 """
 enum AutoUpdateBlock {
-  """Canary versions install only by hand."""
+  """
+  Canary versions and developer mode's commits install only by hand, until an admin takes the risk with `setAutoUpdates(prerelease:)`.
+  """
   canary
 
   """
@@ -861,7 +863,7 @@ enum AutoUpdateBlock {
 }
 
 """
-Deplo installs new stable versions by itself, at night, when nothing is running.
+Deplo installs new stable versions by itself, at night, when nothing is running. With `prerelease`, canary versions and commits too, as soon as they are out.
 """
 type AutoUpdateStatus {
   blockedBy: AutoUpdateBlock
@@ -878,17 +880,24 @@ type AutoUpdateStatus {
   hour: Int
 
   """
-  When `UpdateInfo.next` installs itself (ISO 8601). Null with nothing waiting, or with a version an admin has to install.
+  When `UpdateInfo.next`, or `UpdateInfo.dev` with `prerelease`, installs itself (ISO 8601). Null with nothing waiting, or with a version an admin has to install.
   """
   installsAt: String
 
-  """The next hourly check (ISO 8601)."""
+  """
+  The next hourly check (ISO 8601). Null with `prerelease`, which has no schedule.
+  """
   nextCheckAt: String
   postponedBy: String
 
   """How often the waiting version has been postponed."""
   postponedTimes: Int
   postponedUntil: String
+
+  """
+  An admin took the risk: on the canary channel, canary versions and developer mode's commits install as soon as nothing is running, day or night.
+  """
+  prerelease: Boolean
   timezone: String
   timezoneSource: AutoUpdateTimezoneSource
 }
@@ -1064,28 +1073,20 @@ type BasicAuthUser {
   username: String
 }
 
-"""A feature still in testing that the beta features switch turns on."""
+"""
+A feature still in testing, with a switch of its own. Off until an instance admin turns it on.
+"""
 type BetaFeature {
   description: String
+  enabled: Boolean
+
+  """How many things use it now, such as the extensions installed."""
+  inUse: Int
   key: String
   label: String
 
-  """Why beta features cannot be turned off right now."""
+  """Why it cannot be turned off right now."""
   lockedOn: String
-
-  """What stops working when beta features go off while it is in use."""
-  offConsequence: String
-
-  """What uses it now, e.g. "2 apps"; null when nothing does."""
-  usage: String
-}
-
-"""
-One instance switch for every feature still in testing. Off until an instance admin turns it on.
-"""
-type BetaFeatures {
-  enabled: Boolean
-  features: [BetaFeature!]
 }
 
 """Partial build configuration; only the provided fields are changed."""
@@ -2612,6 +2613,18 @@ type DeploUpdateStarted {
   version: String
 }
 
+"""
+What an update of Deplo is doing. A release goes check, backup, download, restart, start; developer mode's commit goes build, check, backup, restart, start.
+"""
+enum DeploUpdateStep {
+  backup
+  build
+  check
+  download
+  restart
+  start
+}
+
 """What started an update of Deplo."""
 enum DeploUpdateTrigger {
   """Deplo installed it on its own schedule."""
@@ -2787,6 +2800,11 @@ Developer mode: Updates also offers the newest commits of a branch that pass lin
 type DeveloperMode {
   branch: String
   enabled: Boolean
+
+  """
+  It was turned on since the instance left the stable channel, whether or not it is on now.
+  """
+  unlocked: Boolean
 }
 
 enum DeviceKind {
@@ -3157,6 +3175,9 @@ type Extension {
   """
   dataBytes: Float
   description: String
+
+  """Null when it has no icon or is not active."""
+  iconUrl: String
   id: ID!
   installedAt: String
   name: String
@@ -5784,6 +5805,11 @@ type Mutation {
     """0-23, the first check."""
     hour: Int
 
+    """
+    Install canary versions and developer mode's commits automatically too. True needs developer mode unlocked; back on the stable channel it goes off.
+    """
+    prerelease: Boolean
+
     """An IANA zone, like "Europe/Rome"."""
     timezone: String
   ): UpdateInfo
@@ -5792,9 +5818,9 @@ type Mutation {
   setBackupScheduleEnabled(enabled: Boolean!, id: ID!): Boolean
 
   """
-  Beta: Turn every beta feature on or off. Off is refused while a feature still needs it (`lockedOn`).
+  Beta: Turn one beta feature on or off. Off is refused while something still needs it (`lockedOn`).
   """
-  setBetaFeatures(enabled: Boolean!): BetaFeatures
+  setBetaFeature(enabled: Boolean!, key: String!): BetaFeature
 
   """
   Offer canary (pre-release) versions of Deplo as updates. Installs nothing; off also turns off developer mode.
@@ -7078,8 +7104,8 @@ type Query {
   """
   basicAuthUsers(appId: ID!): [BasicAuthUser!]
 
-  """Beta: The beta features switch and the features it turns on."""
-  betaFeatures: BetaFeatures
+  """Beta: The features still in testing, each with its switch."""
+  betaFeatures: [BetaFeature!]
 
   """
   The hosts this team can compile on, for an app's 'Build on' setting. Wider than the deploy-target list on purpose: a build-only server is here BECAUSE it cannot deploy, and an ordinary server is here too (one big machine can build for several small ones without giving up its own apps). Two roles are excluded: storage-only (no Docker, no build) and a migration source (it has Docker, but it is another platform's machine and a build would ship the app's source and decrypted env there). `hostArch` is included so the caller can disable the servers whose architecture cannot produce a runnable image for the target.
@@ -7741,6 +7767,9 @@ type RefusedUpdate {
   """
   reason: String
 
+  """The step it stopped at. Null when the installer did not say."""
+  step: DeploUpdateStep
+
   """
   The version that was rolled back, `v`-prefixed. Null when the installer could not tell.
   """
@@ -7908,6 +7937,7 @@ type RunningDeploUpdate {
 
   """Running well past the time it takes, so Update is offered again."""
   stalled: Boolean
+  step: DeploUpdateStep
   version: String
 }
 
@@ -9512,7 +9542,7 @@ type UpdateInfo {
   current: String
 
   """
-  Developer mode's newest commit past this build, when it is newer than `next`. Only `updateDeplo(commit:)` installs it.
+  Developer mode's newest commit past this build, when it is newer than `next`. `updateDeplo(commit:)` installs it.
   """
   dev: DevUpdate
 

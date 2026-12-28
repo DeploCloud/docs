@@ -775,10 +775,10 @@ export const EXAMPLES: {
     viewer { id username }
   }
 }`,
-    setBetaFeatures: `mutation {
-  setBetaFeatures(enabled: true) {
+    setBetaFeature: `mutation {
+  setBetaFeature(key: "extensions", enabled: true) {
+    key
     enabled
-    features { key label }
   }
 }`,
     searchNetworkLogs: `query {
@@ -1492,7 +1492,7 @@ The panel publishes itself through its host's proxy, so the address it answers o
         ops: [m("setAutoUpdates"), m("postponeAutoUpdate"), m("adoptAutoUpdateTimezone")],
       },
       { title: "Usage reports", ops: [q("usageReport"), m("setUsageReportsEnabled")] },
-      { title: "Beta features", ops: [q("betaFeatures"), m("setBetaFeatures")] },
+      { title: "Beta features", ops: [q("betaFeatures"), m("setBetaFeature")] },
       {
         title: "Extensions",
         intro: `In Beta, behind the \`extensions\` beta feature. A package is staged with \`POST /api/extensions/packages\` first, then installed or updated from its staged id.`,

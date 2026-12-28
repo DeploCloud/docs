@@ -358,7 +358,7 @@ A team the viewer could hand this app to - one of their OWN other teams where th
 
 ### AutoUpdateStatus
 
-Deplo installs new stable versions by itself, at night, when nothing is running.
+Deplo installs new stable versions by itself, at night, when nothing is running. With `prerelease`, canary versions and commits too, as soon as they are out.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -366,11 +366,12 @@ Deplo installs new stable versions by itself, at night, when nothing is running.
 | `enabled` | `Boolean` | The admin's switch. On by default. |
 | `heldReason` | `String` | Why `UpdateInfo.next` waits for an admin: its own manual step, or nights it did not take. |
 | `hour` | `Int` | The first of the three hourly checks, 0-23, in `timezone`. |
-| `installsAt` | `String` | When `UpdateInfo.next` installs itself (ISO 8601). Null with nothing waiting, or with a version an admin has to install. |
-| `nextCheckAt` | `String` | The next hourly check (ISO 8601). |
+| `installsAt` | `String` | When `UpdateInfo.next`, or `UpdateInfo.dev` with `prerelease`, installs itself (ISO 8601). Null with nothing waiting, or with a version an admin has to install. |
+| `nextCheckAt` | `String` | The next hourly check (ISO 8601). Null with `prerelease`, which has no schedule. |
 | `postponedBy` | `String` |  |
 | `postponedTimes` | `Int` | How often the waiting version has been postponed. |
 | `postponedUntil` | `String` |  |
+| `prerelease` | `Boolean` | An admin took the risk: on the canary channel, canary versions and developer mode's commits install as soon as nothing is running, day or night. |
 | `timezone` | `String` |  |
 | `timezoneSource` | [`AutoUpdateTimezoneSource`](/api-reference/types/enums#autoupdatetimezonesource) |  |
 
@@ -482,25 +483,16 @@ An HTTP Basic Auth credential that gates every domain of an app. The password is
 
 ### BetaFeature
 
-A feature still in testing that the beta features switch turns on.
+A feature still in testing, with a switch of its own. Off until an instance admin turns it on.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `description` | `String` |  |
+| `enabled` | `Boolean` |  |
+| `inUse` | `Int` | How many things use it now, such as the extensions installed. |
 | `key` | `String` |  |
 | `label` | `String` |  |
-| `lockedOn` | `String` | Why beta features cannot be turned off right now. |
-| `offConsequence` | `String` | What stops working when beta features go off while it is in use. |
-| `usage` | `String` | What uses it now, e.g. "2 apps"; null when nothing does. |
-
-### BetaFeatures
-
-One instance switch for every feature still in testing. Off until an instance admin turns it on.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `enabled` | `Boolean` |  |
-| `features` | [`[BetaFeature!]`](/api-reference/types/objects#betafeature) |  |
+| `lockedOn` | `String` | Why it cannot be turned off right now. |
 
 ### BuildServerChoice
 
@@ -1226,6 +1218,7 @@ Developer mode: Updates also offers the newest commits of a branch that pass lin
 | --- | --- | --- |
 | `branch` | `String` |  |
 | `enabled` | `Boolean` |  |
+| `unlocked` | `Boolean` | It was turned on since the instance left the stable channel, whether or not it is on now. |
 
 ### DevUpdate
 
@@ -1402,6 +1395,7 @@ An extension installed on this instance.
 | `author` | [`ExtensionAuthor`](/api-reference/types/objects#extensionauthor) |  |
 | `dataBytes` | `Float` | The space its data takes in bytes. Null when it keeps no data and no setting. |
 | `description` | `String` |  |
+| `iconUrl` | `String` | Null when it has no icon or is not active. |
 | `id` | `ID!` |  |
 | `installedAt` | `String` |  |
 | `name` | `String` |  |
@@ -2537,6 +2531,7 @@ An update that did not start, so the installer put the previous version back (AD
 | --- | --- | --- |
 | `at` | `String` | When the installer rolled it back (ISO 8601, UTC). |
 | `reason` | `String` | One plain sentence: the update stop to install first, or that the new version did not start. |
+| `step` | [`DeploUpdateStep`](/api-reference/types/enums#deploupdatestep) | The step it stopped at. Null when the installer did not say. |
 | `version` | `String` | The version that was rolled back, `v`-prefixed. Null when the installer could not tell. |
 
 ### RegistrationLink
@@ -2631,6 +2626,7 @@ The update of Deplo under way. It ends when the new version boots, or when the o
 | `logPath` | `String` |  |
 | `mine` | `Boolean` | Started by the signed-in user. |
 | `stalled` | `Boolean` | Running well past the time it takes, so Update is offered again. |
+| `step` | [`DeploUpdateStep`](/api-reference/types/enums#deploupdatestep) |  |
 | `version` | `String` |  |
 
 ### RuntimeContainer
@@ -3560,7 +3556,7 @@ Result of checking the upstream GitHub repository for a newer Deplo release.
 | `canary` | `Boolean` | Whether canary (pre-release) versions count as updates. Off: only stable releases do. |
 | `checkedAt` | `String` |  |
 | `current` | `String` |  |
-| `dev` | [`DevUpdate`](/api-reference/types/objects#devupdate) | Developer mode's newest commit past this build, when it is newer than `next`. Only `updateDeplo(commit:)` installs it. |
+| `dev` | [`DevUpdate`](/api-reference/types/objects#devupdate) | Developer mode's newest commit past this build, when it is newer than `next`. `updateDeplo(commit:)` installs it. |
 | `devBranch` | `String` | The branch developer mode follows. Null while it is off. |
 | `devNewest` | `String` | The newest commit of `devBranch` whose lint passed, installed or not. |
 | `error` | `String` |  |
