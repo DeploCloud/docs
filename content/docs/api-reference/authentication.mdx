@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: Session cookie, API token or OAuth access token. All three resolve to one identity acting in one team.
+description: Session cookie, API token or, for the MCP endpoint, OAuth access token. All three resolve to one identity acting in one team.
 ---
 
 Three credentials, one model: every request resolves to a **principal** (a person or a token) acting in **one team**, and every query and mutation is filtered to that team.
@@ -36,13 +36,16 @@ A session is what the REST byte streams (upload, logs, console, backup download)
 </Tab>
 <Tab value="OAuth access token">
 
-**Web AI clients.** A hosted client (Claude, ChatGPT) cannot be handed a token, so Deplo is also an OAuth 2.1 authorization server. The client registers itself (RFC 7591), the user approves a consent screen, and that approval mints an ordinary API token. The `dplo_at_` access token the client then sends points at that token, so everything on the API token tab applies unchanged: same capabilities, same cap, same revocation.
+**Web AI clients.** A hosted client (Claude, ChatGPT) cannot be handed a token, so Deplo is also an OAuth 2.1 authorization server. The client registers itself (RFC 7591), the user approves a consent screen, and that approval mints an ordinary API token. The `dplo_at_` access token the client then sends points at that token: same capabilities, same cap, same revocation.
+
+**It opens the [MCP endpoint](/api-reference/mcp) only.** GraphQL and the REST endpoints refuse it: call them with an API token.
 
 ```bash
-curl https://deplo.example.com/api/graphql \
+curl https://deplo.example.com/api/mcp \
   -H "Authorization: Bearer dplo_at_xxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
-  -d '{"query":"{ me { username } }"}'
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
 Discovery starts from the MCP endpoint's `401`, which carries `WWW-Authenticate: Bearer resource_metadata="<url>"`. The documents are `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`.
