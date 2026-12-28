@@ -40,6 +40,18 @@ A single audit-log event in the active team's timeline.
 | `teamId` | `ID` | Null for an instance event, which every team lists to an instance admin only. |
 | `type` | [`ActivityType`](/api-reference/types/enums#activitytype) |  |
 
+### ActivityChange
+
+Beta: one thing an extension changed during a run.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `appId` | `ID` |  |
+| `databaseId` | `ID` |  |
+| `id` | `ID` |  |
+| `mentionAt` | `Int` | Where the App or database name starts in `message`, or null. |
+| `message` | `String` |  |
+
 ### ActivityRun
 
 Beta: one run of an extension.
@@ -47,10 +59,13 @@ Beta: one run of an extension.
 | Field | Type | Description |
 | --- | --- | --- |
 | `action` | `String` | The extension's function or job that ran. |
+| `changes` | [`[ActivityChange!]`](/api-reference/types/objects#activitychange) | What the run changed, oldest first. |
+| `denied` | `Boolean` | True when whoever clicked may not use the function: nothing ran. |
 | `error` | `String` | What the extension said when it failed. Only for a run of this team, or an instance admin. |
 | `extensionName` | `String` |  |
 | `failure` | `String` | Why the run stopped: `crash`, `timeout`, `memory` or `exception`. Null when it did not fail. |
 | `iconUrl` | `String` | Null when the extension has no icon or is not active. |
+| `label` | `String` | The label the extension gives `action`, in the panel's language for a session. Null when it has none. |
 | `trigger` | `String` | `ui` (a person's click), `cron`, `event`, `webhook`, or `install` for what Deplo did to install, update or remove the extension. |
 
 ### ActivityRunStep
@@ -217,7 +232,7 @@ An ephemeral deploy of one App for one open pull request, running as its own sta
 | `headSha` | `String` | The newest commit Deplo knows of on the pull request. |
 | `host` | `String` |  |
 | `id` | `ID!` |  |
-| `isFork` | `Boolean` | The head lives in a repository the operator does not control, so its code is untrusted and it never receives secret-typed variables. |
+| `isFork` | `Boolean` | The head lives in a repository the operator does not control, so its code is untrusted: it gets none of the app's variables, only plain preview overrides. |
 | `latestDeploymentId` | `ID` |  |
 | `prNumber` | `Int` |  |
 | `pullRequestUrl` | `String` |  |
@@ -2224,7 +2239,7 @@ One import, kept after the tab that started it is gone. The API key is stored en
 | `sourceKind` | `String` |  |
 | `sourceName` | `String` |  |
 | `targetId` | `ID` |  |
-| `targetKind` | [`WorkloadKind`](/api-reference/types/enums#workloadkind) |  |
+| `targetKind` | `String` | What it became here: app, database, project, environment, folder, shared-var, role, member and so on. Null when it became nothing. |
 
 ### MigrationSourceTeam
 

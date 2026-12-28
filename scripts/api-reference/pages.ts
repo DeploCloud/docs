@@ -423,6 +423,13 @@ export const EXAMPLES: {
     panelUrlSource
   }
 }`,
+    panelDns: `mutation {
+  panelDns(address: "https://deplo.example.com") {
+    host
+    status
+    resolved
+  }
+}`,
     panelAddressImpact: `query {
   panelAddressImpact(url: "https://deplo.example.com") {
     sessions

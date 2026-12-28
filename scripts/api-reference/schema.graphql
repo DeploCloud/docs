@@ -66,10 +66,27 @@ type Activity {
   type: ActivityType
 }
 
+"""Beta: one thing an extension changed during a run."""
+type ActivityChange {
+  appId: ID
+  databaseId: ID
+  id: ID
+
+  """Where the App or database name starts in `message`, or null."""
+  mentionAt: Int
+  message: String
+}
+
 """Beta: one run of an extension."""
 type ActivityRun {
   """The extension's function or job that ran."""
   action: String
+
+  """What the run changed, oldest first."""
+  changes: [ActivityChange!]
+
+  """True when whoever clicked may not use the function: nothing ran."""
+  denied: Boolean
 
   """
   What the extension said when it failed. Only for a run of this team, or an instance admin.
@@ -84,6 +101,11 @@ type ActivityRun {
 
   """Null when the extension has no icon or is not active."""
   iconUrl: String
+
+  """
+  The label the extension gives `action`, in the panel's language for a session. Null when it has none.
+  """
+  label: String
 
   """
   `ui` (a person's click), `cron`, `event`, `webhook`, or `install` for what Deplo did to install, update or remove the extension.
@@ -497,7 +519,7 @@ type AppPreview {
   id: ID!
 
   """
-  The head lives in a repository the operator does not control, so its code is untrusted and it never receives secret-typed variables.
+  The head lives in a repository the operator does not control, so its code is untrusted: it gets none of the app's variables, only plain preview overrides.
   """
   isFork: Boolean
   latestDeploymentId: ID
@@ -4602,7 +4624,11 @@ type MigrationRunItem {
   sourceKind: String
   sourceName: String
   targetId: ID
-  targetKind: WorkloadKind
+
+  """
+  What it became here: app, database, project, environment, folder, shared-var, role, member and so on. Null when it became nothing.
+  """
+  targetKind: String
 }
 
 enum MigrationRunPhase {
@@ -5373,9 +5399,9 @@ type Mutation {
   moveOffServer(id: ID!, kind: WorkloadKind!, serverId: ID!, toServerId: ID!): Boolean
 
   """
-  Resolve the panel's own hostname and classify it the way a custom domain is classified: `valid` when its A or AAAA records point at this host and none points elsewhere, `cloudflare` when they are Cloudflare's anycast addresses and the origin cannot be read from DNS, `misconfigured` when it answers with something else, `pending` when it does not resolve, and `unknown` when there is nothing to check (a bare IP, or no host address on record). A mutation despite writing nothing, for the same reason panelHttps is one: it leaves the process.
+  Resolve the panel's own hostname, or `address` before moving the panel there, and classify it the way a custom domain is classified: `valid` when its A or AAAA records point at this host and none points elsewhere, `cloudflare` when they are Cloudflare's anycast addresses and the origin cannot be read from DNS, `misconfigured` when it answers with something else, `pending` when it does not resolve, and `unknown` when there is nothing to check (a bare IP, or no host address on record). A mutation despite writing nothing, for the same reason panelHttps is one: it leaves the process.
   """
-  panelDns: PanelDns
+  panelDns(address: String): PanelDns
 
   """
   Read how the panel is served off the proxy that publishes it, live. A mutation despite writing nothing, because it dials a server.
@@ -6964,6 +6990,11 @@ type Query {
     Only rows about these apps or databases, or the apps in these folders or projects.
     """
     resourceIds: [ID!]
+
+    """
+    Beta: true for the runs of extensions alone, false for neither them nor what they changed. Everything when omitted.
+    """
+    runs: Boolean
 
     """Only rows before this ISO 8601 date."""
     to: String
