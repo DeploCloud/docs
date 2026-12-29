@@ -33,7 +33,6 @@ export function LanguageSwitcher({ base }: { base: string }) {
         {locales.find((item) => item.locale === locale)?.name}
       </PopoverTrigger>
       <PopoverContent
-        side="top"
         align="end"
         sideOffset={8}
         className="flex w-56 min-w-0 flex-col gap-1 rounded-xl border-white/10 bg-black p-2 shadow-2xl backdrop-blur-none"

@@ -1,5 +1,5 @@
 import { create, insertMultiple, search } from "zbsearch";
-import { createContentHighlighter, type SortedResult } from "fumadocs-core/search";
+import type { SortedResult } from "fumadocs-core/search";
 import { findPath } from "fumadocs-core/page-tree";
 import { isFallback, source } from "@/lib/source";
 import { i18n, isLang, type Lang, localize, unlocalize } from "@/lib/i18n";
@@ -117,7 +117,6 @@ function stem(word: string) {
 }
 
 const WORD_START = "(?<![\\p{L}\\p{N}_])";
-const WORD_REST = "[\\p{L}\\p{N}_]*";
 const WORD_END = "(?![\\p{L}\\p{N}_])";
 const INFLECTION = "(?:e|es|s|d|ed|ing|y|ies|ment|ments|'s)?";
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -142,7 +141,6 @@ function parse(input: string) {
     const aliases = ALIASES[word] ?? [];
     const source = [phrase(word, word === last ? typing : finished), ...aliases.map((text) => phrase(text, alias))].join("|");
     return {
-      source,
       regex: new RegExp(`${WORD_START}(?:${source})`, "iu"),
       every: new RegExp(`${WORD_START}(?:${source})`, "giu"),
       engineWords: [...word.split(/[\s\-]+/).map(stem), ...aliases.flatMap((text) => text.split(/[\s\-]+/))],
@@ -151,14 +149,13 @@ function parse(input: string) {
   return {
     terms,
     engineTerm: [...new Set(terms.flatMap((term) => term.engineWords))].filter((w) => !STOP_WORDS.has(w)).join(" "),
-    highlight: new RegExp(`${WORD_START}(?:${terms.map((term) => term.source).join("|")})${WORD_REST}`, "giu"),
   };
 }
 
 type Row = { doc: Doc; score: number; covered: number; near: boolean };
 
 export async function searchDocs(query: string, tag: string | null, locale: string | null): Promise<SortedResult[]> {
-  const { terms, engineTerm, highlight } = parse(query);
+  const { terms, engineTerm } = parse(query);
   if (!terms.length) return [];
   const lang = isLang(locale) ? locale : i18n.defaultLanguage;
   const where = { ...(tag && { tag: { eq: tag } }), langs: { containsAll: [lang] } };
@@ -230,15 +227,14 @@ export async function searchDocs(query: string, tag: string | null, locale: stri
     return i === -1 ? 0 : b.key[i] - a.key[i];
   });
 
-  const mark = createContentHighlighter(highlight);
   return ranked.slice(0, MAX_PAGES).flatMap(({ url, page, rows }) => [
-    { id: url, type: "page" as const, url: href(url), content: mark.highlightMarkdown(page.title), breadcrumbs: page.breadcrumbs },
+    { id: url, type: "page" as const, url: href(url), content: page.title, breadcrumbs: page.breadcrumbs },
     // Only the page's best-matching rows: one word of two is not an answer when a row has both.
     ...rows.filter((row) => row.covered === rows[0].covered).slice(0, ROWS_PER_PAGE).map(({ doc }, i) => ({
       id: `${url}#${i}`,
       type: doc.type,
       url: href(doc.url),
-      content: mark.highlightMarkdown(doc.content),
+      content: doc.content,
     })),
   ]);
 }

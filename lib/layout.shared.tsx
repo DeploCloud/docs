@@ -9,5 +9,7 @@ export function baseOptions(): BaseLayoutProps {
       children: <SidebarMenu />,
     },
     themeSwitch: { enabled: false },
+    // The footer has its own.
+    slots: { languageSelect: false },
   };
 }

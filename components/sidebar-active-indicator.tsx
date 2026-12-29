@@ -12,7 +12,7 @@ export function SidebarActiveIndicator() {
 
   useEffect(() => {
     const viewport = document.querySelector<HTMLElement>(
-      "#nd-sidebar [data-radix-scroll-area-viewport]",
+      "#nd-sidebar .overscroll-contain",
     );
     if (!viewport) return;
 

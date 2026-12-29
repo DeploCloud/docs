@@ -17,7 +17,7 @@ function attach(list: HTMLElement) {
 
   const place = () => {
     const tab = list.querySelector<HTMLElement>(
-      ':scope > [role="tab"][data-state="active"]',
+      ':scope > [role="tab"][data-active]',
     );
     if (!tab || tab.offsetWidth === 0) return;
     if (!placed) bar.style.transition = "none";
@@ -36,7 +36,7 @@ function attach(list: HTMLElement) {
   mo.observe(list, {
     attributes: true,
     subtree: true,
-    attributeFilter: ["data-state"],
+    attributeFilter: ["data-active"],
   });
   const ro = new ResizeObserver(place);
   ro.observe(list);
