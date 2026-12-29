@@ -1069,6 +1069,11 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
         ops: [m("createApp"), q("storeApps"), m("createAppFromStore"), m("createAppFromTemplate"), q("templateVariants"), q("composeNameClashes"), q("detectRepoFramework")],
       },
       {
+        title: "App Store updates",
+        intro: `Deplo keeps some App Store apps updated: \`App.store\` says how one follows the App Store, and \`updateAppSettings\` with \`storeAutoUpdate\` turns the automatic updates on or off.`,
+        ops: [m("updateStoreApp"), m("goBackStoreApp"), m("customizeStoreApp"), m("manageStoreApp")],
+      },
+      {
         title: "Deploy buttons",
         intro: `A Deploy button can copy a public repository into one of the team's git accounts first, so the new App deploys from a repository the team owns. \`cloneRepository\` never changes or deletes an existing repository.`,
         ops: [q("cloneDestinations"), q("githubSignInUrl"), m("cloneRepository")],

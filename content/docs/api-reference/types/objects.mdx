@@ -130,7 +130,7 @@ A deployable application owned by a team.
 | `autoDeploy` | `Boolean` |  |
 | `buildFallback` | `Boolean` | Build somewhere else when this app's build server cannot be reached, saying so in the deploy log: the servers marked as a build fallback (the Deplo host by default), then the app's own server. True by default. False fails the deploy instead, for whoever chose a small deploy server on purpose. |
 | `buildServerId` | `ID` | The server that BUILDS this app's image, when that is not `serverId`. Null is Automatic: a build-only server if the fleet has one this team can reach and its architecture matches, otherwise build where the app runs. Setting it to `serverId` means 'always build on this app's own server'. Ignored by a compose stack and a docker-image source, neither of which Deplo builds. |
-| `compose` | `String` | The authored compose file. Its inline values are masked unless you can configure the app. |
+| `compose` | `String` | The authored compose file; null for an app that follows the App Store (`store`), which owns it. Its inline values are masked unless you can configure the app. |
 | `composeUpArgs` | `String` | Extra flags this app appends to the `docker compose up` that brings it up, or null for the untouched command. Additive only - the flags that choose the project, stack file or env-file are refused. |
 | `consoleEnabled` | `Boolean` | Whether members holding open_app_console may open a shell. |
 | `createdAt` | `String` |  |
@@ -165,6 +165,8 @@ A deployable application owned by a team.
 | `source` | [`DeploySource`](/api-reference/types/enums#deploysource) |  |
 | `status` | [`AppStatus`](/api-reference/types/enums#appstatus) |  |
 | `stickySessions` | `Boolean` | Whether a cookie keeps each visitor on the same replica. Only applies with more than one. |
+| `store` | [`AppStore`](/api-reference/types/objects#appstore) | Set when Deplo keeps this app updated from the App Store; `compose` is then null. |
+| `storeMatch` | [`AppStoreMatch`](/api-reference/types/objects#appstorematch) | Set when manageStoreApp could let Deplo keep this app updated: its compose is a version of the App Store, unchanged. |
 | `teamId` | `ID` |  |
 | `updatedAt` | `String` |  |
 | `volumes` | [`[Volume!]`](/api-reference/types/objects#volume) | Persistent volumes mounted into this app. |
@@ -307,6 +309,64 @@ The file behind a File storage entry, where a path that does not exist yet is a 
 | `path` | `String` |  |
 | `state` | `String` |  |
 | `text` | `String` |  |
+
+### AppStore
+
+How an app follows the App Store, which then owns its compose file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `autoUpdate` | `Boolean` | Whether Deplo installs its updates by itself. |
+| `last` | [`AppStoreUpdate`](/api-reference/types/objects#appstoreupdate) | The last update, running or ended; null before the first. |
+| `next` | [`AppStoreNext`](/api-reference/types/objects#appstorenext) | Null when the app is up to date, or when `nextBlocked` says why none is on offer. |
+| `nextBlocked` | [`AppStoreNextBlocked`](/api-reference/types/enums#appstorenextblocked) |  |
+| `notCopied` | `[String!]` | The databases and server folders this app writes to that the copy made before an update leaves out: going back does not put them back, so such an app is never updated by itself. |
+| `release` | `Int` |  |
+| `templateSlug` | `String` |  |
+| `variantSlug` | `String` |  |
+| `version` | `String` |  |
+
+### AppStoreMatch
+
+A version in the App Store that an app runs unchanged.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `release` | `Int` |  |
+| `templateSlug` | `String` |  |
+| `variantSlug` | `String` |  |
+| `version` | `String` |  |
+
+### AppStoreNext
+
+The version updateStoreApp installs next.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `autoFrom` | `String` | From when Deplo may install it by itself, at night; null when it will not. |
+| `message` | `String` |  |
+| `needsYou` | `Boolean` | True when it is never installed by itself: `message` says what to know first. |
+| `publishedAt` | `String` |  |
+| `release` | `Int` |  |
+| `security` | `Boolean` | True when it fixes a flaw, or a version before it does that failed on this app and is passed over. |
+| `version` | `String` |  |
+
+### AppStoreUpdate
+
+One update of an app from the App Store.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `automatic` | `Boolean` |  |
+| `canGoBack` | `Boolean` | Whether goBackStoreApp can put back the version and the data of before this update. The copy is kept for 7 days. |
+| `error` | `String` |  |
+| `finishedAt` | `String` |  |
+| `fromVersion` | `String` |  |
+| `id` | `ID` |  |
+| `phase` | [`AppStoreUpdatePhase`](/api-reference/types/enums#appstoreupdatephase) |  |
+| `startedAt` | `String` |  |
+| `status` | [`AppStoreUpdateStatus`](/api-reference/types/enums#appstoreupdatestatus) |  |
+| `toVersion` | `String` |  |
 
 ### AppTransferDatabase
 
@@ -3320,11 +3380,13 @@ A deployable variant of an app in the App Store.
 | `category` | `String` |  |
 | `docsUrl` | `String` |  |
 | `inputs` | [`[StoreAppInput!]`](/api-reference/types/objects#storeappinput) | What createAppFromStore must be given in inputs. |
+| `managed` | `Boolean` | True when Deplo keeps an App made from it updated; its compose file is then the App Store's. |
 | `name` | `String` |  |
 | `shortDescription` | `String` |  |
 | `storeAppSlug` | `String` |  |
 | `variantName` | `String` |  |
 | `variantSlug` | `String` |  |
+| `version` | `String` | The version a new App gets; null when the App Store does not say. |
 
 ### StrandedExtension
 
@@ -3548,11 +3610,13 @@ A deployable variant of an app in the App Store.
 | `category` | `String` |  |
 | `docsUrl` | `String` |  |
 | `inputs` | [`[TemplateInput!]`](/api-reference/types/objects#templateinput) | What createAppFromTemplate must be given in inputs. |
+| `managed` | `Boolean` | True when Deplo keeps an App made from it updated; its compose file is then the App Store's. |
 | `name` | `String` |  |
 | `shortDescription` | `String` |  |
 | `templateSlug` | `String` |  |
 | `variantName` | `String` |  |
 | `variantSlug` | `String` |  |
+| `version` | `String` | The version a new App gets; null when the App Store does not say. |
 
 ### TwoFactorEnrolment
 

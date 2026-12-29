@@ -182,6 +182,7 @@ Create an app from a repository, an uploaded archive, a Docker image or a compos
 | `input.serverId` | `ID` |  |
 | `input.sharedVarIds` | `[ID!]` | Shared variables to link to the new app, so its FIRST deploy already carries them (ADR-0012: linking is the injection, and it is opt-in). |
 | `input.source` | [`DeploySource!`](/api-reference/types/enums#deploysource) | One of `COMPOSE`, `DOCKER_IMAGE`, `GIT`, `GITHUB`, `UPLOAD`. |
+| `input.store` | [`StoreReleaseInput`](/api-reference/types/inputs#storereleaseinput) | An App Store release. Its own compose is used, `compose` is ignored, and the app is kept updated. |
 
 ```graphql
 mutation {
@@ -221,7 +222,7 @@ query {
     name
     category
     docsUrl
-    shortDescription
+    managed
   }
 }
 ```
@@ -366,6 +367,98 @@ query {
     buildCommand
     startCommand
     defaultPort
+  }
+}
+```
+
+## App Store updates
+
+Deplo keeps some App Store apps updated: `App.store` says how one follows the App Store, and `updateAppSettings` with `storeAutoUpdate` turns the automatic updates on or off.
+
+### `updateStoreApp`
+
+Needs `deploy_apps`. Returns [`App`](/api-reference/types/objects#app).
+
+Update an app to the newest version in the App Store, one safe step at a time, each with a copy of its data first. Returns at once: follow `store.last`.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `id` | `ID!` |  |
+
+```graphql
+mutation {
+  updateStoreApp(id: "prj_9f1c2ab7d3e4f5a6") {
+    id
+    slug
+    name
+    status
+    productionUrl
+  }
+}
+```
+
+### `goBackStoreApp`
+
+Needs `restore_backups`. Returns [`App`](/api-reference/types/objects#app).
+
+Put back the version and the data an app had before its last update; what was written since is lost. Returns at once: follow `store.last`.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `id` | `ID!` |  |
+
+```graphql
+mutation {
+  goBackStoreApp(id: "prj_9f1c2ab7d3e4f5a6") {
+    id
+    slug
+    name
+    status
+    productionUrl
+  }
+}
+```
+
+### `customizeStoreApp`
+
+Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
+
+Take over an app from the App Store: its compose file becomes yours to change, and its updates stop.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `id` | `ID!` |  |
+
+```graphql
+mutation {
+  customizeStoreApp(id: "prj_9f1c2ab7d3e4f5a6") {
+    id
+    slug
+    name
+    status
+    productionUrl
+  }
+}
+```
+
+### `manageStoreApp`
+
+Needs `configure_apps`. Returns [`App`](/api-reference/types/objects#app).
+
+Let Deplo keep an app updated from the App Store. Refused unless `storeMatch` is set.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `id` | `ID!` |  |
+
+```graphql
+mutation {
+  manageStoreApp(id: "prj_9f1c2ab7d3e4f5a6") {
+    id
+    slug
+    name
+    status
+    productionUrl
   }
 }
 ```
