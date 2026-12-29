@@ -39,6 +39,8 @@ const CASES: [string, ...string[]][] = [
   ["upgrade", "/operations/update"],
   ["update stop", "/operations/update", "/troubleshooting/servers-and-agents#update-offers-an-older-version"],
   ["update offers an older version", "/troubleshooting/servers-and-agents#update-offers-an-older-version"],
+  ["update an app store app", "/guides/deploy/app-store"],
+  ["app store update failed", "/troubleshooting/deploys-and-builds#compose-and-the-app-store"],
   ["update rolled back", "/operations/update#if-an-update-did-not-take"],
   ["server left behind", "/troubleshooting/servers-and-agents#a-server-was-left-behind"],
   ["hasn't connected to deplo yet", "/troubleshooting/servers-and-agents#a-server-hasnt-connected-to-deplo-yet"],
