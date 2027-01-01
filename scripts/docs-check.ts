@@ -40,7 +40,8 @@ const filter = process.argv[2] ?? "";
 const translation = new RegExp(`\\.(${i18n.languages.join("|")})\\.mdx$`);
 let failed = 0;
 
-for await (const rel of new Glob("**/*.mdx").scan(ROOT)) {
+for await (const path of new Glob("**/*.mdx").scan(ROOT)) {
+  const rel = path.replaceAll("\\", "/");
   if (!rel.startsWith(filter)) continue;
   const src = await Bun.file(ROOT + rel).text();
   const body = prose(src);

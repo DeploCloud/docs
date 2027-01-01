@@ -12,6 +12,7 @@ import { isFallback, languageAlternates, source } from "@/lib/source";
 import { type Lang, localize, unlocalize } from "@/lib/i18n";
 import { translator } from "@/lib/messages";
 import { pageUrl } from "@/lib/base-path";
+import { markdownUrl } from "@/lib/get-llm-text";
 import { PageFeedback } from "@/components/page-feedback";
 import { ViewOptions } from "@/components/view-options";
 import { BetaChip } from "@/components/beta-chip";
@@ -27,7 +28,7 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
 
   const MDXContent = page.data.body;
   const path = unlocalize(page.url);
-  const markdownUrl = path === "/" ? localize(lang, "/index.mdx") : `${page.url}.mdx`;
+  const markdownPath = path === "/" ? localize(lang, "/index.mdx") : `${page.url}.mdx`;
   const isHome = path === "/";
   const isBeta = BETA_PAGES.has(path);
   const t = translator(lang);
@@ -52,9 +53,9 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
             </DocsDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <MarkdownCopyButton markdownUrl={markdownUrl} className={smallButton} />
+            <MarkdownCopyButton markdownUrl={markdownPath} className={smallButton} />
             <ViewOptions
-              markdownUrl={markdownUrl}
+              markdownUrl={markdownPath}
               githubUrl={`https://github.com/DeploCloud/docs/blob/main/content/docs/${page.path}`}
             />
           </div>
@@ -87,6 +88,7 @@ export async function generateMetadata(props: PageProps<"/[lang]/[[...slug]]">) 
     alternates: {
       canonical: pageUrl(isFallback(page) ? unlocalize(page.url) : page.url),
       languages: languageAlternates(page.slugs),
+      types: { "text/markdown": markdownUrl(page.url) },
     },
   };
 }

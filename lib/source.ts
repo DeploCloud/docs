@@ -9,7 +9,7 @@ import { htmlLang, i18n, unlocalize } from "@/lib/i18n";
 
 const docs = defineDocs({
   dir: "content/docs",
-  docs: { async: false, postprocess: { includeProcessedMarkdown: false } },
+  docs: { async: false, postprocess: { includeProcessedMarkdown: false, valueToExport: ["plainMarkdown"] } },
 });
 
 export const source = loader({

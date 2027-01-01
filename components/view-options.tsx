@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { usePathname } from "fumadocs-core/framework";
 import { ChevronDown, ExternalLinkIcon, TextIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "fumadocs-ui/components/ui/popover";
 import { smallButton } from "@/lib/button-styles";
 import { useTranslations } from "@fuma-translate/react";
+import { basePath, pageUrl } from "@/lib/base-path";
 
 /**
  * Same as fumadocs-ui's own ViewOptionsPopover, minus "Open in Scira AI" (not
@@ -20,12 +20,11 @@ export function ViewOptions({
   markdownUrl?: string;
   githubUrl?: string;
 } & React.ComponentProps<"button">) {
-  const pathname = usePathname();
   // fumadocs-ui's own keys, so its translations of these labels apply.
   const t = useTranslations({ note: "page actions" });
   const items = useMemo(() => {
-    const pageUrl = typeof window === "undefined" ? pathname : new URL(pathname, window.location.origin);
-    const q = t("Read {url}, I want to ask questions about it.", { variables: { url: String(pageUrl) } });
+    // The Markdown copy carries the details written for agents.
+    const q = t("Read {url}, I want to ask questions about it.", { variables: { url: pageUrl(markdownUrl ?? "") } });
     return [
       githubUrl && {
         title: t("Open in GitHub"),
@@ -39,7 +38,7 @@ export function ViewOptions({
       },
       markdownUrl && {
         title: t("View as Markdown"),
-        href: markdownUrl,
+        href: basePath + markdownUrl,
         icon: <TextIcon />,
       },
       {
@@ -73,7 +72,7 @@ export function ViewOptions({
         href: `https://cursor.com/link/prompt?${new URLSearchParams({ text: q })}`,
       },
     ].filter((v) => !!v);
-  }, [githubUrl, markdownUrl, pathname, t]);
+  }, [githubUrl, markdownUrl, t]);
 
   return (
     <Popover>

@@ -1,6 +1,6 @@
 import { defineConfig } from "fumadocs-mdx/config";
 import type { StructuredDataContent as Content } from "fumadocs-core/mdx-plugins";
-import { replaceSource, type Stringifier } from "fumadocs-core/mdx-plugins/stringifier";
+import { createStringifier, markdownTable, replaceSource, type Stringifier } from "fumadocs-core/mdx-plugins/stringifier";
 import type { Expression, ObjectExpression } from "estree";
 import type { Nodes, Root } from "mdast";
 import type { VFile } from "vfile";
@@ -24,8 +24,8 @@ const hasLink = (node: Nodes): boolean =>
 const literal = (value: Expression) =>
   value.type === "Literal" && typeof value.value === "string" ? value.value : undefined;
 
-// One search entry per <TypeTable> row: "**key** - type - description".
-function typeTableRows(node: Nodes): Content[] {
+// The rows of a <TypeTable>: [key, type, description].
+function typeTableCells(node: Nodes): string[][] {
   if (node.type !== "mdxJsxFlowElement") return [];
   const value = node.attributes.find((a) => a.type === "mdxJsxAttribute" && a.name === "type")?.value;
   const statement = typeof value === "object" ? value?.data?.estree?.body[0] : undefined;
@@ -40,10 +40,16 @@ function typeTableRows(node: Nodes): Content[] {
           : [],
       ),
     );
-    const content = [key && `**${key}**`, fields.get("type"), fields.get("description")].filter(Boolean).join(" - ");
-    return content ? [{ heading: undefined, content }] : [];
+    return key ? [[key, fields.get("type") ?? "", fields.get("description") ?? ""]] : [];
   });
 }
+
+// One search entry per row: "**key** - type - description".
+const typeTableRows = (node: Nodes): Content[] =>
+  typeTableCells(node).map(([key, ...rest]) => ({
+    heading: undefined,
+    content: [`**${key}**`, ...rest].filter(Boolean).join(" - "),
+  }));
 
 // Picks what each search block contributes; remark-structure then slices the rest from the source.
 function remarkSearch() {
@@ -75,11 +81,61 @@ function remarkSearch() {
   };
 }
 
+const PICTURES = ["Image", "PartsDiagram", "HierarchyDiagram"];
+
+const dedent = (text: string) => {
+  const lines = text.replace(/^\n+|\s+$/g, "").split("\n");
+  const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => line.search(/\S/)));
+  return lines.map((line) => line.slice(indent)).join("\n");
+};
+
+// What an agent reads at a page's .mdx address (lib/get-llm-text.ts): the same page with no JSX.
+function remarkPlainMarkdown() {
+  return (tree: Root, file: VFile) => {
+    const visit = (node: Nodes) => {
+      if ("children" in node) node.children.forEach(visit);
+      if (node.type === "mdxjsEsm" || node.type === "mdxFlowExpression") return replaceSource(file, node, "", "markdown");
+      if (node.type !== "mdxJsxFlowElement" && node.type !== "mdxJsxTextElement") return;
+      const attr = (name: string) => {
+        const value = node.attributes.find((a) => a.type === "mdxJsxAttribute" && a.name === name)?.value;
+        return typeof value === "string" ? value : (value?.value.match(/`\$\{basePath\}(.*)`/)?.[1] ?? "");
+      };
+      const set = (text: string | ((inner: string) => string)) =>
+        replaceSource(file, node, (s) => {
+          const out = typeof text === "string" ? text : text(dedent(s.inner(node)));
+          return node.type === "mdxJsxFlowElement" ? `\n${out}\n` : out;
+        }, "markdown");
+      const link = `[${attr("title")}](${attr("href")})`;
+      if (PICTURES.includes(node.name ?? "")) set("");
+      else if (node.name === "TypeTable")
+        set(markdownTable([["Name", "Type", "Description"], ...typeTableCells(node).map((row) => row.map((c) => c.replaceAll("|", "\\|")))]));
+      else if (node.name === "Callout")
+        set((inner) => [attr("title") && `**${attr("title")}**`, inner].filter(Boolean).join("\n\n").replace(/^|\n/g, "$&> "));
+      else if (node.name === "Tab") set((inner) => `**${attr("value")}**\n\n${inner}`);
+      else if (node.name === "Accordion") set((inner) => `**${attr("title")}**\n\n${inner}`);
+      else if (node.name === "Card" || node.name === "FeatureCard") set(`- ${link}: ${attr("description")}`);
+      else if (node.name === "HomePoint") set(`- **${attr("title")}**: ${attr("description")}`);
+      else if (node.name === "HomeHeading") set((inner) => [`## ${attr("title")}`, inner].filter(Boolean).join("\n\n"));
+      else if (node.name === "CtaCard") set((inner) => `**${attr("title")}**\n\n${inner}\n\n[${attr("cta")}](${attr("href")})`);
+      else if (node.name === "a") set((inner) => `[${inner}](${attr("href")})`);
+      else {
+        if (node.name === "Steps")
+          node.children.forEach((step, i) =>
+            replaceSource(file, step, (s) => `\n${dedent(s.inner(step)).replace(/^(#+ )?/, `$1${i + 1}. `)}\n`, "markdown"),
+          );
+        set((inner) => inner);
+      }
+    };
+    visit(tree);
+    file.data.plainMarkdown = createStringifier(file, "markdown").stringify(tree);
+  };
+}
+
 export default defineConfig({
   mdxOptions: {
     // deplo.build's code theme; `light` is never shown.
     rehypeCodeOptions: { themes: { light: "vitesse-black", dark: "vitesse-black" } },
-    remarkPlugins: [remarkSearch],
+    remarkPlugins: [remarkSearch, remarkPlainMarkdown],
     remarkStructureOptions: { types: BLOCK_TYPES },
   },
 });
