@@ -192,7 +192,8 @@ committed until the user asks for it explicitly.
   there). Every other page, its title and the footer stay black.
 - **Shapes:** pills for buttons (`lib/button-styles.ts`), search, tabs, chips and socials;
   `rounded-2xl` boxes with a 1px line, the `tile` class for a new one. `painted` gives the double
-  edge of a painted card. Steps are numbered 01, 02, 03; a callout has a coloured bar on its left.
+  edge of a painted card. Steps are numbered 01, 02, 03; a callout is a
+  rounded tint with no bar.
   No eyebrow above a title: a label goes next to it, as in `CtaCard`.
 - **The sidebar has no boxes and no icons:** search is a row, Docs and API Reference are two
   tabs (`SidebarTabs`). A page or `meta.json` takes no `icon`; the beta flask is the only one.
