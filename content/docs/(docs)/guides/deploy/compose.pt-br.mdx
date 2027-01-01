@@ -1,16 +1,16 @@
 ---
 title: Fazer deploy de um arquivo Compose
-description: Cole um docker-compose.yml e rode os serviços dele como uma App, com domínios, HTTPS, variáveis e backups.
+description: Cole um docker-compose.yml e rode os serviços dele como um App, com domínios, HTTPS, variáveis e backups.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Cole um `docker-compose.yml` para rodar vários contêineres como uma App. O Deplo adiciona os
-domínios, HTTPS, variáveis, armazenamento e backups.
+Cole um `docker-compose.yml` para rodar vários contêineres como um único App. O Deplo adiciona os
+domínios, o HTTPS, as variáveis, o armazenamento e os backups.
 
-O arquivo está no seu repositório? [Faça deploy do repositório](/guides/deploy/from-git) em vez
-disso: o Deplo lê o arquivo a cada deploy.
+O arquivo está no seu repositório? Então [faça deploy do repositório](/guides/deploy/from-git): o
+Deplo lê o arquivo a cada deploy.
 
 ## Fazer deploy de um arquivo Compose [#deploy-a-compose-file]
 
@@ -19,7 +19,7 @@ disso: o Deplo lê o arquivo a cada deploy.
 
 ### Escolha Compose [#pick-compose]
 
-**Adicionar -> App -> Compose**, depois **Avançar**.
+Clique em **Adicionar -> App -> Compose** e depois em **Avançar**.
 
 <Image
   src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
@@ -42,20 +42,20 @@ muda, o que precisa de uma permissão e o que ele recusa.
 
 ### Escolha o serviço que recebe o domínio [#pick-the-service-that-gets-the-domain]
 
-O Deplo marca um e o identifica como **Principal**: um serviço com porta do qual nenhum outro
-serviço depende, nunca um banco de dados. Marque qualquer outro serviço que precise do próprio endereço.
+O Deplo marca um serviço como **Principal**: um que tenha porta e do qual nenhum outro dependa, nunca um
+banco de dados. Marque também os outros serviços que precisem de um endereço próprio.
 
 </Step>
 <Step>
 
 ### Faça o deploy [#deploy]
 
-**Nome do App** vem do primeiro serviço, o servidor fica em **Avançado**. Clique em **Deploy**.
+O **Nome do App** vem do primeiro serviço, e o servidor fica em **Avançado**. Clique em **Fazer deploy**.
 
 </Step>
 </Steps>
 
-Edite o arquivo depois em **Configurações -> Deploys**.
+Para editar o arquivo depois, vá em **Configurações -> Deploys**.
 
 ## O que o Deplo muda ou recusa [#what-deplo-changes-or-refuses]
 
@@ -63,28 +63,29 @@ Edite o arquivo depois em **Configurações -> Deploys**.
 | --- | --- |
 | `ports:` | Exige **Publicar portas** |
 | `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` e outras chaves no nível do servidor | Exige **Vincular pastas do servidor** |
-| Um caminho no servidor, como `/srv/data` ou `../data`, ou um volume `external` | Exige **Vincular pastas do servidor**. Um caminho `./data` é a pasta da própria App, e é livre |
-| Labels `traefik.*` | Exige **Configurar o Traefik**. Os domínios são roteados sem elas |
-| `include:`, `extends:` de outro arquivo, `label_file:` | Recusado. Cole o que eles trazem |
-| Um nome de serviço que outra App ou banco de dados do Environment usa, como `db` | **Nomes já em uso**: **Renomear e fazer deploy** o renomeia |
+| Um caminho no servidor, como `/srv/data` ou `../data`, ou um volume `external` | Exige **Vincular pastas do servidor**. Um caminho como `./data` é uma pasta do próprio App e não exige permissão |
+| Labels `traefik.*` | Exige **Configurar o Traefik**. Os domínios funcionam sem elas |
+| `include:`, `extends:` de outro arquivo, `label_file:` | Recusado. Cole no arquivo o conteúdo que eles incluem |
+| Um nome de serviço já usado por outro App ou banco de dados do Environment, como `db` | Aparece **Nomes já em uso**: clique em **Renomear e fazer deploy** para trocar o nome |
 | `container_name:`, `version:` | Removido |
 
-Um administrador da instância concede as três permissões em **Configurações -> Usuários**. Veja
+Um administrador da instância concede essas três permissões em **Configurações -> Usuários**. Veja
 [Permissões](/reference/capabilities).
 
-**Um arquivo Compose no seu repositório** é mais restrito: `ports:` não são abertas, as chaves que
-precisam de uma permissão são recusadas e só as labels `traefik.*` de middleware são mantidas.
+**Para um arquivo Compose no seu repositório**, as regras são mais rígidas: as portas de `ports:` não são
+abertas, as chaves que precisam de uma permissão são recusadas e só as labels `traefik.*` de middleware
+são mantidas.
 
-## Como uma App Compose é diferente [#how-a-compose-app-differs]
+## O que muda em um App Compose [#how-a-compose-app-differs]
 
-- **Cada domínio indica um serviço.** Mude isso em **Domínios**.
-- **Sem rollback.** Para voltar, edite o arquivo e clique em **Fazer deploy de novo**.
-- **Fazer deploy de novo baixa todas as imagens outra vez**, então um stack em `:latest` se atualiza.
-- **Armazenamento e cron jobs indicam um serviço.**
+- **Cada domínio aponta para um serviço.** Mude isso em **Domínios**.
+- **Não há rollback.** Para voltar atrás, edite o arquivo e clique em **Fazer deploy de novo**.
+- **Fazer deploy de novo baixa todas as imagens outra vez**, então uma stack em `:latest` é atualizada.
+- **No armazenamento e nos cron jobs, você escolhe o serviço.**
 
 <Image
   src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
-  alt="Configurações -> Deploys de uma App Compose em execução, com 'Ver o compose completo'"
+  alt="Configurações -> Deploys de um App Compose em execução, com 'Ver o Compose completo'"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -92,8 +93,8 @@ precisam de uma permissão são recusadas e só as labels `traefik.*` de middlew
 
 ## Bom saber [#good-to-know]
 
-- **Dois serviços em um hostname**, como uma UI em `/` e a API dela em `/api`: em **Domínios**,
-  adicione uma segunda linha com o mesmo hostname e um **Caminho** `/api`.
+- **Dois serviços no mesmo nome de host**, como uma interface em `/` e a API dela em `/api`: em **Domínios**,
+  adicione uma segunda linha com o mesmo nome de host e o **Caminho** `/api`.
 - **Opções extras do Compose**, em **Configurações -> Avançado**, adiciona opções como `--wait` ao
   `docker compose up`. `-p`, `-f`, `--env-file` e `--project-directory` são recusadas.
 

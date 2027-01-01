@@ -6,18 +6,18 @@ description: Faça deploy a cada push, a cada tag nova ou a partir da CI com um 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Um deploy pode começar sem que ninguém clique. O que o inicia depende da origem:
+Um deploy pode começar sem que ninguém clique em nada. O que o inicia depende da origem:
 
 | Origem | O que inicia um deploy |
 | --- | --- |
 | GitHub, GitLab, Bitbucket ou Gitea, conectado ao Deplo | Um push ou uma tag nova |
-| Uma URL Git simples, um upload, uma imagem Docker, uma App Compose colada | Uma chamada ao [deploy hook](#deploy-from-ci-with-a-deploy-hook), a partir da CI ou de um script |
+| Uma URL Git simples, um envio de arquivo, uma imagem Docker, um App Compose colado | Uma chamada ao [deploy hook](#deploy-from-ci-with-a-deploy-hook), a partir da CI ou de um script |
 
 ## Deploy a cada push [#deploy-on-push]
 
 <Image
   src={`${basePath}/screenshots/automatic-deployments/01-branch-and-source.png`}
-  alt="O repositório e a branch de produção que definem o que um push leva para o deploy"
+  alt="O repositório e o branch de produção, que definem de que um push faz deploy"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -26,9 +26,9 @@ Um deploy pode começar sem que ninguém clique. O que o inicia depende da orige
 <Steps>
 <Step>
 
-### Ative [#turn-it-on]
+### Ative o deploy a cada push [#turn-it-on]
 
-**Configurações -> Deploys**, card **Versões**: ative **Deploy a cada push**. A mudança é salva
+Em **Configurações -> Deploys**, no card **Versões**, ative **Deploy a cada push**. A mudança é salva
 na hora.
 
 </Step>
@@ -36,27 +36,28 @@ na hora.
 
 ### Escolha o gatilho [#pick-the-trigger]
 
-Abra o painel **Gatilho**. **Gatilho do deploy** é:
+Abra o painel **Gatilho**. Em **Gatilho do deploy**, escolha:
 
-- **A cada push no branch** (padrão): a branch do card **Origem**.
-- **A cada tag nova**: toda tag nova, qualquer que seja a branch.
+- **A cada push no branch** (padrão): o branch do card **Origem**.
+- **A cada tag nova**: toda tag nova, qualquer que seja o branch.
 
-**Incluir submódulos** também clona os submódulos do repositório. **Salvar** na barra inferior.
+**Incluir submódulos** também clona os submódulos do repositório. Clique em **Salvar**, na barra inferior.
 
 </Step>
 </Steps>
 
 ## Caminhos observados [#watch-paths]
 
-Para um monorepo: cada App só faz deploy quando o próprio código muda. No painel **Gatilho**,
-preencha **Caminhos observados (opcional)** com um glob por linha:
+Em um monorepo, servem para que cada App só tenha um novo deploy quando o código dele muda. No painel
+**Gatilho**, preencha **Caminhos observados (opcional)** com um glob por linha:
 
 ```
 apps/web/**
 packages/ui/**
 ```
 
-Um push só faz deploy se alterou um arquivo correspondente. Vazio, qualquer mudança faz deploy.
+Um push só faz deploy se alterar um arquivo que corresponda a um dos caminhos. Com o campo vazio,
+qualquer mudança faz deploy.
 
 ## Deploy a partir da CI com um deploy hook [#deploy-from-ci-with-a-deploy-hook]
 
@@ -65,12 +66,12 @@ Um push só faz deploy se alterou um arquivo correspondente. Vazio, qualquer mud
 
 ### Copie a URL [#copy-the-url]
 
-**Configurações -> Avançado**, card **Build e gatilhos**, depois **Copiar URL do deploy hook**. Vem
-ativado por padrão em toda App que não faz deploy de um repositório conectado.
+Em **Configurações -> Avançado**, no card **Build e gatilhos**, clique em **Copiar URL do deploy hook**.
+O hook já vem ativado em todo App que não faz deploy de um repositório conectado.
 
 <Image
   src={`${basePath}/screenshots/automatic-deployments/02-deploy-hook.png`}
-  alt="A URL do deploy hook com o controle para gerar uma nova"
+  alt="A URL do deploy hook com o botão para gerar uma nova"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -82,7 +83,7 @@ ativado por padrão em toda App que não faz deploy de um repositório conectado
 ### Crie um token [#create-a-token]
 
 Crie um [token de API](/guides/integrations/api-tokens) a partir do modelo **Deploy hook e CI**. A
-URL sozinha não faz deploy de nada.
+URL sozinha não faz nenhum deploy.
 
 </Step>
 <Step>
@@ -100,16 +101,16 @@ curl -X POST \
 </Step>
 </Steps>
 
-| O hook responde | Significa |
+| Resposta do hook | O que significa |
 | --- | --- |
 | `401` ou `403` | O token está errado, expirou ou não pode fazer deploy, ou o hook está desativado |
 | `404` | Uma nova URL foi gerada, ou o token pertence a outra equipe |
 
-**Gerar nova URL do deploy hook** invalida a URL antiga na hora. A chave ao lado desativa o hook.
+**Gerar nova URL do deploy hook** invalida a URL antiga na hora. O interruptor ao lado desativa o hook.
 
 ## Bom saber [#good-to-know]
 
-- **Fazer deploy de novo à mão ignora o gatilho e os caminhos observados.**
-- **Duas Apps podem observar um repositório**, em branches ou caminhos diferentes: uma configuração normal de staging.
+- **Um novo deploy feito manualmente ignora o gatilho e os caminhos observados.**
+- **Dois Apps podem observar o mesmo repositório**, em branches ou caminhos diferentes: é comum em um ambiente de staging.
 
 Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).
