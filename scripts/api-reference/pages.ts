@@ -889,7 +889,7 @@ The sign-in mutations are public. They set the session cookie the browser sends 
         ops: [m("login"), m("verifyTwoFactorLogin"), m("passkeyChallenge"), m("verifyPasskeyLogin"), m("logout")],
       },
       { title: "Signed-in devices", ops: [q("mySessions"), m("revokeSession"), m("revokeOtherSessions")] },
-      { title: "Profile", ops: [m("updateProfile"), m("updateEmail"), m("changePassword"), m("updateMyAvatar"), m("setMyLocale")] },
+      { title: "Profile", ops: [m("updateProfile"), m("updateEmail"), m("changePassword"), m("updateMyAvatar"), m("setMyLocale"), m("markV1NewsSeen")] },
       {
         title: "Two-factor authentication",
         ops: [m("startTwoFactorEnrolment"), m("confirmTwoFactorEnrolment"), m("regenerateRecoveryCodes"), m("disableTwoFactor")],
@@ -1507,8 +1507,8 @@ The panel publishes itself through its host's proxy, so the address it answers o
       { title: "Beta features", ops: [q("betaFeatures"), m("setBetaFeature")] },
       {
         title: "Extensions",
-        intro: `In Beta, behind the \`extensions\` beta feature. A package is staged with \`POST /api/extensions/packages\` first, then installed or updated from its staged id.`,
-        ops: [q("extensions"), m("installExtension"), m("updateExtension"), m("setExtensionSettings"), m("resumeExtension"), m("uninstallExtension"), q("removedExtensionData"), m("deleteRemovedExtensionData")],
+        intro: `In Beta, behind the \`extensions\` beta feature. A package is staged with \`POST /api/extensions/packages\` first, then installed or updated from its staged id. A hosting Deplo downloads its own extension and updates it at night; \`updateHostingExtension\` does it now.`,
+        ops: [q("extensions"), m("installExtension"), m("updateExtension"), m("updateHostingExtension"), m("setExtensionSettings"), m("resumeExtension"), m("uninstallExtension"), q("removedExtensionData"), m("deleteRemovedExtensionData")],
       },
       {
         title: "Moving Deplo to another machine",
