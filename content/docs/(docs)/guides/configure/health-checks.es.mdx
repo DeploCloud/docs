@@ -1,98 +1,63 @@
 ---
 title: Comprobaciones de estado y reinicios automáticos
-description: Comprueba que una App responde de verdad y deja que Deplo la reinicie cuando deja de hacerlo.
+description: Haz que Deplo compruebe que tu App responde y la reinicie cuando deja de hacerlo.
 ---
 
-Deplo comprueba si cada App con un dominio sigue respondiendo, y la reinicia si no responde.
-Está activado por defecto.
+Deplo ya comprueba cada App con dominio, y la reinicia cuando deja de responder. Esta página solo te
+hace falta para cambiar eso.
 
-## Define tu propia comprobación de estado [#set-your-own-health-check]
-
-Con tu propia comprobación decides qué significa "responder". Está disponible en las Apps de una sola imagen.
+## Configura tu propia comprobación de estado [#set-your-own-health-check]
 
 <Steps>
 <Step>
 
-### Actívalo [#turn-it-on]
+### Actívala [#turn-it-on]
 
-Abre la App, ve a **Configuración -> Avanzado** y activa **Comprobación de estado**.
+Abre la App, luego **Configuración -> Avanzado**, y activa **Comprobación de estado**.
+
+<Screenshot src="health-checks/01-health-check" alt="Configuración, Avanzado con Comprobación de estado activada: Solicitud HTTP, su ruta y los tiempos" />
 
 </Step>
 <Step>
 
 ### Elige la comprobación [#pick-the-check]
 
-- **Solicitud HTTP**: una **Ruta**, como `/healthz`. Con cualquier código HTTP inferior a 400, la App está en
-  buen estado. Escribe un **Puerto** solo si la comprobación responde en uno distinto al de la App.
-- **Comando**: una línea de shell que termina con código 0 cuando todo va bien, como `pg_isready -U app`.
+- **Solicitud HTTP**: escribe una **Ruta** de tu App, como `/healthz`. La comprobación pasa cuando
+  esa página se abre sin errores.
+- **Comando**: para una App sin páginas web. Escribe un comando que falle cuando la App esté rota,
+  como `pg_isready -U app`.
 
 </Step>
 <Step>
 
-### Define los tiempos y guarda [#set-the-timings-then-save]
+### Guarda y vuelve a hacer deploy [#save-and-redeploy]
 
-| Campo | Qué significa | Por defecto |
-| --- | --- | --- |
-| **Intervalo** | Segundos entre comprobaciones | 30 |
-| **Tiempo límite** | Segundos que puede durar una comprobación. Debe ser menor que el intervalo | 5 |
-| **Reintentos** | Fallos seguidos para que la App pase a **Con problemas** | 3 |
-| **Periodo de arranque** | Segundos de margen mientras la App se inicia | 10 |
-
-Haz clic en **Guardar**. La comprobación empieza con el siguiente deploy.
+Haz clic en **Guardar** en la barra de abajo y luego en **Volver a hacer deploy**. Pasa el cursor
+por el punto junto al nombre de la App: dice **En línea**, o **Con problemas** si la comprobación
+falla.
 
 </Step>
 </Steps>
 
-## Qué se comprueba [#what-gets-checked]
-
-| La App tiene | Qué comprueba Deplo | Se reinicia tras |
-| --- | --- | --- |
-| Un dominio, sin comprobación propia | `GET /` cada 30 segundos. Sirve cualquier respuesta, también un `404` | 3 fallos seguidos |
-| Su propia comprobación de estado | Tu comprobación | Tantos fallos seguidos como indique **Reintentos** |
-| Ni dominio ni comprobación | Nada | Solo se reinicia si se cierra por un error |
-
-Si tienes un worker sin dominio, ponle una comprobación **Comando** para que se reinicie cuando se quede bloqueado.
-
-## Lee el resultado [#reading-the-result]
-
-El estado aparece en la etiqueta de la App, en el Resumen y en
-[Monitoreo](/guides/observability/monitoring).
-
-- **En buen estado**: la última comprobación tuvo respuesta.
-- **Con problemas**: está en ejecución, pero falló demasiadas comprobaciones seguidas.
-- **Iniciando**: está dentro del periodo de arranque.
-
-<Callout type="warn" title="Error no es lo mismo que Con problemas">
-**Error** significa que el último deploy falló. Una App puede mostrar Error y estar en buen estado a la
-vez, porque la versión anterior sigue en línea.
+<Callout type="warn" title="Una comprobación de tipo Comando mal escrita deja tu sitio sin conexión">
+Mientras falla una comprobación de tipo **Comando**, los visitantes no pueden abrir la App. Lo mismo pasa
+con un `healthcheck:` en un archivo compose. Con **Solicitud HTTP** no pasa nunca.
 </Callout>
 
-## Reinicios automáticos [#automatic-restarts]
+## Desactiva los reinicios automáticos [#automatic-restarts]
 
-Deplo reinicia una App que falla o deja de responder, hasta que queda claro que no sirve de nada:
+En **Configuración -> Avanzado**, desactiva uno de estos y haz clic en **Guardar**:
 
-| La App | Deplo deja de intentarlo tras | Después |
-| --- | --- | --- |
-| Está en ejecución pero no responde | 5 reinicios en 30 minutos | La App sigue en ejecución y muestra **No responde · reinicios en pausa** |
-| Falla | 10 reinicios en 30 minutos | La App se detiene. **Logs** muestra **Detenida**, con un botón **Iniciar** |
+| Interruptor | Qué hace cuando está activado |
+| --- | --- |
+| **Reiniciar cuando deja de responder** | Reinicia la App cuando la comprobación falla 3 veces seguidas |
+| **Protección contra reinicios en bucle** | Detiene la App cuando se cae 10 veces en 30 minutos |
 
-Los reinicios en pausa se reanudan tras tu siguiente deploy, un reinicio manual o 30 minutos sin
-comprobaciones fallidas. Un deploy también pone a cero la cuenta de fallos.
+## Si no funciona [#if-it-does-not-work]
 
-Recibes las alertas **La App dejó de responder** en el primer reinicio, **La App sigue sin responder**
-cuando los reinicios se pausan, y **La App no deja de reiniciarse** cuando Deplo detiene una App que falla.
-La [Actividad](/guides/team/activity) registra cada reinicio por falta de respuesta y cada detención.
-
-Los dos interruptores están en **Configuración -> Avanzado** de la App:
-
-- **Reiniciar cuando deja de responder**: desactívalo si es normal que la App tarde en responder.
-  Se aplica a partir del siguiente deploy.
-- **Protección contra reinicios en bucle**, también en las bases de datos: desactívala para que
-  un contenedor que falla se siga reiniciando. Se aplica al momento.
-
-## A tener en cuenta [#good-to-know]
-
-- **Una App con problemas sigue recibiendo tráfico.** Las comprobaciones nunca cambian el enrutamiento.
-- **Cada réplica se comprueba por separado.** Si una se bloquea, se reinicia mientras las demás siguen respondiendo.
-
-¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).
+| Ves | Haz esto |
+| --- | --- |
+| **Con problemas**, pero la App funciona | La **Ruta** se abre con un error. Usa una que funcione |
+| **No responde · reinicios en pausa** | Reiniciarla no sirvió. Lee los **Logs**, corrige la App y vuelve a hacer deploy |
+| **Detenida** en los **Logs** | Se caía una y otra vez. Lee las últimas líneas, corrige el error y haz clic en **Iniciar** |
+| La App se reinicia antes de terminar de arrancar | Activa **Comprobación de estado** y sube **Periodo de arranque**, en segundos |

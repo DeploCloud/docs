@@ -1,94 +1,70 @@
 ---
 title: Persistent storage
-description: Keep uploads, data and config files across deploys with a volume, a file or a server folder.
+description: Keep your app's uploads, data and config files when it redeploys.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-A container starts empty on every deploy. To keep uploads or data, mount storage in the app's
-**Settings -> Storage**.
-
-| Kind | Use it for |
-| --- | --- |
-| **Volume** | Uploads and data. The usual choice |
-| **File** | A config file you write in the browser, up to 1 MB |
-| **Bind** | A folder that already exists on the server. Needs **Bind server folders** from an instance admin |
+Without storage, everything your app writes is lost on its next deploy.
 
 ## Add storage
 
 <Steps>
 <Step>
 
-### Pick the kind
+### Pick Volume
 
-**Settings -> Storage -> Add storage**, then **Volume**, **File** or **Bind**.
+Open the app, then **Settings -> Storage**, and click **Volume**. If the app already has storage,
+click **Add storage** first.
 
-<Image
-  src={`${basePath}/screenshots/persistent-storage/02-add-storage.png`}
-  alt="Settings -> Storage of a built app with nothing mounted yet, where a volume, a file or a server folder is added"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Screenshot src="storage/01-add-storage" alt="Settings, Storage of an app with no storage yet: pick Volume, File or Bind" />
 
 </Step>
 <Step>
 
-### Fill in the source
+### Name it [#fill-in-the-source]
 
-- **Volume:** a **Name**, like `uploads`.
-- **File:** a **Path in Files**, like `config.toml`, then its content.
-- **Bind:** the **Path on the server**, like `/srv/media`.
+Type a **Name**, like `uploads`.
 
 </Step>
 <Step>
 
 ### Set the path inside the app
 
-For an app Deplo builds, `uploads` is enough: it lands in `/app/uploads`. For a Docker image or a
-Compose service, type the full path, like `/var/lib/app`.
-
-In a Compose app, **Which service uses this data?** picks the service.
+Type the folder your app writes to, like `/app/uploads`. When you deploy an image, its page says
+which folder that is, like `/var/lib/postgresql/data`.
 
 </Step>
 <Step>
 
-### Save
+### Save and redeploy
 
-Click **Save**. The storage is mounted on the next deploy.
+Click **Save** in the bar at the bottom, then **Redeploy**. From now on that folder survives every
+deploy.
 
 </Step>
 </Steps>
 
-Tick **Let the app read but not change it (ro)** for a read-only mount.
+Two other kinds:
+
+| Pick | For |
+| --- | --- |
+| **File** | A config file you write in the browser |
+| **Bind** | A folder that is already on the server |
 
 ## Rows you did not add
 
-- **From docker-compose.yml:** what your compose file mounts. Change it in the compose file.
-- **Declared by the image** or **Unnamed in the compose file:** a folder where the image keeps
-  data, like `/var/lib/postgresql/data`. Deplo keeps it as a Volume so it survives a deploy.
-
-<Image
-  src={`${basePath}/screenshots/persistent-storage/01-app-storage.png`}
-  alt="Settings -> Storage of a Compose app: the mounts its own compose file declares"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+They come with your image or your compose file, and their data is kept too.
 
 ## What deleting the app removes
 
-| Kind | When you delete the app |
+<Callout type="warn">
+Deleting the app erases its **Volume** and **File** storage, and its backups. A **Bind** folder
+stays on the server.
+</Callout>
+
+## If it does not work [#if-it-does-not-work]
+
+| You see | Do this |
 | --- | --- |
-| **Volume** | Erased |
-| **File** | Erased |
-| **Bind** | Left on the server. Remove the folder yourself |
-
-## Good to know
-
-- **A deploy never deletes data.** Removing a row stops mounting it; the data stays.
-- **An app backup includes its Volumes, Files and Compose folders** like `./data`, not a Bind. See [Backups](/guides/data/backups-and-restore).
-- **For a database, create a [managed database](/guides/data/databases)**, not a Volume.
-
-Something wrong? See [Data, storage and backups](/troubleshooting/databases-and-backups).
+| Your files are still gone after a deploy | The path is not the folder the app writes to. Correct it, save and redeploy |
+| `permission denied` in the logs | The app may not write in that folder. In your `Dockerfile`, create it and give it to the app's user |
+| **Needs permission** on **Bind** | Ask an instance admin to turn on **Bind server folders** for you in **Settings -> Users**, under **Server access** |

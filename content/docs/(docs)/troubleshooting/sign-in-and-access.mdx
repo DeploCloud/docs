@@ -1,118 +1,52 @@
 ---
 title: Sign-in and access
-description: Fix sign-in, two-factor, passkey, permission, API token and AI agent problems.
+description: Get back in when you cannot sign in, or when something is missing for you.
 ---
-
-Find the message you see. Account fixes need an instance admin in **Settings -> Users**, or the
-commands in [Recovery](/operations/recovery) when no admin can sign in.
 
 ## You cannot sign in
 
-| What you see | What to do |
+| You see | Do this |
 | --- | --- |
-| `Invalid email or password` | The field takes your email or your username. Check for a space copied with the password |
+| `Invalid email or password` | You can type your email or your username. Check for a space copied with the password |
+| You forgot the password | An instance admin sets a new one in **Settings -> Users -> Manage user** |
+| `Invalid code` | Set the phone's clock to automatic and use the next code |
+| You lost the phone with the codes | Use a recovery code. None left? An instance admin clicks **Reset two-factor** in **Settings -> Users -> Manage user** |
+| `Too many attempts. Try again in 42s.` | Wait for the countdown, then try once |
 | `This account has been suspended` | An instance admin clicks **Reactivate account** in **Settings -> Users** |
-| `Too many attempts. Try again in 42s.` | Wait for the countdown. More wrong passwords on one account make it longer, up to an hour |
-| Password forgotten | An instance admin resets it with **Manage user**. The only admin: [Reset a password](/operations/recovery#reset-a-password) |
-| `That code is not valid` | Set the phone's clock to automatic, then use the next code |
-| Authenticator and recovery codes lost | An instance admin resets your two-factor with **Manage user** |
-| The page does not open | Try the backup address, like `https://deplo-cb00710a.deplo.site`. See [Domains and TLS](/troubleshooting/domains-and-tls) |
+| The page does not open | Try the other address of the panel, like `https://deplo-cb00710a.deplo.site`. To fix it, see [Recovery](/operations/recovery) |
 
-## You are the owner and locked out
+## You are the only admin [#you-are-the-owner-and-locked-out]
 
-No other admin can reset the instance owner. Restore it from the machine Deplo runs on: see
-[Restore ownership or access](/operations/recovery#restore-ownership-or-access).
+Run these as root on the machine Deplo runs on. Write your username instead of `ada`.
 
-## Two-factor authentication required
+- **You forgot the password:**
 
-The team, or your role in it, requires a second factor and your account has none. The team stays
-locked, in the panel and through your API tokens. Pick one:
+  ```bash
+  deplo recover password ada
+  ```
 
-- **Turn on two-factor authentication**, on the lock screen.
-- **Add a passkey**: it counts too. Already have one? Sign out and sign back in with it.
-- **Switch to a team** that does not require it.
+- **You lost your codes, and somebody else has an account:** make them the owner. They then click **Reset two-factor**
+  on your account, in **Settings -> Users -> Manage user**.
 
-**Turn off** for two-factor is greyed out for the same reason. Add a passkey first, or leave it on.
+  ```bash
+  deplo recover owner marco
+  ```
 
-## Passkeys stopped working
+More commands: [Recovery](/operations/recovery).
 
-The panel moved to another address, and **Settings -> Security** marks the passkey **Not usable
-here**. Sign in with your password, remove it, and add a new one.
+## Your team asks for two-factor
 
-## A password is refused
+The team stays locked until you add one. Do one of these:
 
-`This password has appeared in a data breach. Choose a different one.` Pick another. The rules are in
-[Your account](/guides/team/account-security#change-your-password).
+- Click **Turn on two-factor authentication** and follow the steps.
+- You have a passkey? Sign out, then sign in with it.
+- Switch to a team that does not ask for it.
 
-## A button is missing or greyed out
+## Something is missing for you
 
-| What you see | Why |
+| You see | Do this |
 | --- | --- |
-| A button or a tab is missing | Your role does not include that permission. A team admin adds it |
-| **No access to logs** | Your role lacks **View logs** |
-| **Outside your access** | Your role reaches only part of the team. That page needs all of it |
-| No **Servers**, **Users** or **Platform** in Settings | Instance admins only |
-| No **Console**, **Cron jobs** or previews | The feature is off in the app's settings |
-| A permission is greyed out on a role | The role is limited to part of the team, and that permission works only team-wide |
-
-Three permissions belong to the account, not the team: **Publish ports**, **Bind server folders** and
-**Configure Traefik**. An instance admin grants them in **Settings -> Users -> Manage user ->
-Permissions**.
-
-## Somebody sees more, or less, than their role
-
-- **A folder share** replaces their role inside that folder. Their member page shows **More than
-  role** or **Less than role**.
-- **An app vanished from their Overview:** it moved into a folder, and folders are private. Share it.
-- **They see nothing at all:** the team requires two-factor and they have none, or their role
-  reaches almost nothing.
-
-Somebody left the company? See [Remove a member](/guides/team/members#remove-a-member).
-
-## Saving a role or adding a member fails
-
-| What you see | What to do |
-| --- | --- |
-| `You can only give a role permissions you hold yourself` | Untick what you do not hold, or ask someone who holds it |
-| **Add member** finds nobody | They have no account yet. An instance admin uses **Create a new user** |
-| A registration link is used or expired | It works once, for 24 hours. Create a new one |
-
-## A deploy is refused: whoever saved it no longer has permission
-
-`shop's compose gives access to the server, and whoever saved it no longer has permission to let an app do that.`
-An instance admin gives **Bind server folders** back, or someone who has it saves the compose
-again. Custom Traefik labels work the same way, with **Configure Traefik**.
-
-## Connecting a Git host is refused
-
-`Address must not point at a private or internal address`: only an instance admin can tick **This
-git server is on my own network**.
-
-## An API token returns 401 or 403
-
-| What you see | What to do |
-| --- | --- |
-| `401` | The token is missing, revoked or expired. Reroll an expired one in **Settings -> API tokens**, or create a new one |
-| `403` | The token lacks that permission, or you lost it. Edit the token, or ask a team admin |
-| `403` on every call in one team | You lack **Use API tokens** there, or the team requires two-factor and you have none |
-| `403` on a team-wide action | The token is scoped to a project, a folder or an app. Scope it to the whole team |
-| It runs in the wrong team | Name the team: `X-Deplo-Team: acme` |
-| Refused for a password, two-factor, passkeys or team ownership | Do it in the panel, signed in |
-| **Reroll token** is refused on an **Instance admin** token | Only a current instance admin can reroll it |
-| A Claude or ChatGPT token has no **Reroll token** | Disconnect the client and connect it again |
-
-## An AI agent is refused
-
-| What you see | What to do |
-| --- | --- |
-| `The team "Acme" has turned off MCP access` | Turn on **Allow AI agents** in the team's **Settings -> General** |
-| `You may not connect AI agents to the team "Acme"` | A team admin adds **Connect AI agents** to your role |
-| `That API token is not valid` | It expired or was revoked. Connect the agent again in **Settings -> AI agents** |
-| Every call refused | Its token lacks the permission, or the team requires two-factor and you have none |
-| The agent cannot reach `https://deplo.example.com/api/mcp` | The panel must be reachable from where the agent runs, and on HTTPS for Claude and ChatGPT on the web |
-| The connect step waits, then shows **Check again** | Start the agent or ask it to list its tools, then click **Check again** |
-
-## Secrets are unreadable after restoring Deplo
-
-The database was restored with another `DEPLO_SECRET`. Put the old secret back first, then restore
-again: see [Recovery](/operations/recovery#your-deplo-machine-is-gone).
+| A button or a page is missing | Your role does not have that permission. Ask a team admin for it: [Permissions](/reference/capabilities) |
+| **Outside your access** | Your role reaches only part of the team. Ask for the whole team |
+| An app vanished | It moved into a folder that is not shared with you. Ask for [Share folder](/guides/team/roles#share-a-folder) |
+| No **Servers**, **Users** or **Platform** in **Settings** | They are for instance admins only |

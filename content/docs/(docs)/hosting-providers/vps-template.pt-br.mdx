@@ -1,30 +1,27 @@
 ---
-title: Oferecer o Deplo aos seus clientes
-description: Ofereça o Deplo como um modelo de VPS que se instala sozinho no primeiro boot, já com a conta do cliente criada.
+title: Ofereça o Deplo aos seus clientes
+description: Venda servidores que instalam o Deplo sozinhos, com a conta do cliente já dentro.
 ---
 
-A configuração que recomendamos a todo provedor de hospedagem: uma imagem limpa, um comando no
-primeiro boot e um endereço que você consegue prever. O cliente entra com o e-mail e a senha que
-recebe no seu e-mail de boas-vindas.
+O servidor instala o Deplo na primeira vez que liga. O cliente entra com o e-mail e a senha que você envia.
 
-## Montar o modelo [#build-the-template]
+## Prepare o modelo [#build-the-template]
 
 <Steps>
 <Step>
 
-### Comece de uma imagem limpa [#start-from-a-clean-image]
+### Comece com uma imagem limpa [#start-from-a-clean-image]
 
-Uma imagem mínima que atenda aos [requisitos do servidor](/reference/server-requirements).
+Use uma imagem pequena que atenda aos [requisitos do servidor](/reference/server-requirements). Não instale o
+Deplo na imagem.
 
 </Step>
 <Step>
 
-### Execute o instalador no primeiro boot [#run-the-installer-on-first-boot]
+### Execute o instalador na primeira inicialização [#run-the-installer-at-the-first-start]
 
-Inclua o instalador no seu provisionamento, logo depois da instalação do sistema operacional:
-
-<Tabs groupId="provisioning" persist items={['Using cloud-init', 'Provisioning script']}>
-<Tab value="Using cloud-init">
+<Tabs groupId="provisioning" persist items={['cloud-init', 'Script']}>
+<Tab value="cloud-init">
 
 ```yaml
 #cloud-config
@@ -33,7 +30,7 @@ runcmd:
 ```
 
 </Tab>
-<Tab value="Provisioning script">
+<Tab value="Script">
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash -s -- \
@@ -43,37 +40,19 @@ curl -fsSL https://deplo.build/install.sh | bash -s -- \
 </Tab>
 </Tabs>
 
-- **`--owner-email`**: o do cliente, tirado do pedido.
-- **`--owner-password`**: uma senha temporária, com pelo menos 8 caracteres, nova a cada pedido.
-  O seu sistema de faturamento (o WHMCS, por exemplo) já gera uma. No primeiro login, o Deplo exige
-  que o cliente a troque.
-- **`--domain panel.customer-domain.com`** (opcional): o painel já começa no domínio do próprio
-  cliente, com HTTPS. O DNS do domínio precisa apontar para a VM.
-
-A versão para cloud-init funciona em qualquer painel que aceite user data do cloud-init: Proxmox VE,
-SolusVM 2, Convoy, OpenStack, CloudStack. No VirtFusion, adicione-a como provisionador do servidor.
-
-<Callout type="warn" title="Considere a senha temporária como já vista">
-  O cloud-init a guarda no user data, e `--owner-password` a deixa visível na lista de processos
-  enquanto a instalação roda. Para que ela não apareça ali, coloque
-  `DEPLO_OWNER_PASSWORD='<temporary password>'` antes de `bash`. Peça ao cliente que entre logo: no primeiro login, a
-  senha é trocada.
-</Callout>
-
-<Callout type="warn" title="No Virtualizor: a senha de root como alternativa">
-  Uma receita só consegue passar a senha de root: use
-  `--owner-email '{{username}}' --owner-password '{{root_pass}}'`. Até o primeiro login, a senha
-  de root também abre o painel.
-</Callout>
+| Opção | O que colocar |
+| --- | --- |
+| `--owner-email` | O e-mail do cliente |
+| `--owner-password` | Uma senha nova para cada pedido, com pelo menos 8 caracteres. O Deplo faz o cliente trocá-la |
+| `--domain` | Opcional: um domínio que aponta para o servidor, como `panel.example.com` |
 
 </Step>
 <Step>
 
-### Monte o endereço do cliente [#build-the-customers-address]
+### Calcule o endereço [#work-out-the-address]
 
-Com `--domain`, o endereço é esse domínio. Sem ele, o painel responde em `deplo.site`: cada parte
-do IPv4 vira dois dígitos hexadecimais, então `203.0.113.10` resulta em
-`https://deplo-cb00710a.deplo.site`.
+Com `--domain`, é esse domínio. Sem ele, transforme cada número do IP em dois dígitos hexadecimais:
+`203.0.113.10` vira `https://deplo-cb00710a.deplo.site`.
 
 <Tabs items={['Bash', 'JavaScript', 'PHP']}>
 <Tab value="Bash">
@@ -101,23 +80,26 @@ $url = "https://deplo-" . bin2hex(inet_pton($ip)) . ".deplo.site";
 </Tab>
 </Tabs>
 
-Em uma VM só com IPv6, `2001:db8::10` resulta em `https://deplo-v6-2001-db8--10.deplo.site`.
+</Step>
+<Step>
+
+### Envie ao cliente [#send-it-to-the-customer]
+
+Coloque o endereço, o e-mail e a senha temporária no seu e-mail de boas-vindas.
 
 </Step>
 <Step>
 
-### Envie o endereço [#send-it]
+### Teste uma vez [#try-it-once]
 
-Coloque o endereço no e-mail de boas-vindas ou na página da VPS, ao lado do e-mail e da senha
-temporária. A instalação leva alguns minutos depois do boot: até lá o endereço não responde.
+Peça você mesmo um servidor, abra o endereço e entre. Ele responde quando a instalação termina.
 
 </Step>
 </Steps>
 
-## Usar um domínio wildcard seu [#use-your-own-wildcard-domain]
+## Use o seu domínio em todos os servidores [#use-your-own-domain-for-every-server]
 
-Para colocar o painel sob a sua marca, configure um DNS wildcard em um domínio seu. Depois passe em
-`--domain` o nome da VM nesse domínio, montado do mesmo jeito:
+Aponte `*.example-vps.net` para os seus servidores pelo seu DNS e passe a cada servidor o nome dele:
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash -s -- \
@@ -125,14 +107,11 @@ curl -fsSL https://deplo.build/install.sh | bash -s -- \
   --domain deplo-cb00710a.example-vps.net
 ```
 
-- **Use um domínio dedicado**, separado do principal: os servidores dos clientes respondem nele,
-  então denúncias de abuso e listas de bloqueio não afetam o seu site.
-- **O [nip.io](https://github.com/exentriquesolutions/nip.io)**, rodando em uma máquina sua, resolve a
-  forma hexadecimal sem nenhuma configuração. Ele precisa da porta `53` aberta em UDP e TCP.
-- **O endereço `deplo.site` continua ativo como reserva.** O cliente pode desativá-lo em
-  **Configurações -> Plataforma -> Geral -> Endereço reserva**.
+## Se não funcionar [#if-it-does-not-work]
 
-Tem outra configuração em mente? Escreva para [hello@deplo.build](mailto:hello@deplo.build).
-
-Algo deu errado para um cliente? Veja
-[Comprar de provedores de hospedagem](/troubleshooting/buying-from-hosting-providers).
+| Você vê | Faça isto |
+| --- | --- |
+| `--owner-email and --owner-password go together.` | Passe as duas |
+| `--owner-password needs at least 8 characters.` | Use uma mais longa |
+| `panel.example.com does not resolve yet.` | Aponte o domínio para o servidor. Enquanto isso, o endereço `deplo.site` funciona |
+| `An account already exists` | O Deplo já estava na imagem. Comece com uma limpa |

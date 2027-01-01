@@ -1,101 +1,71 @@
 ---
-title: Fazer deploy de um arquivo Compose
-description: Cole um docker-compose.yml e rode os serviços dele como um App, com domínios, HTTPS, variáveis e backups.
+title: Deploy de um arquivo Compose
+description: Cole um docker-compose.yml, ou use o do seu repositório, e rode tudo como um só App.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Cole um `docker-compose.yml` para rodar vários contêineres como um único App. O Deplo adiciona os
-domínios, o HTTPS, as variáveis, o armazenamento e os backups.
-
-O arquivo está no seu repositório? Então [faça deploy do repositório](/guides/deploy/from-git): o
-Deplo lê o arquivo a cada deploy.
-
-## Fazer deploy de um arquivo Compose [#deploy-a-compose-file]
+## Faça deploy de um arquivo Compose [#deploy-a-compose-file]
 
 <Steps>
 <Step>
 
-### Escolha Compose [#pick-compose]
-
-Clique em **Adicionar -> App -> Compose** e depois em **Avançar**.
-
-<Image
-  src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
-  alt="A etapa de origem Compose do assistente"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Na **Visão geral**, clique em **Adicionar -> App** e depois em **Compose**.
 
 </Step>
 <Step>
 
-### Cole o seu arquivo [#paste-your-file]
-
-Clique em **Escrever Compose** e cole o arquivo. Enquanto você digita, o editor aponta o que o Deplo
-muda, o que precisa de uma permissão e o que ele recusa.
+Clique em **Escrever Compose**, cole seu arquivo e clique em **Salvar**.
 
 </Step>
 <Step>
 
-### Escolha o serviço que recebe o domínio [#pick-the-service-that-gets-the-domain]
-
-O Deplo marca um serviço como **Principal**: um que tenha porta e do qual nenhum outro dependa, nunca um
-banco de dados. Marque também os outros serviços que precisem de um endereço próprio.
+Marque cada serviço que precisa de um endereço próprio. O Deplo já escolheu o principal.
 
 </Step>
 <Step>
 
-### Faça o deploy [#deploy]
-
-O **Nome do App** vem do primeiro serviço, e o servidor fica em **Avançado**. Clique em **Fazer deploy**.
+Confira o **Nome do App** e clique em **Fazer deploy**.
 
 </Step>
 </Steps>
 
-Para editar o arquivo depois, vá em **Configurações -> Deploys**.
+<Screenshot src="compose/01-pick-the-services" alt="Um arquivo Compose com três serviços: web está marcado como principal, docs e o banco de dados não" />
+
+## O arquivo está no seu repositório [#the-file-is-in-your-repository]
+
+[Faça deploy do repositório](/guides/deploy/from-git) e, antes de clicar em **Fazer deploy**, abra **Avançado** e
+escolha a aba **Compose**. Sem isso, o Deplo pode ignorar o arquivo e fazer o build do seu código.
+
+Para um App que você já tem, a aba fica em **Configurações -> Deploys**, no card **Build**.
 
 ## O que o Deplo muda ou recusa [#what-deplo-changes-or-refuses]
 
 | No seu arquivo | O que acontece |
 | --- | --- |
-| `ports:` | Exige **Publicar portas** |
-| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` e outras chaves no nível do servidor | Exige **Vincular pastas do servidor** |
-| Um caminho no servidor, como `/srv/data` ou `../data`, ou um volume `external` | Exige **Vincular pastas do servidor**. Um caminho como `./data` é uma pasta do próprio App e não exige permissão |
-| Labels `traefik.*` | Exige **Configurar o Traefik**. Os domínios funcionam sem elas |
-| `include:`, `extends:` de outro arquivo, `label_file:` | Recusado. Cole no arquivo o conteúdo que eles incluem |
-| Um nome de serviço já usado por outro App ou banco de dados do Environment, como `db` | Aparece **Nomes já em uso**: clique em **Renomear e fazer deploy** para trocar o nome |
-| `container_name:`, `version:` | Removido |
+| `ports:` | Precisa da permissão **Publicar portas**. Um domínio funciona sem ela |
+| Uma pasta do servidor, como `/srv/data` | Precisa de **Vincular pastas do servidor**. `./data` pode |
+| `privileged`, `devices`, `network_mode` | Precisa de **Vincular pastas do servidor** |
+| `include:` ou `extends:` de outro arquivo | Recusado. Cole essa parte no arquivo |
 
-Um administrador da instância concede essas três permissões em **Configurações -> Usuários**. Veja
-[Permissões](/reference/capabilities).
+Em um arquivo lido do seu repositório, `ports:` não faz nada e as outras linhas são sempre recusadas.
 
-**Para um arquivo Compose no seu repositório**, as regras são mais rígidas: as portas de `ports:` não são
-abertas, as chaves que precisam de uma permissão são recusadas e só as labels `traefik.*` de middleware
-são mantidas.
+Um administrador da instância dá essas
+[permissões](/reference/capabilities#instance-admin-and-advanced-grants).
 
-## O que muda em um App Compose [#how-a-compose-app-differs]
+## Mude depois [#how-a-compose-app-differs]
 
-- **Cada domínio aponta para um serviço.** Mude isso em **Domínios**.
-- **Não há rollback.** Para voltar atrás, edite o arquivo e clique em **Fazer deploy de novo**.
-- **Fazer deploy de novo baixa todas as imagens outra vez**, então uma stack em `:latest` é atualizada.
-- **No armazenamento e nos cron jobs, você escolhe o serviço.**
+- **O arquivo**: **Configurações -> Deploys**, depois **Salvar** e **Fazer deploy de novo**.
+- **O serviço que um domínio abre**: os **Domínios** do App.
 
-<Image
-  src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
-  alt="Configurações -> Deploys de um App Compose em execução, com 'Ver o Compose completo'"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Opções extras do Compose [#good-to-know]
 
-## Bom saber [#good-to-know]
+Para adicionar opções ao `docker compose up`, como `--wait`, use **Opções extras do Compose** em
+**Configurações -> Avançado**, depois **Salvar** e **Fazer deploy de novo**.
 
-- **Dois serviços no mesmo nome de host**, como uma interface em `/` e a API dela em `/api`: em **Domínios**,
-  adicione uma segunda linha com o mesmo nome de host e o **Caminho** `/api`.
-- **Opções extras do Compose**, em **Configurações -> Avançado**, adiciona opções como `--wait` ao
-  `docker compose up`. `-p`, `-f`, `--env-file` e `--project-directory` são recusadas.
+## Se não funcionar [#if-it-does-not-work]
 
-Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).
+| Você vê | Faça isto |
+| --- | --- |
+| **Nomes já em uso** | Clique em **Renomear e fazer deploy** |
+| `Você não tem permissão para publicar portas` | Tire `ports:` do arquivo |
+| `builds nothing from this repository` | Escolha a aba **Compose** no card **Build** e depois **Fazer deploy de novo** |
+| O endereço não responde | Em **Domínios**, confira o **Serviço** e a **Porta do App** |

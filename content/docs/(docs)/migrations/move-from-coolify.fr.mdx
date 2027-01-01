@@ -1,87 +1,70 @@
 ---
 title: Migrer depuis Coolify
-description: Transférez une installation Coolify vers Deplo, données comprises.
+description: Créez le jeton d'API dans Coolify, lancez la migration et vérifiez ce qu'il reste à faire à la main.
 ---
 
 <Callout type="info" title="Beta">
-  Cette fonctionnalité est en bêta et susceptible de changer. Elle n'est pas
-  recommandée en production. Essayez-la et donnez votre avis sur [notre
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Cette fonctionnalité est en bêta : elle peut changer et n'est pas recommandée en production.
 </Callout>
 
-Les étapes sont dans [Migrations](/migrations). Cette page couvre ce qui est propre à Coolify.
-
-## Créer un jeton [#create-a-token]
+## Créer le jeton d'API [#create-a-token]
 
 <Steps>
 <Step>
 
-### Activer l'API [#turn-the-api-on]
+### Activez l'API [#turn-the-api-on]
 
-Activez-la dans les **Settings** de Coolify. S'il n'accepte que certaines adresses IP, ajoutez celle de la
-machine où tourne Deplo.
-
-</Step>
-<Step>
-
-### Créer le jeton [#create-the-token]
-
-**Keys & Tokens -> API tokens**, depuis un compte **admin** ou **owner** de l'équipe. Cochez
-**`root`**.
+Dans les **Settings** de Coolify. S'il y a une liste d'IP autorisées, ajoutez celle du serveur où tourne Deplo.
 
 </Step>
 <Step>
 
-### Créer un jeton par équipe [#one-per-team]
+### Créez le jeton [#create-the-token]
 
-Un jeton ne voit que l'équipe dans laquelle il a été créé. Changez d'équipe dans Coolify pour créer le suivant.
+En tant qu'admin ou owner de l'équipe, ouvrez **Keys & Tokens -> API tokens**, cochez **`root`**, créez-le et copiez-le.
+
+</Step>
+<Step>
+
+### Recommencez pour chaque équipe [#one-per-team]
+
+Un jeton ne lit que l'équipe dans laquelle vous le créez.
+
+</Step>
+<Step>
+
+### Lancez la migration [#start-the-migration]
+
+Dans Deplo, ouvrez **Paramètres -> Plateforme -> Migrations -> Autres panneaux** et suivez [Migrations](/migrations#run-the-wizard).
+Pour remplacer Coolify sur le même serveur, commencez [par l'installateur](/migrations#take-over-this-server).
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Sans root, cochez deploy en premier">
-  Dans ce cas, le jeton a besoin de `deploy`, `read` et `read:sensitive`. Cochez `deploy` en premier : Coolify décoche tout le reste à ce moment-là.
+<Callout type="warn" title="Vos Apps passent hors ligne">
+  Ce que vous transférez s'arrête sur Coolify quand ses données sont copiées. [Lisez d'abord ceci](/migrations#before-you-start).
 </Callout>
 
-Si l'étape **Connexion** refuse un jeton, le message indique ce qui manque. Un jeton `root` créé par un
-administrateur fonctionne toujours.
-
-## Prendre le contrôle d'une machine Coolify [#take-over-a-coolify-machine]
-
-Lancez-y l'installateur de Deplo, comme dans [Prendre le contrôle de ce
-serveur](/migrations#take-over-this-server). À l'étape **Prise de contrôle**, cochez **Je n'ai pas d'autres
-équipes sur ce Coolify** et saisissez `coolify`.
-
-Deplo supprime Coolify, `/data/coolify` et la clé SSH de Coolify. Les volumes de vos Apps restent sur le
-disque, tout comme les sauvegardes de bases de données que Coolify garde dans `/data/coolify/backups`.
-
-## Ce que devient chaque élément [#what-lands-as-what]
+## À vérifier après le transfert [#what-needs-a-look]
 
 | Dans Coolify | Dans Deplo |
 | --- | --- |
-| Application, `dockerfile` | App compilée depuis son dépôt, avec ce Dockerfile |
-| Application, `nixpacks` ou `static` | App compilée avec **Railpack** |
-| Application, `dockerimage` | App qui exécute cette image |
-| Application, `dockercompose` | App Compose |
-| Service (en un clic) | App Compose |
-| PostgreSQL, MySQL, MariaDB, MongoDB, Redis, ClickHouse | La même base de données, avec ses données |
-| Persistent storage | Volume, avec ses données |
-| File storage | Fichier dans **Stockage** |
-| Variables partagées | Variables partagées au même niveau |
-| Domaines, authentification HTTP basique, limites | Domaines, **Accès**, **Ressources** |
-| Scheduled tasks | Tâches cron |
-| Stockages S3 et sauvegardes | Destinations de sauvegarde et planifications |
+| Scheduled tasks | Elles arrivent désactivées. Activez **Tâches cron** dans **Paramètres -> Avancé** de l'App |
+| Variables affichées une seule fois | Elles peuvent arriver vides. **Afficher le log** les nomme : remplissez-les dans **Variables** |
+| Variables `COOLIFY_*` | Elles n'arrivent pas. Si votre App en lit une, ajoutez-la avec une nouvelle valeur |
+| Valeurs contenant un `$` | Elles peuvent arriver telles quelles. **Afficher le log** les nomme : saisissez la valeur finale |
+| Commandes avant ou après un deploy | Elles n'arrivent pas |
+| Registre privé, dépôt privé | Ajoutez à nouveau le [registre](/guides/deploy/docker-image) ou la [connexion Git](/guides/deploy/from-git) |
+| Sauvegardes sur le disque du serveur | Elles y restent. Les sauvegardes vers S3 arrivent avec leur planification |
 
-## Ce qu'il faut vérifier [#what-needs-a-look]
+Les bases de données KeyDB et Dragonfly, les labels personnalisés et les options de docker run ne sont pas transférés.
 
-- **Une variable que Coolify n'affiche qu'une fois** devient une variable secrète. Si Coolify ne donne pas
-  sa valeur, elle arrive vide et le rapport la cite : renseignez-la dans les **Variables** de l'App.
-- **Un `$` que Coolify aurait remplacé par une valeur** arrive tel qu'il est écrit. Le rapport le signale.
-- **Certains éléments sont laissés de côté** et cités dans le rapport : les bases de données KeyDB et
-  Dragonfly, les variables `COOLIFY_*`, une sauvegarde de base de données conservée uniquement sur le disque
-  de Coolify, les labels personnalisés, les options de docker run, et les commandes exécutées avant et après
-  le deploy.
+## Si ça ne marche pas [#if-it-does-not-work]
 
-Les points communs à toutes les sources sont dans [Ce qu'il faut vérifier](/migrations#what-needs-a-look).
+| Vous voyez | Faites ceci |
+| --- | --- |
+| `L'API de Coolify est désactivée` | Activez-la dans les **Settings** de Coolify |
+| `n'accepte les appels d'API que depuis les adresses IP de sa liste` | Ajoutez l'IP du serveur où tourne Deplo |
+| `n'a pas les autorisations nécessaires`, `ne peut pas lire les valeurs`, `ne peut arrêter aucun service` | Créez un nouveau jeton avec `root`, en tant qu'admin ou owner |
 
-Un problème ? Consultez [Migrations](/troubleshooting/migrations).
+D'autres cas dans [Problèmes de migration](/troubleshooting/migrations).

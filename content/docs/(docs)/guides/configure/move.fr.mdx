@@ -1,95 +1,99 @@
 ---
 title: Déplacer une App ou une base de données
-description: Déplacez une App ou une base de données vers un autre serveur, ou confiez-la à une autre équipe, avec ses données.
+description: Déplacez une App ou une base de données, avec ses données, vers un autre serveur ou une autre équipe.
 ---
-
-Une App ou une base de données peut passer sur un autre de vos serveurs, ou dans une autre équipe
-dont vous faites partie. Ses données la suivent.
 
 ## Déplacer une App vers un autre serveur [#move-an-app-to-another-server]
 
+Il vous faut au moins deux [serveurs](/operations/servers/add-a-server).
+
 <Steps>
 <Step>
 
-### Ouvrir la carte Serveur [#open-the-server-card]
+### Cliquez sur Déplacer [#click-move]
 
-Ouvrez l'App, puis **Paramètres -> Général**, et cliquez sur **Déplacer** sur la carte **Serveur**.
-Cette carte n'apparaît que si vous avez plusieurs serveurs.
+Ouvrez l'App, puis **Paramètres -> Général**. Dans la carte **Serveur**, cliquez sur **Déplacer**.
+
+<Screenshot src="move/01-move-to-another-server" alt="Paramètres, Général d'une App : la carte Serveur avec le bouton Déplacer" />
 
 </Step>
 <Step>
 
-### Choisir le serveur et confirmer [#pick-the-server-and-confirm]
+### Choisissez le serveur [#pick-the-server]
 
-Choisissez-le sous **Déplacer vers**. La fenêtre indique les Apps que la vôtre joint par leur nom :
-elles restent sur l'ancien serveur, et la vôtre ne pourra plus les joindre.
+Choisissez-le sous **Déplacer vers**, puis cliquez sur **Déplacer**. Deplo copie les données et y
+lance le deploy de l'App. Pendant ce temps, une App avec des données est hors ligne.
+
+</Step>
+<Step>
+
+### Faites pointer votre domaine vers le nouveau serveur [#point-your-domain-at-the-new-server]
+
+Si l'App a votre propre domaine, mettez l'adresse du nouveau serveur dans son enregistrement DNS.
+Voir [Ajouter un domaine](/guides/networking/domains-and-https).
 
 </Step>
 </Steps>
-
-- **Une App qui garde des données sur son serveur est hors ligne jusqu'à son démarrage sur le
-  nouveau** : c'est le cas avec un Volume, un Bind, un dossier Compose comme `./data` ou un [port
-  publié](/guides/networking/published-ports). Deplo l'arrête, relance son deploy sur le nouveau
-  serveur et copie ses données. En cas d'échec, elle revient sur son ancien serveur.
-- **Une App sans données continue de répondre** sur son ancien serveur jusqu'à ce qu'elle tourne sur
-  le nouveau.
-- **Ce qui n'est pas déplacé :** les Binds. Les logs du deploy en donnent la liste.
 
 ## Déplacer une base de données vers un autre serveur [#move-a-database-to-another-server]
 
-La procédure est la même : ouvrez **Paramètres -> Général** de la base de données, puis cliquez sur
-**Déplacer** sur la carte **Serveur**. Deplo arrête la base de données, copie ses données et la
-démarre sur le nouveau serveur. Elle est hors ligne pendant la copie. Si la copie échoue, elle reste
-où elle était.
-
-## Déplacer vers une autre équipe [#move-to-another-team]
-
-| Élément | Où |
-| --- | --- |
-| Une App | **Paramètres -> Avancé -> Zone de danger -> Transférer**, ou **Transférer à une autre équipe** dans le menu de l'App |
-| Une base de données | **Paramètres -> Avancé -> Zone de danger -> Transférer**, ou **Transférer à une autre équipe** dans son menu, sur la page **Stockage** |
-
 <Steps>
 <Step>
 
-### Choisir l'équipe [#pick-the-team]
+### Déplacez-la [#move-it]
 
-La liste n'affiche que les équipes où vous pouvez la recevoir. Pour une App, il vous faut **Déplacer
-et réordonner des Apps** dans les deux équipes, ainsi que **Gérer les variables d'environnement**
-dans l'équipe actuelle. Pour une base de données, il vous faut **Déplacer des bases de données**
-dans les deux.
+Ouvrez la base de données, puis **Paramètres -> Général**. Dans la carte **Serveur**, cliquez sur **Déplacer**
+et choisissez le serveur. La base de données est hors ligne jusqu'à la fin de la copie.
 
 </Step>
 <Step>
 
-### Lire les conséquences, puis confirmer [#read-what-it-costs-then-confirm]
+### Relancez le deploy de ses Apps [#redeploy-its-apps]
 
-La fenêtre énumère ce que le déplacement change. Saisissez le nom pour confirmer.
+Cliquez sur **Relancer le deploy** dans chaque App qui l'utilise, pour qu'elle reçoive la nouvelle
+adresse.
 
 </Step>
 </Steps>
 
-L'App ou la base de données garde ses données, son adresse et sa chaîne de connexion, et redémarre
-une fois. Trois choses à savoir avant de commencer :
+## Déplacer vers une autre équipe [#move-to-another-team]
 
-- **Elle arrive au premier niveau** de la nouvelle équipe, hors de tout Project ou dossier.
-- **Ses planifications de sauvegarde et ses tâches cron sont supprimées.** Les sauvegardes déjà
-  effectuées restent dans l'ancienne équipe.
-- **Les Apps et les bases de données ne communiquent qu'au sein d'une même équipe.** La fenêtre de
-  l'App propose d'emmener ses bases de données : cochez-les sous **Transférer aussi ses bases de
-  données**.
+<Steps>
+<Step>
+
+### Cliquez sur Transférer [#click-transfer]
+
+Ouvrez l'App ou la base de données, puis **Paramètres -> Avancé -> Zone de danger**, et cliquez sur **Transférer**.
+
+</Step>
+<Step>
+
+### Choisissez l'équipe et confirmez [#pick-the-team-and-confirm]
+
+Choisissez l'équipe et cliquez sur **Continuer**. Lisez ce qui change, puis saisissez le nom. Une
+App emmène les bases de données qu'elle est seule à utiliser. Activez les autres dans la fenêtre si elles
+doivent suivre aussi.
+
+</Step>
+<Step>
+
+### Recréez ce qui ne suit pas [#set-up-what-stays-behind]
+
+Ses planifications de sauvegarde, ses tâches cron et ses variables partagées ne suivent pas.
+Recréez-les dans la nouvelle équipe.
+
+</Step>
+</Steps>
 
 <Callout type="warn" title="Seule la nouvelle équipe peut la rendre">
-Après le déplacement, l'ancienne équipe n'y a plus accès.
+Votre équipe perd l'accès dès le déplacement.
 </Callout>
 
-## Bon à savoir [#good-to-know]
+## Si ça ne marche pas [#if-it-does-not-work]
 
-- **Une App ne reçoit plus les variables partagées de l'ancienne équipe** à partir de son prochain
-  deploy.
-- **Son dépôt peut être déconnecté**, ce qui désactive les deploys automatiques. La fenêtre le
-  signale : reconnectez-le depuis la nouvelle équipe.
-- **Le déplacement est enregistré dans l'Activité des deux équipes**, avec le nom de la personne qui
-  l'a fait.
-
-Un problème ? Consultez [Serveurs et agents](/troubleshooting/servers-and-agents).
+| Vous voyez | Faites ceci |
+| --- | --- |
+| Pas de carte **Serveur** | Vous n'avez qu'un serveur, ou votre offre le choisit |
+| Un dossier du serveur (**Bind**) est vide après le déplacement | Il n'est pas copié. Copiez-le vous-même sur le nouveau serveur |
+| `ne sont pas arrivées de son ancien serveur` | Remettez l'ancien serveur en ligne et relancez le deploy. **Lancer le deploy quand même** démarre l'App sans ses données |
+| L'équipe n'est pas dans la liste | Il vous faut **Déplacer et réordonner des Apps** dans les deux équipes, ou **Déplacer des bases de données** pour une base de données |

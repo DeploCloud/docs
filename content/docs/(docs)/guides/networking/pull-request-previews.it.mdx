@@ -1,95 +1,75 @@
 ---
 title: Anteprime delle pull request
-description: Ogni pull request aperta ha la sua copia dell'App in esecuzione, con il suo URL.
+description: Dai a ogni pull request aperta la sua copia dell'App in esecuzione, con il suo URL.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Chi fa la review apre un link, invece di fare il checkout di un branch. Ogni pull request aperta verso il
-branch dell'App ha la sua copia in esecuzione, che viene rimossa quando la pull request si chiude. L'URL
-resta lo stesso a ogni nuova build.
-
-| | URL dell'anteprima |
-| --- | --- |
-| Di default | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, HTTP non cifrato |
-| Con un **Dominio delle anteprime** | `blog-pr-42.preview.example.com`, HTTPS se lo attivi |
+Per le App che [fanno il deploy da GitHub](/guides/deploy/from-git).
 
 ## Attivale [#turn-it-on]
-
-Le anteprime funzionano solo con un'App che fa il deploy da **GitHub**. Con le altre sorgenti le
-impostazioni compaiono, ma sono disattivate.
 
 <Steps>
 <Step>
 
-### Apri le impostazioni delle pull request [#open-pull-request-settings]
+### Attiva Deploy delle pull request [#turn-on-deploy-pull-requests]
 
-Apri l'App, poi **Impostazioni -> Pull request**.
-
-</Step>
-<Step>
-
-### Attiva le anteprime [#turn-on-previews]
-
-Attiva **Deploy delle pull request**, poi fai clic su **Salva** nella barra in basso.
+Apri l'App, poi **Impostazioni -> Pull request**, e attiva **Deploy delle pull request**.
 
 </Step>
 <Step>
 
-### Usa la scheda [#use-the-tab]
+### Salva [#save]
 
-Nell'App compare la scheda **Pull request**.
+Fai clic su **Salva** nella barra in basso. Ora l'App ha una scheda **Pull request**.
+
+</Step>
+<Step>
+
+### Apri una pull request [#open-a-pull-request]
+
+Aprine una su GitHub verso il branch di cui l'App fa il deploy. La sua anteprima compare nella scheda
+**Pull request**, e Deplo scrive il link sulla pull request.
+
+<Screenshot src="pull-request-previews/01-pull-requests-tab" alt="La scheda Pull request di un'App, con due anteprime in esecuzione e l'indirizzo di ognuna" />
 
 </Step>
 </Steps>
 
+Per una pull request già aperta, fai clic su **Nuova anteprima** in quella scheda, poi su **Deploy**.
+
+Un'anteprima segue ogni nuovo commit, e viene eliminata quando la pull request si chiude.
+
+<Callout type="warn">
+Un `DATABASE_URL` scritto da te fa usare alle anteprime il tuo **database di produzione**. Quello creato da
+**Collega** non viene passato. Dai alle anteprime il loro: **Variabili -> Override delle anteprime -> Aggiungi override**.
+</Callout>
+
 ## Impostazioni [#settings]
 
-| Impostazione | Predefinito | Cosa fa |
-| --- | --- | --- |
-| **Dominio delle anteprime** | nessuno | Un dominio di base come `preview.example.com`, con un record DNS wildcard `*.preview.example.com` che punta al server |
-| **HTTPS** | disattivato | Un certificato per ogni anteprima. Richiede un dominio delle anteprime |
-| **Rifai la build a ogni commit** | attivo | Se è disattivato, la build dell'ultimo commit parte solo con **Rifai il deploy dell'anteprima** |
-| **Anteprime attive** | 3 | Quante possono essere in esecuzione insieme, da 1 a 50. Oltre il limite, una nuova anteprima ferma la meno attiva |
-| **Porta** | quella dell'App | La porta su cui risponde un'anteprima |
-| **Solo pull request con etichetta** | nessuna | Un'etichetta per riga. Ricevono un'anteprima solo le pull request con almeno una di queste etichette |
-| **Build delle bozze** | disattivato | Se è disattivato, una bozza aspetta finché non è pronta per la review |
-| **Commenta sulla pull request** | attivo | Pubblica l'URL nella pull request e lo tiene aggiornato |
-| **Elimina dopo** | 3 giorni | Giorni senza attività prima che un'anteprima venga eliminata, da 1 a 365 |
-| **Pull request da fork** | Aspetta l'approvazione | Oppure **Ignorale**, o **Fai la build automaticamente** |
-| **Server** | Come l'App | Il server su cui girano le anteprime, spesso una macchina più economica |
+| Impostazione | Cosa fa |
+| --- | --- |
+| **Anteprime attive** | Quante ne girano insieme, 3 all'inizio. Una in più ferma quella inattiva da più tempo |
+| **Elimina dopo** | Giorni senza attività prima che un'anteprima venga eliminata, 3 all'inizio |
+| **Solo pull request con etichetta** | Solo le pull request con una di queste etichette hanno un'anteprima |
+| **Build delle bozze** | Anche le bozze hanno un'anteprima |
+| **Server** | Esegui le anteprime su un altro server |
 
-**Solo pull request con etichetta** e tutte le righe successive sono in **Avanzate**.
+Tutte tranne la prima sono sotto **Avanzate**.
 
-## La scheda Pull request [#the-pull-requests-tab]
+## Usa il tuo dominio [#use-your-own-domain]
 
-Ogni anteprima ha una riga, con **Rifai il deploy dell'anteprima**, **Elimina anteprima** e **Apri la
-pull request**. Con **Nuova anteprima** ne avvii una a mano, anche per una bozza.
+Crea un record DNS per `*.preview.example.com` che punta al server. Poi imposta **Dominio delle
+anteprime** su `preview.example.com` e attiva **HTTPS**.
 
-<Image
-  src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
-  alt="I deploy delle anteprime nello storico, ognuno sull'URL della sua pull request"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Pull request da un fork [#fork-pull-requests]
 
-In ogni anteprima sono impostate `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` e `DEPLO_PR_NUMBER`.
+Una pull request da un fork resta **Da approvare**, perché il suo codice non è tuo. Leggi il codice,
+poi fai clic su **Controlla e fai il deploy** e **Approva e fai il deploy**. Ogni nuovo commit chiede di nuovo.
 
-## Pull request da fork [#fork-pull-requests]
+## Se non funziona [#if-it-does-not-work]
 
-L'anteprima di un fork non riceve nessuna variabile dell'App: quelle che servono si aggiungono con un
-[override dell'anteprima](/guides/configure/environment-variables#which-value-wins) in chiaro. Di default
-la sua riga mostra **Da approvare**, e l'anteprima aspetta finché qualcuno con il permesso **Gestire le
-anteprime delle pull request** non fa clic su **Controlla e fai il deploy**. Ogni nuovo commit va
-approvato di nuovo.
-
-## Da sapere [#good-to-know]
-
-- **Un'anteprima legge le variabili dell'App.** Con un `DATABASE_URL` scritto a mano, usa il database di
-  produzione: imposta prima un [override dell'anteprima](/guides/configure/environment-variables#which-value-wins).
-- **Se disattivi le anteprime, quelle attive vengono eliminate** con i loro dati, dopo una conferma.
-- **Ogni anteprima è una copia in esecuzione** che usa la CPU e la memoria del server.
-
-Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).
+| Vedi | Fai così |
+| --- | --- |
+| Una pull request non ha l'anteprima | È una bozza, o non punta al branch dell'App. Fai clic su **Nuova anteprima** |
+| `Fermata al limite di 3 anteprime` | Fai clic su **Rifai il deploy dell'anteprima**, o alza **Anteprime attive** |
+| L'anteprima di un fork non parte | Non riceve nessuna variabile dell'App. Aggiungi quello che le serve in **Override delle anteprime**, non come segreto |
+| **Impostazioni -> Pull request** è disattivato | L'App deve fare il deploy da GitHub. Cambialo in **Impostazioni -> Deploy** |

@@ -1,95 +1,101 @@
 ---
 title: API reference
-description: One GraphQL endpoint for everything, a few REST endpoints for byte streams and webhooks, and the MCP server for AI agents.
+description: One GraphQL endpoint for everything Deplo does, a few REST routes for webhooks and streams, and the MCP server for AI agents.
 ---
 
-Deplo has one API. The dashboard, the MCP server, your CI and your scripts all speak it.
+Everything the dashboard does, you can do over the API:
 
+```text
+POST https://deplo.example.com/api/graphql
 ```
-POST  https://deplo.example.com/api/graphql      # the API
-GET   https://deplo.example.com/api/graphql      # GraphiQL, in a browser
-```
 
-Every page in this section is generated from the live schema, so every query, mutation and subscription is here, each with who may call it, its arguments, and a working example.
+## Your first call
 
----
+<Steps>
+<Step>
 
-## First call
+### Create a token
 
-Create a token under **Settings -> API tokens**, then:
+Open **Settings -> API tokens** and create one. It is shown once.
+
+</Step>
+<Step>
+
+### Read something
 
 ```bash
 curl https://deplo.example.com/api/graphql \
-  -H "Authorization: Bearer deplo_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"query":"{ me { username } apps { slug status } }"}'
+  -d '{"query":"{ me { username } apps { id slug status } }"}'
 ```
 
 ```json
 {
   "data": {
     "me": { "username": "ada" },
-    "apps": [{ "slug": "shop", "status": "active" }]
+    "apps": [{ "id": "prj_9f1c2ab7d3e4f5a6", "slug": "shop", "status": "active" }]
   }
 }
 ```
 
-Read [Authentication](/api-reference/authentication) for the three credentials and how a request picks its team, then [Conventions](/api-reference/conventions) for what every operation has in common.
+</Step>
+<Step>
 
----
+### Change something
 
-## GraphQL, by domain
+Deploy an app again. The token needs `deploy_apps`:
 
-<Cards>
-  <Card title="Account" description="Sign in, sessions, profile, two-factor, passkeys" href="/api-reference/account" />
-  <Card title="API tokens" description="Create, scope, update and revoke a token" href="/api-reference/api-tokens" />
-  <Card title="Teams" description="The active team, switching, settings, ownership, MCP" href="/api-reference/teams" />
-  <Card title="Members and roles" description="Who is in the team, what each role grants" href="/api-reference/members-and-roles" />
-  <Card title="Users and registration" description="Instance-admin account operations, registration links" href="/api-reference/users" />
-  <Card title="Folders, projects and environments" description="The containers apps live in, sharing, moving" href="/api-reference/folders-and-projects" />
-  <Card title="Apps" description="Catalogue, creating, running, stopping, deleting" href="/api-reference/apps" />
-  <Card title="App settings" description="Source, build, resources, ports, volumes, files" href="/api-reference/app-settings" />
-  <Card title="Deployments" description="History, redeploy, cancel, roll back, the deploy hook" href="/api-reference/deployments" />
-  <Card title="Pull request previews" description="Settings, previews, preview-only variables" href="/api-reference/previews" />
-  <Card title="Environment variables" description="App variables and shared variables" href="/api-reference/environment-variables" />
-  <Card title="Domains and basic auth" description="Hostnames, routing, certificates, the password gate" href="/api-reference/domains" />
-  <Card title="Databases" description="Managed databases, settings, credentials" href="/api-reference/databases" />
-  <Card title="Console and logs" description="Containers, shells, one-off commands" href="/api-reference/console-and-logs" />
-  <Card title="Cron jobs" description="Scheduled commands and their runs" href="/api-reference/cron-jobs" />
-  <Card title="Backups" description="Schedules, runs, restores, destinations" href="/api-reference/backups" />
-  <Card title="Git providers" description="Git connections and GitHub Apps" href="/api-reference/git" />
-  <Card title="Container registries" description="Credentials for private images" href="/api-reference/registries" />
-  <Card title="Servers" description="Enrolling, roles, health, maintenance, certificates" href="/api-reference/servers" />
-  <Card title="Monitoring" description="Live and historical metrics" href="/api-reference/monitoring" />
-  <Card title="Notifications" description="Alert channels and browser push" href="/api-reference/notifications" />
-  <Card title="Activity" description="The audit trail" href="/api-reference/activity" />
-  <Card title="Docker cleanup" description="A full disk cleanup on one server" href="/api-reference/docker-cleanup" />
-  <Card title="Instance settings" description="Panel address, HTTPS, updates, ownership" href="/api-reference/instance" />
-  <Card title="Team limits and hosting" description="Suspending teams, dedicated IPs, network logs" href="/api-reference/hosting" />
-  <Card title="Migration and takeover" description="Importing another panel and taking over its machine" href="/api-reference/migration" />
-</Cards>
+```bash
+curl https://deplo.example.com/api/graphql \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "mutation Redeploy($id: ID!) { redeploy(id: $id) { id status } }",
+    "variables": { "id": "prj_9f1c2ab7d3e4f5a6" }
+  }'
+```
 
-## Types
+</Step>
+</Steps>
 
-<Cards>
-  <Card title="Object types" description="Everything an operation can return" href="/api-reference/types/objects" />
-  <Card title="Input types" description="Everything an argument can take" href="/api-reference/types/inputs" />
-  <Card title="Enums" description="Every enum and its values" href="/api-reference/types/enums" />
-</Cards>
+Three things to know before you write a client:
 
-## Other transports
+- **A failed operation still answers `200`.** Check `errors` in the body: see [Errors](/api-reference/conventions#errors).
+- **One request works in one team.** Send `X-Deplo-Team` to choose it: see [Authentication](/api-reference/authentication#choose-the-team).
+- **A token can expire.** One created over the API lasts 90 days unless you say otherwise.
 
-<Cards>
-  <Card title="REST endpoints" description="Deploy hook, upload, log and console streams, webhooks" href="/api-reference/rest" />
-  <Card title="MCP" description="The wire protocol AI agents speak" href="/api-reference/mcp" />
-</Cards>
+## If it does not work
 
----
+| Answer | Fix |
+| --- | --- |
+| `UNAUTHENTICATED` in `errors`, or `me` is `null` | The token is wrong, revoked or expired. Create a new one |
+| `You can't ... with your role in this team` | The token lacks the permission the message names, or is not valid |
+| `403` naming a team | Name a team the token can act in, or drop `X-Deplo-Team` |
+| `415` | Send `Content-Type: application/json` |
+| `406` in a browser | There is no page at this address. Send a `POST` |
 
-## See also
+## GraphQL, by domain [#graphql-by-domain]
 
-<Cards>
-  <Card title="API tokens and OAuth" description="Creating and scoping a credential, from the dashboard" href="/guides/integrations/api-tokens" />
-  <Card title="MCP server" description="Connecting an AI agent, and every tool it gets" href="/guides/integrations/mcp-server" />
-  <Card title="Capabilities" description="The capabilities every gate is built from" href="/reference/capabilities" />
-</Cards>
+Each operation has who may call it, its arguments, what it returns and an example. To find one, search for its name.
+
+| Area | Pages |
+| --- | --- |
+| Access | [API tokens](/api-reference/api-tokens), [Teams](/api-reference/teams), [Members and roles](/api-reference/members-and-roles), [Users and registration](/api-reference/users), [Account](/api-reference/account) |
+| Apps | [Apps](/api-reference/apps), [App settings](/api-reference/app-settings), [Deployments](/api-reference/deployments), [Pull request previews](/api-reference/previews), [Environment variables](/api-reference/environment-variables), [Domains and basic auth](/api-reference/domains), [Console and logs](/api-reference/console-and-logs), [Cron jobs](/api-reference/cron-jobs), [Security updates](/api-reference/security-updates), [Folders, projects and environments](/api-reference/folders-and-projects) |
+| Data | [Databases](/api-reference/databases), [Backups](/api-reference/backups) |
+| Integrations | [Git providers and registries](/api-reference/git), [Notifications](/api-reference/notifications) |
+| Servers | [Servers](/api-reference/servers), [Monitoring](/api-reference/monitoring), [Instance settings](/api-reference/instance), [Migration and takeover](/api-reference/migration) |
+| Hosting | [Team limits and hosting](/api-reference/hosting) |
+| Types | [Objects](/api-reference/types/objects), [Inputs](/api-reference/types/inputs), [Enums](/api-reference/types/enums) |
+
+These pages follow the schema of the current release, which the endpoint also serves by introspection.
+
+## Outside GraphQL
+
+| Page | What it is for |
+| --- | --- |
+| [REST endpoints](/api-reference/rest) | Deploy from a webhook or CI, health check |
+| [MCP](/api-reference/mcp-tools) | Every tool an AI agent gets, and how to call one |
+| [Billing API](/api-reference/billing-api) | A hosting provider's billing system. In **Beta** |
+| [Stability](/api-reference/stability) | What cannot change before the next major |

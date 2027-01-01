@@ -1,93 +1,76 @@
 ---
 title: Pull request previews
-description: Every open pull request gets its own running copy of the app, at its own URL.
+description: Give every open pull request its own running copy of the app, at its own URL.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Reviewers click a link instead of checking out a branch. Each pull request opened against the app's
-branch gets its own running copy, removed when the pull request closes. Its URL stays the same
-across rebuilds.
-
-| | Preview URL |
-| --- | --- |
-| By default | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, plain HTTP |
-| With a **Preview domain** | `blog-pr-42.preview.example.com`, HTTPS if you turn it on |
+For apps that [deploy from GitHub](/guides/deploy/from-git).
 
 ## Turn it on
-
-Previews need an app that deploys from **GitHub**. For other sources the settings show, disabled.
 
 <Steps>
 <Step>
 
-### Open pull request settings
+### Turn on Deploy pull requests
 
-Open the app, then **Settings -> Pull requests**.
-
-</Step>
-<Step>
-
-### Turn on previews
-
-Turn on **Deploy pull requests**, then **Save** in the bar at the bottom.
+Open the app, then **Settings -> Pull requests**, and turn on **Deploy pull requests**.
 
 </Step>
 <Step>
 
-### Use the tab
+### Save
 
-A **Pull requests** tab appears on the app.
+Click **Save** in the bar at the bottom. The app now has a **Pull requests** tab.
+
+</Step>
+<Step>
+
+### Open a pull request
+
+Open one on GitHub against the branch the app deploys. Its preview appears in the **Pull requests**
+tab, and Deplo writes the link on the pull request.
+
+<Screenshot src="pull-request-previews/01-pull-requests-tab" alt="The Pull requests tab of an app, with two previews running and the address of each" />
 
 </Step>
 </Steps>
 
+For a pull request already open, click **New preview** in that tab, then
+**Deploy**.
+
+A preview follows every new commit, and is deleted when the pull request closes.
+
+<Callout type="warn">
+A `DATABASE_URL` you typed points previews at your **production database**. One made by **Connect** is not
+passed on. Give previews their own: **Environment -> Preview overrides -> Add override**.
+</Callout>
+
 ## Settings
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| **Preview domain** | none | A base like `preview.example.com`, with a wildcard DNS record `*.preview.example.com` pointing at the server |
-| **HTTPS** | off | A certificate per preview. Needs a preview domain |
-| **Rebuild on every commit** | on | When off, only **Redeploy preview** builds the latest commit |
-| **Live previews** | 3 | How many run at once, 1 to 50. Past it, a new one stops the least active |
-| **Port** | the app's | The port a preview answers on |
-| **Only pull requests labelled** | none | One label per line. Only pull requests carrying one get a preview |
-| **Build drafts** | off | While off, a draft waits until it is ready for review |
-| **Comment on the pull request** | on | Posts the URL on the pull request and keeps it up to date |
-| **Destroy after** | 3 days | Days without activity before a preview is destroyed, 1 to 365 |
-| **Fork pull requests** | Wait for approval | Or **Ignore them**, or **Build them automatically** |
-| **Server** | Same as the app | Where previews run, often a cheaper machine |
+| Setting | What it does |
+| --- | --- |
+| **Live previews** | How many run at once, 3 at first. One more stops the one left alone the longest |
+| **Destroy after** | Days without activity before a preview is deleted, 3 at first |
+| **Only pull requests labelled** | Only pull requests with one of these labels get a preview |
+| **Build drafts** | Drafts get a preview too |
+| **Server** | Run previews on another server |
 
-**Only pull requests labelled** and every row after it are under **Advanced**.
+All but the first are under **Advanced**.
 
-## The Pull requests tab
+## Use your own domain
 
-Every preview is a row, with **Redeploy preview**, **Destroy preview** and **Open pull request**.
-**New preview** deploys one by hand, drafts included.
-
-<Image
-  src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
-  alt="Preview deployments in the history, each on its own pull request URL"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-Inside a preview, `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` and `DEPLO_PR_NUMBER` are set.
+Create a DNS record for `*.preview.example.com` that points at the server. Then set **Preview domain**
+to `preview.example.com` and turn on **HTTPS**.
 
 ## Fork pull requests
 
-A preview from a fork gets none of the app's variables: give it what it needs with a plain
-[preview override](/guides/configure/environment-variables#which-value-wins). By default it waits
-on a row marked **Needs approval** until someone with **Manage pull request previews** clicks
-**Review and deploy**. Every new commit waits for its own approval.
+A pull request from a fork waits on **Needs approval**, because its code is not yours. Read the code,
+then click **Review and deploy** and **Approve and deploy**. Each new commit asks again.
 
-## Good to know
+## If it does not work [#if-it-does-not-work]
 
-- **A preview reads the app's variables.** A hand-written `DATABASE_URL` points it at the
-  production database: set a [preview override](/guides/configure/environment-variables#which-value-wins) first.
-- **Turning previews off destroys every live preview** and its data, after a confirmation.
-- **Every preview is a running copy** that uses the server's CPU and memory.
-
-Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
+| You see | Do this |
+| --- | --- |
+| A pull request has no preview | It is a draft, or it does not target the app's branch. Click **New preview** |
+| `Stopped at the limit of 3 previews` | Click **Redeploy preview**, or raise **Live previews** |
+| A fork's preview fails to start | It gets none of the app's variables. Add what it needs in **Preview overrides**, not as a secret |
+| **Settings -> Pull requests** is greyed out | The app must deploy from GitHub. Change it in **Settings -> Deployments** |

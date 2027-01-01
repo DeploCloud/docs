@@ -1,87 +1,70 @@
 ---
 title: Umzug von Coolify
-description: Hol eine Coolify-Installation samt Daten zu Deplo.
+description: Erstelle das API-Token in Coolify, starte die Migration und prüfe, was du von Hand erledigst.
 ---
 
 <Callout type="info" title="Beta">
-  Diese Funktion ist derzeit in der Beta und kann sich noch ändern. Für den
-  Produktivbetrieb wird sie nicht empfohlen. Probier sie aus und teile dein Feedback auf [unserem
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Diese Funktion ist in der Beta: Sie kann sich ändern und wird für den Produktivbetrieb nicht empfohlen.
 </Callout>
 
-Die Schritte stehen unter [Migrationen](/migrations). Hier steht nur, was speziell für Coolify gilt.
-
-## Token erstellen [#create-a-token]
+## API-Token erstellen [#create-a-token]
 
 <Steps>
 <Step>
 
 ### API einschalten [#turn-the-api-on]
 
-Das geht in Coolify unter **Settings**. Akzeptiert die API nur bestimmte IPs, füge die der Maschine
-hinzu, auf der Deplo läuft.
+In den **Settings** von Coolify. Gibt es dort eine Liste erlaubter IPs, füge die des Servers hinzu, auf dem Deplo läuft.
 
 </Step>
 <Step>
 
 ### Token erstellen [#create-the-token]
 
-**Keys & Tokens -> API tokens**, mit einem Konto, das **admin** oder **owner** des Teams ist. Hake
-**`root`** an.
+Öffne als Admin oder Owner des Teams **Keys & Tokens -> API tokens**, hake **`root`** an, erstelle das Token und kopiere es.
 
 </Step>
 <Step>
 
-### Eins pro Team [#one-per-team]
+### Für jedes Team wiederholen [#one-per-team]
 
-Ein Token sieht nur das Team, in dem es erstellt wurde. Wechsle für das nächste Token in Coolify das Team.
+Ein Token liest nur das Team, in dem du es erstellst.
+
+</Step>
+<Step>
+
+### Migration starten [#start-the-migration]
+
+Öffne in Deplo **Einstellungen -> Plattform -> Migrationen -> Andere Panels** und folge [Migrationen](/migrations#run-the-wizard).
+Um Coolify auf demselben Server zu ersetzen, beginne [mit dem Installer](/migrations#take-over-this-server).
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Ohne root zuerst deploy anhaken">
-  Das Token braucht dann `deploy`, `read` und `read:sensitive`. Hake `deploy` zuerst an: Coolify leert
-  dabei die Liste.
+<Callout type="warn" title="Deine Apps gehen offline">
+  Was du mitnimmst, wird in Coolify gestoppt, wenn seine Daten kopiert werden. [Lies das zuerst](/migrations#before-you-start).
 </Callout>
 
-Lehnt **Verbinden** ein Token ab, nennt die Meldung, was fehlt. Ein `root`-Token eines Admins
-funktioniert immer.
-
-## Eine Coolify-Maschine übernehmen [#take-over-a-coolify-machine]
-
-Führe auf der Maschine den Deplo-Installer aus, wie unter [Diesen Server übernehmen](/migrations#take-over-this-server).
-Hake im Schritt **Übernehmen** das Kästchen **Ich habe keine weiteren Teams auf diesem Coolify** an und
-gib `coolify` ein.
-
-Deplo entfernt Coolify, `/data/coolify` und den SSH-Schlüssel von Coolify. Die Volumes deiner Apps und
-die Datenbank-Backups von Coolify in `/data/coolify/backups` bleiben auf der Festplatte.
-
-## Was zu was wird [#what-lands-as-what]
+## Nach dem Umzug prüfen [#what-needs-a-look]
 
 | In Coolify | In Deplo |
 | --- | --- |
-| Application, `dockerfile` | App, aus ihrem Repository gebaut, mit diesem Dockerfile |
-| Application, `nixpacks` oder `static` | App, mit **Railpack** gebaut |
-| Application, `dockerimage` | App, die dieses Image ausführt |
-| Application, `dockercompose` | Compose-App |
-| Service (one-click) | Compose-App |
-| PostgreSQL, MySQL, MariaDB, MongoDB, Redis, ClickHouse | Dieselbe Datenbank, mit ihren Daten |
-| Persistent storage | Volume, mit seinen Daten |
-| File storage | Datei unter **Speicher** |
-| Shared variables | Geteilte Variablen auf derselben Ebene |
-| Domains, Basic Auth, Limits | Domains, **Zugriff**, **Ressourcen** |
-| Scheduled tasks | Cronjobs |
-| S3 storages und Backups | Backup-Ziele und Zeitpläne |
+| Scheduled tasks | Kommen ausgeschaltet an. Schalte **Cronjobs** in **Einstellungen -> Erweitert** der App ein |
+| Variablen, die nur einmal angezeigt werden | Können leer ankommen. **Log anzeigen** nennt sie: Trage sie unter **Variablen** ein |
+| `COOLIFY_*`-Variablen | Kommen nicht an. Liest deine App eine davon, füge sie mit einem neuen Wert hinzu |
+| Werte mit einem `$` | Können so ankommen, wie sie geschrieben sind. **Log anzeigen** nennt sie: Trage den endgültigen Wert ein |
+| Befehle vor oder nach einem Deployment | Kommen nicht an |
+| Private Registry, privates Repository | Füge die [Registry](/guides/deploy/docker-image) oder die [Git-Verbindung](/guides/deploy/from-git) neu hinzu |
+| Backups auf der Festplatte des Servers | Bleiben dort. Backups auf S3 kommen mit ihrem Zeitplan an |
 
-## Was du prüfen solltest [#what-needs-a-look]
+KeyDB- und Dragonfly-Datenbanken, eigene Labels und docker-run-Optionen ziehen nicht um.
 
-- **Eine Variable, die Coolify nur einmal anzeigt**, kommt als Secret an. Liefert Coolify keinen Wert,
-  ist sie leer und steht im Bericht: Trage den Wert in den **Variablen** der App ein.
-- **Ein `$`, das Coolify aufgelöst hätte**, kommt unverändert an. Es steht im Bericht.
-- **Nicht mitgenommen**, aber im Bericht aufgeführt werden: KeyDB- und Dragonfly-Datenbanken, `COOLIFY_*`-Variablen,
-  ein Datenbank-Backup, das nur auf der Festplatte von Coolify liegt, eigene Labels, Optionen für
-  `docker run` sowie Befehle vor und nach dem Deployment.
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-Was für alle Quellen gilt, steht unter [Was du prüfen solltest](/migrations#what-needs-a-look).
+| Du siehst | Mach das |
+| --- | --- |
+| `Die API von Coolify ist auf dieser Instanz ausgeschaltet` | Schalte sie in den **Settings** von Coolify ein |
+| `Coolify nimmt API-Aufrufe nur von den IP-Adressen auf seiner Liste an` | Füge die IP des Servers hinzu, auf dem Deplo läuft |
+| `fehlen die nötigen Berechtigungen`, `kann keine Werte lesen`, `kann keinen Dienst stoppen` | Erstelle als Admin oder Owner ein neues Token mit `root` |
 
-Etwas klappt nicht? Sieh unter [Migrationen](/troubleshooting/migrations) nach.
+Mehr unter [Probleme bei der Migration](/troubleshooting/migrations).

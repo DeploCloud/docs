@@ -1,165 +1,108 @@
 ---
 title: Backups e restauração
-description: Agende backups de um App ou de um banco de dados, no S3 ou em outro servidor, e restaure-os.
+description: Faça backup de um App ou de um banco de dados com agendamento, guarde uma cópia fora do servidor e restaure.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Agende backups de um App ou de um banco de dados em um bucket S3 ou em uma pasta de um dos seus
-servidores. Tudo fica em **Armazenamento** e na aba **Backups** de cada App e banco de dados.
-
-- **O backup de um App** contém os volumes, os arquivos e as pastas do Compose, como `./data`, além do
-  arquivo Compose e das variáveis. Ele pausa o App por um segundo, no máximo.
-- **O backup de um banco de dados** é um dump desse banco de dados.
-
-## Adicionar um destino [#add-a-destination]
-
-<Steps>
-<Step>
-
-### Abra Destinos [#open-destinations]
-
-Toda equipe já tem um destino **This server**, uma pasta que o Deplo gerencia no servidor em que ele
-mesmo roda. Use esse destino ou adicione o seu: em **Armazenamento -> Destinos**, clique em
-**Adicionar destino**, escolha o tipo e dê um **Nome**.
-
-</Step>
-<Step>
-
-### Preencha [#fill-it-in]
-
-<Tabs items={['Server', 'S3 bucket']}>
-<Tab value="Server">
-
-Uma pasta em qualquer um dos seus servidores. Se você deixar **Avançado -> Pasta** vazio, o Deplo cuida
-da pasta.
-
-Só um administrador da instância pode preencher **Avançado -> Pasta**. A pasta já precisa existir
-nesse servidor e estar vazia; o Deplo a prepara no primeiro teste ou backup.
-
-</Tab>
-<Tab value="S3 bucket">
-
-| Campo | O que informar |
-| --- | --- |
-| **Provedor** | Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO ou Outro compatível com S3 |
-| **Endpoint**, **Região**, **Bucket** | Como aparecem no seu provedor. O padrão de **Região** é `auto` |
-| **Access Key ID**, **Secret Access Key** | Uma chave com permissão para gravar e excluir |
-
-</Tab>
-</Tabs>
-
-</Step>
-<Step>
-
-### Teste o destino [#test-it]
-
-**Testar conexão**, no menu do destino, grava e exclui um arquivo pequeno. Se o teste falhar, **Log de
-conexão**, no mesmo menu, mostra cada etapa.
-
-</Step>
-</Steps>
-
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/01-destinations.png`}
-  alt="Armazenamento -> Destinos: um destino S3 com o bucket, o endpoint e o aviso da chave de recuperação"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-## Guardar a chave de recuperação [#save-the-recovery-key]
-
-Os backups são criptografados. No menu do destino, clique em **Baixar chave de recuperação** e
-guarde o arquivo fora do Deplo. Se você perder a máquina em que o Deplo roda, só com ele será possível
-abrir os seus backups:
-
-```bash
-age -d -i deplo-recovery-key.txt backup.tar.gz.age > backup.tar.gz
-```
+Cada App e cada banco de dados tem uma aba **Backups**.
 
 ## Agendar um backup [#schedule-a-backup]
 
 <Steps>
 <Step>
 
-### Escolha do que fazer backup [#pick-what-to-back-up]
+### Clique em Novo agendamento [#click-new-schedule]
 
-Em **Armazenamento -> Backups**, clique em **Novo backup** e escolha um **App** ou um **Banco de
-dados**. Na aba **Backups** de um App ou de um banco de dados, use **Fazer backup -> Novo agendamento**.
+Abra o App ou o banco de dados, depois **Backups -> Fazer backup -> Novo agendamento**.
 
-</Step>
-<Step>
-
-### Escolha o destino e a frequência [#pick-the-destination-and-how-often]
-
-O intervalo mínimo é de 15 minutos, no **Fuso horário** que você escolher. O padrão é toda noite, entre
-03:00 e 03:59. Os backups de um mesmo servidor rodam um de cada vez.
+<Screenshot src="backups-and-restore/01-new-schedule" alt="A aba Backups de um App com o menu Fazer backup aberto" />
 
 </Step>
 <Step>
 
-### Defina Manter [#set-keep]
+### Escolha para onde vai [#pick-where-it-goes]
 
-É a quantidade de backups recentes a manter: `7` por padrão, até `365`.
+Escolha **This server**, ou o que tem o nome do seu servidor. Depois clique em **Continuar**. Se a
+lista estiver vazia, [adicione um destino antes](#add-a-destination).
+
+</Step>
+<Step>
+
+### Escolha quando, e quantos manter [#set-keep]
+
+Toda noite, 7 backups, se você não mudar nada. Clique em **Criar agendamento**.
 
 </Step>
 </Steps>
 
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/02-schedules.png`}
-  alt="Armazenamento -> Backups: cada agendamento, o alvo, a retenção e a última execução"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Para fazer um agora mesmo, clique em **Fazer backup -> Fazer backup agora** e depois em **Iniciar
+backup**. Ele aparece em **Pontos de restauração**.
 
-Para fazer um backup na hora, use **Fazer backup -> Fazer backup agora**.
+<Callout type="warn" title="O backup de um App não inclui o banco de dados">
+Agende também cada banco de dados. Excluir um App ou um banco de dados exclui os backups dele.
+</Callout>
 
-## Restaurar [#restore]
+## Guardar uma cópia fora do servidor [#add-a-destination]
 
-Todo backup concluído é um ponto de restauração e aparece em **Pontos de restauração**, na aba **Backups**.
+Se o servidor morrer, os backups que estão nele também se perdem.
 
 <Steps>
 <Step>
 
-### Escolha o ponto de restauração [#pick-the-restore-point]
+### Clique em Adicionar destino [#click-add-destination]
 
-Abra o menu dele e clique em **Restaurar**.
+Abra **Armazenamento -> Destinos** e clique em **Adicionar destino**. Escolha **Bucket S3** e
+preencha os dados do seu provedor, ou escolha **Servidor** (beta) e outro dos seus servidores.
+
+<Screenshot src="backups-and-restore/02-add-destination" alt="A janela de destino de backup com Bucket S3 escolhido" />
 
 </Step>
 <Step>
 
-### Confirme [#confirm]
+### Salve a chave de recuperação [#save-the-recovery-key]
 
-Digite o nome do App ou do banco de dados. O Deplo substitui os dados atuais pelos do backup.
+Clique em **Baixar** quando o Deplo oferecer a chave, e guarde o arquivo fora do Deplo. Os backups
+são criptografados: se você perder a máquina em que o Deplo roda, só essa chave os abre.
+
+</Step>
+<Step>
+
+### Use-o [#use-it]
+
+Escolha o novo destino nos seus agendamentos de backup.
 
 </Step>
 </Steps>
 
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/03-app-backups.png`}
-  alt="A aba Backups de um App: agendamentos e pontos de restauração"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Restaurar [#restore]
 
-<Callout type="warn" title="Uma restauração não pode ser desfeita">
-O que foi adicionado depois do backup se perde. Se você ainda puder precisar desses dados, faça outro
-backup antes.
+<Steps>
+<Step>
+
+### Clique em Restaurar [#click-restore]
+
+Na aba **Backups**, em **Pontos de restauração**, abra o menu do backup e clique em **Restaurar**.
+
+</Step>
+<Step>
+
+### Digite o nome [#type-the-name]
+
+Digite o nome do App ou do banco de dados para confirmar.
+
+</Step>
+</Steps>
+
+Para restaurar um arquivo do seu computador, use **Fazer backup -> Restaurar de um arquivo**.
+
+<Callout type="warn" title="Uma restauração substitui os dados que você tem agora">
+O que foi adicionado depois do backup se perde.
 </Callout>
 
-- **Baixar**, no mesmo menu, salva o backup, já descriptografado, no seu computador.
-- **Fazer backup -> Restaurar de um arquivo** restaura um arquivo `.gz`, `.tgz` ou `.age`. Para um
-  arquivo `.age`, cole a chave de recuperação.
+## Se não funcionar [#if-it-does-not-work]
 
-## Bom saber [#good-to-know]
-
-- **O backup de um App não inclui os bancos de dados dele.** Agende também o backup de cada banco de dados.
-- **Excluir um App ou um banco de dados exclui os backups dele.** Se você excluir só o agendamento, os
-  backups são mantidos.
-- **Mantenha uma cópia fora do servidor.** Um destino no mesmo servidor se perde junto com ele.
-
-Algo deu errado? Veja [Dados, armazenamento e backups](/troubleshooting/databases-and-backups).
+| Você vê | Faça isto |
+| --- | --- |
+| O teste do destino falha | Abra **Log de conexão** no menu dele: ele mostra a etapa que falhou. Muitas vezes a chave não pode gravar |
+| `pouco para este backup` | Libere espaço em disco, ou escolha outro destino |
+| Falta um backup agendado | O App não estava em execução naquele horário. Inicie-o e depois clique em **Fazer backup agora** |
+| O Deplo pede uma **Chave de recuperação** | Cole a chave que você baixou do destino desse backup |

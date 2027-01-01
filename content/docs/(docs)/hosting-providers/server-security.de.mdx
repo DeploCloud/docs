@@ -1,72 +1,81 @@
 ---
-title: Server-Sicherheit
-description: Wie ein Deplo für das Hosting Kunden voneinander trennt, welche Server es akzeptiert und worum du dich selbst kümmerst.
+title: Serversicherheit
+description: Füge Server für deine Kunden hinzu, öffne einem davon Port 25 und sieh, was Deplo nicht schützt.
 ---
 
 <Callout type="info" title="Beta">
-  Diese Funktion ist derzeit in der Beta und kann sich noch ändern. Für den
-  Produktivbetrieb wird sie nicht empfohlen. Probier sie aus und teile dein Feedback auf [unserem
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Diese Funktion ist in der Beta: Sie kann sich ändern und wird für den Produktivbetrieb nicht empfohlen.
 </Callout>
 
-Bei einem Deplo für das Hosting laufen die Apps der Kunden nebeneinander auf deinen Servern. Deplo
-richtet jeden Server so ein, dass sie getrennt bleiben. Du musst nichts konfigurieren.
+Für ein Deplo, das [für Hosting installiert](/hosting-providers/sell-apps) ist und bei dem sich die Apps
+vieler Kunden einen Server teilen.
 
-## Was Deplo auf jedem Server tut [#what-deplo-does-on-every-server]
-
-- **Eine App hat keine Kontrolle über den Server.** Selbst ein Administrator innerhalb einer App hat
-  außerhalb keinerlei Rechte.
-- **Eine App kann nicht mehr Rechte bekommen**, als sie beim Start hatte.
-- **Kunden kommen nicht an die Apps der anderen**, außer über deren öffentliche Adressen.
-- **Apps haben keinen Zugriff** auf den Server selbst, dein Panel oder dein internes Netzwerk. Nachprüfen
-  kannst du das auf der Seite **Netzwerk** des Servers unter **Was die Apps der Kunden erreichen können**.
-- **Kunden sehen nur die Diagramme ihrer eigenen Apps**, nie, wie ausgelastet ein Server ist.
-- **E-Mails über Port 25 zu verschicken ist gesperrt**, für alle Kunden.
-- **Dein Personal braucht die Zwei-Faktor-Authentifizierung** oder einen Passkey.
-
-## Port 25 für einen Kunden öffnen [#open-port-25-for-a-customer]
-
-E-Mails über einen Dienst auf Port `465` oder `587` funktionieren immer. So lässt du einen Kunden einen
-eigenen Mailserver betreiben:
-
-1. Öffne **Einstellungen -> Teams**.
-2. Wähle im Menü des Kunden **Port 25 öffnen**. **Port 25 schließen** macht es rückgängig.
-
-## Einen Server hinzufügen [#add-a-server]
-
-**Einstellungen -> Server -> Hinzufügen**, wie unter
-[Server hinzufügen](/operations/servers/add-a-server). Die Maschine muss Folgendes erfüllen:
-
-- **Leer**: Es laufen noch keine Container darauf.
-- **Eine virtuelle oder physische Maschine.** In einem unprivilegierten LXC-Container lassen sich die
-  Apps nicht vollständig trennen. Er wird deshalb abgelehnt.
-
-### Einen abgelehnten Server akzeptieren [#accept-a-server-that-is-refused]
-
-<Callout type="warn" title="Nur wenn du keinen anderen Server hast">
-  Auf so einem Server könnte ein Angreifer, der in eine App eindringt, auch an den Server und die Apps anderer Kunden gelangen.
+<Callout type="warn" title="Gib diesen Servern ein eigenes Netzwerk">
+  Die Apps der Kunden können den Server, auf dem sie laufen, nicht öffnen, nur seine öffentliche Website.
+  Deplo hindert sie **nicht** daran, andere Rechner im selben privaten Netzwerk zu erreichen.
 </Callout>
 
-- **Der erste Server:** Hänge `--no-userns-remap` an den Installationsbefehl an.
-- **Ein weiterer Server:** Öffne im selben Dialog **Erweitert** und hake **Dieser Server kann die
-  Container-Benutzer der Kunden nicht voneinander trennen** an.
-- **Ein bereits hinzugefügter Server:** **Einstellungen -> Origin -> Server -> Diesen Server akzeptieren**.
+## Füge einen Server hinzu [#add-a-server]
 
-## Sehen, was du noch verkaufen kannst [#see-what-is-left-to-sell]
+<Steps>
+<Step>
 
-**Einstellungen -> Origin -> Server** zeigt, was du auf jedem Server verkauft hast und was übrig ist.
+### Nimm einen sauberen Server [#get-a-clean-server]
 
-- **Arbeitsspeicher und Festplatte** werden nie doppelt verkauft.
-- **vCPUs pro Kern** legt fest, wie viele vCPUs du pro physischem Kern verkaufst: standardmäßig 4,
-  möglich sind 1 bis 32. Bei 4 kannst du auf einem Server mit 16 Kernen 64 verkaufen. Ändern lässt sich
-  der Wert unter **Origin -> Einstellungen**.
+Eine virtuelle Maschine ohne Container und ohne etwas Privates in ihrem Netzwerk.
 
-## Worum du dich selbst kümmerst [#what-is-left-to-you]
+</Step>
+<Step>
 
-- Halte das Betriebssystem deiner Server aktuell.
-- Lies [Missbrauchsmeldungen](/hosting-providers/ip-addresses#answer-an-abuse-report) und reagiere darauf.
-- Halte etwas Speicherplatz frei: Die
-  [Festplattenlimits](/hosting-providers/products-and-services#know-what-a-limit-does) warnen nur, sie
-  stoppen keine App.
+### Füge ihn hinzu [#add-it]
 
-Etwas klappt nicht? Sieh unter [Erweiterungen und Hosting](/troubleshooting/extensions-and-hosting) nach.
+Klick auf **Einstellungen -> Server -> Hinzufügen** und folge [Server
+hinzufügen](/operations/servers/add-a-server).
+
+</Step>
+<Step>
+
+### Prüf ihn [#check-it]
+
+Öffne den Tab **Netzwerk** des Servers und klick auf **Erneut prüfen**. Unter **Was die Apps der Kunden
+erreichen können** muss stehen, dass Apps
+nichts erreichen, was sie nicht sollen. Geprüft wird dieser Server, nicht dein privates Netzwerk.
+
+<Screenshot src="server-security/01-network-check" alt="Der Tab Netzwerk eines Servers nach der Prüfung" />
+
+</Step>
+</Steps>
+
+Was auf jedem Server noch zu verkaufen ist, siehst du unter **Origin -> Server**.
+
+### Akzeptiere einen abgelehnten Server [#accept-a-server-that-is-refused]
+
+Manche kleinen virtuellen Server (unprivilegierte LXC-Container) können Kunden nicht ganz voneinander trennen,
+darum lehnt Deplo sie ab.
+
+<Callout type="warn" title="Nur, wenn du keinen anderen Server hast">
+  Dort könnte ein Einbruch in eine App bis zum Server und zu den Apps anderer Kunden reichen.
+</Callout>
+
+| Server | Mach das |
+| --- | --- |
+| Der erste | Füge `--no-userns-remap` an den Installationsbefehl an |
+| Ein neuer | Öffne beim Hinzufügen **Erweitert** und hake **Dieser Server kann die Container-Benutzer der Kunden nicht voneinander trennen** an |
+| Einer, der schon da ist | **Origin -> Server -> Diesen Server akzeptieren** |
+
+## Öffne einem Kunden Port 25 [#open-port-25-for-a-customer]
+
+Apps können über Port 25 keine E-Mails senden. Die Ports `465` und `587` gehen. So öffnest du einem Kunden
+Port 25:
+
+1. Öffne **Origin -> Teams**.
+2. Klick im Menü des Kundenteams auf **Port 25 öffnen**.
+
+## Wenn es nicht klappt [#if-it-does-not-work]
+
+| Du siehst | Mach das |
+| --- | --- |
+| `a hosting Deplo needs a clean server` | Nimm einen Server ohne Container |
+| `Dieser Server-Agent ist zu alt` | Aktualisiere den Server unter **Einstellungen -> Server** |
+| `noch nicht geändert` bei einem Server, nachdem du Port 25 geöffnet hast | Er war aus. Es ändert sich, wenn der Server wieder da ist |
+| Ein Server hat noch `0` zu verkaufen | Füge einen Server hinzu oder [verschiebe eine App](/hosting-providers/products-and-services#look-after-a-service) |

@@ -1,52 +1,46 @@
 ---
-title: Remove or uninstall
-description: Remove a server from Deplo and clean up the machine, or uninstall Deplo itself.
+title: Remove a server or uninstall
+description: Take a server out of Deplo, or remove Deplo itself from its machine.
 ---
-
-**Remove server** makes Deplo forget a server. The machine keeps its agent and its containers until
-you run the command Deplo gives you.
 
 ## Remove a server
 
 <Steps>
 <Step>
 
-### Open Remove server
-
-**Settings -> Servers**, the server, then **Remove server** in its menu (three dots, top right).
+In **Settings -> Servers**, open the server and click **Remove server** in its menu (three dots, top right).
 
 </Step>
 <Step>
 
-### Move what still uses it
+Empty the list it shows: **Move to** sends an app or a database to another server with its data, **Remove** takes a
+backup destination away.
 
-The dialog lists what is still on the server, from every team:
+<Screenshot src="remove-a-server-or-uninstall/01-remove-server" alt="The Remove server dialog, listing the apps and databases still on the server" />
 
-- **Apps** and **Databases:** **Move to** another server. They redeploy there with their data.
-- **Backup destinations:** **Remove**. Tick **Also delete the 12 backup files** to clear them from
-  the disk.
-
-**Remove server** stays off until the list is empty.
-
-</Step>
-<Step>
-
-### Remove it
-
-Click **Remove server**.
+<Callout type="warn">
+**Also delete the backup files** is already ticked. To keep them, click **Download recovery key** in the destination's menu in
+**Storage -> Destinations** first, then untick it: Deplo can't open them after this.
+</Callout>
 
 </Step>
 <Step>
 
-### Clean up the machine
+Does it say an app or a database still copies its data? Wait, or that data stays behind. Then click **Remove server**.
 
-**Finish the cleanup on edge-2** shows the uninstall command. Run it on that machine, as root. It
-removes the agent and its proxy. Your data stays, unless you add `--purge-data`.
+</Step>
+<Step>
+
+Copy the command it shows and run it on that machine, as root. It removes what Deplo installed there.
 
 </Step>
 </Steps>
 
 ## Uninstall Deplo
+
+<Callout type="warn" title="Every app on this machine stops">
+Their data stays on the disk. Save a copy of `/opt/deplo/.env` first: without it you can't open your backups.
+</Callout>
 
 On the machine Deplo runs on, as root:
 
@@ -54,20 +48,19 @@ On the machine Deplo runs on, as root:
 curl -fsSL https://deplo.example.com/uninstall.sh | bash -s -- --yes
 ```
 
-It removes Deplo and keeps your data in `/opt/deplo`. The other flags, to delete data
-and backups too: [Installers](/reference/installers#uninstall).
+To erase the data too, add one of these at the end:
 
-<Callout type="warn" title="--purge-data deletes DEPLO_SECRET">
-It deletes `/opt/deplo`, and `.env` with it. Copy `/opt/deplo/.env` first if you may ever restore a
-backup.
-</Callout>
+| Add | It also erases |
+| --- | --- |
+| `--purge-data` | The data of every app and database, and Deplo's own |
+| `--purge-backups` | The backups kept on this machine |
 
-Moving Deplo rather than ending it? See [Move from another Deplo](/migrations/move-from-another-deplo).
+Without `--yes` it only shows what it would remove.
 
-## Good to know
+## If it does not work [#if-it-does-not-work]
 
-- **The machine Deplo runs on can't be removed** from the panel. Uninstall Deplo instead.
-- **A removed server's apps keep running**, unmanaged, until you run the uninstall command.
-- **The panel is down?** The script is also at `https://deplo.build/uninstall.sh`.
-
-Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).
+| You see | Do this |
+| --- | --- |
+| **Remove server** stays grey | Something is still in the list |
+| It is refused with an empty list | An app builds or makes its previews there. Change it in that app's **Settings** |
+| The machine is dead, with apps on it | Don't delete the apps: that deletes their backups. [Replace the machine](/troubleshooting/servers-and-agents#a-server-is-gone-for-good) |

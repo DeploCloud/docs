@@ -1,54 +1,50 @@
 ---
-title: Entfernen oder deinstallieren
-description: Entferne einen Server aus Deplo und räume die Maschine auf oder deinstalliere Deplo selbst.
+title: Server entfernen oder deinstallieren
+description: Nimm einen Server aus Deplo heraus, oder entferne Deplo selbst von seiner Maschine.
 ---
-
-Nach **Server entfernen** verwaltet Deplo den Server nicht mehr. Agent und Container bleiben auf der
-Maschine, bis du den Befehl ausführst, den Deplo dir gibt.
 
 ## Server entfernen [#remove-a-server]
 
 <Steps>
 <Step>
 
-### „Server entfernen“ öffnen [#open-remove-server]
-
-Öffne den Server unter **Einstellungen -> Server** und wähle in seinem Menü (drei Punkte, oben rechts)
-**Server entfernen**.
+Öffne unter **Einstellungen -> Server** den Server und klicke in seinem Menü (drei Punkte, oben rechts) auf **Server
+entfernen**.
 
 </Step>
 <Step>
 
-### Verschieben, was ihn noch nutzt [#move-what-still-uses-it]
+Leere die angezeigte Liste: **Verschieben auf** bringt eine App oder Datenbank mit ihren Daten auf einen anderen
+Server, **Entfernen** nimmt ein Backup-Ziel heraus.
 
-Der Dialog listet auf, was noch auf dem Server liegt, aus allen Teams:
+<Screenshot src="remove-a-server-or-uninstall/01-remove-server" alt="Der Dialog Server entfernen mit den Apps und Datenbanken, die noch darauf sind" />
 
-- **Apps** und **Datenbanken:** Wähle unter **Verschieben nach** einen anderen Server. Dort werden sie
-  samt Daten erneut deployt.
-- **Backup-Ziele:** Klicke auf **Entfernen**. Hake **Auch die 12 Backup-Dateien löschen** an, damit sie
-  auch von der Festplatte verschwinden.
-
-**Server entfernen** bleibt deaktiviert, bis die Liste leer ist.
-
-</Step>
-<Step>
-
-### Entfernen [#remove-it]
-
-Klicke auf **Server entfernen**.
+<Callout type="warn">
+**Auch die Backup-Dateien löschen** ist schon angehakt. Willst du sie behalten, klicke zuerst unter
+**Speicher -> Ziele** im Menü des Ziels auf **Wiederherstellungsschlüssel herunterladen** und entferne dann den Haken:
+Deplo kann sie danach nicht mehr öffnen.
+</Callout>
 
 </Step>
 <Step>
 
-### Maschine aufräumen [#clean-up-the-machine]
+Steht dort, dass eine App oder Datenbank noch ihre Daten kopiert? Warte, sonst bleiben diese Daten zurück. Klicke dann
+auf **Server entfernen**.
 
-**Aufräumen auf edge-2 abschließen** zeigt den Deinstallationsbefehl. Führe ihn auf dieser Maschine als
-root aus. Er entfernt den Agent und seinen Proxy. Deine Daten bleiben erhalten, es sei denn, du hängst `--purge-data` an.
+</Step>
+<Step>
+
+Kopiere den angezeigten Befehl und führe ihn auf dieser Maschine als root aus. Er entfernt, was Deplo dort installiert
+hat.
 
 </Step>
 </Steps>
 
 ## Deplo deinstallieren [#uninstall-deplo]
+
+<Callout type="warn" title="Jede App auf dieser Maschine stoppt">
+Ihre Daten bleiben auf der Festplatte. Sichere zuerst eine Kopie von `/opt/deplo/.env`: Ohne sie kannst du deine Backups nicht öffnen.
+</Callout>
 
 Auf der Maschine, auf der Deplo läuft, als root:
 
@@ -56,22 +52,19 @@ Auf der Maschine, auf der Deplo läuft, als root:
 curl -fsSL https://deplo.example.com/uninstall.sh | bash -s -- --yes
 ```
 
-Das entfernt Deplo und behält deine Daten in `/opt/deplo`. Weitere Optionen, mit denen du auch Daten und
-Backups löschst, stehen unter [Installer](/reference/installers#uninstall).
+Um auch die Daten zu löschen, hänge eine dieser Optionen an:
 
-<Callout type="warn" title="--purge-data löscht DEPLO_SECRET">
-Die Option löscht `/opt/deplo` und damit auch `.env`. Kopiere vorher `/opt/deplo/.env`, falls du jemals ein
-Backup wiederherstellen willst.
-</Callout>
+| Hänge an | Löscht auch |
+| --- | --- |
+| `--purge-data` | Die Daten jeder App und Datenbank, und die von Deplo |
+| `--purge-backups` | Die Backups auf dieser Maschine |
 
-Du willst mit Deplo umziehen, statt es zu entfernen? Siehe [Zwischen Deplo-Instanzen](/migrations/move-from-another-deplo).
+Ohne `--yes` zeigt er nur, was er entfernen würde.
 
-## Gut zu wissen [#good-to-know]
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-- **Die Maschine, auf der Deplo läuft, lässt sich im Panel nicht entfernen.** Deinstalliere stattdessen
-  Deplo.
-- **Die Apps eines entfernten Servers laufen weiter**, ohne dass Deplo sie verwaltet, bis du den Deinstallationsbefehl
-  ausführst.
-- **Das Panel ist nicht erreichbar?** Das Skript gibt es auch unter `https://deplo.build/uninstall.sh`.
-
-Etwas klappt nicht? Sieh unter [Server und Agents](/troubleshooting/servers-and-agents) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| **Server entfernen** bleibt grau | In der Liste steht noch etwas |
+| Es wird trotz leerer Liste abgelehnt | Eine App baut dort oder macht dort ihre Vorschauen. Ändere das in den **Einstellungen** dieser App |
+| Die Maschine ist tot, mit Apps darauf | Lösche die Apps nicht: Das löscht ihre Backups. [Ersetze die Maschine](/troubleshooting/servers-and-agents#a-server-is-gone-for-good) |

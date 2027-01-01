@@ -12,17 +12,6 @@ export function HomeHeading({ title, children }: { title: string; children?: Rea
   );
 }
 
-/** A reason to use Deplo: an icon, a title and a line. */
-export function HomePoint({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="mb-3 text-fd-muted-foreground [&_svg]:size-5">{icon}</span>
-      <p className="text-lg font-medium tracking-tight text-fd-foreground">{title}</p>
-      <p className="text-sm leading-relaxed text-fd-muted-foreground">{description}</p>
-    </div>
-  );
-}
-
 /** A feature with its drawing from deplo.build (`assets/media/feature-art` there). */
 export function FeatureCard({ href, art, title, description }: { href: string; art: string; title: string; description: string }) {
   return (

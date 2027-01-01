@@ -1,107 +1,87 @@
 ---
 title: Facturación
-description: Conecta WHMCS o tu propio sistema de facturación, para que un pedido cree un servicio y una factura impagada lo suspenda.
+description: Conecta WHMCS o tu propio sistema de facturación, para que cada pedido cree un servicio.
 ---
 
 <Callout type="info" title="Beta">
-  Esta función está en beta y puede cambiar. No se recomienda en
-  producción. Pruébala y comparte tu opinión en [nuestro
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Esta función está en beta: puede cambiar y no se recomienda en producción.
 </Callout>
 
-Tu sistema de facturación lleva los precios, las facturas y los pagos. Deplo hace el resto cuando se lo
-pide: crear, suspender, cerrar o cambiar el tamaño de un servicio.
+Antes necesitas un [producto en venta](/hosting-providers/products-and-services#create-a-product) y WHMCS con
+PHP 8.1 o posterior.
 
 ## Conecta WHMCS [#connect-whmcs]
-
-Necesitas WHMCS con PHP 8.1 o posterior.
 
 <Steps>
 <Step>
 
-### Añádelo en Deplo [#add-it-in-deplo]
+### Consigue la clave en Deplo [#get-the-key-in-deplo]
 
-**Configuración -> Origin -> Integraciones -> Conectar un sistema de facturación**, elige **WHMCS**
-y escribe la dirección de tu WHMCS. **Crear y mostrar clave** te da una clave y un secreto, que
-se muestran una sola vez.
+1. En **Origin -> Integraciones**, pulsa **Conectar un sistema de facturación**.
+2. Elige **WHMCS** y escribe su dirección, como `https://billing.example.com`.
+3. Pulsa **Crear y mostrar la clave**.
+
+<Screenshot src="billing/01-connect-whmcs" alt="Conectar un sistema de facturación, con la dirección de WHMCS" />
 
 </Step>
 <Step>
 
-### Copia el módulo [#copy-the-module]
+### Copia el módulo en WHMCS [#copy-the-module-to-whmcs]
 
-Descarga **Source code (zip)** de la [última versión](https://github.com/DeploCloud/whmcs/releases/latest) y descomprímelo. Copia la carpeta
-`modules/servers/deplo` en `modules/servers` de tu WHMCS.
+Descarga **Source code (zip)** de la [última versión](https://github.com/DeploCloud/whmcs/releases/latest).
+Copia `modules/servers/deplo` dentro de `modules/servers` de tu WHMCS y pulsa **Siguiente** en Deplo.
 
 </Step>
 <Step>
 
 ### Añade el servidor en WHMCS [#add-the-server-in-whmcs]
 
-En **System Settings -> Servers**, añade un servidor de tipo **Deplo Hosting**:
+En **System Settings -> Servers**, añade un servidor de tipo **Deplo Hosting**. Deplo te muestra qué pegar en
+**Hostname**, **Password** y **Access Hash**, solo esta vez. Marca **Secure**.
 
-| Campo | Valor |
-| --- | --- |
-| **Hostname** | La dirección de tu panel, como `panel.example.com` |
-| **Password** | La clave |
-| **Access Hash** | El secreto |
-| **Secure** | Marcado |
-
-Pulsa **Test Connection** y añade el servidor a un grupo de servidores. La página de Deplo pasa
-sola a **Conectado**.
+Pulsa **Test Connection** y pon el servidor en un grupo de servidores.
 
 </Step>
 <Step>
 
-### Crea un producto en WHMCS [#create-a-product-in-whmcs]
+### Crea el producto en WHMCS [#create-the-product-in-whmcs]
 
-Elige el módulo **Deplo Hosting** y tu grupo de servidores. Después, en **Deplo product**, elige
-qué vende.
+Tipo **Other**, módulo **Deplo Hosting**, tu grupo de servidores. Elige qué vende en **Deplo product**. Deja
+vacío el correo de bienvenida. Para un **Paquete de recursos**, desmarca **Require Domain**.
 
-- Deja vacío su correo de bienvenida: al cliente le escribe Deplo.
-- En un **Paquete de recursos**, desmarca **Require Domain**.
+</Step>
+<Step>
+
+### Haz un pedido de prueba [#place-a-test-order]
+
+Hazlo antes de vender: nadie ha probado aún el módulo en un WHMCS con licencia. Usa un correo que no esté en
+Deplo. El servicio se activa en unos minutos.
 
 </Step>
 </Steps>
 
-Haz un pedido de prueba. WHMCS indica que Deplo está preparando el servicio: es normal, y se activa
-solo en unos minutos.
-
-## Vende extras en WHMCS [#sell-extras-in-whmcs]
-
-Añade **Configurable Options** con estos nombres. El cliente solo lee la parte que va después de la
-barra:
-
-| Nombre de la opción | Añade |
-| --- | --- |
-| `deplo_memory_mb\|Más memoria` | MB de memoria |
-| `deplo_cpu_millis\|Más procesador` | Milésimas de vCPU: 1000 es una |
-| `deplo_disk_gb\|Más disco` | GB de disco |
-| `deplo_backup_gb\|Más espacio para copias` | GB de copias de seguridad |
-| `deplo_dedicated_ips\|IP dedicada` | Direcciones IP |
-
-El producto de Deplo también debe incluir el extra, en **Extras**.
-
 ## Conecta tu propio sistema de facturación [#connect-your-own-billing-system]
 
-Elige **Uno propio** en **Conectar sistema de facturación**. Tu sistema usa la
-[Billing API](/api-reference/billing-api): una petición por cada pedido, suspensión o cierre.
+Pulsa **Conectar un sistema de facturación**, luego **Uno propio**, y usa la [Billing
+API](/api-reference/billing-api).
 
-## Protege la conexión [#protect-the-connection]
+## Cambia la conexión [#change-the-connection]
 
-Abre la integración y luego **Conexión**:
+Abre la integración:
 
-- **Aceptar pedidos solo de estas direcciones IP**: escribe las de tu sistema de facturación.
-- **Nueva clave** reemplaza la clave de inmediato. Los pedidos se detienen hasta que pongas la
-  nueva en tu sistema de facturación.
-- **Desactivar** rechaza todas las peticiones. Los servicios que vendió siguen en marcha.
+| Para | Ve a |
+| --- | --- |
+| Limitar quién puede pedir según la dirección IP | **Configuración -> Más opciones** |
+| Enviar el enlace de activación desde tu sistema de facturación | **Configuración -> Más opciones** |
+| Cambiar la clave | **Conexión -> Nueva clave**. Los pedidos se paran hasta que pegues la nueva |
+| Pararla | **Desactivar**. Los servicios siguen funcionando |
 
-**Solicitudes** muestra qué pidió tu sistema de facturación y qué respondió Deplo.
+## Si no funciona [#if-it-does-not-work]
 
-## Elige quién envía el enlace de activación [#choose-who-sends-the-activation-link]
-
-Cada cliente nuevo recibe un enlace para elegir su contraseña. Deplo lo envía por correo. Para
-enviarlo desde tu sistema de facturación, cambia **Quién envía el enlace de activación a un cliente
-nuevo**, en **Más opciones**.
-
-¿Algo no va bien? Consulta [Extensiones y hosting](/troubleshooting/extensions-and-hosting).
+| Ves | Haz esto |
+| --- | --- |
+| `Deplo is preparing this service` | Espera: es normal después de un pedido |
+| `Deplo has no active product` | Pulsa **Poner en venta** en un producto en Deplo |
+| `This key is not valid` | Pulsa **Nueva clave** y pégala en **Password** |
+| `The email belongs to a Deplo user` | [Vincula a ese usuario](/hosting-providers/products-and-services#help-a-customer) y repite el pedido |
+| El pedido llegó, pero WHMCS sigue en pendiente | Pulsa **Enviar un aviso de prueba** en la integración |

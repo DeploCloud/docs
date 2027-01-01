@@ -1,69 +1,72 @@
 ---
 title: Porte pubblicate
-description: Rendi un'App accessibile su una porta del server, per un server di gioco, SMTP o qualsiasi protocollo TCP o UDP.
+description: Apri una porta del server verso la tua App, per un server di gioco, un server di posta o tutto ciò che non è un sito.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Una porta pubblicata collega una porta del server direttamente a una porta della tua App: i client si
-connettono a `203.0.113.10:25565` invece che a un dominio. Usala per tutto ciò che non è HTTP: un server
-di gioco, SMTP, TCP o UDP puro. Per un sito web o un'API, [aggiungi un dominio](/getting-started/add-a-domain).
-
-Ti serve **Pubblicare porte**, un permesso che un amministratore dell'istanza attiva per il tuo
-account. Vedi [Permessi](/reference/capabilities).
+Per un sito, invece, [aggiungi un dominio](/guides/networking/domains-and-https).
 
 ## Pubblica una porta [#publish-a-port]
 
 <Steps>
 <Step>
 
-### Apri Porte pubblicate [#open-published-ports]
+### Fai clic su Aggiungi porta [#click-add-port]
 
-Vai su **Impostazioni -> Avanzate -> Porte pubblicate**, poi fai clic su **Aggiungi porta**. Un'App può pubblicarne fino a 20.
-
-<Image
-  src={`${basePath}/screenshots/published-ports/01-published-ports.png`}
-  alt="La sezione Porte pubblicate in Impostazioni -> Avanzate"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Apri l'App, poi **Impostazioni -> Avanzate**. Sotto **Porte pubblicate**, fai clic su **Aggiungi porta**.
 
 </Step>
 <Step>
 
-### Compila le due porte [#fill-in-the-pair]
+### Compila la riga [#fill-in-the-row]
 
-<TypeTable
-  type={{
-    "Porta del server": { type: "1024-65535", description: "La porta sul server, quella a cui si connettono i client. Deve essere libera." },
-    "Porta interna": { type: "1-65535", description: "La porta su cui ascolta la tua App." },
-    Protocollo: { type: "TCP or UDP", description: "TCP, a meno che il protocollo non richieda altro. Un server di gioco usa spesso UDP." },
-  }}
-/>
+| Campo | Cosa scrivere |
+| --- | --- |
+| **Porta del server** | La porta a cui si connettono le persone, come `25565`. Da 1024 in su |
+| **Porta interna** | La porta su cui ascolta la tua App, spesso lo stesso numero |
+| **Protocollo** | **TCP**, a meno che la pagina dell'App non dica UDP, come per alcuni giochi |
+
+<Screenshot src="published-ports/01-published-ports" alt="Porte pubblicate con una riga: porta del server 3100, porta interna 3000, protocollo TCP" />
 
 </Step>
 <Step>
 
 ### Salva e fai il deploy [#save-and-deploy]
 
-Fai clic su **Salva** nella barra in basso, poi fai il deploy. La porta si apre con quel deploy.
+Fai clic su **Salva** nella barra in basso, poi su **Rifai il deploy** in alto nella pagina.
+
+</Step>
+<Step>
+
+### Connettiti [#connect]
+
+Usa l'indirizzo del server e la porta del server, come `203.0.113.10:25565`.
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Aperta a chiunque possa connettersi al server">
-Una porta pubblicata non ha né un certificato né un login. Proteggila con un firewall.
+<Callout type="warn">
+Chiunque raggiunga il server può usare questa porta: Deplo non la protegge con una password. Assicurati
+che la tua App ne chieda una.
 </Callout>
 
-## Da sapere [#good-to-know]
+## App Compose [#compose-apps]
 
-- **Con un indirizzo IPv6, anche la tua App deve ascoltare su IPv6**, non solo su `0.0.0.0`.
-- **Le porte sotto 1024 vengono rifiutate.** Pubblica per esempio `8025` e lascia fare il resto al tuo firewall.
-- **Su ogni server, una porta appartiene a una sola App o a un solo database.** Se è già pubblicata,
-  viene rifiutata.
-- **Un'App Compose pubblica le proprie porte** con `ports:` nel suo file compose, con lo stesso permesso.
-  Le anteprime delle pull request non pubblicano mai porte.
+Non hanno **Porte pubblicate**. Scrivi la porta nel file compose, poi fai il deploy:
 
-Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).
+```yaml
+services:
+  minecraft:
+    image: itzg/minecraft-server
+    environment:
+      EULA: "TRUE"
+    ports:
+      - "25565:25565"
+```
+
+## Se non funziona [#if-it-does-not-work]
+
+| Vedi | Fai così |
+| --- | --- |
+| **Aggiungi porta** è disattivato | Chiedi a un amministratore dell'istanza di attivare **Pubblicare porte** per te in **Impostazioni -> Utenti**, sotto **Accesso ai server** |
+| `è già pubblicata su questo server` | Scrivi un'altra **Porta del server** |
+| Nessuno riesce a connettersi | Fai clic su **Rifai il deploy** dopo aver salvato, poi apri la porta nel firewall del server |

@@ -1,121 +1,71 @@
 ---
 title: Cron job
-description: Esegui un comando a orari stabiliti nel container di un'App o di un database, e controlla se ha funzionato.
+description: Esegui un comando a orari fissi dentro un'App o un database, e vedi se ha funzionato.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+I cron job sono disattivi finché non li attivi, per ogni App e per ogni database.
 
-Una pulizia notturna, un report alle 6, `php artisan schedule:run`. Un cron job esegue un comando nel
-container dell'App, mentre è in esecuzione, con le variabili dell'App e con l'utente del container.
-
-## Attiva i cron job [#turn-on-cron-jobs]
-
-I cron job sono disattivati di default, per ogni App e per ogni database.
+## Attiva i Cron job [#turn-it-on]
 
 <Steps>
 <Step>
 
-### Attivali [#turn-it-on]
+### Attiva l'interruttore [#turn-on-the-switch]
 
 Apri l'App o il database, poi **Impostazioni -> Avanzate**, e attiva **Cron job**.
-
-<Image
-  src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
-  alt="L'interruttore Cron job in Impostazioni -> Avanzate"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
 
 </Step>
 <Step>
 
-### Apri la scheda [#open-the-tab]
+### Salva [#save]
 
-Nell'App o nel database compare la scheda **Cron job**.
+Fai clic su **Salva** nella barra in basso. Compare la scheda **Cron job**.
 
 </Step>
 </Steps>
-
-Se disattivi l'interruttore, i job restano tutti, ma non ne viene eseguito nessuno.
 
 ## Crea un job [#create-a-job]
 
 <Steps>
 <Step>
 
-### Apri Nuovo cron job [#open-new-cron-job]
+### Fai clic su Nuovo cron job [#click-new-cron-job]
 
 Nella scheda **Cron job**, fai clic su **Nuovo cron job**.
 
-<Image
-  src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
-  alt="La finestra Nuovo cron job: pianificazione, fuso orario, prossima esecuzione e comando"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Screenshot src="cron-jobs/01-new-cron-job" alt="La finestra Nuovo cron job: nome, pianificazione, ora, fuso orario e comando" />
 
 </Step>
 <Step>
 
-### Compilalo [#fill-it-in]
+### Scegli cosa eseguire e quando [#say-what-to-run-and-when]
 
-<TypeTable
-  type={{
-    Nome: { type: "text", description: "Il nome che preferisci. È quello che vedi nell'elenco." },
-    Servizio: { type: "select", description: "Il servizio Compose in cui eseguire il comando, se l'App ne ha più di uno.", default: "quello dell'App" },
-    Pianificazione: { type: "cron expression", description: "Cinque campi, come 0 9 * * MON-FRI, oppure @hourly, @daily, @weekly.", default: "0 3 * * *" },
-    "Fuso orario": { type: "zone", description: "Per esempio Europe/Rome.", default: "il tuo" },
-    Comando: { type: "text", description: "Viene eseguito dalla shell, quindi pipe e && funzionano. Non può essere interattivo." },
-  }}
-/>
-
-In **Avanzate** trovi la shell (`sh` o `bash`), il **Timeout (minuti)** (60 di default), i **Tentativi**,
-le **Esecuzioni conservate** e altre **Variabili** valide solo per questo job.
+Scrivi un **Nome**, scegli la **Pianificazione** e scrivi il **Comando**, come `php artisan
+schedule:run`.
 
 </Step>
 <Step>
 
-### Crealo, poi provalo [#create-it-then-try-it]
+### Crealo e provalo [#create-it-and-try-it]
 
-Fai clic su **Crea**, poi su **Esegui ora** nel job, per controllare che funzioni prima della prima
-esecuzione pianificata.
+Fai clic su **Crea**, poi sull'icona di avvio del job (**Esegui ora**).
 
 </Step>
 </Steps>
 
-## Controlla se ha funzionato [#see-if-it-worked]
+## Vedi se ha funzionato [#see-if-it-worked]
 
-<Image
-  src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
-  alt="I cron job di un'App con la loro pianificazione e l'ultimo risultato"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Fai clic sul job. Ogni esecuzione mostra **Riuscito** o **Non riuscito**: fai clic su un'esecuzione per vedere
+cosa ha scritto il comando.
 
-Apri un job per vedere le sue esecuzioni, ognuna con il suo output.
+Per sapere quando un job fallisce, attiva l'avviso **Cron job non riuscito** in
+[Notifiche](/guides/observability/notifications-and-alerts).
 
-| Stato | Cosa significa |
+## Se non funziona [#if-it-does-not-work]
+
+| Vedi | Fai così |
 | --- | --- |
-| **In esecuzione** | È in corso. Tra un tentativo e l'altro lo stato è **Nuovo tentativo** |
-| **Riuscito** | È terminato con codice 0 |
-| **Non riuscito** | È terminato con un altro codice |
-| **Tempo scaduto** | Ha raggiunto il timeout. Aumentalo in **Avanzate** se il comando richiede più tempo |
-| **Saltato** | Non è mai partito: il container era fermo, o l'esecuzione precedente era ancora in corso |
-| **Sconosciuto** | Deplo ne ha perso le tracce. Non si sa se il comando è terminato |
-| **Perso: il suo server si è fermato** | Il server si è fermato durante l'esecuzione, quindi il lavoro potrebbe essere incompleto. Deplo non lo riesegue mai: usa **Esegui ora** se puoi ripeterlo senza rischi |
-
-**Ferma questa esecuzione** interrompe un comando in corso. Gli avvisi **Cron job non riuscito** e
-**Cron job completato** si trovano in [Notifiche](/guides/observability/notifications-and-alerts).
-
-## Da sapere [#good-to-know]
-
-- **Un job viene eseguito senza una shell di login.** Un comando che funziona nella
-  [Console](/guides/observability/console) qui potrebbe richiedere un percorso assoluto.
-- **Il job segue il container**, quindi continua a funzionare dopo un nuovo deploy.
-- **Per creare o eseguire un job serve il permesso Gestire i cron job.**
-
-Qualcosa non va? Vedi [Server e agenti](/troubleshooting/servers-and-agents).
+| `not found`, ma il comando funziona nella [Console](/guides/observability/console) | Scrivi il suo percorso completo, come `/usr/local/bin/php` |
+| **Saltato** | L'App era ferma, o l'ultima esecuzione non era finita. Avvia l'App, o esegui il job meno spesso |
+| **Tempo scaduto** | Fai clic sulla matita del job, poi su **Avanzate**, e alza **Timeout (minuti)** |
+| `This container has no shell` | L'immagine non può eseguire cron job. Usane una che abbia una shell |

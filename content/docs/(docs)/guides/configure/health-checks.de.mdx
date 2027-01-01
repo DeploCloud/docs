@@ -1,104 +1,62 @@
 ---
 title: Health-Checks und automatische Neustarts
-description: Prüfen, ob eine App wirklich antwortet, und sie von Deplo neu starten lassen, wenn nicht.
+description: Lass Deplo prüfen, ob deine App antwortet, und sie neu starten, wenn nicht.
 ---
 
-Deplo prüft bei jeder App mit einer Domain, ob sie noch antwortet, und startet sie neu, wenn nicht.
-Das ist standardmäßig eingeschaltet.
+Eine App mit Domain wird schon geprüft und neu gestartet, wenn sie nicht mehr antwortet. Diese Seite
+brauchst du nur, um das zu ändern.
 
-## Einen eigenen Health-Check einrichten [#set-your-own-health-check]
-
-Mit einem eigenen Check legst du fest, was „antworten“ heißt. Das geht bei Apps aus einem einzelnen
-Image.
+## Eigenen Health-Check einrichten [#set-your-own-health-check]
 
 <Steps>
 <Step>
 
 ### Einschalten [#turn-it-on]
 
-Öffne die App und dann **Einstellungen -> Erweitert** und schalte **Health-Check** ein.
+Öffne die App, dann **Einstellungen -> Erweitert**, und schalte **Health-Check** ein.
+
+<Screenshot src="health-checks/01-health-check" alt="Einstellungen, Erweitert mit eingeschaltetem Health-Check: HTTP-Anfrage, Pfad und Zeiten" />
 
 </Step>
 <Step>
 
-### Den Check wählen [#pick-the-check]
+### Prüfung wählen [#pick-the-check]
 
-- **HTTP-Anfrage**: ein **Pfad**, zum Beispiel `/healthz`. Bei jedem Status unter 400 gilt die App
-  als fehlerfrei. Fülle **Port** nur aus, wenn der Check auf einem anderen Port läuft als die App.
-- **Befehl**: eine Shell-Zeile, die mit 0 endet, wenn alles in Ordnung ist, zum Beispiel
-  `pg_isready -U app`.
+- **HTTP-Anfrage**: Gib einen **Pfad** deiner App ein, zum Beispiel `/healthz`. Die Prüfung gelingt,
+  wenn sich diese Seite ohne Fehler öffnet.
+- **Befehl**: für eine App ohne Webseite. Gib einen Befehl ein, der fehlschlägt, wenn die App kaputt
+  ist, zum Beispiel `pg_isready -U app`.
 
 </Step>
 <Step>
 
-### Zeiten einstellen, dann speichern [#set-the-timings-then-save]
+### Speichern und erneut deployen [#save-and-redeploy]
 
-| Feld | Was es bedeutet | Standard |
-| --- | --- | --- |
-| **Intervall** | Sekunden zwischen zwei Checks | 30 |
-| **Timeout** | Sekunden, die ein Check dauern darf, weniger als das Intervall | 5 |
-| **Wiederholungen** | Fehlschläge in Folge, ab denen die App als fehlerhaft gilt | 3 |
-| **Startphase** | Sekunden Schonfrist, während die App hochfährt | 10 |
-
-Klicke auf **Speichern**. Der Check läuft ab dem nächsten Deployment.
+Klicke unten in der Leiste auf **Speichern** und dann auf **Erneut deployen**. Zeige dann auf den Punkt
+neben dem Namen der App: Dort steht **Online**, oder **Fehlerhaft**, wenn die Prüfung fehlschlägt.
 
 </Step>
 </Steps>
 
-## Was geprüft wird [#what-gets-checked]
-
-| Die App hat | Was Deplo prüft | Neustart nach |
-| --- | --- | --- |
-| Eine Domain, keinen eigenen Check | `GET /` alle 30 Sekunden. Jede Antwort zählt, auch ein `404` | 3 Fehlschlägen in Folge |
-| Einen eigenen Health-Check | Deinen Check | So vielen Fehlschlägen in Folge, wie unter **Wiederholungen** steht |
-| Keine Domain, keinen Check | Nichts | Nur nach einem Absturz |
-
-Läuft eine App ohne Domain nur im Hintergrund, gib ihr einen Check mit **Befehl**. Dann wird sie neu
-gestartet, wenn sie hängt.
-
-## Das Ergebnis lesen [#reading-the-result]
-
-Den Status siehst du bei der App, in der Übersicht und im
-[Monitoring](/guides/observability/monitoring).
-
-- **Fehlerfrei**: Die App hat den letzten Check bestanden.
-- **Fehlerhaft**: Die App läuft, hat aber zu viele Checks in Folge nicht bestanden.
-- **Startet**: Die App ist noch in der Startphase.
-
-<Callout type="warn" title="„Fehler“ ist nicht dasselbe wie „Fehlerhaft“">
-**Fehler** heißt, dass das letzte Deployment fehlgeschlagen ist. Eine App kann „Fehler“ anzeigen und
-trotzdem fehlerfrei laufen, weil die vorherige Version weiter online ist.
+<Callout type="warn" title="Ein falscher Prüfbefehl nimmt deine Website vom Netz">
+Solange eine Prüfung mit **Befehl** fehlschlägt, können Besucher die App nicht öffnen. Dasselbe gilt
+für ein `healthcheck:` in einer Compose-Datei. Eine Prüfung mit **HTTP-Anfrage** tut das nie.
 </Callout>
 
-## Automatische Neustarts [#automatic-restarts]
+## Automatische Neustarts ausschalten [#automatic-restarts]
 
-Deplo startet eine App neu, wenn sie abstürzt oder nicht mehr antwortet, bis klar ist, dass ein
-Neustart nicht hilft:
+Schalte unter **Einstellungen -> Erweitert** einen davon aus, dann **Speichern**:
 
-| Die App | Deplo gibt auf nach | Was dann passiert |
-| --- | --- | --- |
-| Läuft, antwortet aber nicht | 5 Neustarts in 30 Minuten | Die App läuft weiter, bei ihr steht **Antwortet nicht · Neustarts pausiert** |
-| Stürzt ab | 10 Neustarts in 30 Minuten | Die App wird gestoppt. Unter **Logs** steht **Gestoppt**, mit dem Button **Starten** |
+| Schalter | Was er tut, solange er an ist |
+| --- | --- |
+| **Neu starten, wenn die App nicht mehr antwortet** | Startet die App neu, wenn die Prüfung 3 Mal in Folge fehlschlägt |
+| **Schutz vor Neustartschleifen** | Stoppt die App, wenn sie in 30 Minuten 10 Mal abstürzt |
 
-Pausierte Neustarts gehen weiter nach deinem nächsten Deployment, nach einem Neustart von Hand oder
-nach 30 Minuten ohne fehlgeschlagenen Check. Ein Deployment setzt auch den Absturzzähler zurück.
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-Du bekommst die Warnungen **App antwortet nicht mehr** beim ersten Neustart, **App antwortet immer
-noch nicht**, wenn die Neustarts pausieren, und **App startet ständig neu**, wenn eine abstürzende
-App gestoppt wird. In der [Aktivität](/guides/team/activity) steht jeder Neustart wegen fehlender
-Antwort und jeder Stopp.
-
-Beide Schalter findest du bei der App unter **Einstellungen -> Erweitert**:
-
-- **Neu starten, wenn die App nicht mehr antwortet**: Schalte die Option bei einer App aus, die
-  langsam antworten darf. Das gilt ab dem nächsten Deployment.
-- **Schutz vor Neustartschleifen**, auch bei Datenbanken: Schalte ihn aus, wenn ein Container trotz
-  Abstürzen weiter neu starten soll. Das gilt sofort.
-
-## Gut zu wissen [#good-to-know]
-
-- **Auch eine fehlerhafte App bekommt weiter Traffic.** Ein Check ändert nie das Routing.
-- **Jedes Replikat wird einzeln geprüft.** Hängt eins, wird es neu gestartet, während die anderen
-  online bleiben.
-
-Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| **Fehlerhaft**, aber die App funktioniert | Der **Pfad** öffnet sich mit einem Fehler. Nimm einen, der funktioniert |
+| **Antwortet nicht · Neustarts pausiert** | Der Neustart hat nicht geholfen. Lies die **Logs**, behebe den Fehler und deploye erneut |
+| **Gestoppt** in den **Logs** | Sie ist immer wieder abgestürzt. Lies die letzten Zeilen, behebe den Fehler und klicke auf **Starten** |
+| Die App startet neu, bevor sie fertig gestartet ist | Schalte **Health-Check** ein und erhöhe **Startphase**, in Sekunden |

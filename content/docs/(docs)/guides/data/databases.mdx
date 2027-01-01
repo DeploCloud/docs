@@ -1,140 +1,94 @@
 ---
 title: Databases
-description: Create a managed Postgres, MySQL, MariaDB, MongoDB or Redis on one of your servers and connect an app to it.
+description: Create a PostgreSQL, MySQL, MariaDB, MongoDB or Redis database and connect your app to it.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+## Add a database to an app [#connect-an-app-to-it]
 
-A managed database on one of your servers: PostgreSQL, MySQL, MariaDB, MongoDB or Redis. Deplo
-creates it and gives it logs, metrics, backups and a console. They live under **Storage ->
-Databases**. For ClickHouse, deploy it from the [App Store](/guides/deploy/app-store).
+<Steps>
+<Step>
 
-<Image
-  src={`${basePath}/screenshots/databases/01-storage-list.png`}
-  alt="Storage -> Databases: every managed database with its engine and connection string"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+### Open the Database list
 
-## Create a database
+Open the app, then **Environment**. Click the arrow next to **Add**, then **Database**.
+
+</Step>
+<Step>
+
+### Create it
+
+Click **New database**, pick the **Engine** and click **Create and connect**.
+
+<Screenshot src="databases/01-create-and-connect" alt="The Create database dialog opened from an app: name, engine, version and the variable it fills" />
+
+Already have one? Pick it in the list instead, then **Connect**.
+
+</Step>
+<Step>
+
+### Redeploy the app
+
+Click **Redeploy**. The app finds the connection string in `DATABASE_URL`, `MONGODB_URI` for MongoDB
+or `REDIS_URL` for Redis.
+
+</Step>
+</Steps>
+
+## Create a database on its own [#create-a-database]
 
 <Steps>
 <Step>
 
 ### Pick the engine
 
-**Storage -> Databases -> New database**. Type a **Name**, then pick the **Engine** and the
-**Version**.
-
-<Image
-  src={`${basePath}/screenshots/databases/02-create-dialog.png`}
-  alt="The Create database dialog: engine, version, credentials and environment"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Open **Storage -> Databases** and click **New database**. Type a **Name** and pick the **Engine**.
+Pick the **Server** and **Environment** of the app that will use it.
 
 </Step>
 <Step>
 
 ### Set the password
 
-Leave the credentials blank to get generated ones, or click **Generate**. The username and the
-database name never change afterwards.
+Deplo makes one for you. To choose it yourself, open **Advanced**.
 
 </Step>
 <Step>
 
-### Pick the server and the environment
+### Create it
 
-**Environment** is where the apps that use it live. Pick **No environment** if they are not in a
-project.
-
-</Step>
-<Step>
-
-### Optional: host port
-
-Turn on **Expose publicly** only if something outside the server needs it. It needs **Publish
-ports**, and can wait.
+Click **Create database**. To connect an app later, use **Connect app** on its **Overview**.
 
 </Step>
 </Steps>
 
-Click **Create database**.
+## Reach it from your computer [#optional-host-port]
 
-## Connect an app to it
+On the database's **Overview**, turn on **Public**, click **Generate** to get a port, and **Save**.
+Then copy the connection string at the top. Anyone on the internet can now try the password, so turn
+it off when you are done.
 
-On the database's **Overview**, click **Connected apps -> Connect app**, or on the app, **Environment
--> Add -> Database**. The app gets a variable with the connection string, kept up to date on every
-deploy:
+## Change or open it [#settings]
 
-```
-DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
-```
+| To | Go to |
+| --- | --- |
+| Change the password | **Settings -> Connection -> Rotate password**, then redeploy its apps |
+| Change the version | **Settings -> Advanced -> Version**, then **Redeploy** the database |
+| Run `psql` or `redis-cli` | **Settings -> Advanced -> Console** |
+| Back it up | [Backups and restore](/guides/data/backups-and-restore) |
 
-It is `DATABASE_URL` for PostgreSQL, MySQL and MariaDB, `MONGODB_URI` for MongoDB and `REDIS_URL`
-for Redis. **Environment -> Add -> Database -> New database** creates one next to the app and
-connects it in one go.
+## Rebuild and Delete [#actions-and-which-ones-delete-data]
 
-## The overview
-
-<Image
-  src={`${basePath}/screenshots/databases/03-database-overview.png`}
-  alt="A database's overview: connection, networking, health, data and backups"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-The **Connection** card holds the connection string (click to reveal) and two addresses:
-
-- **Internal:** for apps in the same environment, on the same server.
-- **Public:** `203.0.113.10:25432`, once **Expose publicly** is on. The password is its only protection.
-
-**Logs**, **Monitoring** and **Backups** work as for an app. **Console** opens the engine's own
-shell, like `psql` or `redis-cli`.
-
-## Actions, and which ones delete data
-
-| Action | What it does | Data |
-| --- | --- | --- |
-| **Start** / **Stop** / **Restart** | Container lifecycle | kept |
-| **Redeploy** | Recreates the container with the same data | kept |
-| **Rebuild** | **Settings -> Advanced -> Danger zone**. Starts over with an empty database, same credentials | **erased** |
-| **Delete** | Removes the database, its data and **every backup it has stored** | **erased** |
-
-<Callout type="warn" title="Rebuild is a factory reset">
-The connection string keeps working, so everything looks fine and the data is gone.
+<Callout type="warn" title="Both erase all the data">
+**Rebuild** leaves an empty database with the same password. **Delete** also erases its backups. **Stop**, **Restart**
+and **Redeploy** keep everything.
 </Callout>
 
-## Settings
+## If it does not work [#if-it-does-not-work]
 
-<Image
-  src={`${basePath}/screenshots/databases/04-database-settings.png`}
-  alt="Database settings, where the dashboard label changes without touching the connection string"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Page | What is there |
+| You see | Do this |
 | --- | --- |
-| **General** | Logo, display name, and the **Server** card |
-| **Connection** | **Expose publicly** with the **Host port**, and **Rotate password** |
-| **Resources** | CPU and memory limits |
-| **Advanced** | Version, custom image, config files like `postgresql.conf`, cron jobs, danger zone |
-
-To move a database to another server or team, see [Move](/guides/configure/move).
-
-## Good to know
-
-- **An app reaches a database by name only in the same environment, on the same server.**
-  Anywhere else, turn on **Expose publicly**.
-- **Pull request previews do not get the variable.** Give them a [preview override](/guides/configure/environment-variables#which-value-wins).
-- **A new major version may not open the old data.** Deplo then refuses it. Create a database on the
-  new version and put a backup in it with **Restore from file**, or take the step the message names.
-
-Something wrong? See [Data, storage and backups](/troubleshooting/databases-and-backups).
+| `is not publicly reachable` when the app deploys | Move the database to the app's server and environment, or [make it public](#optional-host-port) |
+| `password authentication failed` | The password changed. Redeploy the app |
+| The build cannot reach the database | [Make it public](#optional-host-port), then redeploy the app |
+| `cannot open it` when you change the version | Create a new database on that version, then **Restore from file** a backup of the old one |
+| <span id="a-backup-fails">A backup fails</span> | See [Backups](/guides/data/backups-and-restore#if-it-does-not-work) |

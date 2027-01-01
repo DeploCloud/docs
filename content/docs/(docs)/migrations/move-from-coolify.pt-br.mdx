@@ -1,86 +1,70 @@
 ---
 title: Migrar do Coolify
-description: Traga uma instalação do Coolify para o Deplo, com todos os dados.
+description: Crie o token de API no Coolify, inicie a migração e confira o que falta fazer manualmente.
 ---
 
 <Callout type="info" title="Beta">
-  Este recurso está em beta e sujeito a mudanças. Não é recomendado para produção.
-  Experimente e deixe o seu feedback no [nosso
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Este recurso está em beta: ele pode mudar e não é recomendado para produção.
 </Callout>
 
-As etapas estão em [Migrações](/migrations). Esta página traz o que é específico do Coolify.
-
-## Criar um token [#create-a-token]
+## Crie o token de API [#create-a-token]
 
 <Steps>
 <Step>
 
 ### Ative a API [#turn-the-api-on]
 
-Em **Settings**, no Coolify. Se a API só aceitar os IPs de uma lista, adicione o da máquina em que o
-Deplo roda.
+Nas **Settings** do Coolify. Se houver uma lista de IPs permitidos, adicione o do servidor onde o Deplo roda.
 
 </Step>
 <Step>
 
 ### Crie o token [#create-the-token]
 
-**Keys & Tokens -> API tokens**, com uma conta que seja **admin** ou **owner** da equipe.
-Marque **`root`**.
+Como admin ou owner da equipe, abra **Keys & Tokens -> API tokens**, marque **`root`**, crie o token e copie-o.
 
 </Step>
 <Step>
 
-### Um por equipe [#one-per-team]
+### Repita para cada equipe [#one-per-team]
 
-Um token só vê a equipe em que foi criado. Para criar o próximo, troque de equipe no Coolify.
+Um token lê só a equipe em que você o cria.
+
+</Step>
+<Step>
+
+### Inicie a migração [#start-the-migration]
+
+No Deplo, abra **Configurações -> Plataforma -> Migrações -> Outros painéis** e siga [Migrações](/migrations#run-the-wizard).
+Para substituir o Coolify no mesmo servidor, comece [pelo instalador](/migrations#take-over-this-server).
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Sem root, marque deploy primeiro">
-  Nesse caso, o token precisa de `deploy`, `read` e `read:sensitive`. Comece por `deploy`: ao
-  marcá-lo, o Coolify limpa a lista.
+<Callout type="warn" title="Seus Apps ficam offline">
+  O que você traz é parado no Coolify quando os dados são copiados. [Leia isto antes](/migrations#before-you-start).
 </Callout>
 
-Se **Conectar** recusar um token, a mensagem diz o que está faltando. Um token `root` de um
-administrador sempre funciona.
-
-## Assumir uma máquina do Coolify [#take-over-a-coolify-machine]
-
-Execute o instalador do Deplo nela, como em [Assumir este servidor](/migrations#take-over-this-server).
-Na etapa **Assumir**, marque **Não tenho outras equipes neste Coolify** e digite `coolify`.
-
-O Deplo remove o Coolify, `/data/coolify` e a chave SSH do Coolify. Os volumes dos seus Apps e os
-backups de banco de dados do Coolify em `/data/coolify/backups` ficam no disco.
-
-## O que vira o quê [#what-lands-as-what]
+## Confira depois da migração [#what-needs-a-look]
 
 | No Coolify | No Deplo |
 | --- | --- |
-| Application, `dockerfile` | App com build a partir do repositório dele, com esse Dockerfile |
-| Application, `nixpacks` ou `static` | App com build feito com **Railpack** |
-| Application, `dockerimage` | App que roda essa imagem |
-| Application, `dockercompose` | App Compose |
-| Service (de um clique) | App Compose |
-| PostgreSQL, MySQL, MariaDB, MongoDB, Redis, ClickHouse | O mesmo banco de dados, com os dados |
-| Persistent storage | Volume, com os dados |
-| File storage | Arquivo em **Armazenamento** |
-| Variáveis compartilhadas | Variáveis compartilhadas no mesmo nível |
-| Domínios, basic auth, limites | Domínios, **Acesso**, **Recursos** |
-| Scheduled tasks | Cron jobs |
-| S3 storages e backups | Destinos de backup e agendamentos |
+| Scheduled tasks | Chegam desativadas. Ative **Cron jobs** em **Configurações -> Avançado** do App |
+| Variáveis mostradas uma única vez | Podem chegar vazias. **Ver o log** diz quais: preencha-as em **Variáveis** |
+| Variáveis `COOLIFY_*` | Não chegam. Se seu App usa alguma, adicione-a com um novo valor |
+| Valores com um `$` | Podem chegar como estão escritos. **Ver o log** diz quais: digite o valor final |
+| Comandos antes ou depois de um deploy | Não chegam |
+| Registry privado, repositório privado | Adicione de novo o [registry](/guides/deploy/docker-image) ou a [conexão Git](/guides/deploy/from-git) |
+| Backups no disco do servidor | Ficam lá. Os backups no S3 chegam com o agendamento deles |
 
-## O que precisa de atenção [#what-needs-a-look]
+Bancos de dados KeyDB e Dragonfly, labels personalizadas e opções de docker run não são migrados.
 
-- **Uma variável que o Coolify mostra só uma vez** chega como segredo. Se o Coolify não fornecer o
-  valor, ela chega vazia e aparece no relatório: preencha-a em **Variáveis**, no App.
-- **Um `$` que o Coolify teria expandido** chega como foi escrito e aparece no relatório.
-- **Ficam para trás**, e aparecem no relatório: bancos de dados KeyDB e Dragonfly, variáveis
-  `COOLIFY_*`, backups de banco de dados guardados só no disco do Coolify, labels
-  personalizadas, opções do docker run e comandos executados antes e depois do deploy.
+## Se não funcionar [#if-it-does-not-work]
 
-O que vale para todas as origens está em [O que precisa de atenção](/migrations#what-needs-a-look).
+| Você vê | Faça isto |
+| --- | --- |
+| `A API do Coolify está desativada` | Ative-a nas **Settings** do Coolify |
+| `O Coolify só aceita chamadas de API dos IPs da lista dele` | Adicione o IP do servidor onde o Deplo roda |
+| `não tem as permissões necessárias`, `não pode ler valores`, `não pode parar um serviço` | Crie um novo token com `root`, como admin ou owner |
 
-Algo deu errado? Veja [Migrações](/troubleshooting/migrations).
+Mais casos em [Problemas de migração](/troubleshooting/migrations).

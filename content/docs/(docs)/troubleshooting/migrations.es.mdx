@@ -1,98 +1,50 @@
 ---
 title: Migraciones
-description: Soluciona los problemas del asistente de migración desde Dokploy, Coolify u otro Deplo, de la toma de control y de la copia de los datos.
+description: Arregla una migración que no se conecta, a la que le faltan datos o que se detiene al tomar el control.
 ---
 
 <Callout type="info" title="Beta">
-  Esta función está en beta y puede cambiar. No se recomienda en
-  producción. Pruébala y comparte tu opinión en [nuestro
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Esta función está en beta: puede cambiar y no se recomienda en producción.
 </Callout>
 
-Busca el mensaje que muestra el asistente, el informe o el instalador. Los pasos están en
-[Migraciones](/migrations).
+Busca el mensaje que ves. Los pasos están en [Migraciones](/migrations). Una clave o un token rechazado está en la página de
+[Dokploy](/migrations/move-from-dokploy#if-it-does-not-work), [Coolify](/migrations/move-from-coolify#if-it-does-not-work) u
+[otro Deplo](/migrations/move-from-another-deplo#if-it-does-not-work).
 
-## Conectar rechaza la dirección del panel anterior [#connect-refuses-the-old-panels-address]
+## No se conecta [#connect-refuses-the-old-panels-address]
 
-| Lo que ves | Qué hacer |
+| Ves | Haz esto |
 | --- | --- |
-| `Esta máquina no confía en el certificado https` | Usa la dirección http del panel, sin https, como `http://203.0.113.10:3000` |
-| `pero detrás no hay nada en ejecución` (un 502, o un 521 de Cloudflare) | El panel anterior está caído detrás de su proxy. Inícialo, o usa la dirección directa del panel |
-| `ya tiene una migración en curso en este equipo` | Solo puede haber una migración por equipo a la vez. Espera, o detén la que está en curso en **Configuración -> Plataforma -> Migraciones** |
+| `Esta máquina no confía en el certificado https` | Usa la dirección `http://` del panel, como `http://203.0.113.10:3000` |
+| `pero detrás no hay nada en ejecución` | El panel antiguo está detenido. Inícialo, o usa la dirección propia del servidor |
+| `ya tiene una migración en curso en este equipo` | Espera a que termine, o detenla en **Configuración -> Plataforma -> Migraciones** |
 
-## Dokploy rechaza la clave de API o no se encuentra nada [#dokploy-refuses-the-api-key-or-finds-nothing]
+## Un servidor se queda en Esperando al agente del servidor [#a-source-machine-is-stuck-on-waiting-for-the-agent]
 
-| Lo que ves | Qué hacer |
+| Ves | Haz esto |
 | --- | --- |
-| El análisis no encuentra nada | Comprueba la dirección del panel. La clave solo lee la organización en la que se creó |
-| `Esta clave de API solo puede leer` | Crea una con acceso completo en **Settings -> Profile -> API/CLI** en Dokploy, y vuelve a conectar |
-| `Dokploy dejó de aceptar esta clave de API` | Alcanzó su límite de solicitudes o se revocó. Aumenta o desactiva el límite en **Settings -> Profile -> API/CLI** en Dokploy, y vuelve a iniciar la migración. Lo que ya se trajo se omite |
+| **Esperando al agente del servidor** | Ejecuta la línea como root en ese servidor. Debe poder abrir la dirección de tu panel |
+| `Esta dirección es de Cloudflare, no de la máquina` | Escribe en esa fila la IP propia del servidor |
+| `already runs Deplo's agent for another Deplo` | No lo quites. [Migra desde ese Deplo](/migrations/move-from-another-deplo#move-some-teams) |
 
-## Coolify rechaza el token [#coolify-refuses-the-token]
+## Faltan datos o una App [#a-volume-arrives-empty]
 
-| Lo que ves | Qué hacer |
+<Callout type="warn" title="Conserva el servidor antiguo hasta que los datos estén aquí">
+  Con **Hacer deploy igualmente** e **Iniciar igualmente** se empieza sin datos.
+</Callout>
+
+| Ves | Haz esto |
 | --- | --- |
-| `La API de Coolify está desactivada en esa instancia` | Actívala en **Settings** de Coolify |
-| `Coolify solo acepta llamadas a la API desde las IP de su lista` | Añade la dirección de este Deplo a esa lista |
-| `Este token no puede leer valores`, `no puede detener un servicio`, `no tiene los permisos necesarios` | Crea un token con `root`, desde un admin u owner del equipo |
-| `Coolify rechazó el token` | Caducó o se revocó. Crea uno nuevo en **Keys & Tokens** |
-| `Coolify responde como máximo a 200 solicitudes por minuto` | Algo más está usando su API. Espera y vuelve a iniciar la migración |
-| `no entregó las variables compartidas` | Ese Coolify es demasiado antiguo para dar esas variables. Cópialas a mano |
-
-## Otro Deplo rechaza el código o el token [#another-deplo-refuses-the-code-or-the-token]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| `Este código de traslado caducó`, o `Otro Deplo ya usa este código de traslado` | Cada código funciona una sola vez, durante una hora. Crea uno nuevo en el Deplo anterior |
-| `Ese Deplo rechazó el token` | Caducó, se revocó o viene de otro Deplo. Crea uno nuevo en el Deplo anterior |
-| `Este token no puede detener lo que va a mover` | Añade **Iniciar y detener Apps** e **Iniciar y detener bases de datos** al token |
-| `Ese Deplo es demasiado antiguo para transferirse`, o `es más reciente que este` | Actualiza el más antiguo de los dos en **Configuración -> Plataforma -> Actualizaciones** y vuelve a conectar |
-
-## Una máquina de origen se queda en Esperando al agente del servidor [#a-source-machine-is-stuck-on-waiting-for-the-agent]
-
-- **La fila nunca pasa a Conectada:** el comando no se ejecutó en esa máquina, o la máquina no
-  puede conectarse a este Deplo. Consulta [Un servidor todavía no se ha conectado a
-  Deplo](/troubleshooting/servers-and-agents#a-server-hasnt-connected-to-deplo-yet).
-- **Esta dirección es de Cloudflare, no de la máquina:** escribe la IP propia de la máquina en la fila **Instalar**.
-- **Se rechaza añadir la máquina:** su agente pertenece a otro Deplo. Desinstala antes ese agente.
-- **Una máquina deja de responder a mitad de la migración:** sus servicios aparecen en el informe y
-  su deploy queda bloqueado. Las demás máquinas se copian igualmente.
-
-## Un volumen llega vacío [#a-volume-arrives-empty]
-
-El deploy de la App queda bloqueado hasta que haces clic en **Volver a copiar los datos** o **Hacer
-deploy igualmente**.
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| La copia se detuvo después de 7 horas | Si el volumen es enorme y la conexión es lenta, cópialo a mano |
-| `también la usa` otra App | No se escribió nada. Da a cada App su propio directorio y luego usa **Volver a copiar los datos** |
-| Se rechaza el montaje de un solo archivo | Actualiza el agente del servidor de destino y luego usa **Volver a copiar los datos** |
-| La revisión avisa sobre el disco de destino | Tiene libres menos de 5 GB o menos del 10 %. Libera espacio o elige otro servidor |
-| El informe indica sockets, pipes, archivos de dispositivo o enlaces simbólicos | No se copian. Vuelve a crearlos si la App los necesita |
-
-## Falta algo después de la migración [#something-is-missing-after-the-run]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| Un stack importado no se creó y el informe indica un permiso que falta | Un administrador de la instancia tiene que dar **Publicar puertos** o **Vincular carpetas del servidor** en **Configuración -> Usuarios**. Luego vuelve a importar |
-| No se descarga una imagen de un registro privado | Añade el registro que indica el informe. Consulta [Haz deploy de una imagen de Docker](/guides/deploy/docker-image) |
-| **El agente sigue instalado** en una máquina de origen | Haz clic en **Quitar de Deplo**, o ejecuta en ella, como root, el comando que se muestra |
+| Sus datos `no llegaron con la migración` | Haz clic en **Volver a copiar los datos** y pega la clave del panel antiguo |
+| `también la usa` | Aquí dos Apps comparten esa carpeta. Da a cada una la suya en **Almacenamiento** y haz clic en **Volver a copiar los datos** |
+| No se creó un stack | Un administrador de la instancia tiene que darte **Publicar puertos** o **Vincular carpetas del servidor** en **Configuración -> Usuarios**. Luego impórtalo otra vez |
+| **El agente sigue instalado** | Haz clic en **Quitar de Deplo**, o ejecuta en ese servidor la línea que muestra |
 
 ## La toma de control se detiene [#the-takeover-stops]
 
-| Lo que ves | Qué hacer |
+| Ves | Haz esto |
 | --- | --- |
-| `install.sh --yes` sigue preguntando si quieres reemplazar el panel anterior | `--yes` nunca responde a esa pregunta. Respóndela, o define `DEPLO_TAKEOVER=dokploy` o `DEPLO_TAKEOVER=coolify` |
-| El instalador muestra un comando `ssh -L` en lugar de una dirección | Abre el túnel con ese comando, como `ssh -L 3001:localhost:3001 root@203.0.113.10` |
-| **The server agent did not install** | Vuelve a ejecutar `/opt/deplo/install.sh`, o el comando de **Configuración -> Servidores** |
-| Falló el cambio de los puertos | El panel anterior recuperó sus puertos. El paso indica qué ocupa el puerto: libéralo y luego pulsa **Reintentar** |
-| Se queda en **Moviendo los puertos** | Lee `/var/log/deplo-takeover.log` y vuelve a ejecutar el instalador: la toma de control continúa. Mientras tanto, quédate en la dirección http |
-
-## Un traslado entre Deplos se detiene con algunas Apps fallidas [#a-move-between-deplos-stops-with-some-apps-failed]
-
-- **Corrige el problema que se muestra y luego pulsa Reintentar.** Solo se repiten las Apps
-  fallidas y las que estaban en espera.
-- **Si una sigue fallando:** usa **Omitir** y añádela a mano.
-- **El Deplo anterior desaparece a mitad del traslado:** usa **Finalizar sin el Deplo anterior**.
-  Las Apps cuyos datos no llegaron se quedan fuera.
+| `The server agent did not install` | Ejecuta otra vez `/opt/deplo/install.sh` en el servidor |
+| `Los puertos volvieron a su sitio` | El panel antiguo vuelve a estar en ejecución. Arregla lo que dice el mensaje y haz clic en **Reintentar** |
+| Se queda en **Moviendo los puertos** | Ejecuta otra vez el instalador: continúa desde ahí. El log es `/var/log/deplo-takeover.log` |
+| Un comando `ssh -L` en vez de una dirección | Ejecútalo en tu ordenador y abre la dirección que muestra |

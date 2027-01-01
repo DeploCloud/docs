@@ -1,89 +1,98 @@
 ---
 title: Mover una App o una base de datos
-description: Mueve una App o una base de datos a otro servidor, o transfiérela a otro equipo, con sus datos.
+description: Mueve una App o una base de datos, con sus datos, a otro servidor o a otro equipo.
 ---
-
-Puedes mover una App o una base de datos a otro de tus servidores, o a otro equipo del que formes
-parte. Sus datos van con ella.
 
 ## Mueve una App a otro servidor [#move-an-app-to-another-server]
 
+Necesitas al menos dos [servidores](/operations/servers/add-a-server).
+
 <Steps>
 <Step>
 
-### Abre la tarjeta Servidor [#open-the-server-card]
+### Haz clic en Mover [#click-move]
 
-Abre la App, ve a **Configuración -> General** y haz clic en **Mover** en la tarjeta **Servidor**. La
-tarjeta solo aparece si tienes más de un servidor.
+Abre la App, luego **Configuración -> General**. En la tarjeta **Servidor**, haz clic en **Mover**.
+
+<Screenshot src="move/01-move-to-another-server" alt="Configuración, General de una App: la tarjeta Servidor con el botón Mover" />
 
 </Step>
 <Step>
 
-### Elige el servidor y confirma [#pick-the-server-and-confirm]
+### Elige el servidor [#pick-the-server]
 
-Elígelo en **Mover a**. El diálogo indica las Apps a las que esta se conecta por nombre: se quedan en el
-servidor anterior, y ya no podrá conectarse a ellas.
+Elígelo en **Mover a** y haz clic en **Mover**. Deplo copia los datos y hace allí el deploy de la
+App. Mientras tanto, una App con datos está sin conexión.
+
+</Step>
+<Step>
+
+### Apunta tu dominio al servidor nuevo [#point-your-domain-at-the-new-server]
+
+Si la App tiene un dominio tuyo, cambia su registro DNS para que apunte a la dirección del servidor nuevo. Consulta
+[Añadir un dominio](/guides/networking/domains-and-https).
 
 </Step>
 </Steps>
-
-- **Una App que guarda datos en su servidor está sin conexión hasta que se inicia en el nuevo**: es el caso si
-  tiene un Volume, un Bind, una carpeta de Compose como `./data` o un
-  [puerto publicado](/guides/networking/published-ports). Deplo la detiene, hace su deploy en el nuevo
-  y copia sus datos. Si algo falla, vuelve a su servidor anterior.
-- **Una App sin datos sigue respondiendo** en su servidor anterior hasta que está en ejecución en el nuevo.
-- **Los Binds no se mueven.** El log del deploy los muestra.
 
 ## Mueve una base de datos a otro servidor [#move-a-database-to-another-server]
 
-Se hace en el mismo lugar: en **Configuración -> General** de la base de datos, haz clic en **Mover** en la
-tarjeta **Servidor**. Deplo la detiene, copia sus datos y la inicia en el nuevo servidor. Durante la copia está
-sin conexión. Si la copia falla, se queda donde estaba.
-
-## Mueve una App o una base de datos a otro equipo [#move-to-another-team]
-
-| Qué | Dónde |
-| --- | --- |
-| Una App | **Configuración -> Avanzado -> Zona de peligro -> Transferir**, o **Transferir a otro equipo** en el menú de la App |
-| Una base de datos | **Configuración -> Avanzado -> Zona de peligro -> Transferir**, o **Transferir a otro equipo** en su menú en **Almacenamiento** |
-
 <Steps>
 <Step>
 
-### Elige el equipo [#pick-the-team]
+### Muévela [#move-it]
 
-La lista solo muestra los equipos en los que puedes recibirla. Para una App necesitas **Mover y reordenar
-Apps** en los dos equipos y **Gestionar variables de entorno** en el actual. Para una base de datos,
-**Mover bases de datos** en los dos.
+Abre la base de datos, luego **Configuración -> General**. En la tarjeta **Servidor**, haz clic en **Mover**
+y elige el servidor. La base de datos está sin conexión hasta que termina la copia.
 
 </Step>
 <Step>
 
-### Lee lo que implica y confirma [#read-what-it-costs-then-confirm]
+### Vuelve a hacer deploy de sus Apps [#redeploy-its-apps]
 
-El diálogo muestra lo que cambia con el traslado. Escribe el nombre para confirmar.
+Haz clic en **Volver a hacer deploy** en cada App que la use, para que reciba la dirección nueva.
 
 </Step>
 </Steps>
 
-Conserva sus datos, su dirección y su cadena de conexión, y se reinicia una vez. Antes, ten en cuenta tres
-cosas:
+## Mueve a otro equipo [#move-to-another-team]
 
-- **Queda en el nivel principal** del nuevo equipo, fuera de cualquier Project o carpeta.
-- **Se eliminan sus programaciones de copias y sus cron jobs.** Las copias de seguridad ya
-  hechas se quedan en el equipo anterior.
-- **Las Apps y las bases de datos solo se conectan entre sí dentro de un mismo equipo.** En el diálogo de la App
-  puedes llevarte también sus bases de datos: márcalas en **Transferir también sus bases de datos**.
+<Steps>
+<Step>
 
-<Callout type="warn" title="Solo el nuevo equipo puede devolverla">
-Después de moverla, el equipo anterior pierde el acceso a ella.
+### Haz clic en Transferir [#click-transfer]
+
+Abre la App o la base de datos, luego **Configuración -> Avanzado -> Zona de peligro**, y haz clic
+en **Transferir**.
+
+</Step>
+<Step>
+
+### Elige el equipo y confirma [#pick-the-team-and-confirm]
+
+Elige el equipo y haz clic en **Continuar**. Lee qué cambia y escribe el nombre. Una App se lleva
+las bases de datos que solo usa ella. Activa las demás en el diálogo si también deben irse.
+
+</Step>
+<Step>
+
+### Vuelve a crear lo que se queda atrás [#set-up-what-stays-behind]
+
+Sus programaciones de copias, sus cron jobs y sus variables compartidas no se mueven. Vuelve a
+crearlos en el equipo nuevo.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Solo el equipo nuevo puede devolverla">
+Tu equipo pierde el acceso en cuanto se mueve.
 </Callout>
 
-## A tener en cuenta [#good-to-know]
+## Si no funciona [#if-it-does-not-work]
 
-- **La App deja de recibir las variables compartidas del equipo anterior** a partir de su siguiente deploy.
-- **Su repositorio puede quedar desconectado**, y entonces se desactivan los deploys automáticos. El diálogo te
-  avisa: vuelve a conectarlo desde el nuevo equipo.
-- **La Actividad de los dos equipos registra el cambio**, con quién lo hizo.
-
-¿Algo no va bien? Consulta [Servidores y agentes](/troubleshooting/servers-and-agents).
+| Ves | Haz esto |
+| --- | --- |
+| No hay tarjeta **Servidor** | Solo tienes un servidor, o lo elige tu plan |
+| Una carpeta del servidor (**Bind**) está vacía después de mover | No se copia. Cópiala tú al servidor nuevo |
+| `no llegaron desde su servidor anterior` | Vuelve a poner en línea el servidor antiguo y repite el deploy. **Hacer deploy igualmente** inicia la App sin sus datos |
+| El equipo no está en la lista | Necesitas **Mover y reordenar Apps** en los dos equipos, o **Mover bases de datos** para una base de datos |

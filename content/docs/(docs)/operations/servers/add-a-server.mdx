@@ -1,98 +1,71 @@
 ---
 title: Add a server
-description: Add another machine to Deplo with one command run on that machine.
+description: Add another machine to Deplo by running one command on it.
 ---
 
-Deplo gives you a command. Run it as root on the new machine: the server shows up in
-**Settings -> Servers** by itself. No SSH, no address to type. Instance admins only.
-
-Check the machine first: [Server requirements](/reference/server-requirements).
+You need a Linux machine with root access, and its ports `80` and `443` open. See
+[Server requirements](/reference/server-requirements).
 
 ## Add it
 
 <Steps>
 <Step>
 
-### Open the dialog
-
-**Settings -> Servers -> Add**.
-
-</Step>
-<Step>
-
 ### Name it
 
-A **Display name**, like `eu-west-1`.
+In **Settings -> Servers**, click **Add** and type a **Display name**, like `eu-west-1`.
 
 </Step>
 <Step>
 
 ### Let teams use it
 
-**Team access**: **All teams**, or **Specific teams** and tick them. You can change it later in
-[Server settings](/operations/servers/settings#who-can-deploy).
+Keep **All teams**, or pick **Specific teams** and tick them.
 
 </Step>
 <Step>
 
-### Pick its type
+### Pick its type [#choose-what-its-for]
 
-Under **Server type**, keep **Everything** unless you want a
-[dedicated server](#choose-a-server-type).
+Keep **Everything**, unless you want a [server with one job](#choose-a-server-type).
 
 </Step>
 <Step>
 
 ### Run the command
 
-Click **Add server**, then run the command it shows on the new machine:
+Click **Add server**, copy the command and run it on the new machine, as root.
 
-```bash
-curl -fsSL 'https://deplo.example.com/install-agent.sh' --output ~/deplo-agent-install.sh && echo '<token>' | $(command -v sudo) bash ~/deplo-agent-install.sh - 'https://deplo.example.com' '<fingerprint>'
-```
+</Step>
+<Step>
 
-The server goes from **Provisioning** to online by itself.
+### Wait for it
 
-Deplo on a plain `http://` address? Tick **I understand this server installs over an unencrypted
-connection** first, or give Deplo a [domain with HTTPS](/operations/panel-address-and-certificates).
+In the list, the dot next to the server turns green by itself.
+
+<Screenshot src="add-a-server/01-servers-list" alt="The Servers list, with a green dot next to each connected server" />
 
 </Step>
 </Steps>
 
-The command is shown once and works once, for about an hour. Lost it? Open the server, then its
-menu (three dots, top right) -> **Show install command**.
-
 ## Choose a server type
 
-| Tile | Pick it for |
+| Type | What it does |
 | --- | --- |
-| **Everything** | Running and building apps. The usual choice |
-| **Build** | Building apps for your other servers, so they stay free. See [Build servers](/operations/servers/build-servers) |
-| **Backups** | Holding [backup](/guides/data/backups-and-restore) files. It runs nothing |
-
-The server list shows the last two as **Build only** and **Backups only**. You can change it later
-in [Server settings](/operations/servers/settings).
-
-A **Migration source** is not a tile: the [migration wizard](/migrations) adds it for the machine
-you move away from. Remove it when the migration is done.
-
-## Open ports 80 and 443
-
-Deplo needs no open port on the machine. Your apps do: allow `80` and `443` in the machine's
-firewall and in your provider's. A Build or Backups server needs neither.
-
-**Behind a router**, forward `80` and `443` to the machine. Deplo finds the router's address and
-uses it for your apps. Several machines behind one router are fine: add each one with its own
-command.
+| **Everything** | Builds and runs your apps |
+| **Build** | Only [builds apps](/operations/servers/build-servers) for your other servers |
+| **Backups** | Only keeps backup files |
 
 ## Check readiness
 
-**Check readiness**, next to the server's menu, tests the server once: agent, Docker, routing,
-capacity and build methods. Nothing depends on it: it tells you what to fix.
+Open the server and click **Check readiness**. It says what to fix before you deploy there.
 
-## Good to know
+## If it does not work [#if-it-does-not-work]
 
-- **An app and its database must be on the same server** to reach each other by name.
-- **To take a server out**, see [Remove a server](/operations/remove-a-server-or-uninstall).
-
-Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).
+| You see | Do this |
+| --- | --- |
+| **Add server** is greyed out | Your panel has no HTTPS. Tick the yellow box to go on, or [give it a domain](/operations/panel-address-and-certificates) first |
+| The command is lost, or `bootstrap token has expired` | Open the server and click **Show install command** in its menu |
+| `This machine is already connected to Deplo as a server` | Open that server and use **Reinstall server agent** in its menu |
+| `Ports 80/443 are already in use on this host` | Stop the web server that uses them, then run the command again |
+| It stays **Provisioning** | See [A server is stuck provisioning](/troubleshooting/servers-and-agents#a-server-is-stuck-provisioning) |

@@ -1,99 +1,136 @@
 ---
 title: Conventions
-description: The request format, ids and slugs, return shapes, errors, paging and subscriptions, once, so the domain pages do not repeat them.
+description: The request format, ids, return values, error codes, limits, paging and subscriptions that every GraphQL operation shares.
 ---
 
 ## Requests
 
-A `POST` to `/api/graphql` with `Content-Type: application/json` and a body of `{ "query": "...", "variables": { ... } }`. Any other content type is refused with **415**. `GET` serves GraphiQL to a browser and accepts a query in the URL.
+Send a `POST` to `/api/graphql` with a JSON body. Put your values in `variables`:
 
-Every example in this reference is a bare document with inline values, so it pastes into GraphiQL or a `curl` body as is. In real code, send values as variables:
-
-```json
-{
-  "query": "mutation Redeploy($id: ID!) { redeploy(id: $id) { id status } }",
-  "variables": { "id": "prj_9f1c2ab7d3e4f5a6" }
-}
+```bash
+curl https://deplo.example.com/api/graphql \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "mutation Redeploy($id: ID!) { redeploy(id: $id) { id status } }",
+    "variables": { "id": "prj_9f1c2ab7d3e4f5a6" }
+  }'
 ```
 
-The schema itself is served by introspection at the endpoint, and published as `lib/graphql/schema.graphql` in the `DeploCloud/deplo` repository.
+The examples on the other pages are documents with the values inside: put one in `query`, or send it from any GraphQL client. An enum value has no quotes in a document (`status: error`) and has them in `variables` (`"status": "error"`).
 
-## Ids and slugs
+The endpoint serves its schema by introspection. The same schema is `lib/graphql/schema.graphql` in the `DeploCloud/deplo` repository.
 
-Every entity has an opaque `id`. Its prefix hints at the type (`prj_` for an app, `db_` for a database, `srv_` for a server, `dpl_` for a deployment, `fld_` for a folder, `prc_` for a project, `environ_` for an environment, `dom_` for a domain, `tok_` for a token, `team_` for a team), but it is informational: never parse an id or branch on its prefix, since a prefix can change and the `prj_` of an app is older than the word App. Apps, teams, projects and environments also have a `slug`, unique inside their parent, which is what `app(slug:)` and `X-Deplo-Team` take. The ids in the examples are made up.
+## Ids, slugs and dates
 
-Every id, as an argument or a field, is typed `ID`, so declare id variables as `ID!`. A mutation that acts on an App, a database or a server takes its `id`; one that creates or changes something inside it names the parent instead, like `addDomain(appId:)`.
+- **An `id` is opaque.** Do not parse it: its prefix (`prj_` for an app, `db_` for a database) can change. The ids in the examples are made up.
+- **Almost every id is an `ID`**, so declare the variable as `ID!`. The exception is `stagedId` of the extensions, a `String!`.
+- **A slug is the readable name.** An app's and a team's are unique on the whole Deplo, a project's in its team, an environment's in its project.
+- **A date is an ISO 8601 string in UTC**, `2026-12-06T21:40:00.000Z`. A field whose name ends in `Unix` or `UnixMs` is a number.
 
-## Dates
+## What comes back
 
-Every date and time is a `String` in ISO 8601, in UTC: `2026-12-06T21:40:00.000Z`.
+Read the **Returns** line of the operation before you write the fields:
 
-## Return shapes
+| It returns | Write |
+| --- | --- |
+| An object, like `App` | The fields you want: `{ id status }` |
+| `Boolean`, `Int`, `String` or `ID` | No fields at all |
 
-- A mutation returns the entity it changed, so a client needs no second fetch.
-- Deletes and toggles return `Boolean`. Bulk operations return `Int`, the number affected.
-- A reveal returns a `String`: `revealConnection`, `rotateDatabasePassword`, `revealAppDeployHook`, `revealBasicAuthPassword`, `revealRegistrationLink`. Reveals are mutations, never queries, so nothing caches or prefetches a secret.
-- A few operations that only read are mutations anyway, because they dial a server: `panelHttps`, `panelDns`, `checkServerHostInfo`, `checkServerReadiness`, `testDestination`.
+- About a third of the mutations return `Boolean`, some creations and changes included. Read the object again if you need it.
+- `bulkAppAction` and `bulkRedeployApps` return `{ ok failed error }`. Other operations on many things return how many changed.
+- A secret comes only from a mutation, like `revealConnection`, as a `String`.
 
-<Callout type="info" title="A verdict is a return value, not an error">
-  Where an operation asks another system whether something works, the answer is in the payload and a failure resolves normally: `testDestination` answers `report.ok: false`, `checkServerHealth` answers a server with `status: error`. A client that treats "the request succeeded" as "the thing it tested works" reports success over a failed check.
+<Callout type="info" title="A failed check is an answer, not an error">
+  Operations that test something succeed even when the test fails. `testDestination` answers `report.ok: false`, and `checkServerHealth` a server with `status: error`. Read the result.
 </Callout>
 
 ## Errors
 
-Errors come back in the standard `errors[]` array. Branch on `extensions.code`: it is part of the [contract](/api-reference/stability). The `message` is safe to show a user, but its wording can change in any release. Internal errors are masked; a stack trace never leaks.
+**A refused or failed operation answers `200`**, with the reason in `errors`:
 
 ```json
 {
-  "data": { "deleteApp": null },
+  "data": { "stopApp": null },
   "errors": [
     {
-      "message": "You don't have permission to delete apps",
-      "path": ["deleteApp"],
+      "message": "Not authorized to resolve Mutation.stopApp",
+      "path": ["stopApp"],
       "extensions": { "code": "FORBIDDEN" }
     }
   ]
 }
 ```
 
+Branch on `extensions.code`, which is part of the [contract](/api-reference/stability). The `message` is for people, and its words can change.
+
+<Callout type="warn" title="A refusal can also be BAD_INPUT">
+  About 60 operations, like `redeploy`, `deleteApp`, `addDomain` and `upsertEnv`, answer `BAD_INPUT` when the permission is missing, and also when the token is wrong or expired. The message names the permission. To tell the two apart, read `me`: it is `null` when the token is not valid.
+</Callout>
+
 | `code` | Meaning | What to do |
 | --- | --- | --- |
+| `GRAPHQL_VALIDATION_FAILED` | A field, argument or value the schema does not have | Fix the document. Nothing ran |
+| `BAD_INPUT` | A value is refused, the document has a syntax error, it is over a [limit](#limits), or the caller may not do it (see above) | Read the message, then fix the request |
 | `UNAUTHENTICATED` | No valid session or token | Send a valid token |
-| `FORBIDDEN` | The caller lacks the permission, or the team is out of reach | Ask for the permission |
-| `TWO_FACTOR_REQUIRED` | The team requires two-factor authentication | Turn it on in **Settings -> Security** |
-| `NOT_FOUND` | The id or slug names nothing the caller can see | Check the id |
-| `BAD_INPUT` | An argument is missing, malformed or refused | Fix the request |
-| `CONFLICT` | The name or address is already taken | Pick another one |
-| `RATE_LIMITED` | Too many attempts | Wait and retry |
-| `SERVER_UNREACHABLE` | The server the request needs is offline | Retry once it is back |
+| `FORBIDDEN` | The caller lacks the permission | Give it the permission |
+| `TWO_FACTOR_REQUIRED` | The team requires two-factor authentication | The person turns it on in **Settings -> Security** |
+| `NOT_FOUND` | No such id or slug in this team, or the caller cannot see it | Check the id and the team |
+| `CONFLICT` | The name or address is taken | Use another one |
+| `RATE_LIMITED` | Too many attempts | Wait, then try again |
+| `SERVER_UNREACHABLE` | The server is offline | Try again once it is back |
 | `SERVER_OUTDATED` | The server's agent is too old for this | Update the server |
-| `GITHUB_LIMITED` | GitHub's rate limit is used up; `extensions.retryAt` says when it resets | Retry after `retryAt` |
-| `UNAVAILABLE` | Deplo is moving or a download is down | Retry in a minute |
-| `INTERNAL` | Something broke inside Deplo | Retry, then report it |
+| `GITHUB_LIMITED` | GitHub's own limit is used up | Try again after `extensions.retryAt` |
+| `UNAVAILABLE` | Deplo is moving, or a download is down | Try again in a minute |
+| `INTERNAL` | Something broke inside Deplo | Try again, then report it |
 
-A new code can be added in any release, so treat a code you do not know like `INTERNAL`.
+Treat a code you do not know like `INTERNAL`: a release can add one.
 
-Validation happens **after** authorization: a caller refused for the wrong permission is refused before an argument is read.
+Some errors add `extensions.appSlug`, the app they are about, or `extensions.saved`, set when the change was saved but is not applied yet.
+
+Only these answers are not `200`:
+
+| Status | When |
+| --- | --- |
+| `403` | The team in `X-Deplo-Team` is out of the caller's reach |
+| `406` | A browser opened the address |
+| `415` | The body is not `application/json` |
+
+## Limits
+
+| One request | Limit |
+| --- | --- |
+| Levels of nesting | 12 |
+| Aliases | 30 |
+| Cost | 5000. It grows with the fields you ask for and how deep they are |
+
+Introspection does not count. Over a limit nothing runs, and the message names it: `Syntax Error: Aliases limit of 30 exceeded, found 31.`
 
 ## Lists and paging
 
-Lists come back whole, newest first unless the page says otherwise, filtered to the active team. Some reads page:
+Lists come back whole and for one team, unless the operation takes these arguments:
 
-- `activity` pages with a cursor: pass the last row's `cursor` back as `cursor` for the next page, and cap a page with `limit`.
-- `deployments`, `backupRuns`, `members` and `deploUpdateLog` take `limit` (1 to 1000) and `offset`. Without `limit`, `deployments` returns its newest 200 and the others the whole list.
-- `search` is the one read that spans every team the caller can reach. Everything else is scoped to the active team.
+| Operation | Arguments | Without them |
+| --- | --- | --- |
+| `deployments` | `limit` (1 to 1000), `offset`. They reach the newest 1000 | The newest 200 |
+| `backupRuns`, `members`, `deploUpdateLog` | `limit` (1 to 1000), `offset` | Everything |
+| `activity` | `limit` (1 to 200), `cursor`: the `cursor` of the last row you have | The newest 20 |
+
+`search`, `myTeams`, `mcpTeams` and `instanceTeams` cover more than one team.
 
 ## Subscriptions
 
-Subscriptions stream over **Server-Sent Events**, not WebSockets. Each fires once immediately with the current snapshot, then on every change, so a client tracks state with no polling.
+Subscriptions are **Server-Sent Events**. You get the present state at once, then every change:
 
 ```bash
 curl -N https://deplo.example.com/api/graphql \
-  -H "Authorization: Bearer deplo_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer <token>" \
   -H "Accept: text/event-stream" \
   -H "Content-Type: application/json" \
   -d '{"query":"subscription { appStatus(slug: \"shop\") { status latestDeployment { status } } }"}'
 ```
+
+`appsStatus` and `databasesStatus` follow at most 200 items each.
 
 {/* generated: subscriptions */}
 | Subscription | Emits | Page |
@@ -107,11 +144,11 @@ curl -N https://deplo.example.com/api/graphql \
 | `shellPulse` | Fires once with the in-flight deployment count, then whenever that count moves or something in the active team changes. | [Deployments](/api-reference/deployments) |
 {/* end generated */}
 
-## See also
+## If it does not work
 
-<Cards>
-  <Card title="Authentication" description="Credentials, the team header, the gate line on every operation" href="/api-reference/authentication" />
-  <Card title="Object types" description="What every operation returns" href="/api-reference/types/objects" />
-  <Card title="REST endpoints" description="What stays outside GraphQL, and why" href="/api-reference/rest" />
-  <Card title="Stability" description="What the API promises, and how a name is deprecated" href="/api-reference/stability" />
-</Cards>
+| What you see | Fix |
+| --- | --- |
+| `Cannot query field ...` | The field is not on that type: open the type from the **Returns** line |
+| `... must not have a selection ...` | The operation returns a plain value: remove the braces |
+| `Enum ... cannot represent non-enum value` | Remove the quotes around the enum value |
+| A script says it worked and nothing changed | Check `errors` in the body, not the HTTP status |

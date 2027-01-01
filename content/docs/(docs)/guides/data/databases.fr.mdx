@@ -1,147 +1,98 @@
 ---
 title: Bases de données
-description: Créez une base de données Postgres, MySQL, MariaDB, MongoDB ou Redis gérée sur l'un de vos serveurs, et connectez-y une App.
+description: Créez une base de données PostgreSQL, MySQL, MariaDB, MongoDB ou Redis et connectez-y votre App.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Une base de données gérée tourne sur l'un de vos serveurs : PostgreSQL, MySQL, MariaDB, MongoDB ou
-Redis. Deplo la crée et lui fournit des logs, des métriques, des sauvegardes et une console. Vous la
-trouvez sous **Stockage -> Bases de données**. ClickHouse s'installe depuis l'[App
-Store](/guides/deploy/app-store).
-
-<Image
-  src={`${basePath}/screenshots/databases/01-storage-list.png`}
-  alt="Stockage -> Bases de données : toutes les bases de données gérées, avec leur moteur et leur
-  chaîne de connexion"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-## Créer une base de données [#create-a-database]
+## Ajouter une base de données à une App [#connect-an-app-to-it]
 
 <Steps>
 <Step>
 
-### Choisir le moteur [#pick-the-engine]
+### Ouvrez la liste des bases de données [#open-the-database-list]
 
-**Stockage -> Bases de données -> Nouvelle base de données**. Saisissez un **Nom**, puis choisissez le **Moteur** et la
-**Version**.
-
-<Image
-  src={`${basePath}/screenshots/databases/02-create-dialog.png`}
-  alt="La fenêtre Créer une base de données : moteur, version, identifiants et Environment"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Ouvrez l'App, puis **Variables**. Cliquez sur la flèche à côté d'**Ajouter**, puis sur **Base de
+données**.
 
 </Step>
 <Step>
 
-### Définir le mot de passe [#set-the-password]
+### Créez-la [#create-it]
 
-Laissez les identifiants vides pour que Deplo les génère, ou cliquez sur **Générer**. Le nom
-d'utilisateur et le nom de la base de données ne peuvent plus changer ensuite.
+Cliquez sur **Nouvelle base de données**, choisissez le **Moteur** et cliquez sur **Créer et
+connecter**.
 
-</Step>
-<Step>
+<Screenshot src="databases/01-create-and-connect" alt="La fenêtre Créer une base de données ouverte depuis une App : nom, moteur, version et la variable remplie" />
 
-### Choisir le serveur et l'Environment [#pick-the-server-and-the-environment]
-
-Dans **Environment**, choisissez celui des Apps qui utilisent la base de données. Choisissez **Aucun
-Environment** si elles ne sont pas dans un Project.
+Vous en avez déjà une ? Choisissez-la dans la liste, puis cliquez sur **Connecter**.
 
 </Step>
 <Step>
 
-### Facultatif : port du serveur [#optional-host-port]
+### Relancez le deploy de l'App [#redeploy-the-app]
 
-N'activez **Exposer publiquement** que si un élément extérieur au serveur en a besoin. Cette option
-demande l'autorisation **Publier des ports**, et vous pouvez l'activer plus tard.
+Cliquez sur **Relancer le deploy**. L'App trouve la chaîne de connexion dans `DATABASE_URL`,
+`MONGODB_URI` pour MongoDB ou `REDIS_URL` pour Redis.
 
 </Step>
 </Steps>
 
-Cliquez sur **Créer la base de données**.
+## Créer une base de données à part [#create-a-database]
 
-## Connecter une App à la base de données [#connect-an-app-to-it]
+<Steps>
+<Step>
 
-Dans la **Vue d'ensemble** de la base de données, cliquez sur **Apps connectées -> Connecter une
-App**. Vous pouvez aussi partir de l'App, avec **Variables -> Ajouter -> Base de données**. L'App
-reçoit une variable qui contient la chaîne de connexion, mise à jour à chaque deploy :
+### Choisissez le moteur [#pick-the-engine]
 
-```
-DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
-```
+Ouvrez **Stockage -> Bases de données** et cliquez sur **Nouvelle base de données**. Saisissez un **Nom**
+et choisissez le **Moteur**.
+Choisissez le **Serveur** et l'**Environment** de l'App qui l'utilisera.
 
-La variable s'appelle `DATABASE_URL` pour PostgreSQL, MySQL et MariaDB, `MONGODB_URI` pour MongoDB
-et `REDIS_URL` pour Redis. **Variables -> Ajouter -> Base de données -> Nouvelle base de données**
-en crée une à côté de l'App et la connecte en une seule fois.
+</Step>
+<Step>
 
-## La vue d'ensemble [#the-overview]
+### Définissez le mot de passe [#set-the-password]
 
-<Image
-  src={`${basePath}/screenshots/databases/03-database-overview.png`}
-  alt="La vue d'ensemble d'une base de données : connexion, réseau, état, données et sauvegardes"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Deplo en crée un pour vous. Pour le choisir vous-même, ouvrez **Avancé**.
 
-La carte **Connexion** contient la chaîne de connexion (cliquez pour l'afficher) et deux adresses :
+</Step>
+<Step>
 
-- **Interne :** pour les Apps du même Environment, sur le même serveur.
-- **Publique :** `203.0.113.10:25432`, une fois **Exposer publiquement** activé. Le mot de passe est
-  sa seule protection.
+### Créez-la [#create-it-1]
 
-**Logs**, **Supervision** et **Sauvegardes** fonctionnent comme pour une App. **Console** ouvre le
-shell du moteur, comme `psql` ou `redis-cli`.
+Cliquez sur **Créer la base de données**. Pour connecter une App plus tard, utilisez **Connecter une
+App** dans sa **Vue d'ensemble**.
 
-## Les actions, et celles qui suppriment des données [#actions-and-which-ones-delete-data]
+</Step>
+</Steps>
 
-| Action | Effet | Données |
-| --- | --- | --- |
-| **Démarrer** / **Arrêter** / **Redémarrer** | Démarre, arrête ou redémarre le conteneur | conservées |
-| **Relancer le deploy** | Recrée le conteneur avec les mêmes données | conservées |
-| **Reconstruire** | **Paramètres -> Avancé -> Zone de danger**. Repart d'une base de données vide, avec les mêmes identifiants | **effacées** |
-| **Supprimer** | Supprime la base de données, ses données et **toutes ses sauvegardes** | **effacées** |
+## S'y connecter depuis votre ordinateur [#optional-host-port]
 
-<Callout type="warn" title="Reconstruire remet la base de données à zéro">
-La chaîne de connexion fonctionne toujours : tout semble normal, alors que les données ont disparu.
+Dans la **Vue d'ensemble** de la base de données, activez **Publique**, cliquez sur **Générer** pour
+obtenir un port, puis sur **Enregistrer**. Copiez ensuite la chaîne de connexion en haut. N'importe
+qui sur Internet peut maintenant essayer le mot de passe, alors désactivez l'accès quand vous avez fini.
+
+## La modifier ou l'ouvrir [#settings]
+
+| Pour | Allez dans |
+| --- | --- |
+| Changer le mot de passe | **Paramètres -> Connexion -> Changer le mot de passe**, puis relancez le deploy de ses Apps |
+| Changer la version | **Paramètres -> Avancé -> Version**, puis **Relancer le deploy** de la base de données |
+| Lancer `psql` ou `redis-cli` | **Paramètres -> Avancé -> Console** |
+| La sauvegarder | [Sauvegardes et restauration](/guides/data/backups-and-restore) |
+
+## Reconstruire et Supprimer [#actions-and-which-ones-delete-data]
+
+<Callout type="warn" title="Les deux effacent toutes les données">
+**Reconstruire** laisse une base de données vide avec le même mot de passe. **Supprimer** efface
+aussi ses sauvegardes. **Arrêter**, **Redémarrer** et **Relancer le deploy** conservent tout.
 </Callout>
 
-## Paramètres [#settings]
+## Si ça ne marche pas [#if-it-does-not-work]
 
-<Image
-  src={`${basePath}/screenshots/databases/04-database-settings.png`}
-  alt="Les paramètres d'une base de données, où le nom affiché change sans modifier la chaîne de
-  connexion"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Page | Contenu |
+| Vous voyez | Faites ceci |
 | --- | --- |
-| **Général** | Logo, nom affiché et carte **Serveur** |
-| **Connexion** | **Exposer publiquement** avec le **Port du serveur**, et **Changer le mot de passe** |
-| **Ressources** | Limites de CPU et de mémoire |
-| **Avancé** | Version, image personnalisée, fichiers de configuration comme `postgresql.conf`, tâches cron, zone de danger |
-
-Pour déplacer une base de données vers un autre serveur ou une autre équipe, consultez
-[Déplacer](/guides/configure/move).
-
-## Bon à savoir [#good-to-know]
-
-- **Une App ne peut joindre une base de données par son nom que dans le même Environment et sur le
-  même serveur.** Dans tous les autres cas, activez **Exposer publiquement**.
-- **Les aperçus de pull requests ne reçoivent pas la variable.** Donnez-leur une [surcharge
-  d'aperçu](/guides/configure/environment-variables#which-value-wins).
-- **Une nouvelle version majeure ne peut pas toujours ouvrir les anciennes données.** Dans ce cas,
-  Deplo la refuse. Créez une base de données avec la nouvelle version et chargez-y une sauvegarde
-  avec **Restaurer depuis un fichier**, ou suivez l'étape indiquée dans le message.
-
-Un problème ? Consultez [Données, stockage et sauvegardes](/troubleshooting/databases-and-backups).
+| `is not publicly reachable` au deploy de l'App | Déplacez la base de données sur le serveur et dans l'Environment de l'App, ou [rendez-la publique](#optional-host-port) |
+| `password authentication failed` | Le mot de passe a changé. Relancez le deploy de l'App |
+| Le build n'arrive pas à joindre la base de données | [Rendez-la publique](#optional-host-port), puis relancez le deploy de l'App |
+| `ne peut pas les ouvrir` au changement de version | Créez une nouvelle base de données dans cette version, puis **Restaurer depuis un fichier** avec une sauvegarde de l'ancienne |
+| <span id="a-backup-fails">Une sauvegarde échoue</span> | Voir [Sauvegardes](/guides/data/backups-and-restore#if-it-does-not-work) |

@@ -1,75 +1,63 @@
 ---
 title: Move from Dokploy
-description: Bring a Dokploy installation to Deplo, data included.
+description: Get the Dokploy API key, start the migration and check what to finish by hand.
 ---
 
 <Callout type="info" title="Beta">
-  This feature is in beta and subject to change. It is not
-  recommended for production. Try it out and share your feedback on [our
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  This feature is in beta: it can change, and it is not recommended for production.
 </Callout>
 
-The steps are in [Migrations](/migrations). This page covers what is specific to Dokploy.
-
-## Create an API key
+## Get the API key [#create-an-api-key]
 
 <Steps>
 <Step>
 
-### Open API/CLI in Dokploy
+### Create it in Dokploy [#open-apicli-in-dokploy]
 
-**Settings -> Profile -> API/CLI**.
-
-</Step>
-<Step>
-
-### Create the key in that dialog
-
-Give it full access: a key that can only read is refused. Not over Dokploy's API: a key created that
-way allows too few requests for an import.
+Sign in as an owner or admin, open **Settings -> Profile -> API/CLI** and create a key with full access. Copy it.
 
 </Step>
 <Step>
 
-### One per organization
+### Repeat for each organization [#one-per-organization]
 
-A key reads one organization only. Each one is a separate run, queued one after another.
+A key reads only the organization you create it for.
+
+</Step>
+<Step>
+
+### Start the migration [#start-the-migration]
+
+In Deplo, open **Settings -> Platform -> Migrations -> Other panels** and follow [Migrations](/migrations#run-the-wizard).
+To replace Dokploy on the same server, start [with the installer](/migrations#take-over-this-server).
 
 </Step>
 </Steps>
 
-## Take over a Dokploy machine
+<Callout type="warn" title="Your apps go offline">
+  What you move stops on Dokploy when its data is copied. [Read this first](/migrations#before-you-start).
+</Callout>
 
-Run the Deplo installer on it, as in [Take over this server](/migrations#take-over-this-server).
-On the **Take over** step, tick **I have no other teams on this Dokploy** and type `dokploy`.
-
-Deplo removes Dokploy, its containers and `/etc/dokploy`. Your apps' volumes stay on the disk.
-
-## What lands as what
+## Check after the move [#what-needs-a-look]
 
 | On Dokploy | In Deplo |
 | --- | --- |
-| Application with a Dockerfile | App built from its repository, with that Dockerfile |
-| Application with Nixpacks, Railpack, buildpacks or static | App built with **Railpack** |
-| Application from a Docker image | App running that image |
-| Compose service | Compose app |
-| PostgreSQL, MySQL, MariaDB, MongoDB, Redis | The same database, with its data |
-| Volumes and directory mounts | Volumes, with their data |
-| File mounts | Files under **Storage** |
-| Environment variables | The app's variables, all plain |
-| Project and environment variables | Shared variables, linked to the apps that used them |
-| Domains, basic auth, limits | Domains, **Access**, **Resources** |
-| Schedules | Cron jobs |
-| S3 destinations and backups | Backup destinations and schedules |
+| Schedules | They arrive off. Turn on **Cron jobs** in the app's **Settings -> Advanced** |
+| Environment variables | They arrive readable. Mark passwords and keys as **Secret** in **Environment** |
+| Code uploaded as a file | It does not arrive. [Upload it again](/guides/deploy/upload-code) |
+| Compose file in a repository | Edit it in Deplo from now on: pushes no longer change it |
+| Compose service with `build:` | Give it an image in the [compose file](/guides/deploy/compose) |
+| Private registry, private repository | Add the [registry](/guides/deploy/docker-image) or the [git connection](/guides/deploy/from-git) again |
+| Backups on the server's disk | They stay there. Backups to S3 arrive with their schedule |
 
-## What needs a look
+LibSQL databases, a custom command on an image app and custom Traefik files do not move.
 
-- **Every variable arrives plain.** Dokploy has no secrets: mark them **Secret** in the app's
-  **Environment**.
-- **A compose file kept in a git repository** does not come across. Paste it in.
-- **Left behind**, and named in the report: LibSQL databases, a custom command on an image app,
-  and a Traefik middleware in an app's own file.
+## If it does not work [#if-it-does-not-work]
 
-What every source shares is in [What needs a look](/migrations#what-needs-a-look).
+| You see | Do this |
+| --- | --- |
+| `This API key can only read` | Create a new key with full access |
+| `Dokploy stopped accepting this API key` | Raise or turn off the key's rate limit in Dokploy, then run the migration again. What already arrived is kept |
+| A project is missing | It is in another organization. Add a key created there |
 
-Something wrong? See [Migrations](/troubleshooting/migrations).
+More in [Migration problems](/troubleshooting/migrations).

@@ -1,178 +1,77 @@
 ---
 title: Servers and agents
-description: Fix a server that is offline, unusable or full, an update, the installer, alerts, cron jobs and the console.
+description: Fix a server that is offline, stuck, full or slow, and an install command that fails.
 ---
 
-Find what the server or the alert says. **Check readiness**, on the server's page, says what to fix.
+In **Settings -> Servers**, open the server. **Check readiness** says what to fix.
 
-## The server card or page says
+## What the server says
 
-| What you see | What to do |
+| You see | Do this |
 | --- | --- |
-| **Provisioning** | [Its agent never connected](#a-server-is-stuck-provisioning) |
-| **Offline** | [The machine is off or offline](#a-server-is-offline) |
-| **Degraded** | Docker does not answer, or the server cannot reach Deplo. The tooltip says which |
-| **Error** | The tooltip says why. Usually: [reinstall its server agent](#a-server-agent-needs-to-be-reinstalled) |
-| **Unknown** | The reading is old. **Check status** in the server's menu |
-| `Unusable - it hasn't connected to Deplo yet` | [It cannot reach Deplo](#a-server-hasnt-connected-to-deplo-yet) |
-| `Unusable - reinstall its server agent`, **Agent too old** | [Reinstall its server agent](#a-server-agent-needs-to-be-reinstalled) |
-| `Unusable - Deplo is updating it`, `This server is being updated.` | Wait, or **Retry now** on its page |
-
-An unusable server refuses every action. Its apps keep running.
+| **Provisioning** | [It never connected](#a-server-is-stuck-provisioning) |
+| **Offline** | [It lost its connection](#a-server-is-offline) |
+| **Degraded** | Docker does not answer on it. Run `systemctl restart docker` there |
+| **Error** | Point at it to read why. Most times: [reinstall its server agent](#a-server-agent-needs-to-be-reinstalled) |
+| **Unknown** | Click **Check status** in its menu |
+| `hasn't connected to Deplo yet` | Wait a minute, then [check internet and firewall](#a-server-is-offline) |
+| `Unusable - Deplo is updating it` | Wait a few minutes |
+| `Update failed` or `Update stopped` | Click **Retry now** |
 
 ## A server is stuck provisioning
 
-Its agent never connected. On the machine, `journalctl -u deplo-agent -f` says why.
+Run the install command again: open the server and click **Show install command** in its menu. Still stuck? Run this on the
+machine to read why:
 
-| What you see | What to do |
-| --- | --- |
-| No `deplo-agent` unit | The install command never ran. Run it |
-| `bootstrap token has expired` or `has already been used` | **Show install command** in the server's menu gives a new one |
-| `Refusing to run an unverified binary` | The download was altered. Retry, or check for a proxy |
-| `This machine is already connected to Deplo as a server.` | Use **Reinstall server agent** on that server instead. On a copied virtual machine, add `--force` |
-| The agent runs, nothing happens | [It cannot reach Deplo](#a-server-hasnt-connected-to-deplo-yet) |
+```bash
+journalctl -u deplo-agent -f
+```
 
-## A server is offline
+If it says it can't reach Deplo, see below.
 
-The machine is off, or lost its internet while its apps keep running. Start or reconnect it: apps
-start by themselves, and no port needs to be open. Still offline? `journalctl -u deplo-agent -f` on it says why.
+## A server is offline [#a-server-is-offline]
 
-## A server hasn't connected to Deplo yet
-
-`This server can't reach Deplo at deplo.example.com. Check that it's connected to the internet.`
-Nothing needs reinstalling.
-
-- **Start or reconnect the machine.**
-- **Its network filters outbound traffic:** allow `https://deplo.example.com` in the proxy or the
-  firewall.
+1. Turn the machine on and check its internet. Your apps start by themselves.
+2. Does it have a firewall on outgoing traffic? Allow `https://deplo.example.com`, your panel's address.
 
 ## A server agent needs to be reinstalled
 
-`This server can't be used until its server agent is reinstalled.` Its agent is too old to connect,
-or it was left behind.
+Open the server, click **Reinstall server agent** in its menu and run the command on the machine. Its apps stay as
+they are.
 
-An instance admin clicks **Reinstall server agent** in the server's menu (three dots, top right) and
-runs the command on the machine. The server comes back as it was, apps included.
+## The install command fails
 
-## Update offers an older version
-
-`Deplo v0.9.1 has to come after v0.9.0, so Update installs v0.9.0 first.` That older release is an
-update stop. Click **Update** as usual: once **Getting ready for the next update** is gone, the tab
-offers the newer one.
-
-## An update did not install
-
-The previous version is back, and the tab says why. **Update** tries again. See
-[Update](/operations/update#if-an-update-did-not-take).
-
-## A server's agent did not update
-
-Its line on the Updates tab or the server's page:
-
-| It says | What to do |
+| You see | Do this |
 | --- | --- |
-| `Update failed, retrying in 4 min`, or `(gave up after 24 h)` | Wait, or **Retry now** |
-| `Update stopped: the new server agent did not stay up` | **Retry now**, or wait for the next release |
-
-## The installer stops or warns
-
-| What you see | What to do |
-| --- | --- |
-| ``Docker Compose v2 (`docker compose`) is required but was not found.`` | Install Docker's own packages, not the distribution's `docker.io` |
-| `Only 5 GB free on /.` | Installing needs 8 GB, updating 4 GB. Free space or grow the disk |
-| A warning on the server agent step | The panel is up. Run the installer again |
-| `Ports 80/443 are already in use on this host, NOT installing Traefik.` | Apps there get no traffic. Stop the other proxy, run the command again |
-
-## Add server or its command fails
-
-| What you see | What to do |
-| --- | --- |
-| `Deplo could not read the certificate its own address (https://deplo.example.com) serves` | The panel cannot reach its own address. Check its DNS and outbound access |
-| `Deplo could not resolve the agent's binary` | The panel cannot reach `github.com`. Restore its outbound access |
-
-## Two machines are using the identity of a server
-
-A virtual machine was copied with its agent inside, and Deplo refuses the copy. On the copy, run the
-install command of a new server.
+| `Only 5 GB free on /.` | Free up space: a new install needs 8 GB, an update 4 GB |
+| `Refusing to run an unverified binary.` | The download was damaged. Run it again |
+| `The server agent could not be downloaded` | The machine Deplo runs on can't reach `github.com`. Allow it in its firewall |
+| `Deplo could not read the certificate its own address` | Your panel's domain does not point at Deplo. Fix its DNS |
+| `Two machines are using the identity of` a server | One is a copy of the other. On the copy, run the command of a **new** server |
 
 ## The disk is almost full
 
-`eu-4's disk is 92% full. Biggest: shop (1.6 GB).`, or `eu-4 is almost out of disk` on **Monitoring**.
-Click **Free up disk space** in the server's menu. It freed nothing? Your apps' data or images fill
-the disk: remove what you no longer need, or grow the disk.
+1. Open the server and click **Free up disk space** in its menu.
+2. Still full? Open it in **Monitoring** and pick **Disk** to see which app takes the most. Delete what you don't need, or get a bigger disk.
 
 ## A server is low on memory
 
-`eu-4 is low on memory` on **Monitoring**: it uses 90% of its memory or more.
-
-- **Find the app:** open the server on **Monitoring** and pick **Memory**. **Using the most memory**
-  lists it.
-- **Cap it:** give it a [memory limit](/guides/configure/resources-and-replicas). Past it, that app
-  restarts instead of slowing down the whole server.
-- **Make room:** [move it to another server](/guides/configure/move), or add memory.
+Open it in **Monitoring** and pick **Memory**: **Using the most memory** names the app. Give that app a
+[memory limit](/guides/configure/resources-and-replicas), or [move it](/guides/configure/move).
 
 ## A server is very busy
 
-`eu-4 is very busy` on **Monitoring**: its CPU is at 90% or more. A build does that briefly. If it lasts:
+Open it in **Monitoring** and pick **CPU** to find the app, then give it a limit or move it. If it happens
+during deploys, use a [build server](/operations/servers/build-servers).
 
-- **Find the app:** open the server on **Monitoring** and pick **CPU**.
-- **Builds:** run them on a [build server](/operations/servers/build-servers).
-- **One app:** give it a [CPU limit](/guides/configure/resources-and-replicas), or
-  [move it to another server](/guides/configure/move).
+## The server has run out of Docker networks
 
-## A deploy says the server has run out of Docker networks
+Click **Free up disk space** in the server's menu and deploy again. Still there? Move some apps to another server.
 
-Click **Free up disk space** in the server's menu. If the installer said
-`Docker is running 3 container(s), so it was NOT restarted.`, run `systemctl restart docker` in a
-quiet moment.
+## A server is gone for good
 
-## Removing a server is refused or leaves things behind
-
-| What you see | What to do |
-| --- | --- |
-| **Remove server** stays off | Move or remove everything the dialog lists |
-| An app in red, still copying its data | Wait, or its data stays behind |
-| Its containers keep running | Run the **Finish the cleanup on edge-2** command on the machine, as root |
-| The panel stopped after `uninstall.sh --agent-only` | That removed the proxy serving it. Run `install.sh` again |
-
-## A server is permanently gone
-
-**Remove server** works without the machine. To keep its apps, recreate them on a new server and
-restore their [backups](/guides/data/backups-and-restore) first. Lost the machine Deplo runs on? See
-[Recovery](/operations/recovery#your-deplo-machine-is-gone).
-
-## Alerts do not arrive
-
-| What you see | What to do |
-| --- | --- |
-| **Send a test** works, real alerts never come | The channel's alert picker leaves them out, or says **No alerts picked** |
-| **Needs setup** | Fill in the empty required field |
-| **Send a test** fails | Its message names the cause |
-| Saving a channel is refused | Use a public HTTPS URL. A LAN address is refused |
-| No email alerts | Check the SMTP host, port, credentials, and the sender your provider expects |
-| **Ask an admin to turn on phone alerts** | Someone with **Manage notifications** turns on phone alerts once |
-| **Turned off in Notifications settings** | Turn the **Browser push** channel on in **Settings -> Notifications** |
-
-## A cron job does not run
-
-| What you see | What to do |
-| --- | --- |
-| Every run **Skipped** | The container is stopped, or the previous run never ends |
-| The container has no `bash` | Set the job's **Shell** to `sh` |
-| No shell at all | A distroless or scratch image cannot run cron jobs |
-| Works in the Console, fails as a job | Use absolute paths, or set what is missing in the job's **Variables** |
-| Runs end **Unknown** | Deplo lost the server during the run. Check that server |
-
-## The console is missing or a command fails
-
-| What you see | What to do |
-| --- | --- |
-| No **Console** in the app's sidebar | Turn on **Console** in **Settings -> Advanced**, start the app, or ask for **Open an app's console** |
-| `! No shell in this container.` | Run a binary that exists in the image, without pipes or redirects |
-
-## A move to another server or team does not finish
-
-| What you see | What to do |
-| --- | --- |
-| The app stays stopped on the new server | The old server was unreachable. Redeploy once it is back, or **Deploy anyway** without the data |
-| A transfer to another team is refused | An instance admin adds that team to the server's **Who can deploy** |
+1. Get a new machine. Open the old server in Deplo, click **Reinstall server agent** in its menu and run the command on
+   the new machine: it takes the old one's place.
+2. Point your own domains at the new machine.
+3. **Redeploy** each app and database on it, then [restore its backup](/guides/data/backups-and-restore#restore). Backups
+   kept only on the old machine are gone.

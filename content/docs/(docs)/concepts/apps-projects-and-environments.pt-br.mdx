@@ -1,99 +1,84 @@
 ---
-title: Apps, Projects e Environments
-description: O que são um App, uma Pasta, um Project e um Environment, e quando usar cada um.
+title: Organizar seus Apps
+description: Agrupe os Apps em pastas e separe staging de produção com um Project.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-import { HierarchyDiagram } from "@/components/diagrams/apps-projects-and-environments";
+Tudo isso fica na **Visão geral**.
 
-Um **App** é o que roda. Uma **Pasta** agrupa Apps. Um **Project** é uma pasta dividida em
-**Environments**, e cada um deles é uma cópia isolada dos Apps do Project. Nada disso é obrigatório:
-uma lista simples de Apps funciona bem.
+## De qual eu preciso [#which-one-do-i-want]
 
-<HierarchyDiagram />
-
-## Qual devo usar [#which-one-do-i-want]
-
-<Image
-  src={`${basePath}/screenshots/apps-projects-and-environments/01-overview.png`}
-  alt="A visão geral com Apps, pastas e Projects lado a lado"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Situação | Use |
+| Você quer | Use |
 | --- | --- |
-| Poucos Apps, sem cópias | Nada. Deixe-os no nível principal |
-| "Estes seis Apps são do site de marketing" | Uma **Pasta** |
-| "A Sara deve gerenciar esses seis e mais nada" | Uma **Pasta**, compartilhada com ela |
-| "Staging e produção dos mesmos três Apps" | Um **Project** com dois **Environments** |
-| "Cada pull request deve ter a sua própria cópia" | [Prévias de pull requests](/guides/networking/pull-request-previews) |
+| Rodar poucos Apps | Nada: deixe-os na Visão geral |
+| Agrupar Apps, ou deixar uma pessoa gerenciar alguns deles | Uma **Pasta** |
+| Separar staging e produção dos mesmos Apps | Um **Project** |
+| Testar cada pull request em um endereço próprio | [Prévias de pull requests](/guides/networking/pull-request-previews) |
 
-## App [#app]
+## Crie uma pasta [#folder]
 
-É aquilo de que você faz deploy: um repositório, uma imagem, um arquivo compactado ou um arquivo
-Compose. O App tem as próprias configurações de build, domínios, variáveis, armazenamento e
-histórico de deploys, e fica em um só lugar: no nível principal, em uma Pasta ou em um Environment
-de um Project.
+<Steps>
+<Step>
 
-O **slug** é definido a partir do nome quando você cria o App e nunca muda; ele faz parte do
-endereço gratuito. O nome de exibição pode mudar. Para saber o que cada status significa, veja
-[Fazer o deploy do seu primeiro App](/getting-started/first-app#good-to-know).
+### Crie a pasta [#create-the-folder]
 
-## Pasta [#folder]
+Clique em **Adicionar** e depois em **Pasta**. Dê um nome e clique em **Criar pasta**.
 
-Um grupo de Apps com um nome, uma cor e um proprietário. Uma pasta pode ficar dentro de outra.
-Compartilhe uma pasta com um membro para que ele gerencie o que está dentro dela: veja
-[Membros](/guides/team/members).
+</Step>
+<Step>
 
-## Project [#project]
+### Mova Apps para dentro [#app]
 
-Uma pasta em que os Apps são divididos por Environment. Um Project nunca fica dentro de outro e não
-contém Pastas. Ele não tem página própria: você o abre na Visão geral.
+Arraste o card de um App até a pasta, ou use **Mover para pasta** no menu do card (os três pontos).
 
-<Image
-  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
-  alt="Um Project filtrado na visão geral, com seus Environments e Apps"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+</Step>
+</Steps>
 
-## Environment [#environment]
+Para outra pessoa gerenciá-la, use **Compartilhar pasta** no menu dela: veja [Funções e acesso às pastas](/guides/team/roles).
 
-Uma cópia dos Apps de um Project, com contêineres, endereços, branch Git e variáveis próprios. Um
-novo Project começa com **Production**, **Preview** e **Development**. Renomeie-os ou adicione
-mais, até dez.
+## Crie um Project [#project]
 
-Uma [variável compartilhada](/guides/configure/environment-variables) limitada a um Environment é
-sugerida aos Apps dele, mas cada App ainda precisa vinculá-la.
+<Steps>
+<Step>
 
-## Quais Apps conseguem se conectar entre si [#which-apps-can-reach-each-other]
+### Crie o Project [#create-the-project]
 
-Apps e bancos de dados gerenciados se conectam uns aos outros pelo nome, como `db-orders`:
+Clique em **Adicionar** e depois em **Project**. Dê um nome e clique em **Criar Project**. Ele começa com três Environments: Production, Preview e Development.
+
+</Step>
+<Step>
+
+### Escolha um Environment [#pick-an-environment]
+
+Abra o Project e escolha o Environment no menu ao lado da pesquisa. **Novo Environment**, no mesmo menu, adiciona outro.
+
+<Screenshot src="apps-projects-and-environments/01-environment-menu" alt="Um Project com o menu de Environments aberto" />
+
+</Step>
+<Step>
+
+### Adicione os Apps dele [#add-its-apps]
+
+Clique em **Adicionar** e depois em **App**. O App vai para o Environment que você está vendo. Staging e produção precisam cada um da própria cópia do App, com branch, variáveis e endereço próprios.
+
+</Step>
+</Steps>
+
+## Quais Apps se conectam entre si [#which-apps-can-reach-each-other]
+
+Um App se conecta a outro App ou a um banco de dados pelo nome, como `orders-db`, só nestes casos:
 
 | Onde os dois estão | Pelo nome |
 | --- | --- |
 | Mesmo Environment, mesmo servidor | Sim |
-| Ambos fora de qualquer Project, mesma equipe, mesmo servidor | Sim |
-| Mesmo Environment, servidores diferentes | Não |
-| Environments, Projects ou equipes diferentes | Não |
+| Os dois fora de Projects, mesma equipe, mesmo servidor | Sim |
+| Em qualquer outro caso | Não |
 
-**Uma Pasta não muda nada aqui.** Para manter Apps separados, coloque-os em Environments
-diferentes.
+Uma pasta não muda nada aqui. A prévia de uma pull request não se conecta a nenhum banco de dados fora do próprio arquivo Compose.
 
-<Callout type="warn" title="Uma prévia não consegue se conectar ao seu banco de dados">
-Uma prévia de pull request tem a própria rede, então não consegue se conectar ao banco de dados
-gerenciado do Environment dela. Coloque um banco de dados no arquivo Compose ou use um com
-[porta publicada](/guides/networking/published-ports).
-</Callout>
+## Se não funcionar [#if-it-does-not-work]
 
-## Bom saber [#good-to-know]
-
-- **Excluir uma pasta mantém os Apps dela**, a menos que você escolha outra coisa na confirmação.
-- **Um App movido para outra equipe** deixa para trás a pasta, o Project e as variáveis
-  compartilhadas. Veja [Mover um App](/guides/configure/move).
-
-Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).
+| Você vê | Faça isto |
+| --- | --- |
+| `could not translate host name "orders-db"` | O App e o banco de dados não estão no mesmo Environment e servidor. [Mova um dos dois](/guides/configure/move) |
+| "Não é possível excluir o Environment padrão" | Primeiro clique na estrela ao lado de outro |
+| "Só o proprietário da pasta pode compartilhá-la" | Peça a quem a criou |

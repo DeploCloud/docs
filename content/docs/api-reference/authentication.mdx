@@ -1,81 +1,100 @@
 ---
 title: Authentication
-description: Session cookie, API token or, for the MCP endpoint, OAuth access token. All three resolve to one identity acting in one team.
+description: Send an API token, choose the team, and read who may call each operation. Also the session cookie and the OAuth access token.
 ---
 
-Three credentials, one model: every request resolves to a **principal** (a person or a token) acting in **one team**, and every query and mutation is filtered to that team.
+## Send a token
 
-<Tabs items={['API token', 'Session cookie', 'OAuth access token']}>
-<Tab value="API token">
-
-**For CI, scripts and your own tooling.** Create one under **Settings -> API tokens**. It is shown once. Send it as a bearer token:
+Create a token under **Settings -> API tokens** and send it as a bearer token:
 
 ```bash
 curl https://deplo.example.com/api/graphql \
-  -H "Authorization: Bearer deplo_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -H "X-Deplo-Team: acme" \
   -d '{"query":"{ viewerTeam { slug } apps { slug status } }"}'
 ```
 
-**Picking the team.** `X-Deplo-Team` takes a team id or slug. Without it, the first team in the token's scope is used. A team the token cannot act in is refused with **403** and a message naming it (its user is not a member of it, or the token was not given it); nothing runs in another team instead. `myTeams` lists the ones it may switch between.
+A token starts with `deplo_`. It is shown once, when you create or rotate it.
 
-**What it can do.** The capabilities chosen at creation, capped by what its owner can still do in that team. A token that names no capabilities is view-only. The full lifecycle is on [API tokens](/api-reference/api-tokens).
+## Choose the team
 
-**What it can never do.** A token is a principal of its own, never a stand-in for the person who minted it. Every personal-account operation on [Account](/api-reference/account) answers `An API token can't access <that resource>`, whatever the token holds.
+Every request works in one team, and sees only what is in it.
 
-</Tab>
-<Tab value="Session cookie">
+- `X-Deplo-Team` takes the id or the slug of a team.
+- Without it, Deplo uses the first team the token can act in.
+- `myTeams` lists the teams.
 
-**The browser.** The dashboard calls the API same-origin and the session cookie (`deplo.session_token`, `__Secure-` prefixed over HTTPS) goes along automatically. The active team comes from the `deplo_team` cookie, set by `switchTeam`.
+A team the token cannot act in answers **403**, with a message that names it. Nothing runs in another team instead.
 
-The cookie is minted by the sign-in mutations on [Account](/api-reference/account): `login` (then `verifyTwoFactorLogin` when the account has two-factor on) or `passkeyChallenge` + `verifyPasskeyLogin`.
+## What a token can do
 
-A session is what the REST byte streams (upload, logs, console, backup download) accept. They do not take a bearer token.
+- **Permissions.** It has the ones you gave it, as long as its owner still has them in that team. A token with none can only view.
+- **Scope.** It can cover whole teams, or only some projects, folders or apps. Operations on the whole team refuse a narrowed token.
+- **Instance admin.** You give it to a token on purpose, it never comes from the owner. Such a token cannot be narrowed.
+- **Expiry.** Created over the API without `expiresAt`, it lasts 90 days. `expiresAt: null` means it never expires. A token created with another token never outlives it.
+- **Personal settings.** On [Account](/api-reference/account) a token can read only `me` and `apiContext`. The rest answers `An API token can't access ...`.
 
-</Tab>
-<Tab value="OAuth access token">
+Create, change and revoke tokens with the operations on [API tokens](/api-reference/api-tokens).
 
-**Web AI clients.** A hosted client (Claude, ChatGPT) cannot be handed a token, so Deplo is also an OAuth 2.1 authorization server. The client registers itself (RFC 7591), the user approves a consent screen, and that approval mints an ordinary API token. The `dplo_at_` access token the client then sends points at that token: same capabilities, same cap, same revocation.
+## Who may call an operation
 
-**It opens the [MCP endpoint](/api-reference/mcp) only.** GraphQL and the REST endpoints refuse it: call them with an API token.
+Each operation says it under its name:
 
-```bash
-curl https://deplo.example.com/api/mcp \
-  -H "Authorization: Bearer dplo_at_xxxxxxxxxxxxxxxxxxxxxxxx" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+| Line | Who |
+| --- | --- |
+| Needs `deploy_apps` | A caller with that [permission](/reference/capabilities) in the team. Some add "or instance admin" |
+| Instance admin only | An instance admin, or a token with instance admin |
+| Any signed-in principal | Any session or token |
+| Public, no authentication | Anybody. Signing in, registering, `me` and `apiContext`, and following a [move of Deplo](/api-reference/instance#moving-deplo-to-another-machine) by its id |
+
+Without a credential `me` is `null`, and everything that is not public is refused, mostly with `UNAUTHENTICATED`: see [Errors](/api-reference/conventions#errors).
+
+## Other credentials
+
+| Credential | Who sends it | Where it works |
+| --- | --- | --- |
+| API token, `deplo_` | Your scripts, CI and agents | GraphQL, MCP, and the REST routes that say so |
+| Session cookie | The dashboard | GraphQL and the routes the dashboard uses |
+| OAuth access token, `dplo_at_` | AI clients that connect from the web | MCP only |
+
+### Session cookie
+
+The sign-in operations on [Account](/api-reference/account) set `deplo.session_token`, or `__Secure-deplo.session_token` over HTTPS. `switchTeam` chooses the team, in the `deplo_team` cookie.
+
+### OAuth access token
+
+Deplo is an OAuth 2.1 server for AI clients that cannot hold a token:
+
+<Steps>
+<Step>
+
+The client calls [`POST /api/mcp`](/api-reference/mcp-tools) without a credential and gets a `401`:
+
+```text
+WWW-Authenticate: Bearer realm="deplo", error="invalid_token", resource_metadata="https://deplo.example.com/.well-known/oauth-protected-resource/api/mcp"
 ```
 
-Discovery starts from the MCP endpoint's `401`, which carries `WWW-Authenticate: Bearer resource_metadata="<url>"`. The documents are `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`.
+</Step>
+<Step>
 
-The team is fixed at consent time: `X-Deplo-Team` cannot move a connection, and naming a team it was not granted is refused with **403**. One consent can grant several teams. Connections are listed and revoked under **Settings -> AI agents**, and `revokeToken` on the minted token ends the credential everywhere it reached.
+It reads that document, then `/.well-known/oauth-authorization-server` for the addresses to register, authorize and get a token.
 
-</Tab>
-</Tabs>
+</Step>
+<Step>
 
-## Unauthenticated requests
+The person approves it and picks one or more teams. Deplo creates an API token behind the connection, with the same rules.
 
-`me` resolves to `null`. Anything else that needs a login fails with `Not authorized to resolve <field>`. The only public operations are the sign-in and registration mutations, listed as such on their pages.
+</Step>
+</Steps>
 
-## Gates
+See and revoke connections under **Settings -> AI agents**. `revokeToken` on that token ends the connection too.
 
-Every operation in this reference states who may call it, in one of four forms:
+## If it does not work
 
-| Line | Meaning |
+| What you see | Fix |
 | --- | --- |
-| Needs `deploy_apps` | The principal must hold that [capability](/reference/capabilities) in the active team. Some add "or instance admin". |
-| Instance admin only | A global instance admin. For a token, instance admin is opt-in per token, never inherited from its owner. |
-| Any signed-in principal | A session or a token, any capabilities. |
-| Public, no authentication | Sign-in and registration. |
-
-A capability gate is the same one the dashboard button behind it uses. A token or a role narrowed to part of a team (a folder, a project, an app) is refused by team-wide operations in that team, members and roles included.
-
-## See also
-
-<Cards>
-  <Card title="API tokens" description="Creating, scoping and revoking a token" href="/api-reference/api-tokens" />
-  <Card title="Account" description="The sign-in mutations and everything else a token cannot touch" href="/api-reference/account" />
-  <Card title="API tokens and OAuth" description="The same model, from the dashboard" href="/guides/integrations/api-tokens" />
-</Cards>
+| It works in the dashboard, the token gets `FORBIDDEN`, or a message that names a permission | Give the token that permission. Its owner needs it in that team too |
+| `An API token can't access ...` | Do it in the dashboard: personal settings need a sign-in |
+| A token stopped after three months | It had no `expiresAt`. Create one with `expiresAt: null` |
+| A token for one project cannot list members | Team operations need a token that covers the whole team |

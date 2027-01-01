@@ -1,155 +1,77 @@
 ---
 title: Deploy from Git
-description: Deploy a repository from GitHub, GitLab, Bitbucket, Gitea or any Git server, and redeploy on every push.
+description: Deploy a repository from GitHub, GitLab, Bitbucket or Gitea, and deploy again on every push.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Point an app at a repository: Deplo builds it, and every push to the branch deploys again. Connect
-your Git host once per team, in **Settings -> Git**. It needs **Manage Git connections**.
-
-## Connect your Git host
-
-<Tabs items={['GitHub', 'GitLab', 'Bitbucket', 'Gitea', 'Git URL']}>
-<Tab value="GitHub">
+## Deploy a repository [#deploy-a-repository]
 
 <Steps>
 <Step>
 
-**Settings -> Git -> Connect -> GitHub**, or **Connect GitHub** in the wizard.
+On the **Overview**, click **Add new -> App**, then **GitHub**.
 
 </Step>
 <Step>
 
-Pick **Personal account**, or **Organization** and type its name as in `github.com/acme`. Connect
-again for each other account or organization.
+The first time, click **Connect GitHub** and pick **Personal account** or **Organization**. GitHub
+asks which repositories Deplo can read.
 
 </Step>
 <Step>
 
-On GitHub, create the App and install it on **All repositories** or **Only select repositories**.
+Pick the repository, then click **Next**.
+
+</Step>
+<Step>
+
+Check the **App name** and click **Deploy**. The build log opens.
 
 </Step>
 </Steps>
 
-**Manage**, in the GitHub App's menu on **Settings -> Git**, changes which repositories it sees.
+<Screenshot src="from-git/01-set-up-the-app" alt="The last step: the app name, the detected framework, the commands, Advanced and the Deploy button" />
 
-<Callout type="info" title="Pending permissions">
-When the App lacks a permission, Deplo shows **Deplo is missing access on GitHub**. **Update on
-GitHub** opens the page to grant it, but GitHub keeps the change pending until someone accepts it on
-each installation. Accept it there too.
-</Callout>
+From now on, every push to that branch deploys again.
 
-</Tab>
-<Tab value="GitLab">
+**Your repository runs from a `docker-compose.yml`?** Before you click **Deploy**, open **Advanced**
+and pick the **Compose** tab. See [Deploy a Compose file](/guides/deploy/compose).
 
-**Beta.** **Connect -> GitLab**, then:
+## Connect your Git host [#connect-your-git-host]
 
-- **Address**: `https://gitlab.com`, or your own, like `https://gitlab.example.com`.
-- **Access token**: a personal or project access token.
-
-</Tab>
-<Tab value="Bitbucket">
-
-**Beta.** **Connect -> Bitbucket**, then:
-
-- **Address**: `https://bitbucket.org`.
-- **Access token**: a repository, project or workspace access token.
-
-</Tab>
-<Tab value="Gitea">
-
-**Beta.** **Connect -> Gitea**, Forgejo included, then:
-
-- **Address**: your instance, like `https://git.example.com`.
-- **Username**: your Gitea account name.
-- **Access token**: a Gitea access token.
-
-</Tab>
-<Tab value="Git URL">
-
-**A public repository** on any server needs no connection: paste its `https://` clone URL in the wizard.
-
-**A private one** on another server: **Connect -> Git**, with the credentials you clone with.
-
-There is no repository list and no deploy on push: use the
-[deploy hook](/guides/configure/automatic-deployments).
-
-</Tab>
-</Tabs>
-
-### What the token needs
-
-| Provider | Scope | For |
-| --- | --- | --- |
-| GitLab | `read_repository` | Clone your code |
-| GitLab | `api` | List your projects, deploy on push |
-| Bitbucket | **Repositories: Read** | List and clone your repositories |
-| Bitbucket | **Webhooks: Read and write** | Deploy on push |
-| Gitea | `read:repository` | List and clone your repositories |
-| Gitea | `write:repository` | Deploy on push |
-
-## Deploy a repository
+For GitLab, Bitbucket and Gitea, which are in beta:
 
 <Steps>
 <Step>
 
-### Pick the source
+On your Git host, create an access token that can do this:
 
-**Add new -> Application**, then **GitHub** or **Git**. On **Git**, pick the **Provider**, or
-**Repository URL**.
-
-<Image
-  src={`${basePath}/screenshots/from-git/01-git-source.png`}
-  alt="The Git source step"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+| Host | The token needs |
+| --- | --- |
+| GitLab | `read_repository` and `api` |
+| Bitbucket | **Repositories: Read**, **Webhooks: Read and write** |
+| Gitea, Forgejo | `read:repository` and `write:repository` |
 
 </Step>
 <Step>
 
-### Pick the repository and branch
-
-From the list, or paste a URL like `https://git.example.com/acme/site.git` and type the
-**Production branch**.
+In **Settings -> Git**, click **Connect**, pick the host and paste the **Access token**.
 
 </Step>
 <Step>
 
-### Check the settings and deploy
-
-The wizard shows the **App name**, the framework and the **Build command**. A GitHub repository is
-read ahead; any other shows **Detected at build time**. **Advanced** holds the server, variables and
-**Root directory**. Click **Deploy**.
+Deploy as above, but pick **Git** instead of **GitHub**, then your host under **Provider**.
 
 </Step>
 </Steps>
 
-**Pull request previews** need GitHub. See [Pull request previews](/guides/networking/pull-request-previews).
+A public repository needs no token: pick **Git**, then **Repository URL**.
 
-## Change the source later
+## If it does not work [#if-it-does-not-work]
 
-**Settings -> Deployments**, **Source** card: change the repository, the branch, the **Root
-directory** or the source type. The app keeps its domains, variables and volumes. Saving does not
-deploy: click **Redeploy**.
-
-<Image
-  src={`${basePath}/screenshots/from-git/02-change-source-later.png`}
-  alt="Settings -> Deployments: the source of a running app"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-## Good to know
-
-- **A `Dockerfile` or a Compose file in the repository is used.** See
-  [Build settings](/guides/configure/build-settings).
-- **Two apps can track two branches** of the same repository, like `main` and `staging`.
-- **A new repository on a connected host** shows a **New repository detected** card on the
-  Overview. **Import** opens the wizard with it picked.
-
-Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
+| You see | Do this |
+| --- | --- |
+| Your GitHub repository is not in the list | On GitHub, in your account's or organization's settings, open the installed Deplo App, click **Configure** and add it |
+| `This repository can't be cloned` | Same as above, or pick the repository again in **Settings -> Deployments** |
+| `Deplo is missing access on GitHub` | Click **Update on GitHub** and accept the request there |
+| `This token is missing access on GitLab` | Create a token with the access listed, then **Edit** the connection |
+| `Deplo could not add the push webhook` | Give the token the access listed above, then turn [Deploy on push](/guides/configure/automatic-deployments#deploy-on-push) off and on, with **Save** each time |

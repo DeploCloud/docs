@@ -1,125 +1,72 @@
 ---
 title: Tâches cron
-description: Exécutez une commande à heures fixes dans le conteneur d'une App ou d'une base de données, et vérifiez qu'elle a fonctionné.
+description: Exécutez une commande à heures fixes dans une App ou une base de données, et voyez si elle a réussi.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+Les tâches cron sont désactivées tant que vous ne les activez pas, pour chaque App et chaque base de
+données.
 
-Un nettoyage chaque nuit, un rapport à 6 h, `php artisan schedule:run` : une tâche cron exécute une
-commande dans le conteneur de l'App en cours d'exécution, avec ses variables et l'utilisateur du
-conteneur.
-
-## Activer les tâches cron [#turn-on-cron-jobs]
-
-Les tâches cron sont désactivées par défaut, pour chaque App et chaque base de données.
+## Activer les Tâches cron [#turn-it-on]
 
 <Steps>
 <Step>
 
-### Activer l'option [#turn-it-on]
+### Activez l'interrupteur [#turn-on-the-switch]
 
 Ouvrez l'App ou la base de données, puis **Paramètres -> Avancé**, et activez **Tâches cron**.
-
-<Image
-  src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
-  alt="L'interrupteur Tâches cron dans Paramètres -> Avancé"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
 
 </Step>
 <Step>
 
-### Ouvrir l'onglet [#open-the-tab]
+### Enregistrez [#save]
 
-Un onglet **Tâches cron** apparaît dans l'App ou la base de données.
+Cliquez sur **Enregistrer** dans la barre en bas. Un onglet **Tâches cron** apparaît.
 
 </Step>
 </Steps>
-
-Si vous désactivez l'interrupteur, toutes les tâches sont conservées, mais aucune n'est exécutée.
 
 ## Créer une tâche [#create-a-job]
 
 <Steps>
 <Step>
 
-### Ouvrir Nouvelle tâche cron [#open-new-cron-job]
+### Cliquez sur Nouvelle tâche cron [#click-new-cron-job]
 
 Dans l'onglet **Tâches cron**, cliquez sur **Nouvelle tâche cron**.
 
-<Image
-  src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
-  alt="La fenêtre Nouvelle tâche cron : planification, fuseau horaire, prochaine exécution et
-  commande"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Screenshot src="cron-jobs/01-new-cron-job" alt="La fenêtre Nouvelle tâche cron : nom, planification, heure, fuseau horaire et commande" />
 
 </Step>
 <Step>
 
-### Renseigner les champs [#fill-it-in]
+### Choisissez quoi exécuter et quand [#say-what-to-run-and-when]
 
-<TypeTable
-  type={{
-    Nom: { type: "text", description: "Le nom de votre choix. C'est celui qui s'affiche dans la liste." },
-    Service: { type: "select", description: "Le service Compose où exécuter la commande, si l'App en a plusieurs.", default: "celui de l'App" },
-    Planification: { type: "cron expression", description: "Cinq champs, comme 0 9 * * MON-FRI, ou @hourly, @daily, @weekly.", default: "0 3 * * *" },
-    "Fuseau horaire": { type: "zone", description: "Par exemple Europe/Rome.", default: "le vôtre" },
-    Commande: { type: "text", description: "Exécutée par le shell : les pipes et && fonctionnent. Aucune commande interactive." },
-  }}
-/>
-
-**Avancé** contient le shell (`sh` ou `bash`), le **Délai maximal (minutes)** (60 par défaut), les
-**Tentatives**, les **Exécutions conservées** et des **Variables** supplémentaires, propres à cette
-tâche.
+Saisissez un **Nom**, choisissez la **Planification** et saisissez la **Commande**, comme
+`php artisan schedule:run`.
 
 </Step>
 <Step>
 
-### Créer la tâche, puis l'essayer [#create-it-then-try-it]
+### Créez-la et essayez-la [#create-it-and-try-it]
 
-Cliquez sur **Créer**, puis sur **Exécuter maintenant** dans la ligne de la tâche, pour vérifier
-qu'elle fonctionne avant sa première exécution planifiée.
+Cliquez sur **Créer**, puis sur l'icône de lecture de la tâche (**Exécuter maintenant**).
 
 </Step>
 </Steps>
 
-## Voir si elle a fonctionné [#see-if-it-worked]
+## Voir si elle a réussi [#see-if-it-worked]
 
-<Image
-  src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
-  alt="Les tâches cron d'une App avec leur planification et leur dernier résultat"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Cliquez sur la tâche. Chaque exécution affiche **Réussi** ou **Échec** : cliquez sur l'une d'elles
+pour voir ce que la commande a écrit.
 
-Ouvrez une tâche pour voir ses exécutions et la sortie de chacune.
-
-| Statut | Signification |
-| --- | --- |
-| **En cours d'exécution** | La tâche est en train de s'exécuter. Entre deux tentatives, le statut est **Nouvelle tentative** |
-| **Réussi** | La commande s'est terminée avec le code 0 |
-| **Échec** | La commande s'est terminée avec un autre code |
-| **Délai dépassé** | Le délai maximal est atteint. Augmentez-le dans **Avancé** si la commande a besoin de plus de temps |
-| **Ignoré** | La tâche n'a pas démarré : le conteneur était arrêté, ou l'exécution précédente était encore en cours |
-| **Inconnu** | Deplo a perdu la trace de l'exécution. La commande a pu se terminer, ou non |
-| **Perdu : son serveur s'est arrêté** | Le serveur s'est arrêté pendant l'exécution, qui est peut-être restée à moitié faite. Deplo ne la relance jamais : utilisez **Exécuter maintenant** si c'est sans risque |
-
-**Arrêter cette exécution** interrompt une commande en cours. Les alertes **Échec de la tâche cron**
-et **Tâche cron terminée** se règlent dans les
+Pour être prévenu d'un échec, activez l'alerte **Échec de la tâche cron** dans
 [Notifications](/guides/observability/notifications-and-alerts).
 
-## Bon à savoir [#good-to-know]
+## Si ça ne marche pas [#if-it-does-not-work]
 
-- **Une tâche s'exécute sans shell de connexion.** Une commande qui fonctionne dans la
-  [Console](/guides/observability/console) peut demander ici un chemin absolu.
-- **La tâche suit le conteneur** : elle fonctionne toujours après un nouveau deploy.
-- **Pour créer ou exécuter une tâche, il faut l'autorisation Gérer les tâches cron.**
-
-Un problème ? Consultez [Serveurs et agents](/troubleshooting/servers-and-agents).
+| Vous voyez | Faites ceci |
+| --- | --- |
+| `not found`, mais la commande marche dans la [Console](/guides/observability/console) | Saisissez son chemin complet, comme `/usr/local/bin/php` |
+| **Ignoré** | L'App était arrêtée, ou la dernière exécution n'était pas finie. Démarrez l'App, ou espacez les exécutions |
+| **Délai dépassé** | Cliquez sur le crayon de la tâche, puis sur **Avancé**, et augmentez **Délai maximal (minutes)** |
+| `This container has no shell` | L'image ne peut pas exécuter de tâches cron. Prenez-en une qui contient un shell |

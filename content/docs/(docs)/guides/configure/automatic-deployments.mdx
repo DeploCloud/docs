@@ -1,95 +1,48 @@
 ---
 title: Automatic deployments
-description: Deploy on every push, on a new tag, or from CI with a deploy hook.
+description: Deploy on every push, only on a new tag, only for some folders, or from your CI.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+Every push to a connected repository already deploys. The switches are in the app's **Settings ->
+Deployments**, on the **Releases** card.
 
-A deploy can start without anybody clicking. What starts it depends on the source:
+<Screenshot src="automatic-deployments/01-releases-card" alt="The Releases card with Deploy on push on, and Trigger open on the deploy trigger and the watch paths" />
 
-| Source | What starts a deploy |
-| --- | --- |
-| GitHub, GitLab, Bitbucket or Gitea, connected to Deplo | A push, or a new tag |
-| A plain Git URL, an upload, a Docker image, a pasted Compose app | A call to the [deploy hook](#deploy-from-ci-with-a-deploy-hook), from CI or a script |
+## Stop or restart deploys on push [#deploy-on-push]
 
-## Deploy on push
+Turn **Deploy on push** off or on, then click **Save**. When it is off, click **Redeploy** to deploy.
 
-<Image
-  src={`${basePath}/screenshots/automatic-deployments/01-branch-and-source.png`}
-  alt="The repository and production branch that decide what a push deploys"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Deploy only on a new tag [#pick-the-trigger]
 
-<Steps>
-<Step>
+Open **Trigger**, set **Deploy trigger** to **On new tag**, then click **Save**.
 
-### Turn it on
+## Deploy only when some folders change [#watch-paths]
 
-**Settings -> Deployments**, the **Releases** card: turn on **Deploy on push**. The switch saves
-itself.
-
-</Step>
-<Step>
-
-### Pick the trigger
-
-Open the **Trigger** drawer. **Deploy trigger** is:
-
-- **On push to branch** (default): the branch on the **Source** card.
-- **On new tag**: every new tag, whatever the branch.
-
-**Include submodules** clones the repository's submodules too. **Save** in the bar at the bottom.
-
-</Step>
-</Steps>
-
-## Watch paths
-
-For a monorepo: each app deploys only when its own code changes. In the **Trigger** drawer, fill
-**Watch paths (optional)** with one glob per line:
+Open **Trigger**, write one folder per line in **Watch paths**, then click **Save**:
 
 ```
 apps/web/**
 packages/ui/**
 ```
 
-A push deploys only if it changed a matching file. Empty deploys on any change.
+## Deploy from your CI [#deploy-from-ci-with-a-deploy-hook]
 
-## Deploy from CI with a deploy hook
+For an app that runs a Docker image, a Compose file, an upload or a public Git address:
 
 <Steps>
 <Step>
 
-### Copy the URL
-
-**Settings -> Advanced**, the **Build & triggers** card, then **Copy deploy hook URL**. It is on by
-default for every app that does not deploy from a connected repository.
-
-<Image
-  src={`${basePath}/screenshots/automatic-deployments/02-deploy-hook.png`}
-  alt="The deploy hook URL with its rotate control"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+In **Settings -> Advanced**, find **Deploy hook** and click **Copy deploy hook URL**.
 
 </Step>
 <Step>
 
-### Create a token
-
-Create an [API token](/guides/integrations/api-tokens) from the **Deploy hook & CI** template. The
-URL alone deploys nothing.
+Create an [API token](/guides/integrations/api-tokens) with the **Deploy hook & CI** template.
 
 </Step>
 <Step>
 
-### Call it
-
-From your CI, after the tests pass:
+Call the URL from your CI, with the token:
 
 ```bash
 curl -X POST \
@@ -100,16 +53,12 @@ curl -X POST \
 </Step>
 </Steps>
 
-| The hook answers | It means |
+## If it does not work [#if-it-does-not-work]
+
+| You see | Do this |
 | --- | --- |
-| `401` or `403` | The token is wrong, expired or cannot deploy, or the hook is off |
-| `404` | The URL was rotated, or the token belongs to another team |
-
-**Rotate deploy hook URL** kills the old URL at once. The switch next to it turns the hook off.
-
-## Good to know
-
-- **A manual redeploy ignores the trigger and the watch paths.**
-- **Two apps can watch one repository**, on different branches or paths: a normal staging setup.
-
-Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
+| A push does not deploy | Check that you pushed to the **Branch** on the **Source** card, and the **Watch paths** |
+| `Deplo could not add the push webhook` | Give the token [the access it needs](/guides/deploy/from-git#connect-your-git-host), then turn **Deploy on push** off and on, with **Save** each time |
+| The hook answers `401` or `403` | Create a new token, and check that **Deploy hook** is on |
+| The hook answers `404` | Copy the URL again: it was changed |
+| There is no **Deploy hook** | The app deploys from a connected repository: use pushes or tags |

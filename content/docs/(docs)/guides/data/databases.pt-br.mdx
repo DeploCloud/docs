@@ -1,141 +1,96 @@
 ---
 title: Bancos de dados
-description: Crie um Postgres, MySQL, MariaDB, MongoDB ou Redis gerenciado em um dos seus servidores e conecte um App a ele.
+description: Crie um banco de dados PostgreSQL, MySQL, MariaDB, MongoDB ou Redis e conecte seu App a ele.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+## Adicionar um banco de dados a um App [#connect-an-app-to-it]
 
-Um banco de dados gerenciado roda em um dos seus servidores: PostgreSQL, MySQL, MariaDB, MongoDB ou
-Redis. O Deplo o cria e oferece logs, métricas, backups e um console. Os bancos de dados ficam em
-**Armazenamento -> Bancos de dados**. Para usar o ClickHouse, faça o deploy pela [App Store](/guides/deploy/app-store).
+<Steps>
+<Step>
 
-<Image
-  src={`${basePath}/screenshots/databases/01-storage-list.png`}
-  alt="Armazenamento -> Bancos de dados: cada banco de dados gerenciado com o motor e a string de conexão"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+### Abra a lista de bancos de dados [#open-the-database-list]
 
-## Criar um banco de dados [#create-a-database]
+Abra o App, depois **Variáveis**. Clique na seta ao lado de **Adicionar** e depois em **Banco de
+dados**.
+
+</Step>
+<Step>
+
+### Crie [#create-it]
+
+Clique em **Novo banco de dados**, escolha o **Motor** e clique em **Criar e conectar**.
+
+<Screenshot src="databases/01-create-and-connect" alt="A janela Criar banco de dados aberta a partir de um App: nome, motor, versão e a variável que ela preenche" />
+
+Já tem um? Escolha-o na lista e clique em **Conectar**.
+
+</Step>
+<Step>
+
+### Faça deploy de novo do App [#redeploy-the-app]
+
+Clique em **Fazer deploy de novo**. O App encontra a string de conexão em `DATABASE_URL`,
+`MONGODB_URI` para MongoDB ou `REDIS_URL` para Redis.
+
+</Step>
+</Steps>
+
+## Criar um banco de dados à parte [#create-a-database]
 
 <Steps>
 <Step>
 
 ### Escolha o motor [#pick-the-engine]
 
-Em **Armazenamento -> Bancos de dados**, clique em **Novo banco de dados**. Digite um **Nome** e
-escolha o **Motor** e a **Versão**.
-
-<Image
-  src={`${basePath}/screenshots/databases/02-create-dialog.png`}
-  alt="A janela Criar banco de dados: motor, versão, credenciais e Environment"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Abra **Armazenamento -> Bancos de dados** e clique em **Novo banco de dados**. Digite um **Nome** e
+escolha o **Motor**. Escolha o **Servidor** e o **Environment** do App que vai usá-lo.
 
 </Step>
 <Step>
 
 ### Defina a senha [#set-the-password]
 
-Deixe as credenciais em branco para que o Deplo as gere, ou clique em **Gerar**. O nome de usuário e o
-nome do banco de dados não podem ser alterados depois.
+O Deplo cria uma para você. Para escolher a sua, abra **Avançado**.
 
 </Step>
 <Step>
 
-### Escolha o servidor e o Environment [#pick-the-server-and-the-environment]
+### Crie [#create-it-1]
 
-**Environment** é onde ficam os Apps que vão usar o banco de dados. Escolha **Nenhum Environment** se
-eles não estiverem em um Project.
-
-</Step>
-<Step>
-
-### Opcional: porta do servidor [#optional-host-port]
-
-Ative **Expor publicamente** só se algo fora do servidor precisar acessar o banco de dados. Exige a
-permissão **Publicar portas** e pode ser feito depois.
+Clique em **Criar banco de dados**. Para conectar um App depois, use **Conectar App** na **Visão
+geral** dele.
 
 </Step>
 </Steps>
 
-Clique em **Criar banco de dados**.
+## Acessar do seu computador [#optional-host-port]
 
-## Conectar um App ao banco de dados [#connect-an-app-to-it]
+Na **Visão geral** do banco de dados, ative **Público**, clique em **Gerar** para obter uma porta e
+depois em **Salvar**. Em seguida, copie a string de conexão no topo. Agora qualquer pessoa na
+internet pode tentar a senha, então desative o acesso quando terminar.
 
-Na **Visão geral** do banco de dados, clique em **Apps conectados -> Conectar App** ou, no App, em
-**Variáveis -> Adicionar -> Banco de dados**. O App recebe uma variável com a string de conexão,
-atualizada a cada deploy:
+## Alterar ou abrir [#settings]
 
-```
-DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
-```
+| Para | Vá em |
+| --- | --- |
+| Mudar a senha | **Configurações -> Conexão -> Trocar senha**, e faça deploy de novo dos Apps dele |
+| Mudar a versão | **Configurações -> Avançado -> Versão**, depois clique em **Fazer deploy de novo** no banco de dados |
+| Rodar `psql` ou `redis-cli` | **Configurações -> Avançado -> Console** |
+| Fazer backup | [Backups e restauração](/guides/data/backups-and-restore) |
 
-O nome é `DATABASE_URL` para PostgreSQL, MySQL e MariaDB, `MONGODB_URI` para MongoDB e `REDIS_URL` para
-Redis. **Variáveis -> Adicionar -> Banco de dados -> Novo banco de dados** cria um banco de dados junto
-ao App e já o conecta.
+## Recriar e Excluir [#actions-and-which-ones-delete-data]
 
-## A visão geral [#the-overview]
-
-<Image
-  src={`${basePath}/screenshots/databases/03-database-overview.png`}
-  alt="A visão geral de um banco de dados: conexão, rede, saúde, dados e backups"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-O card **Conexão** traz a string de conexão (clique para revelar) e dois endereços:
-
-- **Interno:** para Apps no mesmo Environment, no mesmo servidor.
-- **Público:** `203.0.113.10:25432`, quando **Expor publicamente** está ativado. A senha é a única proteção.
-
-**Logs**, **Monitoramento** e **Backups** funcionam como em um App. **Console** abre o shell do
-próprio motor, como `psql` ou `redis-cli`.
-
-## Ações e quais delas excluem dados [#actions-and-which-ones-delete-data]
-
-| Ação | O que faz | Dados |
-| --- | --- | --- |
-| **Iniciar** / **Parar** / **Reiniciar** | Inicia, para ou reinicia o contêiner | mantidos |
-| **Fazer deploy de novo** | Recria o contêiner com os mesmos dados | mantidos |
-| **Recriar** | **Configurações -> Avançado -> Zona de perigo**. Começa do zero com um banco de dados vazio e as mesmas credenciais | **apagados** |
-| **Excluir** | Remove o banco de dados, os dados e **todos os backups dele** | **apagados** |
-
-<Callout type="warn" title="Recriar é como restaurar o padrão de fábrica">
-A string de conexão continua funcionando, então tudo parece certo, mas os dados não existem mais.
+<Callout type="warn" title="Os dois apagam todos os dados">
+**Recriar** deixa um banco de dados vazio com a mesma senha. **Excluir** apaga também os backups
+dele. **Parar**, **Reiniciar** e **Fazer deploy de novo** mantêm tudo.
 </Callout>
 
-## Configurações [#settings]
+## Se não funcionar [#if-it-does-not-work]
 
-<Image
-  src={`${basePath}/screenshots/databases/04-database-settings.png`}
-  alt="As configurações do banco de dados, onde o nome no painel muda sem mexer na string de conexão"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Página | O que contém |
+| Você vê | Faça isto |
 | --- | --- |
-| **Geral** | Logo, nome de exibição e o card **Servidor** |
-| **Conexão** | **Expor publicamente** com a **Porta do servidor**, e **Trocar senha** |
-| **Recursos** | Limites de CPU e memória |
-| **Avançado** | Versão, imagem personalizada, arquivos de configuração como `postgresql.conf`, cron jobs e zona de perigo |
-
-Para mover um banco de dados para outro servidor ou equipe, veja [Mover](/guides/configure/move).
-
-## Bom saber [#good-to-know]
-
-- **Um App só se conecta a um banco de dados pelo nome se os dois estiverem no mesmo Environment e no
-  mesmo servidor.** Nos outros casos, ative **Expor publicamente**.
-- **As prévias de pull requests não recebem a variável.** Crie para elas uma [variável de prévia](/guides/configure/environment-variables#which-value-wins).
-- **Uma nova versão major pode não abrir os dados antigos.** Nesse caso, o Deplo a recusa. Crie um banco
-  de dados na nova versão e restaure nele um backup com **Restaurar de um arquivo**, ou siga a etapa que a
-  mensagem indica.
-
-Algo deu errado? Veja [Dados, armazenamento e backups](/troubleshooting/databases-and-backups).
+| `não é acessível publicamente` no deploy do App | Mova o banco de dados para o servidor e o Environment do App, ou [torne-o público](#optional-host-port) |
+| `password authentication failed` | A senha mudou. Faça deploy de novo do App |
+| O build não se conecta ao banco de dados | [Torne-o público](#optional-host-port) e faça deploy do App de novo |
+| `não consegue abri-los` ao mudar a versão | Crie um novo banco de dados nessa versão e use **Restaurar de um arquivo** com um backup do antigo |
+| <span id="a-backup-fails">Um backup falha</span> | Veja [Backups](/guides/data/backups-and-restore#if-it-does-not-work) |

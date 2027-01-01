@@ -1,103 +1,87 @@
 ---
 title: Billing
-description: Connect WHMCS or your own billing system, so an order creates a service and an unpaid invoice suspends it.
+description: Connect WHMCS or your own billing system, so each order creates a service.
 ---
 
 <Callout type="info" title="Beta">
-This feature is in beta and subject to change. It is
-not recommended for production. Try it out and share your feedback on
-[our GitHub](https://github.com/DeploCloud/deplo/issues).
+  This feature is in beta: it can change, and it is not recommended for production.
 </Callout>
 
-Your billing system keeps prices, invoices and payments. Deplo does the rest when it asks: create,
-suspend, close or resize a service.
+First, a [product on sale](/hosting-providers/products-and-services#create-a-product) and WHMCS on PHP 8.1
+or later.
 
 ## Connect WHMCS
-
-You need WHMCS on PHP 8.1 or later.
 
 <Steps>
 <Step>
 
-### Add it in Deplo
+### Get the key in Deplo
 
-**Settings -> Origin -> Integrations -> Connect a billing system**, then **WHMCS** and the address
-of your WHMCS. **Create and show the key** gives you a key and a secret, shown only once.
+1. In **Origin -> Integrations**, press **Connect a billing system**.
+2. Pick **WHMCS** and type its address, like `https://billing.example.com`.
+3. Press **Create and show the key**.
+
+<Screenshot src="billing/01-connect-whmcs" alt="Connect a billing system, with the address of WHMCS" />
 
 </Step>
 <Step>
 
-### Copy the module
+### Copy the module to WHMCS
 
-Download **Source code (zip)** from the [latest release](https://github.com/DeploCloud/whmcs/releases/latest) and unzip it. Copy the folder
-`modules/servers/deplo` into `modules/servers` of your WHMCS.
+Download **Source code (zip)** from the [latest release](https://github.com/DeploCloud/whmcs/releases/latest).
+Copy `modules/servers/deplo` into `modules/servers` of your WHMCS, then press **Next** in Deplo.
 
 </Step>
 <Step>
 
 ### Add the server in WHMCS
 
-In **System Settings -> Servers**, add a server of type **Deplo Hosting**:
+In **System Settings -> Servers**, add a server of type **Deplo Hosting**. Deplo shows what to paste in
+**Hostname**, **Password** and **Access Hash**, this time only. Tick **Secure**.
 
-| Field | Value |
-| --- | --- |
-| **Hostname** | The address of your panel, like `panel.example.com` |
-| **Password** | The key |
-| **Access Hash** | The secret |
-| **Secure** | Ticked |
-
-Press **Test Connection**, then put the server in a server group. The page in Deplo turns to
-**Connected** by itself.
+Press **Test Connection**, then put the server in a server group.
 
 </Step>
 <Step>
 
-### Create a product in WHMCS
+### Create the product in WHMCS
 
-Choose the module **Deplo Hosting** and your server group, then pick what it sells in **Deplo
-product**.
+Type **Other**, module **Deplo Hosting**, your server group. Pick what it sells in **Deplo product**. Leave the
+welcome email empty. For a **Resource package**, untick **Require Domain**.
 
-- Leave its welcome email empty: Deplo writes to the customer.
-- For a **Resource package**, untick **Require Domain**.
+</Step>
+<Step>
+
+### Place a test order
+
+Do it before you sell: nobody has tried the module on a licensed WHMCS. Use an email that is not in Deplo.
+The service becomes active in a few minutes.
 
 </Step>
 </Steps>
 
-Place a test order. WHMCS says that Deplo is preparing the service: that is normal, and it becomes
-active by itself in a few minutes.
-
-## Sell extras in WHMCS
-
-Add **Configurable Options** with these names. The part after the bar is what the customer reads:
-
-| Option name | Adds |
-| --- | --- |
-| `deplo_memory_mb\|More memory` | MB of memory |
-| `deplo_cpu_millis\|More processor` | Thousandths of a vCPU: 1000 is one |
-| `deplo_disk_gb\|More disk` | GB of disk |
-| `deplo_backup_gb\|More backup space` | GB of backups |
-| `deplo_dedicated_ips\|Dedicated IP` | IP addresses |
-
-The product in Deplo must list the extra too, under **Extras**.
-
 ## Connect your own billing system
 
-Pick **Your own** in **Connect a billing system**. Your system talks to the
-[Billing API](/api-reference/billing-api): one request for each order, suspension or closure.
+Press **Connect a billing system**, then **Your own**, and use the
+[Billing API](/api-reference/billing-api).
 
-## Protect the connection
+## Change the connection
 
-Open the integration, then **Connection**:
+Open the integration:
 
-- **Accept orders only from these IP addresses**: put your billing system's.
-- **New key** replaces the key at once. Orders stop until the new one is in your billing system.
-- **Turn off** refuses every request. The services it sold keep running.
+| To | Go to |
+| --- | --- |
+| Limit who can order by IP address | **Settings -> More options** |
+| Send the activation link from your billing system | **Settings -> More options** |
+| Replace the key | **Connection -> New key**. Orders stop until you paste the new one |
+| Stop it | **Turn off**. Services keep running |
 
-**Requests** shows what your billing system asked and what Deplo answered.
+## If it does not work [#if-it-does-not-work]
 
-## Choose who sends the activation link
-
-A new customer gets a link to pick their password. Deplo sends it by email. To send it from your
-billing system, change **Who sends the activation link to a new customer**, under **More options**.
-
-Something wrong? See [Extensions and hosting](/troubleshooting/extensions-and-hosting).
+| You see | Do this |
+| --- | --- |
+| `Deplo is preparing this service` | Wait: it is normal after an order |
+| `Deplo has no active product` | Press **Put on sale** on a product in Deplo |
+| `This key is not valid` | Press **New key** and paste it in **Password** |
+| `The email belongs to a Deplo user` | [Link that user](/hosting-providers/products-and-services#help-a-customer), then repeat the order |
+| The order arrived, but WHMCS still says pending | Press **Send a test notice** in the integration |

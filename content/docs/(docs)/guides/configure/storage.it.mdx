@@ -1,96 +1,70 @@
 ---
-title: Archiviazione persistente
-description: Conserva upload, dati e file di configurazione da un deploy all'altro con un volume, un file o una cartella del server.
+title: Archiviazione permanente
+description: Conserva upload, dati e file di configurazione dell'App quando rifai il deploy.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-A ogni deploy un container riparte vuoto. Per conservare upload o dati, aggiungi un'archiviazione in
-**Impostazioni -> Archiviazione** dell'App.
-
-| Tipo | A cosa serve |
-| --- | --- |
-| **Volume** | Upload e dati. È la scelta abituale |
-| **File** | Un file di configurazione che scrivi nel browser, fino a 1 MB |
-| **Bind** | Una cartella che esiste già sul server. Richiede il permesso **Collegare cartelle del server**, concesso da un amministratore dell'istanza |
+Senza archiviazione, tutto ciò che l'App scrive va perso al prossimo deploy.
 
 ## Aggiungi archiviazione [#add-storage]
 
 <Steps>
 <Step>
 
-### Scegli il tipo [#pick-the-kind]
+### Scegli Volume [#pick-volume]
 
-Vai su **Impostazioni -> Archiviazione -> Aggiungi archiviazione**, poi scegli **Volume**, **File** o **Bind**.
+Apri l'App, poi **Impostazioni -> Archiviazione**, e fai clic su **Volume**. Se l'App ha già
+dell'archiviazione, fai prima clic su **Aggiungi archiviazione**.
 
-<Image
-  src={`${basePath}/screenshots/persistent-storage/02-add-storage.png`}
-  alt="Impostazioni -> Archiviazione di un'App di cui Deplo fa la build, ancora vuota, dove si aggiunge un volume, un file o una cartella del server"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Screenshot src="storage/01-add-storage" alt="Impostazioni, Archiviazione di un'App ancora vuota: scegli Volume, File o Bind" />
 
 </Step>
 <Step>
 
-### Indica l'origine [#fill-in-the-source]
+### Dagli un nome [#fill-in-the-source]
 
-- **Volume:** un **Nome**, come `uploads`.
-- **File:** un **Percorso nei File**, come `config.toml`, poi il suo contenuto.
-- **Bind:** il **Percorso sul server**, come `/srv/media`.
+Scrivi un **Nome**, come `uploads`.
 
 </Step>
 <Step>
 
 ### Imposta il percorso dentro l'App [#set-the-path-inside-the-app]
 
-Per un'App di cui Deplo fa la build, basta `uploads`: i file finiscono in `/app/uploads`. Per
-un'immagine Docker o un servizio Compose, scrivi il percorso completo, come `/var/lib/app`.
-
-In un'App Compose, con **Quale servizio usa questi dati?** scegli il servizio.
+Scrivi la cartella in cui l'App scrive, come `/app/uploads`. Quando fai il deploy di un'immagine, la
+sua pagina dice qual è la cartella, come `/var/lib/postgresql/data`.
 
 </Step>
 <Step>
 
-### Salva [#save]
+### Salva e rifai il deploy [#save-and-redeploy]
 
-Fai clic su **Salva**. L'archiviazione viene montata al deploy successivo.
+Fai clic su **Salva** nella barra in basso, poi su **Rifai il deploy**. Da ora quella cartella resta
+dopo ogni deploy.
 
 </Step>
 </Steps>
 
-Per un'archiviazione in sola lettura, seleziona **Lascia che l'App legga ma non modifichi (ro)**.
+Altri due tipi:
 
-## Righe che non hai aggiunto tu [#rows-you-did-not-add]
-
-- **Da docker-compose.yml:** le cartelle e i volumi dichiarati nel tuo file compose. Si modificano lì.
-- **Dichiarato dall'immagine** o **Senza nome nel file compose:** una cartella in cui l'immagine salva
-  i dati, come `/var/lib/postgresql/data`. Deplo la conserva come Volume, così resta dopo un deploy.
-
-<Image
-  src={`${basePath}/screenshots/persistent-storage/01-app-storage.png`}
-  alt="Impostazioni -> Archiviazione di un'App Compose, con le archiviazioni dichiarate dal suo file compose"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-## Cosa viene eliminato insieme all'App [#what-deleting-the-app-removes]
-
-| Tipo | Quando elimini l'App |
+| Scegli | Per |
 | --- | --- |
-| **Volume** | Viene eliminato |
-| **File** | Viene eliminato |
-| **Bind** | Resta sul server. Elimina tu la cartella |
+| **File** | Un file di configurazione che scrivi nel browser |
+| **Bind** | Una cartella che è già sul server |
 
-## Da sapere [#good-to-know]
+## Righe che non hai aggiunto [#rows-you-did-not-add]
 
-- **Un deploy non elimina mai i dati.** Se rimuovi una riga, l'archiviazione non viene più montata, ma i
-  dati restano.
-- **Il backup di un'App include i Volumi, i File e le cartelle Compose** come `./data`, ma non i Bind.
-  Vedi [Backup](/guides/data/backups-and-restore).
-- **Per un database, crea un [database gestito](/guides/data/databases)**, non un Volume.
+Arrivano dalla tua immagine o dal tuo file compose, e anche i loro dati vengono conservati.
 
-Qualcosa non va? Vedi [Dati, archiviazione e backup](/troubleshooting/databases-and-backups).
+## Cosa cancella l'eliminazione dell'App [#what-deleting-the-app-removes]
+
+<Callout type="warn">
+Eliminare l'App cancella la sua archiviazione **Volume** e **File**, e i suoi backup. Una cartella **Bind**
+resta sul server.
+</Callout>
+
+## Se non funziona [#if-it-does-not-work]
+
+| Vedi | Fai così |
+| --- | --- |
+| I tuoi file spariscono ancora dopo un deploy | Il percorso non è la cartella in cui l'App scrive. Correggilo, salva e rifai il deploy |
+| `permission denied` nei log | L'App non può scrivere in quella cartella. Nel tuo `Dockerfile`, creala e assegnala all'utente dell'App |
+| **Serve un permesso** su **Bind** | Chiedi a un amministratore dell'istanza di attivare **Collegare cartelle del server** per te in **Impostazioni -> Utenti**, sotto **Accesso ai server** |

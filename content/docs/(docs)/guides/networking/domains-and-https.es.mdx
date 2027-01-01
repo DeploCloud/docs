@@ -1,122 +1,108 @@
 ---
-title: Dominios y HTTPS
-description: "Todas las opciones de los dominios de una App: certificados, enrutamiento por ruta, redirección www, CORS y acceso con contraseña."
+title: Añadir un dominio
+description: Pon tu App en tu propio dominio con HTTPS, o consigue una dirección gratis.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+Las direcciones de una App están en su pestaña **Dominios**.
 
-Cada hostname en el que responde una App es una fila de su pestaña **Dominios**. Para el
-primero, sigue [Añade un dominio](/getting-started/add-a-domain).
+## Añade tu dominio [#add-your-domain]
 
-<Image
-  src={`${basePath}/screenshots/domains-and-https/01-domains-list.png`}
-  alt="La pestaña Dominios de una App, con su hostname, el estado del DNS y el certificado"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Steps>
+<Step>
 
-- **Estrella:** marca el dominio como **Principal**, la URL principal de la App. Siempre hay uno, y solo uno.
-- **Actualizar:** vuelve a comprobar el DNS al momento.
-- **Lápiz:** abre todas las opciones que ves más abajo.
+### Haz clic en Añadir dominio [#click-add-domain]
 
-## Estados del DNS [#dns-states]
+Abre la App, luego **Dominios**, y haz clic en **Añadir dominio**. Escribe tu dominio, como
+`app.example.com`.
 
-| Estado | Qué significa | Recibe tráfico |
-| --- | --- | --- |
-| **Válido** | El hostname apunta al servidor de esta App | sí |
-| **Con proxy** | Apunta al proxy de Cloudflare | sí |
-| **Pendiente** | El hostname todavía no apunta a ningún sitio. La fila muestra el registro A que debes crear | no |
-| **Mal configurado** | Un registro A o AAAA apunta a otra máquina. La fila la indica | no |
+</Step>
+<Step>
 
-Si usas una CDN que Deplo no reconoce, activa **Configuración avanzada -> Proxy -> Detrás de un
-proxy**. Así el dominio recibe tráfico sin que se compruebe el DNS.
+### Activa HTTPS [#turn-on-https]
+
+En **HTTPS**, pon **Certificado** en **Let's Encrypt**, deja **Puerto de la App** como está y haz clic en
+**Añadir dominio**. Con una App Compose también eliges qué **Servicio** se abre en este dominio, y su
+puerto.
+
+<Screenshot src="domains-and-https/01-add-domain" alt="La ventana Añadir un dominio con app.example.com y Certificado en Let's Encrypt" />
+
+</Step>
+<Step>
+
+### Crea el registro DNS [#create-the-dns-record]
+
+La nueva fila muestra el registro que hay que crear, por ejemplo un **registro A** para
+`app.example.com` → `203.0.113.10`. Añádelo en el sitio donde compraste el dominio.
+
+¿Usas Cloudflare? El [DNS automático](/guides/networking/automatic-dns) lo crea por ti.
+
+<Screenshot src="domains-and-https/02-pending-record" alt="Un dominio nuevo en Pendiente, con el registro A que hay que crear escrito en su fila" />
+
+</Step>
+<Step>
+
+### Espera a Válido [#wait-for-valid]
+
+Deja la página abierta. Cuando la fila diga **Válido**, o **Con proxy** detrás de Cloudflare, abre tu
+dominio: ahí está tu App.
+
+</Step>
+</Steps>
+
+La estrella de una fila convierte ese dominio en la dirección principal de la App. La dirección anterior
+sigue funcionando.
+
+## ¿Aún no tienes dominio? [#no-domain-yet]
+
+Haz clic en **Añadir dominio** y luego en **Generar**: tendrás una dirección `deplo.site` gratis, sin
+configurar el DNS. Pon **Certificado** en **Let's Encrypt** y haz clic en **Añadir dominio**.
 
 ## Certificados [#certificates]
 
-Elígelo en **HTTPS -> Certificado**, en el diálogo del dominio:
-
-| Certificado | Úsalo para |
+| Certificado | Elígelo cuando |
 | --- | --- |
-| **Ninguno (sin certificado)** | HTTP sin cifrar. Es el valor inicial de un dominio nuevo |
-| **Let's Encrypt** | La opción habitual. Se emite y se renueva solo; el puerto `80` debe seguir abierto |
-| **Cloudflare** | Un dominio detrás del proxy de Cloudflare en modo **Full** |
-| **Tu propio certificado** | Uno que subió un administrador de la instancia, como un certificado comodín (wildcard). Consulta [Certificados personalizados](/operations/panel-address-and-certificates) |
+| **Let's Encrypt** | Casi siempre: es gratis y se renueva solo |
+| **Cloudflare** | Nunca a mano: Deplo lo elige cuando tu dominio pasa por Cloudflare |
+| **Tu propio certificado** | Un administrador de la instancia [subió uno](/operations/panel-address-and-certificates#add-a-certificate) |
+| **Ninguno** | El sitio no necesita HTTPS |
 
-<Image
-  src={`${basePath}/screenshots/domains-and-https/02-add-domain.png`}
-  alt="El diálogo Añadir un dominio: servicio, puerto, emisor del certificado y entrypoint"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Opciones [#options]
 
-Si usas el proxy de Cloudflare, pon su modo SSL en **Full (strict)** y elige
-**Let's Encrypt**.
+Haz clic en el lápiz de un dominio y luego en **Configuración avanzada**.
 
-## Enrutamiento por ruta [#path-routing]
+### Detrás de Cloudflare o de otro proxy [#dns-states]
 
-Envía `example.com/api` y `example.com/` a dos Apps distintas. Abre **Configuración avanzada ->
-Enrutamiento de solicitudes**:
+Cloudflare se reconoce solo, HTTPS incluido. Para cualquier otro, activa **Detrás de un proxy**.
 
-<Image
-  src={`${basePath}/screenshots/domains-and-https/03-advanced-settings.png`}
-  alt="La configuración avanzada del mismo diálogo, donde están el enrutamiento por ruta y las redirecciones"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+### Dos Apps en un dominio [#path-routing]
 
-| Campo | Qué hace |
+Añade el mismo dominio a las dos. En la segunda, rellena **Ruta interna**, como `/api`.
+
+### Redirigir www [#redirects]
+
+En un dominio como `example.com`, elige el sentido en **Redirección www**. Crea también un registro DNS para el nombre con `www`.
+
+### Llamarla desde otro sitio [#security-headers-and-cors]
+
+Añade ese sitio a **Orígenes permitidos**. Para mostrar tu App dentro de otro sitio, desactiva
+**Cabeceras de seguridad**.
+
+### Pedir una contraseña [#http-basic-auth]
+
+En **Configuración -> Acceso** de la App, haz clic en **Añadir credencial**. Todos los dominios de la App
+la piden.
+
+### Tu propio dominio para las Apps nuevas [#app-addresses-on-your-own-domain]
+
+Un administrador de la instancia apunta `*.apps.example.com` al servidor y luego escribe
+`apps.example.com` en **Configuración -> Plataforma -> General -> Direcciones de las Apps**.
+
+## Si no funciona [#dns-is-pending-or-misconfigured]
+
+| Ves | Haz esto |
 | --- | --- |
-| **Ruta interna (opcional)** | Esta App solo recibe las solicitudes de esta ruta, como `/api` |
-| **Quitar la ruta antes de reenviar** | La App recibe `/users` en lugar de `/api/users` |
-| **Middlewares (opcional)** | Middlewares de Traefik, separados por comas. Se aplican en orden |
-
-La ruta más larga tiene prioridad. Un dominio sin ruta recibe todo lo demás.
-
-En una App Compose, elige también el **Servicio** y su **Puerto de la App** arriba del diálogo.
-
-## Redirecciones [#redirects]
-
-**Configuración avanzada -> Redirección -> Redirección www** envía `www.example.com` a
-`example.com`, o al revés, con un 301 permanente. El otro hostname necesita su propio registro DNS.
-
-## Cabeceras de seguridad y CORS [#security-headers-and-cors]
-
-Las dos opciones están en **Configuración avanzada -> Seguridad**:
-
-- **Cabeceras de seguridad**, activada por defecto, añade `X-Content-Type-Options`,
-  `X-Frame-Options` y `Referrer-Policy`. Desactívala si otro sitio muestra el tuyo en un frame.
-- **Orígenes permitidos (opcional)** indica qué sitios pueden llamar a este dominio
-  desde el navegador (CORS), hasta 20. `*` permite cualquiera. Para una API en `api.example.com`:
-
-```text
-https://app.example.com, http://localhost:5173
-```
-
-## Autenticación HTTP básica [#http-basic-auth]
-
-Protege todos los dominios de la App con un nombre de usuario y una contraseña: **Configuración -> Acceso
--> Añadir credencial**. Se aplica en segundos, sin volver a hacer deploy, y requiere **Gestionar la
-autenticación HTTP básica**.
-
-## Direcciones de las Apps en tu propio dominio [#app-addresses-on-your-own-domain]
-
-Las Apps nuevas reciben una Instant URL como `blog-amber-cb00710a.deplo.site`. Para usar tu propio dominio,
-crea un registro comodín `*.apps.example.com` que apunte al servidor. Después, un administrador de la
-instancia escribe `apps.example.com` en **Configuración -> Plataforma -> General -> Direcciones de las
-Apps**. Las Apps nuevas reciben ahí un certificado de Let's Encrypt; las que ya existen conservan su
-dirección.
-
-## A tener en cuenta [#good-to-know]
-
-- **Los cambios se aplican al momento** si la App está en ejecución; si no, en su siguiente
-  deploy.
-- **Un dominio que ya funciona sigue en línea.** Si más tarde falla una comprobación de DNS, verás un
-  aviso, pero el dominio no se detiene.
-- **Un equipo puede tener hasta 50 dominios con Let's Encrypt.** También cuentan las vistas previas de
-  pull requests abiertas que lo usan.
-
-¿Algo no va bien? Consulta [Dominios y TLS](/troubleshooting/domains-and-tls).
+| **Pendiente** | Crea el registro que muestra la fila y haz clic en el icono de actualizar de la fila |
+| **Mal configurado** | El registro apunta a otro sitio. Cámbialo por la dirección de la fila |
+| El navegador avisa sobre el certificado | Pon **Certificado** en **Let's Encrypt** y abre el puerto 80 en el servidor |
+| Demasiadas redirecciones, detrás de Cloudflare | En Cloudflare, pon el modo SSL en **Full (strict)** y haz clic en el icono de actualizar |
+| `Ese dominio ya se añadió` | Una App ya lo usa. Quita antes el dominio de ahí |

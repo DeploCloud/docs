@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- the same remote badge a README embeds */
 
-// The media file itself: the site's /button.svg alias is not live on deplo.build yet.
-const BADGE = "https://deplo.build/api/media/file/button.svg";
+const BADGE = "https://deplo.build/button.svg";
 
 export function DeployButton({ repo, compose }: { repo?: string; compose?: string }) {
   const params = new URLSearchParams();

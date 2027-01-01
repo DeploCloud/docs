@@ -1,36 +1,75 @@
 ---
-title: MCP tools
-description: Every tool the MCP server exposes, the capability each one needs, and which ones are destructive.
+title: MCP tools and protocol
+description: How to call the MCP server, every tool it gives an AI agent, the permission each one needs, and which ones are destructive.
 ---
 
-The tools an AI agent gets from the [MCP server](/guides/integrations/mcp-server). The wire
-protocol is on [MCP](/api-reference/mcp).
+AI agents use Deplo at `POST /api/mcp`, over the Model Context Protocol, revision `2026-07-28`. To connect Claude, ChatGPT or another agent, follow [MCP server](/guides/integrations/mcp-server).
 
-- An agent sees only the tools its token can use.
-- A setting is not a tool of its own: `update_app_settings` and `update_database` change any
-  of them in one call, and only what the agent passes changes.
-- **Needs** is the capability the token must hold, listed on [Permissions](/reference/capabilities)
-  (**instance admin** is the token's instance admin bit).
-- A **destructive** tool is where a good client asks you first.
+## Call it without an agent
 
-## When no tool fits
+Send an [API token](/api-reference/authentication) and both types in `Accept`. Each call stands alone: there is no session to open, and `initialize` is optional.
 
-`graphql_query` reads and `graphql_mutate` writes anything in the [API](/api-reference), with
-the same permission checks. Whatever the token allows, they never return a **credential** (a
-password, connection string, token or install command) and never run a **command inside a
-container**. `graphql_mutate` is always flagged destructive.
+```bash
+curl https://deplo.example.com/api/mcp \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_apps","arguments":{}}}'
+```
+
+The answer is an event stream with one JSON-RPC message, and the result is JSON inside `text`:
+
+```text
+event: message
+data: {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{ \"apps\": [ ... ], \"total\": 12, \"offset\": 0, \"hasMore\": false }"}]}}
+```
+
+`tools/list` gives the tools this token can use, each with its arguments. [Every tool](#every-tool) lists them all.
+
+## Choose the team
+
+A call works in one team:
+
+- `X-Deplo-Team`, an id or a slug, sets the default of the connection.
+- Every tool takes `team`, an id or a slug, to work in another one.
+- `list_teams` names the teams, and `find` searches all of them.
+
+An OAuth connection works only in the teams the person approved.
+
+## Read the result
+
+- **A refused tool answers `200`**, with `isError: true` and the reason in `text`.
+- **A list comes 50 at a time.** Pass `limit` and `offset`, and go on while `hasMore` is `true`.
+- **A result over 60,000 characters is cut.** It keeps the end and says so in its first line.
+- **A wrong argument is refused**, and the message lists the ones the tool takes.
+- **A tool the token cannot use does not exist for it.** The answer is the JSON-RPC error `-32602`, `Tool deploy_app not found`, and not `isError`.
+
+## What an agent cannot do
+
+An agent can do what its token can, with no extra confirmation from Deplo. A destructive tool carries `destructiveHint`, and a good client asks you first.
+
+`graphql_query` and `graphql_mutate` run any document of this [API](/api-reference), for what no other tool covers. They refuse, whatever the token holds:
+
+- anything that returns a password, a connection string, a token or an install command
+- commands inside a container
+- signing in, and changing a token with `updateToken`
+- the operations of a [move of Deplo](/api-reference/instance#moving-deplo-to-another-machine)
+- subscriptions: read the same thing again instead
+
+No tool shows the value of a secret. `list_env` gives its key and a masked value.
 
 ## Apps with more than one container
 
-On a Compose app, `add_domain`, `update_domain`, the cron job tools and `logs` name the container
-by its compose service name. `get_app` returns the compose file with the names, and
-`render_compose` the routing that was written. Without a service, a cron job runs in the container
-the app's domain routes to, and a log read uses the app's own container.
+`add_domain`, `update_domain`, the cron job tools and `logs` name a container by its service in the compose file. `get_app` gives the file, and `render_compose` the result with the routing.
+
+Without a service, a cron job runs in the container the domain opens, and `logs` reads the app's own container, or all its replicas together.
 
 ## Every tool
 
-<Accordions>
-<Accordion title="Diagnostics and GraphQL">
+**Needs** is the [permission](/reference/capabilities) the token must have. To change one setting of an app or a database, `update_app_settings` and `update_database` change only what you pass.
+
+{/* generated: tools */}
+### Diagnostics and GraphQL
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -39,8 +78,7 @@ the app's domain routes to, and a log read uses the app's own container.
 | `graphql_query` | Run a GraphQL read | any token | read |
 | `graphql_mutate` | Run a GraphQL write | any token | **destructive** |
 
-</Accordion>
-<Accordion title="Apps and deployments">
+### Apps and deployments
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -63,13 +101,13 @@ the app's domain routes to, and a log read uses the app's own container.
 | `create_app_from_store` | Create an app from the App Store | `create_apps` | write |
 | `create_app_from_template` | Deprecated, use `create_app_from_store` | `create_apps` | write |
 | `create_app` | Create an app | `create_apps` | write |
-| `update_app_settings` | Change an app's name, build, resources, health check, replicas, auto-deploy and other settings | `configure_apps` | write |
 | `update_app_source` | Change where an app deploys from | `configure_apps` | write |
 | `move_app_to_server` | Move an app to another server | `configure_apps` | **destructive** |
 | `update_app_compose` | Edit an app's compose file | `configure_apps` | write |
 | `set_app_volumes` | Set an app's volumes | `configure_apps` | **destructive** |
 | `delete_app` | Delete an app | `delete_apps` | **destructive** |
 | `get_app_runtime` | Get an app's containers | `view` | read |
+| `update_app_settings` | Change an app's name, build, resources, health check, replicas, auto-deploy and other settings | `configure_apps` | write |
 | `set_app_ports` | Publish ports on the host | `configure_apps` | **destructive** |
 | `list_build_servers` | List servers that can build | `view` | read |
 | `clear_app_build_cache` | Clear an app's build cache | `configure_apps` | write |
@@ -77,8 +115,7 @@ the app's domain routes to, and a log read uses the app's own container.
 | `write_app_file` | Write a file into an app's storage | `configure_apps` | **destructive** |
 | `delete_deployments` | Delete deployment records | `delete_apps` | **destructive** |
 
-</Accordion>
-<Accordion title="Environment and domains">
+### Environment and domains
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -87,6 +124,12 @@ the app's domain routes to, and a log read uses the app's own container.
 | `set_env_note` | Set an environment variable's note | `manage_env` | write |
 | `delete_env_var` | Delete an environment variable | `manage_env` | **destructive** |
 | `import_env` | Import a .env file | `manage_env` | write |
+| `list_domains` | List domains | `view` | read |
+| `add_domain` | Add a domain | `manage_domains` | write |
+| `update_domain` | Update a domain | `manage_domains` | write |
+| `verify_domain` | Verify a domain | `manage_domains` | write |
+| `set_primary_domain` | Make a domain primary | `manage_domains` | write |
+| `remove_domain` | Remove a domain | `manage_domains` | **destructive** |
 | `list_shared_vars` | List shared variables | `manage_env` | read |
 | `list_app_shared_vars` | List the shared variables an app can use | `manage_env` | read |
 | `save_shared_var` | Create or edit a shared variable | `manage_env` | write |
@@ -94,15 +137,8 @@ the app's domain routes to, and a log read uses the app's own container.
 | `link_shared_var` | Link or unlink a shared variable to an app | `manage_env` | write |
 | `delete_shared_var` | Delete a shared variable | `manage_env` | **destructive** |
 | `set_env` | Replace an app's environment variables | `manage_env` | **destructive** |
-| `list_domains` | List domains | `view` | read |
-| `add_domain` | Add a domain | `manage_domains` | write |
-| `update_domain` | Update a domain | `manage_domains` | write |
-| `verify_domain` | Verify a domain | `manage_domains` | write |
-| `set_primary_domain` | Make a domain primary | `manage_domains` | write |
-| `remove_domain` | Remove a domain | `manage_domains` | **destructive** |
 
-</Accordion>
-<Accordion title="Databases">
+### Databases
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -119,8 +155,7 @@ the app's domain routes to, and a log read uses the app's own container.
 | `set_database_config_files` | Set a database's config files | `configure_databases` | **destructive** |
 | `check_host_ports` | Check whether host ports are free | `create_databases` | read |
 
-</Accordion>
-<Accordion title="Logs and monitoring">
+### Logs and monitoring
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -129,8 +164,7 @@ the app's domain routes to, and a log read uses the app's own container.
 | `metrics_history` | Read metrics history | `view_metrics` | read |
 | `fleet_metrics` | Read the fleet's live metrics | `view_metrics` | read |
 
-</Accordion>
-<Accordion title="Backups and cron">
+### Backups and cron
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -139,26 +173,25 @@ the app's domain routes to, and a log read uses the app's own container.
 | `run_backup` | Back up now | `manage_backups` | write |
 | `restore_backup` | Restore a backup | `restore_backups` | **destructive** |
 | `list_destinations` | List backup destinations | `view` | read |
+| `list_cron_jobs` | List cron jobs | `manage_crons` | read |
+| `create_cron_job` | Create a cron job | `manage_crons` | write |
+| `run_cron_job_now` | Run a cron job now | `manage_crons` | write |
+| `delete_cron_job` | Delete a cron job | `manage_crons` | **destructive** |
 | `set_backup_schedule` | Create or edit a backup schedule | `manage_backups` | write |
 | `delete_backup_schedule` | Delete a backup schedule | `manage_backups` | **destructive** |
 | `cancel_backup_run` | Cancel a running backup | `manage_backups` | write |
 | `delete_backup_run` | Delete a backup | `delete_backups` | **destructive** |
 | `delete_backup_artifacts` | Delete every backup of an app or database | `delete_backups` | **destructive** |
 | `list_backup_destination_options` | List where a backup can go | `manage_backups` | read |
-| `create_destination` | Add a backup destination | `manage_backup_destinations` | write |
-| `test_destination` | Test a backup destination | `manage_backup_destinations` | write |
-| `delete_destination` | Delete a backup destination | `manage_backup_destinations` | **destructive** |
-| `list_cron_jobs` | List cron jobs | `manage_crons` | read |
-| `create_cron_job` | Create a cron job | `manage_crons` | write |
-| `run_cron_job_now` | Run a cron job now | `manage_crons` | write |
-| `delete_cron_job` | Delete a cron job | `manage_crons` | **destructive** |
 | `update_cron_job` | Edit a cron job | `manage_crons` | write |
 | `set_cron_enabled` | Turn cron on or off for an app or database | `manage_crons` | write |
 | `list_cron_runs` | List a cron job's runs | `manage_crons` | read |
 | `cancel_cron_run` | Cancel a running cron job | `manage_crons` | write |
+| `create_destination` | Add a backup destination | `manage_backup_destinations` | write |
+| `test_destination` | Test a backup destination | `manage_backup_destinations` | write |
+| `delete_destination` | Delete a backup destination | `manage_backup_destinations` | **destructive** |
 
-</Accordion>
-<Accordion title="Previews">
+### Previews
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -172,8 +205,7 @@ the app's domain routes to, and a log read uses the app's own container.
 | `list_preview_env` | List an app's preview-only variables | `manage_env` | read |
 | `set_preview_env_var` | Set or delete a preview-only variable | `manage_env` | write |
 
-</Accordion>
-<Accordion title="Organization and team">
+### Organization and team
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -182,6 +214,8 @@ the app's domain routes to, and a log read uses the app's own container.
 | `list_environments` | List a project's environments | `view` | read |
 | `create_folder` | Create a folder | `create_folders` | write |
 | `move_app` | Move an app | `move_apps` | write |
+| `list_members` | List team members | `view` | read |
+| `list_activity` | Read the activity trail | `view_activity` | read |
 | `get_project` | Get a project | `view` | read |
 | `create_project` | Create a project | `create_projects` | write |
 | `update_project` | Rename or recolour a project | `organize_projects` | write |
@@ -194,8 +228,6 @@ the app's domain routes to, and a log read uses the app's own container.
 | `move_apps_to_folder` | Move several apps into a folder | `move_apps` | write |
 | `list_folder_access` | List who can access a folder | `view` | read |
 | `set_folder_access` | Share a folder or change someone's access | `organize_folders` | write |
-| `list_members` | List team members | `view` | read |
-| `list_activity` | Read the activity trail | `view_activity` | read |
 | `list_roles` | List the team's roles | `view` | read |
 | `create_role` | Create a role | `manage_roles` | write |
 | `update_role` | Edit a role | `manage_roles` | write |
@@ -208,27 +240,25 @@ the app's domain routes to, and a log read uses the app's own container.
 | `transfer_app` | Move an app to another team | `move_apps` | write |
 | `transfer_database` | Move a database to another team | `move_databases` | write |
 
-</Accordion>
-<Accordion title="Git, registries and access">
+### Git, registries and access
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
 | `list_git_sources` | List git connections | `view` | read |
 | `list_repos` | List repositories or branches | `view` | read |
-| `list_git_providers` | List the git providers Deplo can connect | `view` | read |
-| `connect_git_provider` | Connect a git provider with a token | `manage_git` | write |
-| `update_git_connection` | Rotate a git connection's token or rename it | `manage_git` | write |
-| `test_git_connection` | Test a git connection | `manage_git` | write |
-| `remove_git_connection` | Disconnect a git provider | `manage_git` | **destructive** |
 | `list_registries` | List registry credentials | `view` | read |
 | `add_registry` | Add a registry credential | `manage_registries` | write |
 | `delete_registry` | Delete a registry credential | `manage_registries` | **destructive** |
 | `list_basic_auth_users` | List an app's basic-auth logins | `manage_basic_auth` | read |
 | `set_basic_auth_user` | Add a basic-auth login, or change its password | `manage_basic_auth` | write |
 | `remove_basic_auth_user` | Remove a basic-auth login | `manage_basic_auth` | **destructive** |
+| `list_git_providers` | List the git providers Deplo can connect | `view` | read |
+| `connect_git_provider` | Connect a git provider with a token | `manage_git` | write |
+| `update_git_connection` | Rotate a git connection's token or rename it | `manage_git` | write |
+| `test_git_connection` | Test a git connection | `manage_git` | write |
+| `remove_git_connection` | Disconnect a git provider | `manage_git` | **destructive** |
 
-</Accordion>
-<Accordion title="Notifications and security">
+### Notifications and security
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -240,8 +270,7 @@ the app's domain routes to, and a log read uses the app's own container.
 | `ignore_security_update` | Ignore a security update | `ignore_security_updates` | write |
 | `unignore_security_update` | Stop ignoring a security update | `ignore_security_updates` | write |
 
-</Accordion>
-<Accordion title="Servers and instance">
+### Servers and instance
 
 | Tool | What it does | Needs | Kind |
 | --- | --- | --- | --- |
@@ -259,6 +288,18 @@ the app's domain routes to, and a log read uses the app's own container.
 | `get_server_host_info` | Read a server's host facts | **instance admin** | write |
 | `get_instance` | Read this Deplo's own settings | **instance admin** | read |
 | `read_update_log` | Read Deplo's update log | **instance admin** | read |
+{/* end generated */}
 
-</Accordion>
-</Accordions>
+## Errors and limits
+
+| Status | When | Fix |
+| --- | --- | --- |
+| `401` | The token is missing, wrong, revoked or expired | Send a valid one |
+| `403` | MCP is off in the team | An admin turns it on in **Settings -> General** |
+| `403` | The token's owner lacks **Connect AI agents** in the team | An admin adds it to the owner's role |
+| `403` | The team is suspended, or out of the token's reach | Name another team |
+| `405` | It was not a `POST` | Send a `POST` |
+| `406` | `Accept` lacks one of the two types | Send `Accept: application/json, text/event-stream` |
+| `429` | Over 120 calls a minute with one token, or 60 wrong tokens a minute from one address | Wait for the seconds in `Retry-After` |
+
+A tool missing from `tools/list` needs a permission the token does not have.

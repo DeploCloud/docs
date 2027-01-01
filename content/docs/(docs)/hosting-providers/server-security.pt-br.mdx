@@ -1,69 +1,81 @@
 ---
 title: Segurança dos servidores
-description: O que um Deplo para hospedagem faz para manter os clientes separados, quais servidores ele aceita e o que fica por sua conta.
+description: Adicione servidores para os seus clientes, abra a porta 25 para um deles e veja o que o Deplo não protege.
 ---
 
 <Callout type="info" title="Beta">
-  Este recurso está em beta e sujeito a mudanças. Não é recomendado para produção.
-  Experimente e deixe o seu feedback no [nosso
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Este recurso está em beta: ele pode mudar e não é recomendado para produção.
 </Callout>
 
-Em um Deplo para hospedagem, os Apps dos clientes rodam lado a lado nos seus servidores. O Deplo prepara cada
-servidor para mantê-los separados, e você não precisa configurar nada.
+Para um Deplo [instalado para hospedagem](/hosting-providers/sell-apps), onde os apps de muitos clientes
+dividem um servidor.
 
-## O que o Deplo faz em cada servidor [#what-deplo-does-on-every-server]
-
-- **Um App não tem nenhum poder sobre o servidor.** Nem um administrador dentro do App tem algum poder fora dele.
-- **Um App não consegue mais privilégios** do que tinha ao iniciar.
-- **Um cliente não acessa os Apps dos outros**, a não ser pelos endereços públicos deles.
-- **Os Apps não conseguem se conectar** ao próprio servidor, ao seu painel nem à sua rede interna. Para conferir, abra
-  a página **Rede** do servidor: **O que os Apps dos clientes conseguem acessar**.
-- **Os clientes só veem os gráficos dos próprios Apps**, nunca a carga de um servidor.
-- **O envio de e-mail pela porta 25 fica fechado**, para todos os clientes.
-- **Os seus funcionários precisam da autenticação de dois fatores** ou de uma chave de acesso.
-
-## Abrir a porta 25 para um cliente [#open-port-25-for-a-customer]
-
-E-mails enviados por um serviço nas portas `465` ou `587` sempre funcionam. Para permitir que um cliente tenha o próprio
-servidor de e-mail:
-
-1. Abra **Configurações -> Equipes**.
-2. No menu do cliente, escolha **Abrir a porta 25**. **Fechar a porta 25** desfaz.
-
-## Adicionar um servidor [#add-a-server]
-
-**Configurações -> Servidores -> Adicionar**, como em
-[Adicionar um servidor](/operations/servers/add-a-server). A máquina precisa ser:
-
-- **Limpa**, sem contêineres.
-- **Uma máquina virtual ou física.** Um contêiner LXC sem privilégios não consegue manter os Apps totalmente
-  separados, por isso é recusado.
-
-### Aceitar um servidor recusado [#accept-a-server-that-is-refused]
-
-<Callout type="warn" title="Só se você não tiver outro servidor">
-  Em um servidor assim, quem invadisse um App poderia acessar o servidor e os Apps de outros clientes.
+<Callout type="warn" title="Deixe estes servidores em uma rede só deles">
+  Os apps dos clientes não podem abrir o servidor em que rodam, exceto o site público dele. O Deplo **não**
+  impede que eles cheguem a outras máquinas da mesma rede privada.
 </Callout>
 
-- **O primeiro servidor:** adicione `--no-userns-remap` ao comando de instalação.
-- **Outro servidor:** na mesma janela, abra **Avançado** e marque **Este servidor não consegue manter separados os
-  usuários dos contêineres dos clientes**.
-- **Um já adicionado:** **Configurações -> Origin -> Servidores -> Aceitar este servidor**.
+## Adicione um servidor [#add-a-server]
 
-## Ver o que ainda há para vender [#see-what-is-left-to-sell]
+<Steps>
+<Step>
 
-**Configurações -> Origin -> Servidores** mostra o que você vendeu e o que resta em cada servidor.
+### Consiga um servidor limpo [#get-a-clean-server]
 
-- **Memória e disco** nunca são vendidos duas vezes.
-- **vCPUs por núcleo** é quantas vCPUs você vende para cada núcleo real: 4 por padrão, de 1 a 32. Com 4, um servidor
-  de 16 núcleos rende 64 vCPUs para vender. Mude em **Origin -> Configurações**.
+Uma máquina virtual sem contêineres, e sem nada privado na rede dela.
 
-## O que fica por sua conta [#what-is-left-to-you]
+</Step>
+<Step>
 
-- Mantenha atualizado o sistema operacional dos seus servidores.
-- Leia as [denúncias de abuso](/hosting-providers/ip-addresses#answer-an-abuse-report) e tome providências.
-- Deixe algum espaço livre no disco: os
-  [limites de disco](/hosting-providers/products-and-services#know-what-a-limit-does) só avisam, não param um App.
+### Adicione-o [#add-it]
 
-Algo deu errado? Veja [Extensões e hospedagem](/troubleshooting/extensions-and-hosting).
+Clique em **Configurações -> Servidores -> Adicionar** e siga [Adicionar um
+servidor](/operations/servers/add-a-server).
+
+</Step>
+<Step>
+
+### Confira [#check-it]
+
+Abra a aba **Rede** do servidor e clique em **Verificar de novo**. Em **O que os Apps dos clientes conseguem
+acessar**, deve dizer que os apps não
+alcançam nada que não devam. Ele confere este servidor, não a sua rede privada.
+
+<Screenshot src="server-security/01-network-check" alt="A aba Rede de um servidor depois da verificação" />
+
+</Step>
+</Steps>
+
+Para ver o que resta para vender em cada servidor, abra **Origin -> Servidores**.
+
+### Aceite um servidor recusado [#accept-a-server-that-is-refused]
+
+Alguns servidores virtuais pequenos (contêineres LXC sem privilégios) não conseguem separar totalmente os
+clientes, então o Deplo os recusa.
+
+<Callout type="warn" title="Só se você não tem outro servidor">
+  Ali, uma invasão em um app poderia chegar ao servidor e aos apps de outros clientes.
+</Callout>
+
+| Servidor | Faça isto |
+| --- | --- |
+| O primeiro | Adicione `--no-userns-remap` ao comando de instalação |
+| Um novo | Ao adicioná-lo, abra **Avançado** e marque **Este servidor não consegue manter separados os usuários dos contêineres dos clientes** |
+| Um já adicionado | **Origin -> Servidores -> Aceitar este servidor** |
+
+## Abra a porta 25 para um cliente [#open-port-25-for-a-customer]
+
+Os apps não podem enviar e-mail pela porta 25. As portas `465` e `587` funcionam. Para abrir a 25 para um
+cliente:
+
+1. Abra **Origin -> Equipes**.
+2. No menu da equipe do cliente, clique em **Abrir a porta 25**.
+
+## Se não funcionar [#if-it-does-not-work]
+
+| Você vê | Faça isto |
+| --- | --- |
+| `a hosting Deplo needs a clean server` | Use um servidor sem contêineres |
+| `Este agente do servidor é antigo demais` | Atualize o servidor em **Configurações -> Servidores** |
+| `Ainda não mudou em` um servidor, depois de abrir a porta 25 | Ele estava desligado. Muda quando o servidor voltar |
+| Um servidor mostra `0` para vender | Adicione um servidor, ou [mova um app](/hosting-providers/products-and-services#look-after-a-service) |

@@ -1,185 +1,78 @@
 ---
 title: Servidores y agentes
-description: Soluciona los problemas de un servidor sin conexión, inutilizable o lleno, y los de las actualizaciones, el instalador, las alertas, los cron jobs y la consola.
+description: Arregla un servidor sin conexión, atascado, lleno o lento, y un comando de instalación que falla.
 ---
 
-Busca lo que dice el servidor o la alerta. **Comprobar si está listo**, en la página del servidor,
-indica qué corregir.
+En **Configuración -> Servidores**, abre el servidor. **Comprobar si está listo** dice qué arreglar.
 
-## Qué dice la tarjeta o la página del servidor [#the-server-card-or-page-says]
+## Qué dice el servidor [#what-the-server-says]
 
-| Lo que ves | Qué hacer |
+| Ves | Haz esto |
 | --- | --- |
-| **En preparación** | [Su agente nunca se conectó](#a-server-is-stuck-provisioning) |
-| **Sin conexión** | [La máquina está apagada o sin conexión](#a-server-is-offline) |
-| **Degradado** | Docker no responde, o el servidor no puede conectarse a Deplo. El tooltip indica cuál de las dos cosas pasa |
-| **Error** | El tooltip indica el motivo. Lo habitual es [reinstalar su agente del servidor](#a-server-agent-needs-to-be-reinstalled) |
-| **Desconocido** | La última lectura es antigua. Usa **Comprobar estado** en el menú del servidor |
-| `Inutilizable: todavía no se ha conectado a Deplo` | [No puede conectarse a Deplo](#a-server-hasnt-connected-to-deplo-yet) |
-| `Inutilizable: reinstala su agente del servidor`, **Agente demasiado antiguo** | [Reinstala su agente del servidor](#a-server-agent-needs-to-be-reinstalled) |
-| `Inutilizable: Deplo lo está actualizando`, `Este servidor se está actualizando.` | Espera, o usa **Reintentar ahora** en su página |
+| **En preparación** | [Nunca se conectó](#a-server-is-stuck-provisioning) |
+| **Sin conexión** | [Perdió la conexión](#a-server-is-offline) |
+| **Degradado** | Docker no responde en él. Ejecuta allí `systemctl restart docker` |
+| **Error** | Pasa el cursor por encima para leer el motivo. Casi siempre: [reinstala su agente](#a-server-agent-needs-to-be-reinstalled) |
+| **Desconocido** | Haz clic en **Comprobar estado** en su menú |
+| `todavía no se ha conectado a Deplo` | Espera un minuto y luego [revisa internet y el firewall](#a-server-is-offline) |
+| `Inutilizable: Deplo lo está actualizando` | Espera unos minutos |
+| `La actualización falló` o `Actualización detenida` | Haz clic en **Reintentar ahora** |
 
-Un servidor inutilizable rechaza todas las acciones, pero sus Apps siguen funcionando.
+## Un servidor se queda en preparación [#a-server-is-stuck-provisioning]
 
-## Un servidor se queda en En preparación [#a-server-is-stuck-provisioning]
+Ejecuta otra vez el comando de instalación: abre el servidor y haz clic en **Mostrar comando de instalación** en su
+menú. ¿Sigue atascado? Ejecuta esto en la máquina para leer el motivo:
 
-Su agente nunca se conectó. En la máquina, `journalctl -u deplo-agent -f` indica por qué.
+```bash
+journalctl -u deplo-agent -f
+```
 
-| Lo que ves | Qué hacer |
-| --- | --- |
-| No existe la unidad `deplo-agent` | El comando de instalación nunca se ejecutó. Ejecútalo |
-| `bootstrap token has expired` o `has already been used` | **Mostrar comando de instalación**, en el menú del servidor, te da uno nuevo |
-| `Refusing to run an unverified binary` | La descarga llegó alterada. Vuelve a intentarlo, o comprueba si hay un proxy |
-| `This machine is already connected to Deplo as a server.` | Usa **Reinstalar agente del servidor** en ese servidor. En una máquina virtual copiada, añade `--force` |
-| El agente se ejecuta, pero no pasa nada | [No puede conectarse a Deplo](#a-server-hasnt-connected-to-deplo-yet) |
+Si dice que no puede conectarse a Deplo, sigue leyendo.
 
 ## Un servidor está sin conexión [#a-server-is-offline]
 
-La máquina está apagada, o se quedó sin internet mientras sus Apps siguen funcionando. Enciéndela o
-vuelve a conectarla: las Apps se inician solas y no hace falta abrir ningún puerto. ¿Sigue sin
-conexión? Ejecuta en ella `journalctl -u deplo-agent -f` para ver el motivo.
-
-## Un servidor todavía no se ha conectado a Deplo [#a-server-hasnt-connected-to-deplo-yet]
-
-`Este servidor no puede conectar con Deplo en deplo.example.com. Comprueba que esté conectado a internet.`
-No hace falta reinstalar nada.
-
-- **Enciende o vuelve a conectar la máquina.**
-- **Si su red filtra el tráfico saliente:** permite `https://deplo.example.com` en el proxy o en el
-  firewall.
+1. Enciende la máquina y revisa su conexión a internet. Tus Apps se inician solas.
+2. ¿Tiene un firewall para el tráfico de salida? Permite `https://deplo.example.com`, la dirección de tu panel.
 
 ## Hay que reinstalar el agente de un servidor [#a-server-agent-needs-to-be-reinstalled]
 
-`Este servidor no se puede usar hasta que se reinstale su agente.` El agente es demasiado antiguo
-para conectarse, o se quedó sin actualizar.
+Abre el servidor, haz clic en **Reinstalar agente del servidor** en su menú y ejecuta el comando en la máquina. Sus
+Apps se quedan como están.
 
-Un administrador de la instancia hace clic en **Reinstalar agente del servidor** en el menú del
-servidor (tres puntos, arriba a la derecha) y ejecuta el comando en la máquina. El servidor vuelve
-tal como estaba, con sus Apps.
+## El comando de instalación falla [#the-install-command-fails]
 
-## Actualizar ofrece una versión que no es la última [#update-offers-an-older-version]
-
-`Deplo v0.9.1 has to come after v0.9.0, so Update installs v0.9.0 first.` Esa versión anterior es
-una parada obligatoria. Haz clic en **Actualizar** como siempre: cuando desaparece **Preparando la
-próxima actualización**, la pestaña ofrece la más reciente.
-
-## Una actualización no se instaló [#an-update-did-not-install]
-
-Vuelve a estar la versión anterior, y la pestaña indica el motivo. **Actualizar** lo intenta otra
-vez. Consulta [Actualización](/operations/update#if-an-update-did-not-take).
-
-## El agente de un servidor no se actualizó [#a-servers-agent-did-not-update]
-
-Mira su línea en la pestaña Actualizaciones o en la página del servidor:
-
-| Qué dice | Qué hacer |
+| Ves | Haz esto |
 | --- | --- |
-| `La actualización falló, reintentando en 4 min`, o `(se dejó de intentar tras 24 h)` | Espera, o usa **Reintentar ahora** |
-| `Actualización detenida: el nuevo agente del servidor no se mantuvo activo` | Usa **Reintentar ahora**, o espera a la próxima versión |
-
-## El instalador se detiene o muestra un aviso [#the-installer-stops-or-warns]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| ``Docker Compose v2 (`docker compose`) is required but was not found.`` | Instala los paquetes propios de Docker, no el `docker.io` de la distribución |
-| `Only 5 GB free on /.` | Para instalar hacen falta 8 GB, y para actualizar, 4 GB. Libera espacio o amplía el disco |
-| Un aviso en el paso del agente del servidor | El panel funciona. Vuelve a ejecutar el instalador |
-| `Ports 80/443 are already in use on this host, NOT installing Traefik.` | Las Apps de ese servidor no reciben tráfico. Detén el otro proxy y vuelve a ejecutar el comando |
-
-## Falla Añadir servidor o su comando [#add-server-or-its-command-fails]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| `Deplo no pudo leer el certificado de su propia dirección (https://deplo.example.com)` | El panel no puede conectarse a su propia dirección. Comprueba su DNS y su acceso a internet |
-| `Deplo could not resolve the agent's binary` | El panel no puede conectarse a `github.com`. Restablece su acceso a internet |
-
-## Dos máquinas usan la identidad de un servidor [#two-machines-are-using-the-identity-of-a-server]
-
-Alguien copió una máquina virtual con el agente ya instalado, y Deplo rechaza la copia. En la
-copia, ejecuta el comando de instalación de un servidor nuevo.
+| `Only 5 GB free on /.` | Libera espacio: una instalación nueva necesita 8 GB, una actualización 4 GB |
+| `Refusing to run an unverified binary.` | La descarga llegó dañada. Ejecútalo otra vez |
+| `The server agent could not be downloaded` | La máquina donde se ejecuta Deplo no puede conectarse a `github.com`. Permítelo en su firewall |
+| `Deplo no pudo leer el certificado de su propia dirección` | El dominio del panel no apunta a Deplo. Corrige su DNS |
+| `Two machines are using the identity of` un servidor | Una es copia de la otra. En la copia, ejecuta el comando de un servidor **nuevo** |
 
 ## El disco está casi lleno [#the-disk-is-almost-full]
 
-`El disco de eu-4 está al 92%. Lo más grande: shop (1.6 GB).`, o
-`eu-4 casi no tiene espacio en disco` en **Monitoreo**. Haz clic en **Liberar espacio en disco** en
-el menú del servidor. ¿No se liberó nada? El disco está lleno de datos o imágenes de tus Apps:
-quita lo que ya no necesites o amplía el disco.
+1. Abre el servidor y haz clic en **Liberar espacio en disco** en su menú.
+2. ¿Sigue lleno? Ábrelo en **Monitoreo** y elige **Disco** para ver qué App ocupa más. Elimina lo que no necesites, o consigue un disco más grande.
 
 ## Un servidor tiene poca memoria [#a-server-is-low-on-memory]
 
-`eu-4 tiene poca memoria` en **Monitoreo**: usa el 90 % de su memoria o más.
-
-- **Encuentra la App:** abre el servidor en **Monitoreo** y elige **Memoria**. Aparece en **Las que
-  más memoria usan**.
-- **Limítala:** ponle un [límite de memoria](/guides/configure/resources-and-replicas). Si lo
-  supera, esa App se reinicia en lugar de ralentizar todo el servidor.
-- **Libera memoria:** [mueve la App a otro servidor](/guides/configure/move), o añade memoria a la
-  máquina.
+Ábrelo en **Monitoreo** y elige **Memoria**: **Apps que más memoria usan** dice qué App es. Ponle un
+[límite de memoria](/guides/configure/resources-and-replicas), o [muévela](/guides/configure/move).
 
 ## Un servidor está muy ocupado [#a-server-is-very-busy]
 
-`eu-4 está muy ocupado` en **Monitoreo**: su CPU está al 90 % o más. Con un build es normal durante
-un momento. Si dura más:
+Ábrelo en **Monitoreo** y elige **CPU** para encontrar la App, y luego ponle un límite o muévela. Si pasa durante los
+deploys, usa un [servidor de build](/operations/servers/build-servers).
 
-- **Encuentra la App:** abre el servidor en **Monitoreo** y elige **CPU**.
-- **Builds:** ejecútalos en un [servidor de build](/operations/servers/build-servers).
-- **Si es una sola App:** ponle un [límite de CPU](/guides/configure/resources-and-replicas), o
-  [muévela a otro servidor](/guides/configure/move).
+## El servidor se quedó sin redes de Docker [#the-server-has-run-out-of-docker-networks]
 
-## Un deploy dice que el servidor se quedó sin redes de Docker [#a-deploy-says-the-server-has-run-out-of-docker-networks]
+Haz clic en **Liberar espacio en disco** en el menú del servidor y vuelve a hacer deploy. ¿Sigue pasando? Mueve algunas
+Apps a otro servidor.
 
-Haz clic en **Liberar espacio en disco** en el menú del servidor. Si el instalador dijo
-`Docker is running 3 container(s), so it was NOT restarted.`, ejecuta `systemctl restart docker` en
-un momento de poca actividad.
+## Perdiste un servidor para siempre [#a-server-is-gone-for-good]
 
-## No se puede quitar un servidor o quedan restos [#removing-a-server-is-refused-or-leaves-things-behind]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| **Quitar servidor** sigue desactivado | Mueve o quita todo lo que indica el diálogo |
-| Hay una App en rojo que aún está copiando sus datos | Espera a que termine, o perderás esos datos |
-| Sus contenedores siguen funcionando | Ejecuta en la máquina, como root, el comando **Termina la limpieza en edge-2** |
-| El panel se detuvo después de `uninstall.sh --agent-only` | Ese comando quitó el proxy que usaba el panel. Vuelve a ejecutar `install.sh` |
-
-## Perdiste un servidor definitivamente [#a-server-is-permanently-gone]
-
-**Quitar servidor** funciona aunque la máquina ya no exista. Para conservar sus Apps, vuelve a
-crearlas en un servidor nuevo y restaura antes sus [copias de
-seguridad](/guides/data/backups-and-restore). ¿Perdiste la máquina donde se ejecuta Deplo? Consulta
-[Recuperación](/operations/recovery#your-deplo-machine-is-gone).
-
-## No llegan las alertas [#alerts-do-not-arrive]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| **Enviar una prueba** funciona, pero las alertas reales nunca llegan | No están elegidas en el selector de alertas del canal, o este dice **Ninguna alerta elegida** |
-| **Falta configurarlo** | Rellena el campo obligatorio vacío |
-| **Enviar una prueba** falla | Su mensaje indica la causa |
-| No se puede guardar un canal | Usa una URL HTTPS pública. Las direcciones de la red local se rechazan |
-| No llegan alertas por correo | Comprueba el host SMTP, el puerto, las credenciales y el remitente que espera tu proveedor |
-| **Pide a un administrador que active las alertas en el teléfono** | Alguien con **Gestionar notificaciones** tiene que activar una vez las alertas en el teléfono |
-| **Desactivadas en la configuración de Notificaciones** | Activa el canal **Push del navegador** en **Configuración -> Notificaciones** |
-
-## Un cron job no se ejecuta [#a-cron-job-does-not-run]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| Todas las ejecuciones **Omitido** | El contenedor está detenido, o la ejecución anterior no termina nunca |
-| El contenedor no tiene `bash` | En el cron job, cambia **Shell** a `sh` |
-| No hay ninguna shell | Las imágenes distroless o scratch no pueden ejecutar cron jobs |
-| Funciona en la consola, pero falla como cron job | Usa rutas absolutas, o define lo que falta en las **Variables** del cron job |
-| Las ejecuciones terminan en **Desconocido** | Deplo perdió la conexión con el servidor durante la ejecución. Revisa ese servidor |
-
-## Falta la consola o falla un comando [#the-console-is-missing-or-a-command-fails]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| No hay **Consola** en la barra lateral de la App | Activa **Consola** en **Configuración -> Avanzado**, inicia la App, o pide el permiso **Abrir la consola de una App** |
-| `! No shell in this container.` | Ejecuta un binario que exista en la imagen, sin pipes ni redirecciones |
-
-## Un traslado a otro servidor o equipo no termina [#a-move-to-another-server-or-team-does-not-finish]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| La App se queda detenida en el servidor nuevo | No se podía conectar con el servidor anterior. Vuelve a hacer deploy cuando esté en línea, o usa **Hacer deploy igualmente**, sin los datos |
-| Se rechaza una transferencia a otro equipo | Un administrador de la instancia tiene que añadir ese equipo en **Quién puede hacer deploy**, en el servidor |
+1. Consigue una máquina nueva. Abre el servidor antiguo en Deplo, haz clic en **Reinstalar agente del servidor** en su
+   menú y ejecuta el comando en la máquina nueva: ocupa el lugar de la antigua.
+2. Apunta tus propios dominios a la máquina nueva.
+3. Haz clic en **Volver a hacer deploy** en cada App y base de datos y luego
+   [restaura su copia de seguridad](/guides/data/backups-and-restore#restore). Las copias guardadas solo en la máquina antigua ya no existen.

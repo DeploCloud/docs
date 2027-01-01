@@ -1,185 +1,122 @@
 ---
 title: Entre Deplos
-description: Leve um Deplo inteiro para uma nova máquina ou traga algumas das equipes dele para outro Deplo.
+description: Leve um Deplo inteiro para um servidor novo, ou traga algumas das equipes dele para outro Deplo.
 ---
 
 <Callout type="info" title="Beta">
-  Este recurso está em beta e sujeito a mudanças. Não é recomendado para produção.
-  Experimente e deixe o seu feedback no [nosso
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Este recurso está em beta: ele pode mudar e não é recomendado para produção.
 </Callout>
 
-As duas opções ficam em **Configurações -> Plataforma -> Migrações -> Entre Deplo**. Nada é instalado no Deplo
-antigo, e ele continua funcionando até você fazer a troca.
+Tudo fica em **Configurações -> Plataforma -> Migrações -> Entre Deplo**. Você precisa de um administrador da instância nos dois,
+e da mesma versão.
 
-| Você quer | Escolha |
-| --- | --- |
-| Copiar o Deplo inteiro, todas as equipes, contas, Apps e bancos de dados, para uma nova máquina | **Tudo** |
-| Trazer uma ou mais equipes para um Deplo que já tem outras | **Só algumas equipes** |
+- Tudo, para um servidor novo: [transfira um Deplo inteiro](#move-a-whole-deplo).
+- Para um Deplo já em uso: [transfira algumas equipes](#move-some-teams).
 
-**Os dois Deplos precisam estar na mesma versão.** Atualize em **Configurações -> Plataforma -> Atualizações**.
-
-<Tabs items={["Move this Deplo to a new machine", "Import teams from another Deplo"]}>
-<Tab value="Move this Deplo to a new machine">
-
-Tudo é trazido como estava, com os Apps na versão exata em que rodam, sem novo build. Os tokens de
-API e os deploy hooks continuam funcionando. O Deplo antigo precisa ter um endereço https.
+## Transfira um Deplo inteiro [#move-a-whole-deplo]
 
 <Steps>
 <Step>
 
-### Instale o Deplo na nova máquina [#install-deplo-on-the-new-machine]
+### Prepare o Deplo novo [#install-deplo-on-the-new-machine]
 
-```bash
-curl -fsSL https://deplo.build/install.sh | bash
-```
-
-Entre no painel e deixe-o vazio. Se quiser distribuir os Apps entre vários servidores, adicione-os agora.
+[Instale](/getting-started/install) em um servidor novo, com o perfil do antigo (Standard ou Hosting). Defina o
+[endereço do painel](/operations/panel-address-and-certificates) e não crie nada nele.
 
 </Step>
 <Step>
 
 ### Crie um código de transferência no Deplo antigo [#create-a-move-code-on-the-old-deplo]
 
-**Este Deplo para outro Deplo -> Criar código de transferência**. Ele aparece uma única vez e expira
-em uma hora.
+Escolha **Este Deplo para outro Deplo** e clique em **Criar código de transferência**. Ele dura uma hora. O Deplo antigo precisa
+abrir em `https://`.
 
 </Step>
 <Step>
 
-### Conecte-se a partir do novo Deplo [#connect-from-the-new-deplo]
+### Inicie a transferência no Deplo novo [#connect-from-the-new-deplo]
 
-**Outro Deplo para este Deplo -> Tudo**. Informe o endereço do Deplo antigo, como
-`https://deplo.example.com`, e o código de transferência.
-
-</Step>
-<Step>
-
-### Escolha para onde tudo vai [#choose-where-everything-lands]
-
-Cada servidor antigo corresponde a um servidor aqui: por padrão, esta máquina. Escolha outros para
-distribuir a carga.
+Escolha **Outro Deplo para este Deplo -> Tudo**. Digite o endereço antigo e o código, clique em **Conectar**, confira os
+servidores e clique em **Iniciar transferência**. Não compartilhe o endereço da página de progresso.
 
 </Step>
 <Step>
 
-### Inicie a transferência [#start-the-move]
+### Entre de novo [#start-the-move]
 
-Clique em **Iniciar transferência**. A cópia desconecta todo mundo do novo Deplo: entre de novo com
-a sua conta do antigo.
+Use sua conta do Deplo antigo. Os Apps iniciam aqui sozinhos.
 
 </Step>
 <Step>
 
-### Faça a troca [#switch-over]
+### Passe para o novo [#switch-over]
 
-Aponte cada domínio para o novo servidor: por exemplo, mude o registro `A` de `shop.example.com`.
-Depois clique em **Reativar** no banner: os cron jobs e os backups agendados começam pausados, para
-que nada rode duas vezes.
+Aponte o DNS de cada domínio para o servidor novo dele. Clique em **Reativar** no aviso para iniciar os cron jobs e os backups.
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Não compartilhe a página de progresso">
-  O endereço dela funciona sem login. Quem tiver esse endereço pode acompanhar a transferência e
-  tentar de novo.
+<Callout type="warn" title="Agora cada App roda nos dois Deplos">
+  No antigo, pare bots, workers de filas e tudo o que não pode rodar duas vezes. O que for salvo lá depois da cópia não chega aqui.
 </Callout>
 
-- **No Deplo antigo**, um App com dados fica parado só enquanto os dados dele são copiados. O que
-  mudar lá depois do início da cópia não é trazido.
-- **Para manter o endereço do painel**, aponte-o para a nova máquina e defina-o como
-  [endereço do painel](/operations/panel-address-and-certificates). Com um endereço novo, as chaves
-  de acesso precisam ser configuradas de novo.
-
-</Tab>
-<Tab value="Import teams from another Deplo">
+## Transfira algumas equipes [#move-some-teams]
 
 <Steps>
 <Step>
 
 ### Crie um token no Deplo antigo [#create-a-token-on-the-old-deplo]
 
-**Configurações -> Tokens de API -> Novo token**:
-
-- **Acesso**: a equipe inteira. Um token limitado a Projects ou Apps é recusado.
-- **Modelo**: **Acesso root**. Um token com menos permissões deixa para trás membros, tokens git,
-  senhas de registry e chaves de bucket.
-- **Expira**: um prazo curto, como **Em 30 dias**.
+Abra **Configurações -> Tokens de API -> Novo token -> Acesso root**. Em **Acesso**, marque uma única equipe.
 
 </Step>
 <Step>
 
-### Conecte-se a partir do novo Deplo [#connect-from-the-new-deplo-1]
+### Conecte a partir do Deplo novo [#connect-with-the-token]
 
-**Outro Deplo para este Deplo -> Só algumas equipes**. Informe o endereço do Deplo antigo, como
-`https://deplo.example.com`, e cole o token. Use **Adicionar** para incluir um token para cada uma das
-outras equipes.
-
-</Step>
-<Step>
-
-### Revise e comece [#review-and-start]
-
-Marque o que será trazido, escolha em que servidor cada App roda e em qual é feito o build, e
-clique em **Iniciar a migração**. Cada serviço marcado fica parado no Deplo antigo enquanto os
-dados dele são copiados.
+Escolha **Outro Deplo para este Deplo -> Só algumas equipes**. Digite o endereço antigo e o token. Para mais equipes, adicione um
+token para cada uma com **Adicionar**.
 
 </Step>
 <Step>
 
-### Pessoas [#people]
+### Inicie a migração [#review-and-start]
 
-Quem já tem uma conta aqui recupera a função que tinha. Quem se cadastra por um link, no início, só
-pode visualizar. Se o token não tiver **Gerenciar membros**, todo mundo entra como membro comum.
+Marque os Apps e os bancos de dados, escolha um servidor para cada um e clique em **Iniciar a migração**.
 
 </Step>
 <Step>
 
-### Aponte os seus domínios para cá e faça deploy [#point-your-domains-here-and-deploy]
+### Faça deploy [#point-your-domains-here-and-deploy]
 
-Atualize o DNS de cada domínio, abra cada App, confira se está tudo certo e clique em **Fazer
-deploy**.
+Envie às pessoas os links delas. Abra cada App, confira-o, clique em **Fazer deploy** e aponte o DNS dele para cá. Depois revogue o token.
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Este token pode ler todos os segredos da equipe">
-  Cada leitura aparece na **Atividade** do Deplo antigo. Revogue o token quando a migração
-  terminar.
+<Callout type="warn" title="Seus Apps ficam offline">
+  Um App ou um banco de dados com dados é parado no Deplo antigo quando é copiado, e continua parado. Quer só uma cópia? Primeiro ative
+  **Avançado -> Manter tudo funcionando no outro Deplo**.
 </Callout>
 
-**Para testar antes**, abra **Avançado** em **Revisão** e ative **Manter tudo funcionando no**
-Deplo antigo. Nada é parado lá, e os cron jobs, os backups e o deploy a cada push chegam desativados.
+## O que não é transferido [#what-lands-as-what]
 
-</Tab>
-</Tabs>
+| | Deplo inteiro | Algumas equipes |
+| --- | --- | --- |
+| Tokens de API, canais de notificação | São transferidos | Crie-os de novo |
+| Deploy hooks | São transferidos | Recebem um novo endereço |
+| Backups no disco de um servidor | Ficam | Ficam |
+| IPs dedicados, túneis da Cloudflare | Ficam | Ficam |
 
-## O que vira o quê [#what-lands-as-what]
+## Pare ou desfaça [#back-out]
 
-Tudo é trazido como estava, e os segredos continuam segredos. As exceções:
+- **Deplo inteiro**: **Cancelar transferência**, até terminar. Isso esvazia o Deplo novo.
+- **Algumas equipes**: **Parar**, depois **Parar e desfazer**, durante a migração.
 
-- **Um endereço gratuito gerado pelo Deplo antigo** é trocado por um novo. **Domínios**, no App,
-  mostra qual virou qual.
-- **Pontos de restauração no disco de um servidor** ficam com o Deplo antigo. Restaure a partir
-  de lá.
-- **Cada push continua fazendo deploy no Deplo antigo** até você apontar os webhooks para o novo.
-- **Só na importação:** tokens de API, canais de notificação e vínculos com o GitHub App não são
-  trazidos, e os deploy hooks ganham um novo endereço.
+## Se não funcionar [#if-it-does-not-work]
 
-## Dois Deplos, daqui para frente [#two-deplos-from-now-on]
-
-Depois da transferência, o que você muda em um não muda no outro.
-
-- **Tokens de API, deploy hooks e membros** existem nos dois. Um token revogado em um continua
-  funcionando no outro.
-- **Os backups feitos antes da transferência** aparecem nos dois, e o novo Deplo nunca os exclui.
-- **Nada no Deplo antigo é excluído.** [Desinstale-o](/operations/remove-a-server-or-uninstall),
-  ou remova a equipe lá, quando o novo estiver funcionando.
-
-## Desistir da migração [#back-out]
-
-- **Transferência:** **Cancelar transferência** exclui tudo o que foi copiado para cá e retoma o que
-  o Deplo antigo pausou.
-- **Importação:** **Parar e desfazer**, como em [Migrações](/migrations#back-out).
-
-Algo deu errado? Veja [Migrações](/troubleshooting/migrations).
+| Você vê | Faça isto |
+| --- | --- |
+| `Este código de transferência expirou` ou `já está em uso` | Crie um novo código no Deplo antigo |
+| Alguns Apps falharam | Clique em **Tentar de novo**. **Pular** deixa um deles de fora |
+| `Esse Deplo recusou o token` | Crie um novo com **Acesso root** para toda a equipe |

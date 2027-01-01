@@ -1,115 +1,91 @@
 ---
 title: Sicherheitsupdates
-description: Sehen, welche Apps behebbare Sicherheitslücken haben, und jede Lücke beheben oder ignorieren.
+description: Sicherheitsupdates, die Deplo in deinen Apps findet, einspielen oder ignorieren.
 ---
 
-**SafeCheck** prüft die Pakete in jeder App und Datenbank auf bekannte Sicherheitslücken und sagt
-dir, was du aktualisieren solltest. SafeCheck ist für jedes Team immer eingeschaltet. Hier steht,
-[welche Daten dabei gesendet werden](/operations/anonymous-usage-statistics#security-updates).
+## Ein Update einspielen [#apply-an-update]
 
-## Was du siehst [#what-you-see]
+<Steps>
+<Step>
 
-- **Ein Banner in der Übersicht der App**, etwa „2 Sicherheitsupdates verfügbar“, mit **Details**.
-- **Ein Schild-Symbol auf der Karte der App**, neben ihrem Statuspunkt. Bei Datenbanken steht es
-  unter **Speicher**, bei Pull-Request-Vorschauen in ihrer Zeile.
-- **Ein Hinweis oben in der Übersicht** mit allen Apps und Datenbanken, für die es Updates gibt. Mit
-  **Diese Apps anzeigen** siehst du nur noch diese.
-- **Ein Hinweis neben deinem Avatar**. Mit **Ausblenden** verschwindet er, bis etwas Neues
-  dazukommt.
-- Unter **Details** steht jedes Update und was zu tun ist. Du findest es auch im Menü der App (drei
-  Punkte oben rechts) -> **Sicherheitsupdates**.
+### Öffne die App [#open-the-app]
 
-Nur **Für Angriffe genutzt** (schon in echten Angriffen ausgenutzt) und **Kritisch** werden hier
-gezählt. Updates der Stufe **Wichtig** stehen unter **Weniger dringend**.
+In ihrer **Übersicht** steht zum Beispiel **2 Sicherheitsupdates verfügbar**.
 
-## So behebst du eine Lücke [#how-to-fix-it]
+</Step>
+<Step>
 
-Unter „Details“ sind die Updates in die Gruppen **Einzuspielen**, **Wartet auf die Maintainer des
-Images**, **Weniger dringend**, **Nur im Build** und **Ignoriert** aufgeteilt, jeweils mit dem, was
-zu tun ist:
+### Klicke auf Aktualisieren, wenn es da ist [#click-update-if-it-is-there]
 
-| Was unter „Details“ steht | Was du tust |
+Die App wird mit der Korrektur erneut deployt. Fertig. Kein Button **Aktualisieren**? Mach weiter.
+
+</Step>
+<Step>
+
+### Klicke auf Details [#click-details]
+
+**Einzuspielen** listet auf, was du ändern musst.
+
+<Screenshot src="security-updates/01-details" alt="Das SafeCheck-Fenster einer App mit den Updates zum Einspielen" />
+
+</Step>
+<Step>
+
+### Ändere es und pushe [#make-the-change-and-push]
+
+| Das steht unter Details | Das tust du |
 | --- | --- |
-| Aktualisiere minimist in deinem Code auf 1.2.6 | Erhöhe die Version in `package.json` und pushe |
-| Von monaco-editor ← @payloadcms/ui eingebunden: Füge ein Override für dompurify 3.4.17 hinzu | [Füge ein Override hinzu](#add-an-override) und pushe |
-| Aktualisiere @payloadcms/richtext-lexical: Die Korrektur für happy-dom ist eine neue Hauptversion, die ein Override kaputt machen könnte | Aktualisiere das Paket, das in deiner App steht, auf eine Version mit der Korrektur |
-| Nur für den Build der App genutzt: Es läuft nie | Das eilt nicht: Das Paket kommt aus `devDependencies` |
-| Ein neuerer Build dieses Images behebt 3 bekannte Lücken: Aktualisiere, um ihn zu bekommen | Klicke auf **Aktualisieren**. Eine App wird mit dem neuen Build erneut deployt. Bei einer Datenbank fragt Deplo vorher nach und startet sie dann mit ihren Daten neu |
-| Version 1.60.2 ist verfügbar und behebt 2 bekannte Lücken | Ändere die Image-Version unter **Einstellungen -> Deployments** |
+| Aktualisiere next in deinem Code auf 15.2.3 | Ändere die Version in `package.json` |
+| Von sharp eingebunden: Füge ein Override für semver 7.5.2 hinzu | [Ein Override hinzufügen](#add-an-override) |
+| Aktualisiere ein Paket: Die Korrektur ist eine neue Hauptversion | Aktualisiere dieses Paket in `package.json` |
+| Version 12.3.1 ist verfügbar | Klicke in der Übersicht auf **12.3.1 verwenden** |
 
-### Ein Override hinzufügen [#add-an-override]
+</Step>
+</Steps>
 
-Mit einem Override legst du fest, welche Version einer Abhängigkeit alle Pakete nutzen, die sie
-einbinden. Trage ihn in `package.json` ein, installiere die Pakete neu, damit auch das Lockfile
-stimmt, und pushe:
+## Ein Override hinzufügen [#add-an-override]
+
+Füge es deinem Projekt hinzu, installiere und pushe.
 
 <Tabs items={["bun", "pnpm", "npm"]}>
 <Tab value="bun">
 
 ```json title="package.json"
-{ "overrides": { "dompurify": "3.4.17" } }
+{ "overrides": { "semver": "7.5.2" } }
 ```
 
-Dann führe `bun install` aus.
+Führe dann `bun install` aus.
 
 </Tab>
 <Tab value="pnpm">
 
-```json title="package.json"
-{ "pnpm": { "overrides": { "dompurify": "3.4.17" } } }
+```yaml title="pnpm-workspace.yaml"
+overrides:
+  semver: 7.5.2
 ```
 
-Dann führe `pnpm install` aus.
+Führe dann `pnpm install` aus.
 
 </Tab>
 <Tab value="npm">
 
 ```json title="package.json"
-{ "overrides": { "dompurify": "3.4.17" } }
+{ "overrides": { "semver": "7.5.2" } }
 ```
 
-Dann führe `npm install` aus.
+Führe dann `npm install` aus.
 
 </Tab>
 </Tabs>
 
 ## Ein Update ignorieren [#ignore-an-update]
 
-Das ist sinnvoll bei einer Lücke, die deine App nicht betrifft oder die dein nächstes Release
-behebt.
+Klicke unter **Details** beim Update auf **Ignorieren** und wähle 30, 90 oder 180 Tage. **Nicht mehr ignorieren** holt es zurück.
 
-<Steps>
-<Step>
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-### Auf „Ignorieren“ klicken [#press-ignore]
-
-Klicke unter **Details** beim Update auf **Ignorieren**.
-
-</Step>
-<Step>
-
-### Grund und Dauer angeben [#say-why-and-for-how-long]
-
-Gib den Grund ein und wähle 30, 90 oder 180 Tage.
-
-</Step>
-</Steps>
-
-- Das Update steht dann unter **Ignoriert**, wird nicht mehr gezählt und löst bis dahin keine
-  Warnung aus. In der **Aktivität** steht, wer es ignoriert hat, bis wann und warum.
-- Ist die Zeit um, wird es wieder gezählt. Eine **neue** Lücke im selben Paket erscheint sofort.
-- Mit **Nicht mehr ignorieren** holst du es sofort zurück.
-
-Du brauchst dafür **Sicherheitsupdates ignorieren**. Inhaber haben diese Berechtigung schon. Einer
-Rolle gibst du sie unter [Einstellungen -> Rollen](/guides/team/members#build-a-role).
-
-## Gut zu wissen [#good-to-know]
-
-- **Sicherheitsupdate verfügbar** ist eine [Warnung](/guides/observability/notifications-and-alerts)
-  für laufende Apps und Datenbanken und standardmäßig eingeschaltet.
-- **Direkt nach einem Deployment** steht unter „Details“ etwa eine Minute lang **Das neue Deployment
-  wird geprüft**.
-- **Geprüft wird nur, was du selbst gewählt hast**: die Abhängigkeiten deiner App und die Images,
-  die du ausführst, nicht die Systempakete in einem Image.
-
-Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| **Wartet auf die Maintainer des Images** | Noch nichts: Es gibt keine korrigierte Version |
+| Das Update ist nach einem Push noch da | Warte, bis **Das neue Deployment wird geprüft** fertig ist. Immer noch da? Prüfe, ob sich auch das Lockfile geändert hat |
+| Kein Button **Ignorieren** | Bitte einen Inhaber um **Sicherheitsupdates ignorieren** |

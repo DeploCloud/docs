@@ -1,89 +1,97 @@
 ---
 title: Sposta un'App o un database
-description: Sposta un'App o un database su un altro server, o trasferiscili a un altro team, con i loro dati.
+description: Sposta un'App o un database, con i suoi dati, su un altro server o in un altro team.
 ---
-
-Puoi spostare un'App o un database su un altro dei tuoi server, o in un altro team di cui fai parte. I
-dati si spostano insieme.
 
 ## Sposta un'App su un altro server [#move-an-app-to-another-server]
 
+Ti servono almeno due [server](/operations/servers/add-a-server).
+
 <Steps>
 <Step>
 
-### Apri il riquadro Server [#open-the-server-card]
+### Fai clic su Sposta [#click-move]
 
-Apri l'App, vai su **Impostazioni -> Generali** e fai clic su **Sposta** nel riquadro **Server**. Il
-riquadro compare solo quando hai più di un server.
+Apri l'App, poi **Impostazioni -> Generali**. Nel riquadro **Server**, fai clic su **Sposta**.
+
+<Screenshot src="move/01-move-to-another-server" alt="Impostazioni, Generali di un'App: il riquadro Server con il pulsante Sposta" />
 
 </Step>
 <Step>
 
-### Scegli il server e conferma [#pick-the-server-and-confirm]
+### Scegli il server [#pick-the-server]
 
-Sceglilo in **Sposta su**. La finestra elenca le App con cui questa comunica per nome: restano sul
-vecchio server, quindi le due parti non potranno più comunicare.
+Sceglilo in **Sposta su**, poi fai clic su **Sposta**. Deplo copia i dati e fa lì il deploy
+dell'App. Nel frattempo un'App con dei dati è offline.
+
+</Step>
+<Step>
+
+### Punta il dominio al nuovo server [#point-your-domain-at-the-new-server]
+
+Se l'App ha un dominio tuo, cambia il suo record DNS con l'indirizzo del nuovo server. Vedi
+[Aggiungi un dominio](/guides/networking/domains-and-https).
 
 </Step>
 </Steps>
-
-- **Un'App che conserva dati sul suo server è offline finché non si avvia su quello nuovo**: vale per
-  un'App con un Volume, un Bind, una cartella Compose come `./data` o una
-  [porta pubblicata](/guides/networking/published-ports). Deplo la ferma, ne rifà il deploy sul nuovo
-  server e copia i dati. Se qualcosa non riesce, l'App torna sul vecchio server.
-- **Un'App senza dati continua a rispondere** dal vecchio server finché non è in esecuzione su quello nuovo.
-- **Cosa non viene spostato:** i Bind. Il log del deploy li elenca.
 
 ## Sposta un database su un altro server [#move-a-database-to-another-server]
 
-La procedura è la stessa: vai su **Impostazioni -> Generali** del database, poi fai clic su **Sposta**
-nel riquadro **Server**. Deplo ferma il database, copia i dati e lo avvia sul nuovo server. Durante la
-copia il database è offline. Se la copia non riesce, resta dov'era.
-
-## Sposta in un altro team [#move-to-another-team]
-
-| Cosa | Dove |
-| --- | --- |
-| Un'App | **Impostazioni -> Avanzate -> Zona pericolosa -> Trasferisci**, oppure **Trasferisci a un altro team** nel menu dell'App |
-| Un database | **Impostazioni -> Avanzate -> Zona pericolosa -> Trasferisci**, oppure **Trasferisci a un altro team** nel suo menu in **Archiviazione** |
-
 <Steps>
 <Step>
 
-### Scegli il team [#pick-the-team]
+### Spostalo [#move-it]
 
-L'elenco mostra solo i team in cui puoi spostare l'App o il database. Per un'App servono i permessi
-**Spostare e riordinare le App** in entrambi i team e **Gestire le variabili d'ambiente** in quello
-attuale; per un database serve **Spostare i database** in entrambi.
+Apri il database, poi **Impostazioni -> Generali**. Nel riquadro **Server**, fai clic su **Sposta**
+e scegli il server. Il database è offline finché la copia non finisce.
 
 </Step>
 <Step>
 
-### Leggi cosa cambia, poi conferma [#read-what-it-costs-then-confirm]
+### Rifai il deploy delle sue App [#redeploy-its-apps]
 
-La finestra elenca tutto ciò che cambia con lo spostamento. Scrivi il nome per confermare.
+**Rifai il deploy** di ogni App che lo usa, così riceve il nuovo indirizzo.
 
 </Step>
 </Steps>
 
-L'App o il database mantiene i dati, l'indirizzo e la stringa di connessione, e si riavvia una volta.
-Tre cose da sapere prima:
+## Sposta in un altro team [#move-to-another-team]
 
-- **Arriva al livello principale** del nuovo team, fuori da qualsiasi Project o cartella.
-- **Le sue pianificazioni di backup e i suoi cron job vengono rimossi.** I backup già fatti restano
-  nel vecchio team.
-- **App e database comunicano solo all'interno dello stesso team.** La finestra dell'App ti propone di
-  trasferire anche i suoi database: selezionali in **Trasferisci anche i suoi database**.
+<Steps>
+<Step>
+
+### Fai clic su Trasferisci [#click-transfer]
+
+Apri l'App o il database, poi **Impostazioni -> Avanzate -> Zona pericolosa**, e fai clic su **Trasferisci**.
+
+</Step>
+<Step>
+
+### Scegli il team e conferma [#pick-the-team-and-confirm]
+
+Scegli il team e fai clic su **Continua**. Leggi cosa cambia, poi scrivi il nome. Un'App porta con
+sé i database che usa solo lei. Se devono spostarsi anche gli altri, attivali nella finestra.
+
+</Step>
+<Step>
+
+### Ricrea ciò che resta indietro [#set-up-what-stays-behind]
+
+Le pianificazioni dei backup, i cron job e le variabili condivise non si spostano. Ricreali nel
+nuovo team.
+
+</Step>
+</Steps>
 
 <Callout type="warn" title="Solo il nuovo team può restituirlo">
-Dopo lo spostamento, il vecchio team non può più accedere all'App o al database.
+Il tuo team perde l'accesso appena viene spostato.
 </Callout>
 
-## Da sapere [#good-to-know]
+## Se non funziona [#if-it-does-not-work]
 
-- **Un'App non riceve più le variabili condivise del vecchio team** a partire dal deploy successivo.
-- **Il suo repository potrebbe risultare scollegato**, e in quel caso il deploy automatico si disattiva.
-  La finestra te lo segnala: ricollega il repository dal nuovo team.
-- **Il registro attività di entrambi i team riporta lo spostamento**, con il nome di chi l'ha fatto.
-
-Qualcosa non va? Vedi [Server e agenti](/troubleshooting/servers-and-agents).
+| Vedi | Fai così |
+| --- | --- |
+| Non c'è il riquadro **Server** | Hai un solo server, o lo sceglie il tuo piano |
+| Una cartella del server (**Bind**) è vuota dopo lo spostamento | Non viene copiata. Copiala tu sul nuovo server |
+| `non sono arrivati dal server precedente` | Riporta online il vecchio server e rifai il deploy. **Fai comunque il deploy** avvia l'App senza i suoi dati |
+| Il team non è nell'elenco | Ti serve **Spostare e riordinare le App** in entrambi i team, o **Spostare i database** per un database |

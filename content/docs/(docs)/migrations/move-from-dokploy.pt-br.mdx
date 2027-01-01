@@ -1,77 +1,63 @@
 ---
 title: Migrar do Dokploy
-description: Traga uma instalação do Dokploy para o Deplo, com todos os dados.
+description: Crie a chave de API no Dokploy, inicie a migração e confira o que falta fazer manualmente.
 ---
 
 <Callout type="info" title="Beta">
-  Este recurso está em beta e sujeito a mudanças. Não é recomendado para produção.
-  Experimente e deixe o seu feedback no [nosso
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Este recurso está em beta: ele pode mudar e não é recomendado para produção.
 </Callout>
 
-As etapas estão em [Migrações](/migrations). Esta página traz o que é específico do Dokploy.
-
-## Criar uma chave de API [#create-an-api-key]
+## Crie a chave de API [#create-an-api-key]
 
 <Steps>
 <Step>
 
-### Abra API/CLI no Dokploy [#open-apicli-in-dokploy]
+### Crie-a no Dokploy [#open-apicli-in-dokploy]
 
-**Settings -> Profile -> API/CLI**.
-
-</Step>
-<Step>
-
-### Crie a chave nessa janela [#create-the-key-in-that-dialog]
-
-Dê a ela acesso total: uma chave que só pode ler é recusada. Não a crie pela API do Dokploy: uma
-chave criada assim não permite requisições suficientes para uma importação.
+Entre como owner ou admin, abra **Settings -> Profile -> API/CLI** e crie uma chave com acesso total. Copie a chave.
 
 </Step>
 <Step>
 
-### Uma por organização [#one-per-organization]
+### Repita para cada organização [#one-per-organization]
 
-Uma chave só lê uma organização. Cada organização é uma migração separada, e elas rodam em fila, uma
-depois da outra.
+Uma chave lê só a organização para a qual você a cria.
+
+</Step>
+<Step>
+
+### Inicie a migração [#start-the-migration]
+
+No Deplo, abra **Configurações -> Plataforma -> Migrações -> Outros painéis** e siga [Migrações](/migrations#run-the-wizard).
+Para substituir o Dokploy no mesmo servidor, comece [pelo instalador](/migrations#take-over-this-server).
 
 </Step>
 </Steps>
 
-## Assumir uma máquina do Dokploy [#take-over-a-dokploy-machine]
+<Callout type="warn" title="Seus Apps ficam offline">
+  O que você traz é parado no Dokploy quando os dados são copiados. [Leia isto antes](/migrations#before-you-start).
+</Callout>
 
-Execute o instalador do Deplo nela, como em [Assumir este servidor](/migrations#take-over-this-server).
-Na etapa **Assumir**, marque **Não tenho outras equipes neste Dokploy** e digite `dokploy`.
-
-O Deplo remove o Dokploy, os contêineres dele e `/etc/dokploy`. Os volumes dos seus Apps ficam no
-disco.
-
-## O que vira o quê [#what-lands-as-what]
+## Confira depois da migração [#what-needs-a-look]
 
 | No Dokploy | No Deplo |
 | --- | --- |
-| Application com um Dockerfile | App com build a partir do repositório dele, com esse Dockerfile |
-| Application com Nixpacks, Railpack, buildpacks ou static | App com build feito com **Railpack** |
-| Application a partir de uma imagem Docker | App que roda essa imagem |
-| Serviço Compose | App Compose |
-| PostgreSQL, MySQL, MariaDB, MongoDB, Redis | O mesmo banco de dados, com os dados |
-| Volumes e mounts de diretório | Volumes, com os dados |
-| Mounts de arquivo | Arquivos em **Armazenamento** |
-| Variáveis de ambiente | As variáveis do App, todas como normais |
-| Variáveis de project e de environment | Variáveis compartilhadas, vinculadas aos Apps que as usavam |
-| Domínios, basic auth, limites | Domínios, **Acesso**, **Recursos** |
-| Agendamentos | Cron jobs |
-| Destinos S3 e backups | Destinos de backup e agendamentos |
+| Schedules | Chegam desativados. Ative **Cron jobs** em **Configurações -> Avançado** do App |
+| Variáveis de ambiente | Chegam legíveis. Marque senhas e chaves como **Segredo** em **Variáveis** |
+| Código enviado como arquivo | Não chega. [Envie-o de novo](/guides/deploy/upload-code) |
+| Arquivo compose em um repositório | Edite-o no Deplo a partir de agora: os pushes não o mudam mais |
+| Serviço do Compose com `build:` | Dê a ele uma imagem no [arquivo Compose](/guides/deploy/compose) |
+| Registry privado, repositório privado | Adicione de novo o [registry](/guides/deploy/docker-image) ou a [conexão Git](/guides/deploy/from-git) |
+| Backups no disco do servidor | Ficam lá. Os backups no S3 chegam com o agendamento deles |
 
-## O que precisa de atenção [#what-needs-a-look]
+Bancos de dados LibSQL, um comando personalizado em um App de imagem e arquivos personalizados do Traefik não são migrados.
 
-- **Toda variável chega como normal.** O Dokploy não tem segredos: marque como **Segredo** as que
-  precisarem, em **Variáveis**, no App.
-- **Um arquivo Compose guardado em um repositório git** não é trazido. Cole o conteúdo dele no App.
-- **Ficam para trás**, e aparecem no relatório: bancos de dados LibSQL, um comando personalizado
-  em um App de imagem e um middleware do Traefik no arquivo do próprio App.
+## Se não funcionar [#if-it-does-not-work]
 
-O que vale para todas as origens está em [O que precisa de atenção](/migrations#what-needs-a-look).
+| Você vê | Faça isto |
+| --- | --- |
+| `Esta chave de API só permite leitura` | Crie uma nova chave com acesso total |
+| `O Dokploy parou de aceitar esta chave de API` | No Dokploy, aumente ou desative o limite de solicitações da chave e repita a migração. O que já chegou é mantido |
+| Falta um Project | Ele está em outra organização. Adicione uma chave criada nela |
 
-Algo deu errado? Veja [Migrações](/troubleshooting/migrations).
+Mais casos em [Problemas de migração](/troubleshooting/migrations).

@@ -1,117 +1,103 @@
 ---
-title: Domains and HTTPS
-description: Every option of an app's domains - certificates, path routing, www redirect, CORS and a login in front.
+title: Add a domain
+description: Put your app on your own domain with HTTPS, or get a free address.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+An app's addresses are on its **Domains** tab.
 
-Every hostname an app answers on is a row in the app's **Domains** tab. For your first one, follow
-[Add a domain](/getting-started/add-a-domain).
+## Add your domain
 
-<Image
-  src={`${basePath}/screenshots/domains-and-https/01-domains-list.png`}
-  alt="One app's Domains tab with its hostname, DNS state and certificate"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Steps>
+<Step>
 
-- **Star:** makes the domain **primary**, the app's main URL. There is always exactly one.
-- **Refresh:** checks the DNS again now.
-- **Pencil:** opens every option below.
+### Click Add domain
 
-## DNS states
+Open the app, then **Domains**, and click **Add domain**. Type your domain, like `app.example.com`.
 
-| State | What it means | Routed |
-| --- | --- | --- |
-| **Valid** | The hostname points at this app's server | yes |
-| **Proxied** | It points at Cloudflare's proxy | yes |
-| **Pending** | Nothing resolves yet. The row prints the A record to create | no |
-| **Misconfigured** | An A or AAAA record points at another machine. The row names it | no |
+</Step>
+<Step>
 
-Behind a CDN Deplo does not recognise, turn on **Advanced settings -> Proxy -> Behind a proxy**.
-The domain is then routed without a DNS check.
+### Turn on HTTPS
 
-## Certificates
+Under **HTTPS**, set **Certificate** to **Let's Encrypt**, leave **Application port** as it is, and click
+**Add domain**. A Compose app also asks which **Service** opens on this domain, and its port.
 
-**HTTPS -> Certificate** in the domain's dialog:
+<Screenshot src="domains-and-https/01-add-domain" alt="The Add a domain window with app.example.com typed and Certificate set to Let's Encrypt" />
 
-| Certificate | Use it for |
+</Step>
+<Step>
+
+### Create the DNS record
+
+The new row shows the record to create, like an **A record** for `app.example.com` → `203.0.113.10`.
+Add it on the site where you bought the domain.
+
+On Cloudflare? [Automatic DNS](/guides/networking/automatic-dns) creates it for you.
+
+<Screenshot src="domains-and-https/02-pending-record" alt="A new domain in Pending, with the A record to create written on its row" />
+
+</Step>
+<Step>
+
+### Wait for Valid
+
+Keep the page open. When the row says **Valid**, or **Proxied** behind Cloudflare, open your domain:
+your app is there.
+
+</Step>
+</Steps>
+
+The star on a row makes that domain the app's main address. Your old address keeps working.
+
+## No domain yet? [#no-domain-yet]
+
+Click **Add domain**, then **Generate**: you get a free `deplo.site` address that needs no DNS. Set
+**Certificate** to **Let's Encrypt** and click **Add domain**.
+
+## Certificates [#certificates]
+
+| Certificate | Pick it when |
 | --- | --- |
-| **None (no certificate)** | Plain HTTP. What a new domain starts on |
-| **Let's Encrypt** | The usual choice. Issued and renewed for you; port `80` must stay open |
-| **Cloudflare** | A domain behind Cloudflare's proxy in **Full** mode |
-| **Your own certificate** | One an instance admin uploaded, like a wildcard. See [Custom certificates](/operations/panel-address-and-certificates) |
+| **Let's Encrypt** | Almost always: free, and it renews itself |
+| **Cloudflare** | Never by hand: Deplo picks it when your domain goes through Cloudflare |
+| **Your own certificate** | An instance admin [uploaded one](/operations/panel-address-and-certificates#add-a-certificate) |
+| **None** | The site does not need HTTPS |
 
-<Image
-  src={`${basePath}/screenshots/domains-and-https/02-add-domain.png`}
-  alt="The Add a domain dialog: service, port, certificate issuer and entrypoint"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Options
 
-Behind Cloudflare's proxy, set Cloudflare's SSL mode to **Full (strict)** and pick **Let's Encrypt**.
+Click the pencil on a domain, then **Advanced settings**.
 
-## Path routing
+### Behind Cloudflare or another proxy [#dns-states]
 
-Send `example.com/api` and `example.com/` to two different apps. Open **Advanced settings -> Request
-routing**:
+Cloudflare is recognized by itself, HTTPS included. For any other, turn on **Behind a proxy**.
 
-<Image
-  src={`${basePath}/screenshots/domains-and-https/03-advanced-settings.png`}
-  alt="Advanced settings of the same dialog, where path routing and redirects live"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+### Two apps on one domain [#path-routing]
 
-| Field | What it does |
+Add the same domain to both. On the second, set **Internal path**, like `/api`.
+
+### Redirect www [#redirects]
+
+On a domain like `example.com`, pick the direction in **www redirect**. Create a DNS record for the `www` name too.
+
+### Call it from another site [#security-headers-and-cors]
+
+Add that site to **Allowed origins**. To show your app inside another site, turn off **Security headers**.
+
+### Ask for a password [#http-basic-auth]
+
+In the app's **Settings -> Access**, click **Add credential**. Every domain of the app asks for it.
+
+### Your own domain for new apps [#app-addresses-on-your-own-domain]
+
+An instance admin points `*.apps.example.com` at the server, then types `apps.example.com` in
+**Settings -> Platform -> General -> App addresses**.
+
+## If it does not work [#dns-is-pending-or-misconfigured]
+
+| You see | Do this |
 | --- | --- |
-| **Internal path (optional)** | Only requests under this path reach this app, like `/api` |
-| **Strip path before forwarding** | The app receives `/users` instead of `/api/users` |
-| **Middlewares (optional)** | Traefik middlewares, comma-separated, applied in order |
-
-The longest path wins. A domain with no path takes everything else.
-
-In a Compose app, also pick the **Service** and its **Application port** at the top.
-
-## Redirects
-
-**Advanced settings -> Redirect -> www redirect** sends `www.example.com` to `example.com`, or the
-other way round, with a permanent 301. The other hostname needs its own DNS record.
-
-## Security headers and CORS
-
-Both under **Advanced settings -> Security**:
-
-- **Security headers**, on by default, adds `X-Content-Type-Options`, `X-Frame-Options` and
-  `Referrer-Policy`. Turn it off when another site shows yours in a frame.
-- **Allowed origins (optional)** lists the sites whose pages may call this domain from the browser
-  (CORS), up to 20. `*` allows any. For an API on `api.example.com`:
-
-```text
-https://app.example.com, http://localhost:5173
-```
-
-## HTTP basic auth
-
-Put a username and password in front of every domain of the app: **Settings -> Access -> Add
-credential**. It applies within seconds, with no redeploy, and needs **Manage HTTP basic auth**.
-
-## App addresses on your own domain
-
-New apps get an Instant URL like `blog-amber-cb00710a.deplo.site`. For your own domain, point a
-wildcard record `*.apps.example.com` at the server, then an instance admin enters
-`apps.example.com` in **Settings -> Platform -> General -> App addresses**. New apps get a Let's
-Encrypt certificate there; existing ones keep their address.
-
-## Good to know
-
-- **Changes apply at once** while the app runs, otherwise on its next deploy.
-- **A domain that serves stays online.** A later failed DNS check shows a warning but never
-  stops it.
-- **A team can have 50 Let's Encrypt domains.** An open pull request preview that uses it counts too.
-
-Something wrong? See [Domains and TLS](/troubleshooting/domains-and-tls).
+| **Pending** | Create the record the row shows, then click the refresh icon on the row |
+| **Misconfigured** | The record points somewhere else. Change it to the address on the row |
+| The browser warns about the certificate | Set **Certificate** to **Let's Encrypt**, and open port 80 on the server |
+| Too many redirects, behind Cloudflare | In Cloudflare, set the SSL mode to **Full (strict)**, then click the refresh icon |
+| `Domain already added` | An app already uses it. Remove the domain there first |

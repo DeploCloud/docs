@@ -1,91 +1,55 @@
 ---
 title: Paramètres du serveur
-description: "Gérez vos serveurs : qui peut y lancer un deploy, à quoi ils servent, leurs domaines gratuits, les redémarrages et le nettoyage."
+description: Redémarrez un serveur, choisissez qui peut y lancer un deploy, et changez son type ou ses adresses gratuites.
 ---
 
-**Paramètres -> Serveurs** liste tous les serveurs. La page est réservée aux administrateurs de l'instance.
-Ouvrez un serveur pour voir trois onglets :
+Pour les administrateurs de l'instance : dans **Paramètres -> Serveurs**, ouvrez le serveur.
 
-- **Vue d'ensemble** : le CPU, la mémoire et le disque, ce qui tourne sur ce serveur et la version de son agent.
-- **Apps** : toutes les Apps et bases de données de ce serveur, quelle que soit l'équipe.
-- **Paramètres** : tout ce qui est décrit plus bas, enregistré en une seule fois.
+## Actions du serveur [#server-actions]
 
-Les actions sur le serveur se trouvent dans son menu (trois points, en haut à droite), à côté de
-**Vérifier s'il est prêt**.
+Ouvrez son menu (trois points, en haut à droite) :
 
-## La liste des serveurs [#the-server-list]
+<Screenshot src="settings/01-server-menu" alt="La page d'un serveur avec son menu ouvert" />
 
-- **Faites glisser une carte** pour changer l'ordre. Il est le même pour tous les administrateurs.
-- Sélectionnez des cartes avec **Ctrl+clic** (**Cmd+clic** sur Mac), ou en traçant un cadre autour. Cliquez
-  ensuite sur **Vérifier l'état** ou **Copier les adresses**. `Ctrl+A` les sélectionne toutes, `Esc` annule
-  la sélection.
-- **Un disque rempli à plus de 90 %** affiche un avertissement sur la carte, qui indique ce qui prend le
-  plus de place.
+| Cliquez sur | Ce qui se passe |
+| --- | --- |
+| **Vérifier l'état** | Deplo demande au serveur s'il va bien |
+| **Redémarrer les Apps et bases de données** | Elles redémarrent une par une |
+| **Redémarrer le routage** | Ses sites sont hors ligne quelques secondes |
+| **Redémarrer Deplo** | Seulement sur le serveur où tourne Deplo. Le panneau est hors ligne quelques secondes. Vos Apps continuent de tourner |
+| **Libérer de l'espace disque** | Enlève [ce que rien n'utilise](/operations/servers/cleanup) |
+| **Réinstaller l'agent du serveur** | Vous donne une commande à exécuter sur la machine |
+| **Retirer le serveur** | Voir [Retirer un serveur](/operations/remove-a-server-or-uninstall) |
 
 ## Changer un paramètre [#change-a-setting]
 
-Changez n'importe quel paramètre dans l'onglet **Paramètres**, puis cliquez sur **Enregistrer** dans
-la barre en bas. **Abandonner** rétablit les valeurs précédentes.
+Dans l'onglet **Paramètres**, changez-le, puis cliquez sur **Enregistrer** en bas.
 
 | Paramètre | Ce qu'il fait |
 | --- | --- |
-| **Nom** | Le nom affiché dans Deplo. La machine garde le sien |
-| **Qui peut lancer un deploy** | **Toutes les équipes** ou **Certaines équipes**. Voir [plus bas](#who-can-deploy) |
-| **Type de serveur** | **Tout**, **Build** ou **Sauvegardes**. Consultez [Choisir un type de serveur](/operations/servers/add-a-server#choose-a-server-type) |
-| **Deploys simultanés** | Le nombre de deploys lancés en parallèle sur ce serveur, `1` par défaut, jusqu'à `50`. Les autres sont mis en file d'attente |
-| **Compiler pour d'autres serveurs** | Fait le build des Apps dont le [serveur de build](/operations/servers/build-servers) est indisponible |
-| **Les domaines gratuits pointent vers** | L'IP qu'utilisent les adresses gratuites des Apps. Voir [plus bas](#free-domains-point-at) |
-| **Fuseau horaire** | Le fuseau de l'horloge de la machine. Les sauvegardes et le nettoyage suivent l'heure UTC, les tâches cron ont leur propre fuseau |
-
-Si **Deploys simultanés** dépasse ce que la machine supporte, chaque deploy devient plus lent, pas plus rapide.
+| **Qui peut lancer un deploy** | Toutes les équipes, ou celles que vous cochez |
+| **Type de serveur** | Compile et fait tourner des Apps, compile seulement, ou garde seulement des sauvegardes |
+| **Deploys simultanés** | Combien de deploys tournent ensemble. Les autres attendent |
+| **Compiler pour d'autres serveurs** | Il compile quand le serveur de build d'une autre App est en panne |
+| **Les domaines gratuits pointent vers** | L'IP dans les adresses gratuites de ses Apps |
+| **Fuseau horaire** | L'horloge de la machine |
 
 ## Qui peut lancer un deploy [#who-can-deploy]
 
-Un nouveau serveur est ouvert à **Toutes les équipes**. Choisissez **Certaines équipes** pour décider
-quelles équipes peuvent y mettre des Apps.
-
-- **Restreindre l'accès ne déplace rien.** Les Apps déjà sur le serveur continuent de tourner.
-- **Une équipe ne voit que les serveurs qu'elle peut utiliser** quand elle ajoute une App.
+Pour retirer un serveur à une équipe, déplacez d'abord ailleurs les Apps et bases de données de cette équipe.
 
 ## Les domaines gratuits pointent vers [#free-domains-point-at]
 
-Chaque App reçoit une adresse gratuite qui ne demande aucun DNS, construite à partir de l'IP de son
-serveur. Choisissez quelle IP :
+Deplo prend l'IP du serveur. Choisissez **Manuelle** pour en saisir une autre.
 
-| Choix | Adresse de l'App | Pointe vers |
-| --- | --- | --- |
-| **IPv4 automatique** | `web-calm-fox-cb00710a.deplo.site` | `203.0.113.10` |
-| **IPv6 automatique** | `web-calm-fox-v6-2001-db8--10.deplo.site` | `2001:db8::10` |
-| **Manuelle**, avec `198.51.100.7` saisi | `web-calm-fox-c6336407.deplo.site` | `198.51.100.7` |
+<Callout type="warn" title="Toutes les adresses gratuites de ce serveur changent">
+Relancez le deploy de chaque App après avoir enregistré : la nouvelle adresse ne répond qu'à ce moment-là. Vos propres domaines ne changent pas.
+</Callout>
 
-- **Choisissez IPv6** si les visiteurs ne peuvent joindre le serveur qu'en IPv6.
-- **Choisissez Manuelle** pour saisir une IP que Deplo n'a pas trouvée, comme celle d'un routeur. Une IP
-  privée fonctionne aussi, mais seulement à l'intérieur de son réseau, par exemple via un VPN.
-- **L'enregistrement change toutes les adresses gratuites** du serveur. Chaque App répond à sa nouvelle
-  adresse après son prochain deploy. Vos propres domaines ne changent pas.
+## Si ça ne marche pas [#if-it-does-not-work]
 
-## Actions sur le serveur [#server-actions]
-
-Dans le menu du serveur (trois points, en haut à droite) :
-
-| Action | Ce qu'elle fait |
+| Vous voyez | Faites ceci |
 | --- | --- |
-| **Renommer** | Change le nom affiché dans Deplo |
-| **Vérifier l'état** | Contrôle tout de suite l'état du serveur |
-| **Redémarrer les Apps et bases de données** | Redémarre une à une toutes les Apps et bases de données que Deplo gère sur ce serveur. Chacune est brièvement injoignable |
-| **Redémarrer le routage** | Tous les sites de ce serveur sont injoignables pendant quelques secondes. Les conteneurs continuent de tourner |
-| **Redémarrer Deplo** | Seulement sur la machine où tourne Deplo. Le panneau est indisponible quelques secondes, vos Apps restent en ligne |
-| **Libérer de l'espace disque** | Lance tout de suite un [nettoyage Docker](/operations/servers/cleanup) |
-| **Réinstaller l'agent du serveur** | Donne une nouvelle commande d'installation pour cette machine. Cette action s'appelle **Afficher la commande d'installation** jusqu'à la première connexion du serveur |
-| **Retirer le serveur** | Consultez [Retirer un serveur](/operations/remove-a-server-or-uninstall) |
-
-## Bon à savoir [#good-to-know]
-
-- **Pour quitter le type Tout**, videz d'abord le serveur de ses Apps et bases de données. Aucune App ne
-  doit non plus y avoir ses builds ou ses aperçus.
-- **Un serveur ajouté avec le type Sauvegardes** n'a pas Docker. Pour changer son type, relancez sa commande
-  d'installation sur la machine.
-- **Si vous passez de Build à Tout**, les Apps tournent mais restent injoignables sur leurs domaines tant
-  que vous n'avez pas relancé la commande d'installation.
-
-Un problème ? Consultez [Serveurs et agents](/troubleshooting/servers-and-agents).
+| Impossible d'enlever une équipe de **Qui peut lancer un deploy** | Elle utilise encore le serveur. [Déplacez ses Apps](/guides/configure/move) |
+| Impossible de changer le **Type de serveur** | Déplacez d'abord ses Apps et bases de données sur un autre serveur |
+| Après le passage de **Build** à **Tout**, ses Apps ne s'ouvrent pas | Cliquez sur **Réinstaller l'agent du serveur** et exécutez la commande |

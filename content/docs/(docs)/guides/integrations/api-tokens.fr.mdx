@@ -1,84 +1,56 @@
 ---
 title: Jetons d'API
-description: Créez un jeton pour un script ou la CI, utilisez-le avec curl, régénérez-le en cas de fuite et révoquez-le.
+description: Créez un jeton pour un script ou la CI, utilisez-le, remplacez-le s'il fuite et révoquez-le.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Un jeton permet à un script, à un pipeline de CI ou à un client d'API d'utiliser Deplo sans
-navigateur. Les jetons se trouvent dans **Paramètres -> Jetons d'API**, sous **Compte**. Pour un
-agent IA, utilisez plutôt le [serveur MCP](/guides/integrations/mcp-server) : il crée le jeton pour
-vous.
-
-<Image
-  src={`${basePath}/screenshots/api-tokens-and-oauth/01-tokens-list.png`}
-  alt="Paramètres -> Jetons d'API : chaque jeton avec ses autorisations, sa portée, sa dernière
-  utilisation et son expiration"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-- **Un jeton vous appartient.** Personne d'autre ne peut le voir, le modifier ou le révoquer.
-- **Il ne peut rien faire de plus que vous.** Si vous perdez une autorisation, vos jetons la perdent
-  aussi.
+Vous connectez un agent IA ? [Agents IA](/guides/integrations/mcp-server) crée le jeton pour vous.
 
 ## Créer un jeton [#create-a-token]
 
 <Steps>
 <Step>
 
-### Choisir un modèle [#pick-a-template]
+### Choisissez un modèle [#pick-a-template]
 
-**Paramètres -> Jetons d'API -> Nouveau jeton**, puis un modèle ou **Partir de zéro** :
+Ouvrez **Paramètres -> Jetons d'API**, cliquez sur **Nouveau jeton** et choisissez-en un :
 
-| Modèle | Utilisation |
+| Modèle | Pour |
 | --- | --- |
-| **Lecture seule** | Tableaux de bord et rapports |
+| **Lecture seule** | Un tableau de bord ou un rapport |
 | **Deploy hook et CI** | Un pipeline qui lance des deploys |
-| **MCP et agents IA** | Un agent qui pilote l'équipe |
-| **Automatisation des Apps** | Un script qui crée, configure et met en ligne des Apps |
+| **MCP et agents IA** | Un agent qui gère vos Apps |
+| **Automatisation des Apps** | Un script qui crée des Apps |
 | **Configuration d'agent** | Un agent qui configure un nouveau Deplo |
-| **Accès root** | Tout ce que vous pouvez faire |
-
-<Image
-  src={`${basePath}/screenshots/api-tokens-and-oauth/02-new-token.png`}
-  alt="Les modèles proposés pour un nouveau jeton"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+| **Accès root** | Tout ce que vous pouvez faire dans l'équipe |
 
 </Step>
 <Step>
 
-### Régler l'expiration et la portée [#set-the-expiry-and-the-scope]
+### Nommez-le et limitez-le [#set-the-expiry-and-the-scope]
 
-- **Expire** : **Dans 30 jours**, **Dans 90 jours** (par défaut), **Dans un an** ou **Jamais**.
-- **Accès** : cochez des équipes, des Projects, des dossiers ou des Apps précises. Si vous ne cochez
-  rien, le jeton a accès à toutes vos équipes, y compris celles que vous rejoindrez plus tard.
+Saisissez un **Nom** et choisissez quand il **Expire**. Sous **Accès**, cochez les équipes, Projects ou Apps qu'il peut utiliser.
+Sans rien cocher, il peut utiliser tout ce que vous pouvez utiliser.
 
-</Step>
-<Step>
-
-### Vérifier les autorisations [#check-the-permissions]
-
-Le modèle les coche pour vous. Modifiez-les selon vos besoins ; les plus sensibles sont signalées.
+<Screenshot src="api-tokens/01-name-it-and-limit-it" alt="Un nouveau jeton d'API avec son nom, son expiration et son accès" />
 
 </Step>
 <Step>
 
-### Copier le jeton [#copy-it]
+### Vérifiez les autorisations [#check-the-permissions]
 
-Cliquez sur **Créer le jeton** et copiez-le. Il ne s'affiche **qu'une seule fois**.
+Le modèle les coche déjà. Changez celles dont vous avez besoin.
+
+</Step>
+<Step>
+
+### Copiez-le [#copy-it]
+
+Cliquez sur **Créer le jeton** et copiez-le tout de suite : il n'est affiché qu'une fois.
 
 </Step>
 </Steps>
 
-## Utiliser le jeton [#use-it]
-
-Envoyez-le comme bearer token, et indiquez l'équipe par son slug :
+## L'utiliser [#use-it]
 
 ```bash
 curl -s https://deplo.example.com/api/graphql \
@@ -88,53 +60,27 @@ curl -s https://deplo.example.com/api/graphql \
   -d '{"query":"{ apps { id name status } }"}'
 ```
 
-Dans la CI, le [deploy hook](/guides/configure/automatic-deployments) accepte aussi un jeton. Tout
-ce qu'un jeton peut appeler est décrit dans la [référence de l'API](/api-reference).
+`acme` est l'équipe dans l'adresse de votre panneau. Tout ce que vous pouvez appeler est dans la
+[référence de l'API](/api-reference). Pour lancer un deploy depuis la CI, utilisez le
+[deploy hook](/guides/configure/automatic-deployments).
 
-## Régénérer un jeton [#reroll-a-token]
+## Remplacer un jeton [#reroll-a-token]
 
-Quand un jeton a fuité, a été perdu ou a expiré :
+Ouvrez le jeton, cliquez sur **Régénérer le jeton**, choisissez quand il expire, puis cliquez sur **Régénérer** et copiez le
+nouveau.
 
-<Steps>
-<Step>
-
-### Ouvrir le jeton [#open-it]
-
-Dans **Paramètres -> Jetons d'API**, ouvrez le jeton, puis cliquez sur **Régénérer le jeton**.
-
-</Step>
-<Step>
-
-### Choisir la nouvelle expiration [#pick-the-new-expiry]
-
-Elle est calculée à partir de maintenant. Cliquez sur **Régénérer**.
-
-</Step>
-<Step>
-
-### Copier le nouveau secret [#copy-the-new-secret]
-
-Il ne s'affiche qu'une seule fois, sous **Jeton régénéré**. Le nom, les autorisations et la portée
-ne changent pas.
-
-</Step>
-</Steps>
-
-<Callout type="warn" title="L'ancien secret cesse de fonctionner immédiatement">
-Les deux secrets ne fonctionnent jamais en même temps : mettez tout de suite à jour chaque endroit
-qui utilise l'ancien.
+<Callout type="warn" title="L'ancien jeton cesse aussitôt de fonctionner">
+  Ce qui l'utilise échoue tant que vous n'y collez pas le nouveau.
 </Callout>
 
 ## Révoquer un jeton [#revoke-a-token]
 
-Ouvrez-le et cliquez sur **Révoquer le jeton**. Il cesse de fonctionner immédiatement, partout.
+Ouvrez-le et cliquez sur **Révoquer le jeton**.
 
-## Bon à savoir [#good-to-know]
+## Si ça ne marche pas [#if-it-does-not-work]
 
-- **Un jeton expiré reste dans la liste**, marqué **Expiré**. Régénérez-le pour le remettre en service.
-- **Un jeton est limité à un Project, à un dossier ou à une App ?** Il ne peut rien faire à
-  l'échelle de l'équipe, comme gérer les membres. Pour cela, donnez-lui accès à toute l'équipe.
-- **Chaque équipe décide si vos jetons y fonctionnent.** Ils n'y ont accès que tant que vous y avez
-  l'autorisation **Utiliser des jetons d'API**.
-
-Un problème ? Consultez [Connexion et accès](/troubleshooting/sign-in-and-access).
+| Vous voyez | Faites ceci |
+| --- | --- |
+| **Expiré** dans la liste | Ouvrez le jeton, changez **Expire** et enregistrez. Il fonctionne à nouveau, c'est le même jeton |
+| Vous avez perdu le jeton | Cliquez sur **Régénérer le jeton** |
+| Il est refusé dans une équipe | Demandez à un administrateur de cette équipe l'autorisation **Utiliser des jetons d'API**, et vérifiez l'**Accès** du jeton |

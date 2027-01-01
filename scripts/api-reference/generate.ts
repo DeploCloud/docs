@@ -13,6 +13,8 @@ import {
   isObjectType,
   isScalarType,
   isUnionType,
+  parse,
+  validate,
   type GraphQLArgument,
   type GraphQLEnumType,
   type GraphQLField,
@@ -22,7 +24,7 @@ import {
   type GraphQLObjectType,
   type GraphQLOutputType,
 } from "graphql";
-import { PAGES, UNLISTED, EXAMPLES, VALUES, INTS, type OpKind, type Page } from "./pages";
+import { PAGES, UNLISTED, EXAMPLES, VALUES, INTS, TOOL_SECTIONS, TOOL_TITLES, type OpKind, type Page } from "./pages";
 
 const HERE = import.meta.dir;
 const OUT = join(HERE, "../../content/docs/api-reference");
@@ -178,7 +180,7 @@ function scalarValue(typeName: string, argName: string, opName: string): string 
 function inputLiteral(t: GraphQLInputType, argName: string, opName: string, depth = 0): string {
   if (isNonNullType(t)) return inputLiteral(t.ofType, argName, opName, depth);
   if (isListType(t)) return `[${inputLiteral(t.ofType, argName, opName, depth)}]`;
-  if (isEnumType(t)) return VALUES[argName] ?? t.getValues()[0]!.name;
+  if (isEnumType(t)) return (t.getValue(VALUES[argName]?.replace(/"/g, "") ?? "") ?? t.getValues()[0]!).name;
   if (isScalarType(t)) return scalarValue(t.name, argName, opName);
   if (isInputObjectType(t)) {
     const own = EXAMPLES.inputs[t.name];
@@ -326,8 +328,11 @@ function renderOp(kind: OpKind, name: string): string {
     out.push(...argRows(field.args));
     out.push("");
   }
+  const code = example(kind, field);
+  const wrong = validate(schema, parse(code));
+  if (wrong.length) throw new Error(`The example of ${name} is not valid: ${wrong.map((e) => e.message).join(" ")}`);
   out.push("```graphql");
-  out.push(example(kind, field));
+  out.push(code);
   out.push("```");
   out.push("");
   return out.join("\n");
@@ -497,9 +502,15 @@ writeFileSync(join(OUT, "types/objects.mdx"), renderObjects());
 writeFileSync(join(OUT, "types/inputs.mdx"), renderInputs());
 writeFileSync(join(OUT, "types/enums.mdx"), renderEnums());
 
-// The subscription table in conventions.mdx, between its two generated markers.
-const SUBS = /(\{\/\* generated: subscriptions \*\/\}\n)(?:[\s\S]*?\n)?(\{\/\* end generated \*\/\})/;
-const conventions = join(OUT, "conventions.mdx");
+/** Rewrites what sits between two generated markers of a hand-written page. */
+function fillMarkers(file: string, name: string, body: string) {
+  const path = join(OUT, file);
+  const page = readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+  const markers = new RegExp(`(\\{/\\* generated: ${name} \\*/\\}\\n)(?:[\\s\\S]*?\\n)?(\\{/\\* end generated \\*/\\})`);
+  if (!markers.test(page)) throw new Error(`${file} lost its "${name}" markers`);
+  writeFileSync(path, page.replace(markers, (_, open, close) => `${open}${body}\n${close}`));
+}
+
 const subRows = Object.values(ROOTS.subscription?.getFields() ?? {}).map((f) => {
   const slug = seen.get(`subscription.${f.name}`)!;
   const page = PAGES.find((p) => p.slug === slug)!;
@@ -507,7 +518,26 @@ const subRows = Object.values(ROOTS.subscription?.getFields() ?? {}).map((f) => 
   const emits = (f.description ?? "").replace(/^Beta:\s*/, "").split(/(?<=\.)\s/)[0];
   return `| \`${f.name}${args}\` | ${cell(emits)} | [${page.title}](/api-reference/${slug}) |`;
 });
-const before = readFileSync(conventions, "utf8");
-if (!SUBS.test(before)) throw new Error("conventions.mdx lost its subscription markers");
-writeFileSync(conventions, before.replace(SUBS, `$1| Subscription | Emits | Page |\n| --- | --- | --- |\n${subRows.join("\n")}\n$2`));
-console.log(`${seen.size - UNLISTED.length} operations on ${PAGES.length} pages, ${UNLISTED.length} unlisted, plus 3 type pages`);
+fillMarkers("conventions.mdx", "subscriptions", ["| Subscription | Emits | Page |", "| --- | --- | --- |", ...subRows].join("\n"));
+
+type Tool = { name: string; title: string; group: string; requires: string | null; readOnly: boolean; destructive: boolean };
+const tools = JSON.parse(readFileSync(join(HERE, "mcp-tools.json"), "utf8")) as Tool[];
+const groups = Object.values(TOOL_SECTIONS).flat();
+for (const t of tools) if (!groups.includes(t.group)) throw new Error(`${t.name}: group "${t.group}" is in no TOOL_SECTIONS heading`);
+for (const name of Object.keys(TOOL_TITLES)) if (!tools.some((t) => t.name === name)) throw new Error(`TOOL_TITLES names ${name}, which is no tool`);
+
+const needs = (t: Tool) => (t.requires === null ? "any token" : t.requires === "instanceAdmin" ? "**instance admin**" : `\`${t.requires}\``);
+const toolSections = Object.entries(TOOL_SECTIONS).map(([heading, sectionGroups]) =>
+  [
+    `### ${heading}`,
+    "",
+    "| Tool | What it does | Needs | Kind |",
+    "| --- | --- | --- | --- |",
+    ...tools
+      .filter((t) => sectionGroups.includes(t.group))
+      .map((t) => `| \`${t.name}\` | ${cell(TOOL_TITLES[t.name] ?? t.title)} | ${needs(t)} | ${t.readOnly ? "read" : t.destructive ? "**destructive**" : "write"} |`),
+  ].join("\n"),
+);
+fillMarkers("mcp-tools.mdx", "tools", toolSections.join("\n\n"));
+
+console.log(`${seen.size - UNLISTED.length} operations on ${PAGES.length} pages, ${UNLISTED.length} unlisted, plus 3 type pages and ${tools.length} MCP tools`);

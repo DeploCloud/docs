@@ -1,124 +1,51 @@
 ---
 title: Inicio de sesión y acceso
-description: Soluciona problemas con el inicio de sesión, la verificación en dos pasos, las llaves de acceso, los permisos, los tokens de API y los agentes de IA.
+description: Vuelve a entrar cuando no puedes iniciar sesión, o cuando te falta algo.
 ---
-
-Busca el mensaje que ves. Los problemas de una cuenta los resuelve un administrador de la instancia
-en **Configuración -> Usuarios**. Si ningún administrador puede iniciar sesión, usa los comandos de
-[Recuperación](/operations/recovery).
 
 ## No puedes iniciar sesión [#you-cannot-sign-in]
 
-| Lo que ves | Qué hacer |
+| Qué ves | Qué hacer |
 | --- | --- |
-| `Correo o contraseña incorrectos` | El campo acepta tu correo o tu nombre de usuario. Comprueba que no copiaste un espacio junto con la contraseña |
+| `Correo o contraseña incorrectos` | Puedes escribir tu correo o tu nombre de usuario. Mira si copiaste un espacio con la contraseña |
+| Olvidaste la contraseña | Un administrador de la instancia pone una nueva en **Configuración -> Usuarios -> Gestionar usuario** |
+| `Invalid code` | Pon la hora automática en el teléfono y usa el siguiente código |
+| Perdiste el teléfono con los códigos | Usa un código de recuperación. ¿No te queda ninguno? Un administrador de la instancia hace clic en **Restablecer 2FA** en **Configuración -> Usuarios -> Gestionar usuario** |
+| `Demasiados intentos. Vuelve a intentarlo en 42 s.` | Espera a que termine la cuenta atrás y prueba una vez |
 | `Esta cuenta está suspendida` | Un administrador de la instancia hace clic en **Reactivar cuenta** en **Configuración -> Usuarios** |
-| `Demasiados intentos. Vuelve a intentarlo en 42 s.` | Espera a que termine la cuenta atrás. Cada contraseña incorrecta más en la misma cuenta la alarga, hasta una hora |
-| Olvidaste la contraseña | Un administrador de la instancia puede restablecerla con **Gestionar usuario**. Si eres el único administrador, consulta [Restablece una contraseña](/operations/recovery#reset-a-password) |
-| `Ese código no es válido` | Pon el reloj del teléfono en automático y usa el siguiente código |
-| Perdiste la app de autenticación y los códigos de recuperación | Un administrador de la instancia puede restablecer tu verificación en dos pasos con **Gestionar usuario** |
-| La página no se abre | Prueba la dirección de respaldo, como `https://deplo-cb00710a.deplo.site`. Consulta [Dominios y TLS](/troubleshooting/domains-and-tls) |
+| La página no se abre | Prueba la otra dirección del panel, como `https://deplo-cb00710a.deplo.site`. Para arreglarla, consulta [Recuperación](/operations/recovery) |
 
-## Eres el propietario y no puedes entrar [#you-are-the-owner-and-locked-out]
+## Eres el único administrador [#you-are-the-owner-and-locked-out]
 
-Ningún otro administrador puede restablecer la cuenta del propietario de la instancia. Recupérala
-desde la máquina donde se ejecuta Deplo: consulta [Recupera la propiedad o el
-acceso](/operations/recovery#restore-ownership-or-access).
+Ejecuta estos comandos como root en la máquina donde se ejecuta Deplo. En lugar de `ada`, escribe tu nombre de usuario.
 
-## Verificación en dos pasos obligatoria [#two-factor-authentication-required]
+- **Olvidaste la contraseña:**
 
-El equipo, o tu rol en él, exige un segundo factor y tu cuenta no tiene ninguno. El equipo queda
-bloqueado, tanto en el panel como para tus tokens de API. Elige una opción:
+  ```bash
+  deplo recover password ada
+  ```
 
-- **Activa la verificación en dos pasos**, en la pantalla de bloqueo.
-- **Añade una llave de acceso**: también cuenta. ¿Ya tienes una? Cierra sesión y vuelve a iniciarla
-  con ella.
-- **Cambia a un equipo** que no la exija.
+- **Perdiste los códigos, y otra persona tiene una cuenta:** hazla propietaria de la instancia. Después hará clic en **Restablecer 2FA** en tu cuenta, en **Configuración -> Usuarios -> Gestionar usuario**.
 
-Por el mismo motivo, no puedes usar **Desactivar** en la verificación en dos pasos. Añade antes una
-llave de acceso, o déjala activada.
+  ```bash
+  deplo recover owner marco
+  ```
 
-## Las llaves de acceso dejaron de funcionar [#passkeys-stopped-working]
+Más comandos: [Recuperación](/operations/recovery).
 
-El panel cambió de dirección, y **Configuración -> Seguridad** marca la llave de acceso como **No
-se puede usar aquí**. Inicia sesión con tu contraseña, quítala y añade una nueva.
+## Tu equipo exige la verificación en dos pasos [#your-team-asks-for-two-factor]
 
-## Se rechaza una contraseña [#a-password-is-refused]
+El equipo queda bloqueado hasta que la tengas. Haz una de estas cosas:
 
-`Esta contraseña ha aparecido en una filtración de datos. Elige otra.` Usa una distinta. Las reglas
-están en [Tu cuenta](/guides/team/account-security#change-your-password).
+- Haz clic en **Activar la verificación en dos pasos** y sigue los pasos.
+- ¿Tienes una llave de acceso? Cierra sesión y entra con ella.
+- Cambia a un equipo que no la exija.
 
-## Falta un botón o está desactivado [#a-button-is-missing-or-greyed-out]
+## Te falta algo [#something-is-missing-for-you]
 
-| Lo que ves | Por qué |
+| Qué ves | Qué hacer |
 | --- | --- |
-| Falta un botón o una pestaña | Tu rol no incluye ese permiso. Un administrador del equipo puede añadirlo |
-| **Sin acceso a los logs** | A tu rol le falta el permiso **Ver logs** |
-| **Fuera de tu acceso** | Tu rol solo da acceso a una parte del equipo. Esa página requiere acceso a todo |
-| No aparecen **Servidores**, **Usuarios** ni **Plataforma** en Configuración | Son solo para administradores de la instancia |
-| No aparecen **Consola**, **Cron jobs** ni las vistas previas | La función está desactivada en la configuración de la App |
-| No se puede marcar un permiso en un rol | El rol está limitado a una parte del equipo, y ese permiso solo funciona en todo el equipo |
-
-Tres permisos pertenecen a la cuenta, no al equipo: **Publicar puertos**, **Vincular carpetas del
-servidor** y **Configurar Traefik**. Un administrador de la instancia los da en **Configuración ->
-Usuarios -> Gestionar usuario -> Permisos**.
-
-## Alguien ve más, o menos, que su rol [#somebody-sees-more-or-less-than-their-role]
-
-- **Si compartes una carpeta con alguien**, ese acceso reemplaza a su rol dentro de la carpeta. Su
-  página de miembro muestra **Más que el rol** o **Menos que el rol**.
-- **Una App desapareció de su Resumen:** alguien la movió a una carpeta, y las carpetas son
-  privadas. Comparte la carpeta.
-- **No ve absolutamente nada:** el equipo exige la verificación en dos pasos y no la tiene, o su
-  rol no da acceso a casi nada.
-
-¿Alguien dejó la empresa? Consulta [Quita a un miembro](/guides/team/members#remove-a-member).
-
-## No se puede guardar un rol ni añadir a un miembro [#saving-a-role-or-adding-a-member-fails]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| `Solo puedes dar a un rol los permisos que tengas tú también` | Desmarca lo que no tienes, o pídeselo a alguien que lo tenga |
-| **Añadir miembro** no encuentra a nadie | Esa persona aún no tiene cuenta. Un administrador de la instancia puede usar **Crear un usuario nuevo** |
-| Un enlace de registro ya se usó o caducó | Cada enlace funciona una sola vez, durante 24 horas. Crea uno nuevo |
-
-## Se rechaza un deploy: quien lo guardó ya no tiene permiso [#a-deploy-is-refused-whoever-saved-it-no-longer-has-permission]
-
-`El compose de shop accede al servidor, y quien lo guardó ya no tiene permiso para ello.` Un
-administrador de la instancia tiene que volver a dar **Vincular carpetas del servidor**, o alguien
-que tenga ese permiso tiene que guardar de nuevo el archivo compose. Con las etiquetas de Traefik
-personalizadas pasa lo mismo, con el permiso **Configurar Traefik**.
-
-## No se puede conectar un servicio de Git [#connecting-a-git-host-is-refused]
-
-`La dirección no puede ser una dirección privada o interna`: solo un administrador de la instancia puede marcar **Este
-servidor de Git está en mi propia red**.
-
-## Un token de API devuelve 401 o 403 [#an-api-token-returns-401-or-403]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| `401` | Falta el token, se revocó o caducó. Si caducó, regenéralo en **Configuración -> Tokens de API**, o crea uno nuevo |
-| `403` | Al token le falta ese permiso, o tú ya no lo tienes. Edita el token o pregunta a un administrador del equipo |
-| `403` en todas las llamadas de un equipo | En ese equipo te falta **Usar tokens de API**, o el equipo exige la verificación en dos pasos y no la tienes |
-| `403` en una acción de todo el equipo | El token está limitado a un Project, una carpeta o una App. Amplíalo a todo el equipo |
-| Se ejecuta en el equipo equivocado | Indica el equipo: `X-Deplo-Team: acme` |
-| Se rechaza una acción sobre contraseñas, la verificación en dos pasos, las llaves de acceso o la propiedad del equipo | Hazlo en el panel, con la sesión iniciada |
-| Se rechaza **Regenerar token** en un token de **Administrador de la instancia** | Solo puede regenerarlo quien sea administrador de la instancia en ese momento |
-| Un token de Claude o ChatGPT no tiene **Regenerar token** | Desconecta el cliente y vuelve a conectarlo |
-
-## Se rechaza un agente de IA [#an-ai-agent-is-refused]
-
-| Lo que ves | Qué hacer |
-| --- | --- |
-| `The team "Acme" has turned off MCP access` | Activa **Permitir agentes de IA** en **Configuración -> General** del equipo |
-| `You may not connect AI agents to the team "Acme"` | Un administrador del equipo tiene que añadir **Conectar agentes de IA** a tu rol |
-| `That API token is not valid` | Caducó o se revocó. Vuelve a conectar el agente en **Configuración -> Agentes de IA** |
-| Se rechazan todas las llamadas | A su token le falta el permiso, o el equipo exige la verificación en dos pasos y no la tienes |
-| El agente no puede conectarse a `https://deplo.example.com/api/mcp` | El panel tiene que ser accesible desde donde se ejecuta el agente. Claude y ChatGPT en la web necesitan además HTTPS |
-| El paso de conexión espera y luego muestra **Volver a comprobar** | Inicia el agente o pídele que muestre sus herramientas, y luego haz clic en **Volver a comprobar** |
-
-## No se pueden leer los secretos después de restaurar Deplo [#secrets-are-unreadable-after-restoring-deplo]
-
-La base de datos se restauró con otro `DEPLO_SECRET`. Vuelve a poner el secreto anterior y luego
-restaura otra vez: consulta [Recuperación](/operations/recovery#your-deplo-machine-is-gone).
+| Falta un botón o una página | Tu rol no tiene ese permiso. Pídeselo a un administrador del equipo: [Permisos](/reference/capabilities) |
+| **Fuera de tu acceso** | Tu rol abarca solo una parte del equipo. Pide el equipo entero |
+| Desapareció una App | Se movió a una carpeta que no está compartida contigo. Pide que usen [Compartir carpeta](/guides/team/roles#share-a-folder) |
+| No hay **Servidores**, **Usuarios** ni **Plataforma** en **Configuración** | Son solo para administradores de la instancia |

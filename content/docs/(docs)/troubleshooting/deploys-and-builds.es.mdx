@@ -1,188 +1,50 @@
 ---
 title: Deploys y builds
-description: Soluciona un build o un deploy fallido, una App que no responde, un push que no inicia un deploy y un disco lleno.
+description: Encuentra el error del log del build o de la página de la App, y cómo resolverlo.
 ---
 
-Busca lo que ves y aplica la solución que aparece al lado.
+Busca en esta página el mensaje del log del build. Los campos están en **Configuración -> Deploys** de la App.
+Después de un cambio, haz clic en **Guardar** y luego en **Volver a hacer deploy**.
 
 ## El build falla [#the-build-fails]
 
-Las últimas líneas del log del build suelen indicar la solución. Los campos están en **Configuración ->
-Deploys**: consulta [Configuración del build](/guides/configure/build-settings).
-
-| En el log del build | Solución |
+| Ves | Haz esto |
 | --- | --- |
-| `No start command detected` | Define el **Comando de inicio** |
-| `Railpack does not recognise this folder` | Define el **Directorio raíz** o añade un `Dockerfile` |
-| `Node.js 25 is not available` | Define una **Versión de Node.js** que ya esté publicada, o la variable que indica el mensaje |
-| `The code needs Node 22 and the build used Node 20` | Elige una **Versión de Node.js** dentro de ese rango |
-| `The repository's lockfile does not match its package.json` | Haz commit de un lockfile actualizado o define el **Comando de instalación** |
-| `command not found` o `Cannot find module` | Define el **Comando de build**, el **Directorio raíz** o el **Framework** |
-| `The build needed more than 2.9 GB of memory` | Compila en un [servidor de build](/operations/servers/build-servers) más potente |
-| `GitHub refused a download with its rate limit` | Conecta la [GitHub App](/guides/deploy/from-git), o vuelve a intentarlo en una hora |
-| `pull access denied` o `unauthorized` | Añade el [registro](/guides/deploy/docker-image#private-images). GHCR necesita un token classic |
+| `No start command detected` | Rellena **Comando de inicio**, como `npm start` |
+| `Railpack does not recognise this folder` | Pon en **Directorio raíz** la carpeta de tu código, como `apps/web` |
+| `The code needs Node 22 and the build used Node 20` o `Node.js 25 is not available` | Rellena **Versión de Node.js** |
+| `The repository's lockfile does not match its package.json` | Ejecuta el comando de instalación en tu ordenador, haz commit del lockfile y push |
+| `The build needed more than 2.9 GB of memory` | Haz el build en un [servidor de build](/operations/servers/build-servers) más grande |
 
-**¿Todos los builds son lentos?** Vuelve a activar **Caché del build**, en **Configuración -> Avanzado**.
+## El deploy falla [#the-deploy-fails]
 
-## El build se completa, pero el deploy falla [#the-build-passes-but-the-deploy-fails]
-
-| En el log del build | Solución |
+| Ves | Haz esto |
 | --- | --- |
-| `keeps restarting` o `stopped right after it started` | La App falla al arrancar, normalmente porque falta una variable o porque no puede conectarse a la base de datos |
-| `The start command runs a program that is not in the image` | Corrige el **Comando de inicio** |
-| `listens only on 127.0.0.1` | Haz que la App escuche en `0.0.0.0` |
-| `never listened on port 3000` | Comprueba que la App inicie un servidor web |
-| `was stopped: out of memory` | Aumenta su [Límite de memoria](/guides/configure/resources-and-replicas) |
-| `health check fails` | Revisa la ruta y el puerto de la [comprobación de estado](/guides/configure/health-checks) |
+| `keeps restarting` o `stopped right after it started` | La App se cae: las líneas de abajo dicen por qué. A menudo falta una [variable](/guides/configure/environment-variables) |
+| `listens only on 127.0.0.1` | Haz que tu App escuche en `0.0.0.0` |
+| `never listened on port 3000` | Comprueba que **Comando de inicio** arranca tu servidor web |
+| `docker pull failed`, `pull access denied` o `unauthorized` | Revisa el nombre de la imagen o añade su [registro](/guides/deploy/docker-image#private-images) |
 
-## La pestaña Logs muestra un aviso [#the-logs-tab-shows-a-notice]
+## La App no se conecta a su base de datos [#cannot-resolve-host]
 
-| Aviso | Solución |
-| --- | --- |
-| `Esta App falla una y otra vez` | El error está en la salida, más abajo |
-| `Esta App está en ejecución pero no pasa su comprobación de estado` | Revisa la ruta y el puerto, y comprueba que `curl` o `wget` esté en la imagen |
-| `Esta App no está en ejecución` | Lee las últimas líneas y luego pulsa **Iniciar** |
-| `Falta web en el servidor`, o **Todavía no hay logs** | **Volver a hacer deploy** |
-| `Deplo detuvo esta App tras 10 reinicios` | Corrige el error y luego pulsa **Iniciar**. Consulta [Reinicios automáticos](/guides/configure/health-checks#automatic-restarts) |
-| **No responde · reinicios en pausa** | Lee sus logs. Los reinicios se reanudan después de tu próximo deploy |
-
-- **La App se reinicia sin ningún error:** supera su **Límite de memoria**. Auméntalo.
-- **La pestaña está vacía y la App funciona:** la App escribe los logs en un archivo. Haz que los
-  escriba en stdout.
-
-## La página de la App dice que no se pudo comprobar [#the-app-page-says-it-could-not-check]
-
-**No se pudo comprobar ahora, reintentando** significa que, por un momento, Deplo no pudo conectar
-con el servidor de la App. La página se recupera sola.
-
-- **Si dura más de unos minutos:** consulta [Un servidor está sin
-  conexión](/troubleshooting/servers-and-agents#a-server-is-offline).
-
-## La App no responde [#the-app-does-not-answer]
-
-1. **¿Funciona la dirección gratuita `deplo.site`?** Entonces consulta [Dominios y
-   TLS](/troubleshooting/domains-and-tls).
-2. **¿Una imagen de Docker responde 502?** Corrige el **Puerto de la App** del dominio en **Dominios**.
-3. **¿Una App Compose no responde?** Comprueba el **Servicio** del dominio y que tenga
-   `expose: ["3000"]`. Un servicio con `network_mode:` no puede tener un dominio.
-
-## No se puede resolver el host [#cannot-resolve-host]
-
-```text
-could not translate host name "orders-db" to address: Name or service not known
-```
-
-O el log del deploy dice `DATABASE_URL points at orders-db, which lives in Shop / Production and is
-not reachable from here`.
-
-Las Apps solo se conectan entre sí por nombre si están **en el mismo Environment y en el mismo
-servidor**. Mueve una de las dos o usa un [puerto publicado](/guides/networking/published-ports).
-Consulta [Qué Apps pueden conectarse entre
-sí](/concepts/apps-projects-and-environments#which-apps-can-reach-each-other).
-
-## Un push no inicia un deploy [#a-push-does-not-start-a-deploy]
-
-- Comprueba que **Deploy en cada push** esté activado, en la tarjeta **Versiones** de **Configuración ->
-  Deploys**.
-- Comprueba que el push sea en la rama que indica la tarjeta **Origen**, y que **Rutas vigiladas**
-  incluya algún archivo modificado.
-- `Deplo no pudo añadir el webhook de push` en la tarjeta **Origen**: indica el acceso que le falta
-  al token y la URL del webhook que tienes que añadir a mano.
-- **Si la App usa solo una URL de Git**, no hay webhook: usa el deploy hook. Si lo abres en el
-  navegador, responde `405`: hay que enviar un `POST`. Consulta [Deploys
-  automáticos](/guides/configure/automatic-deployments#deploy-from-ci-with-a-deploy-hook).
-
-## Falta un repositorio o no se clona [#a-repository-is-missing-or-does-not-clone]
-
-| Lo que ves | Solución |
-| --- | --- |
-| `Esta App no tiene acceso a ningún repositorio.` | Usa **Configurar acceso a repositorios en GitHub** y añádelo |
-| `Este repositorio no se puede clonar` | Ya no está entre los repositorios de la GitHub App: elige **Gestionar** en su menú de **Configuración -> Git** y vuelve a añadirlo |
-| `A Deplo le faltan permisos en GitHub` | Haz clic en **Actualizar en GitHub** y luego acepta el cambio en cada instalación |
-| `Authentication failed` al clonar | El token caducó. Usa **Editar** en la conexión, en **Configuración -> Git**, y pon uno nuevo |
-| `Permission denied (publickey)` al clonar | Usa la URL `https://` del repositorio. Si es privado, necesita una [conexión](/guides/deploy/from-git) |
-| `A este token le faltan permisos` | Reemplázalo por uno que tenga los [scopes que necesita](/guides/deploy/from-git#what-the-token-needs) |
-| `commit 4abcdef is no longer in the repository` | Lo eliminó un force push. Haz deploy de otro commit |
-
-## Un deploy espera en la cola [#a-deploy-waits-in-the-queue]
-
-- **Hay otro deploy en curso en ese servidor.** Espera, o aumenta sus **Deploys a la vez** en la
-  [configuración del servidor](/operations/servers/settings). La cola de un servidor de build
-  también se comparte así.
-- **El servidor está sin conexión.** Consulta [Servidores y agentes](/troubleshooting/servers-and-agents).
-
-## No space left on device [#no-space-left-on-device]
-
-En **Configuración -> Servidores**, abre el servidor y elige **Liberar espacio en disco** en su
-menú. Consulta [Limpieza de Docker](/operations/servers/cleanup).
+El log de tu App dice `getaddrinfo ENOTFOUND orders-db` o `could not translate host name "orders-db"`,
+o el log del build dice `DATABASE_URL points at orders-db`. Pon la App y la base de datos en el mismo
+Environment, en el mismo servidor. Consulta [Mover una App](/guides/configure/move).
 
 ## Guardaste, pero no cambió nada [#saved-but-nothing-changed]
 
-Las variables, la configuración del build, los recursos y el almacenamiento se aplican en el
-siguiente deploy: haz clic en **Volver a hacer deploy**. ¿Sigue sin cambiar nada? Usa **Reconstruir
-desde cero**, en **Configuración -> Avanzado**.
+Haz clic en **Volver a hacer deploy**: un cambio se publica con el siguiente deploy.
 
-## Falta una variable o tiene un valor incorrecto [#a-variable-is-missing-or-has-the-wrong-value]
+## La página de la App dice que no pudo comprobar [#the-app-page-says-it-could-not-check]
 
-- **Tiene el valor anterior, o ninguno:** vuelve a hacer deploy. Si es una variable compartida,
-  además hay que añadirla: en **Variables**, abre la flecha junto a **Añadir** y elige **Compartida**.
-- **No es el valor que muestra Deplo:** una sustitución de vista previa, una variable compartida o
-  el archivo compose usan el mismo nombre. Consulta [Qué valor tiene
-  prioridad](/guides/configure/environment-variables#which-value-wins).
-- **Está vacía en el navegador:** allí solo llegan las variables con prefijo, como `NEXT_PUBLIC_` o
-  `VITE_`. Un `Dockerfile` también necesita una línea `ARG`.
+`No se pudo comprobar ahora, reintentando` desaparece solo. Si dura más de unos minutos, consulta
+[Un servidor está sin conexión](/troubleshooting/servers-and-agents#a-server-is-offline).
 
-## Rollback está desactivado o no aparece [#rollback-is-greyed-out-or-missing]
+## Otra cosa [#something-else]
 
-- **Está desactivado:** te falta el permiso **Hacer rollback de Apps**, o no queda ningún build
-  anterior.
-- **No aparece:** el deploy falló, es una vista previa o es el que está activo. Las Apps de imagen
-  de Docker y las Apps Compose no lo tienen.
-- `La imagen de este deploy ya no se guarda en el servidor`: aumenta [Rollbacks
-  guardados](/guides/configure/rollbacks#rollbacks-kept).
-
-**¿El error sigue después del rollback?** Está en una variable o en los datos: el rollback solo
-cambia el código.
-
-## Réplicas y límites de recursos [#replicas-and-resource-limits]
-
-- `Una App que guarda datos en su propio disco ejecuta una sola copia`: tiene un Volume, un Bind o un puerto
-  publicado. Mueve los datos a una [base de datos](/guides/data/databases).
-- `This server's Docker is older than version 25`: actualiza Docker en ese servidor.
-- **El deploy falla por la opción de almacenamiento:** deja vacía la **Cuota de disco** en **Configuración ->
-  Recursos**.
-
-## Compose y la App Store [#compose-and-the-app-store]
-
-| Lo que ves | Solución |
+| El problema | Dónde mirar |
 | --- | --- |
-| **Nombres ya en uso** | **Cambiar nombres y hacer deploy** |
-| `En esa red, Shop ya responde a web` | Cambia el nombre del servicio o su `hostname:` |
-| `traefik es un nombre que usa la propia infraestructura de Deplo` | Cambia el nombre del servicio o su `hostname:` |
-| Un deploy rechazado con `ya no tiene permiso` | Alguien con el permiso **Configurar Traefik** o **Vincular carpetas del servidor** tiene que volver a guardar el archivo |
-| `pull access denied` con una imagen que no está en ningún registro | Añade `--pull missing` a **Opciones extra de compose**, en **Configuración -> Avanzado** |
-| Un contenedor de una App de la App Store se reinicia sin parar | Una variable obligatoria está vacía. Lee los logs de ese contenedor |
-| **La actualización a la versión 1.4.2 no funcionó**, en una App de la App Store | La actualización falló: la App tiene su versión y sus datos de antes. **Actualizar ahora** lo reintenta |
-| **La versión 1.4.1 aún no ha vuelto** | Sus datos todavía no se recuperaron, así que la App está bloqueada. La copia está a salvo: haz clic en **Volver atrás** en **Configuración -> Actualizaciones** |
-
-## Vistas previas de pull requests [#pull-request-previews]
-
-- **No aparece la pestaña Pull requests:** activa **Deploy de pull requests**. El deploy de la App
-  tiene que venir de GitHub.
-- **Nunca se hace el deploy de la vista previa de un fork:** haz clic en **Revisar y hacer deploy**
-  en **Requiere aprobación**, o revisa **Pull requests de forks**.
-- **Aparece en gris y como Detenida:** se superó el límite de **Vistas previas activas**. Solo **Volver
-  a hacer deploy de la vista previa** la recupera.
-- **Desapareció:** cambió su rama de destino o su etiqueta, o estuvo inactiva más tiempo del que
-  indica **Eliminar después de**.
-- **Escribe en la base de datos de producción:** crea una sustitución de vista previa para
-  `DATABASE_URL`.
-
-Consulta [Vistas previas de pull requests](/guides/networking/pull-request-previews).
-
-## Se rechaza un puerto publicado [#a-published-port-is-refused]
-
-- `port is already allocated`: lo ocupa un `ports:` de un stack de compose, o un programa que no
-  inició Deplo.
-- **La sección es de solo lectura:** pide a un administrador de la instancia que te dé **Publicar
-  puertos** en **Configuración -> Usuarios**.
+| Un push no hace deploy | [Deploys automáticos](/guides/configure/automatic-deployments#if-it-does-not-work) |
+| El repositorio no se clona | [Deploy desde Git](/guides/deploy/from-git#if-it-does-not-work) |
+| El dominio no se abre | [Añadir un dominio](/guides/networking/domains-and-https#dns-is-pending-or-misconfigured) |
+| Un rollback no funciona | [Rollbacks](/guides/configure/rollbacks#if-it-does-not-work) |

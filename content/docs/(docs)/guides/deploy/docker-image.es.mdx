@@ -1,121 +1,63 @@
 ---
-title: Haz deploy de una imagen de Docker
-description: Ejecuta una imagen ya compilada, desde Docker Hub, GitHub Container Registry o cualquier registro.
+title: Deploy de una imagen de Docker
+description: Ejecuta una imagen de Docker Hub, GitHub, GitLab o de un registro privado.
 ---
-
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Ejecuta una imagen ya compilada, como `nginx:1.27-alpine` o `ghcr.io/acme/api:v2.3.1`. No se
-compila nada, así que no hay rollback: el tag es tu versión.
 
 ## Haz deploy de una imagen [#deploy-an-image]
 
 <Steps>
 <Step>
 
-### Escribe la imagen [#type-the-image]
-
-Haz clic en **Añadir nuevo -> App -> Imagen de Docker** y escribe la referencia. Los nombres de Docker Hub se
-autocompletan, y al escribir `:` aparecen los tags.
-
-<Image
-  src={`${basePath}/screenshots/docker-image/01-wizard-image.png`}
-  alt="El paso del origen Imagen de Docker en el asistente"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+En el **Resumen**, haz clic en **Añadir nuevo -> App** y luego en **Imagen de Docker**.
 
 </Step>
 <Step>
 
-### Revisa el puerto [#check-the-port]
-
-Deplo lo lee de la imagen: con `nginx` es `80`. Si la imagen es privada, no declara ningún puerto o declara
-varios, usa `3000`. Corrígelo en **Avanzado -> Puerto interno**.
+Escribe la imagen, como `nginx:1.29`. Escribe `:` después del nombre para ver sus versiones.
 
 </Step>
 <Step>
 
-### Haz deploy [#deploy]
-
-Haz clic en **Hacer deploy**.
+Revisa el **Nombre de la App** y haz clic en **Hacer deploy**.
 
 </Step>
 </Steps>
 
-**¿El puerto era otro?** En la pestaña **Dominios** de la App, cambia el
-**Puerto de la App** de ese hostname. Se aplica sin volver a hacer deploy.
+<Screenshot src="docker-image/01-type-the-image" alt="El campo Imagen de Docker con nginx: escrito y debajo la lista de versiones" />
 
-## Configúrala [#configure-it]
-
-La mayoría de las imágenes se configuran con variables de entorno, en la pestaña **Variables** de la App. Para
-los datos, añade un Volume en **Configuración -> Almacenamiento** con la ruta completa, como `/var/lib/app`. Consulta
-[Almacenamiento persistente](/guides/configure/storage).
+**¿Hay una versión nueva?** En **Configuración -> Deploys**, cambia el número después de `:`, haz clic en
+**Guardar** y luego en **Volver a hacer deploy**.
 
 ## Imágenes privadas [#private-images]
 
-Añade el registro una vez en **Configuración -> Registros -> Añadir registro**. Necesitas el permiso **Gestionar
-registros de imágenes**. Lo usan todas las Apps del equipo, también para las imágenes de los servicios de Compose y
-las imágenes base de los `Dockerfile`.
+Añade el registro una sola vez: lo usan todas las Apps del equipo.
 
-Primero crea un token de solo lectura en el proveedor. Después completa **Host del registro**, **Nombre de usuario** y
-**Token**:
+<Steps>
+<Step>
 
-<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Otro']}>
-<Tab value="GHCR">
+En la web del registro, crea un token de solo lectura:
 
-- **Host del registro**: `ghcr.io`
-- **Nombre de usuario**: tu nombre de usuario de GitHub
-- **Token**: un personal access token (classic) con `read:packages`
+| Registro | Qué crear |
+| --- | --- |
+| GitHub | Un personal access token **classic** con `read:packages` |
+| Docker Hub | Un personal access token con **Read** |
+| GitLab | Un deploy token con `read_registry` |
 
-<Callout type="warn" title="Token classic, no fine-grained">
-Un token fine-grained no tiene permiso sobre los paquetes: la descarga falla con `unauthorized`.
-</Callout>
+</Step>
+<Step>
 
-</Tab>
-<Tab value="Docker Hub">
+En **Configuración -> Registros**, haz clic en **Añadir registro**. Elige el **Tipo** y rellena **Nombre**,
+**Nombre de usuario** y **Token**.
 
-- **Host del registro**: `docker.io`
-- **Nombre de usuario**: tu nombre de usuario de Docker Hub
-- **Token**: un personal access token con **Read**, no tu contraseña
+</Step>
+</Steps>
 
-</Tab>
-<Tab value="GitLab">
+<Screenshot src="docker-image/02-add-a-registry" alt="La ventana Añadir registro con nombre, tipo, usuario y token" />
 
-- **Host del registro**: `registry.gitlab.com`, o el de tu propia instancia
-- **Nombre de usuario** y **Token**: un deploy token con `read_registry`
+## Si no funciona [#if-it-does-not-work]
 
-</Tab>
-<Tab value="Otro">
-
-Harbor, un registro en la nube o el tuyo: escribe su host y una cuenta de solo lectura creada en él, como una
-robot account.
-
-</Tab>
-</Tabs>
-
-<Image
-  src={`${basePath}/screenshots/docker-image/02-registries.png`}
-  alt="Configuración -> Registros, donde están las credenciales de una imagen privada"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-## Actualiza la imagen [#update-the-image]
-
-En **Configuración -> Deploys**, tarjeta **Origen**, cambia el tag y haz clic en **Guardar** y luego en **Volver
-a hacer deploy**.
-
-## A tener en cuenta [#good-to-know]
-
-- **Usa un tag fijo**, no `latest`: `latest` solo se vuelve a descargar cuando vuelves a hacer deploy.
-  [Actualizaciones de seguridad](/guides/observability/security-updates) ofrece **Actualizar** cuando una imagen más
-  reciente corrige una vulnerabilidad.
-- **Para una base de datos**, usa [Bases de datos](/guides/data/databases).
-- **¿Varios contenedores?** Usa [Compose](/guides/deploy/compose) o la
-  [App Store](/guides/deploy/app-store).
-
-¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).
+| Ves | Haz esto |
+| --- | --- |
+| `docker pull failed` | La imagen es privada o está mal escrita: revisa el nombre o añade su registro |
+| `rechazó este nombre de usuario y este token` | Crea un token nuevo. Para GitHub tiene que ser **classic** |
+| El sitio responde `502` | En **Dominios**, pon en **Puerto de la App** el puerto que usa la imagen |

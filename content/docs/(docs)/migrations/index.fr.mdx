@@ -1,168 +1,126 @@
 ---
 title: Migrations
-description: Passez à Deplo depuis Dokploy, Coolify ou un autre Deplo, données comprises.
+description: Transférez vos Apps et bases de données depuis Dokploy, Coolify ou un autre Deplo, avec leurs données.
 ---
 
 <Callout type="info" title="Beta">
-  Cette fonctionnalité est en bêta et susceptible de changer. Elle n'est pas
-  recommandée en production. Essayez-la et donnez votre avis sur [notre
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Cette fonctionnalité est en bêta : elle peut changer et n'est pas recommandée en production.
 </Callout>
 
-**Move to Deplo** est un assistant qui lit votre ancien panneau via son API et le recrée dans Deplo : Projects, Apps, bases
-de données, domaines, variables, volumes, tâches cron et sauvegardes, données comprises.
+Ouvrez **Paramètres -> Plateforme -> Migrations**. Seul un administrateur de l'instance la voit. Vous venez d'un autre Deplo ?
+Suivez [D'un Deplo à un autre](/migrations/move-from-another-deplo).
 
-## Choisir une source [#pick-a-source]
-
-| Panneau d'origine | Ce que demande l'assistant |
-| --- | --- |
-| [Dokploy](/migrations/move-from-dokploy) | Une clé d'API par organisation |
-| [Coolify](/migrations/move-from-coolify) | Un jeton par équipe |
-| [Un autre Deplo](/migrations/move-from-another-deplo) | Un code de transfert, ou un jeton par équipe |
-
-## Choisir une méthode [#pick-a-route]
-
-| | Depuis un autre serveur | Prendre le contrôle de ce serveur |
-| --- | --- | --- |
-| Deplo tourne sur | Une machine à vous | La machine où tourne l'ancien panneau |
-| Vous le lancez depuis | **Paramètres -> Plateforme -> Migrations** | L'installateur |
-| Les Apps arrivent sur | Un serveur que vous choisissez, App par App | Cette machine |
-| Ensuite, l'ancien panneau | Reste en place et reste à vous | Est supprimé |
-
-Depuis un autre Deplo, c'est toujours la première méthode.
+<Callout type="warn" title="Vos Apps passent hors ligne">
+  Une App ou une base de données avec des données s'arrête sur l'ancien panneau quand sa copie commence, et n'y redémarre pas.
+  Dans Deplo, les bases de données démarrent automatiquement et les Apps attendent que vous cliquiez sur **Lancer le deploy**.
+</Callout>
 
 ## Avant de commencer [#before-you-start]
 
-- **Faites un snapshot de chaque machine source.** Après une prise de contrôle, c'est le seul moyen de
-  revenir en arrière.
-- **Prévoyez un accès root sur chaque machine source**, pour lancer une commande. Il n'est pas nécessaire
-  d'y ouvrir un port.
-- **Prévoyez assez d'espace disque là où arrivent les Apps**, pour toutes leurs données.
+- Un snapshot de l'ancien serveur.
+- L'accès root à chaque machine de l'ancien panneau.
+- De l'espace libre sur le nouveau serveur : les données sont copiées, l'ancienne copie reste.
+- La clé : une par [organisation Dokploy](/migrations/move-from-dokploy) ou [équipe Coolify](/migrations/move-from-coolify).
 
-## Lancer l'assistant [#run-the-wizard]
+## Passer à ce Deplo [#run-the-wizard]
 
 <Steps>
 <Step>
 
-### Connexion [#connect]
+### Connectez l'ancien panneau [#connect]
 
-**Paramètres -> Plateforme -> Migrations -> Autres panneaux**. Saisissez l'**Adresse du panneau** que vous
-quittez, comme `http://203.0.113.10:3000`, et collez une clé par équipe. Chaque ancienne équipe arrive ici
-dans l'équipe du même nom, ou dans une nouvelle équipe.
+Cliquez sur **Autres panneaux**. Saisissez l'**Adresse du panneau**, comme `http://203.0.113.10:3000`, et la clé. Plusieurs
+clés ? Cliquez sur **Ajouter** après chacune. Cliquez ensuite sur le bouton du bas.
 
-</Step>
-<Step>
-
-### Installation [#install]
-
-Lancez en root, sur chaque machine source, la commande affichée pour elle. La ligne passe de **En attente de
-l'agent du serveur** à **Connectée**. À la fin de la migration, Deplo retire cet agent.
+<Screenshot src="migrations/01-pick-the-source" alt="L'onglet Migrations avec D'un Deplo à un autre et Autres panneaux" />
 
 </Step>
 <Step>
 
-### Vérification [#review]
+### Installez l'agent [#install]
 
-Cochez ce qui doit être transféré et choisissez, pour chaque App, le serveur où elle tourne et celui où se
-fait son build (**Tout compiler sur** règle tous les builds d'un coup). Cliquez sur **Lancer la migration**.
-Vous pouvez fermer l'onglet : un badge sur chaque page affiche la progression.
+Exécutez la ligne affichée en root sur chaque ancienne machine. Attendez **Connectée**.
 
 </Step>
 <Step>
 
-### Personnes [#people]
+### Choisissez quoi transférer [#review]
 
-Les membres reçoivent des liens d'inscription à usage unique et rejoignent l'équipe comme simples membres.
-Une personne qui a déjà un compte ici est ajoutée à l'équipe.
+Cochez les Apps et les bases de données, choisissez un serveur pour chacune, puis cliquez sur **Lancer la migration**. Vous
+pouvez fermer la page.
 
 </Step>
 <Step>
 
-### Deploy [#deploy]
+### Invitez les personnes [#people]
 
-Aucun deploy n'est lancé à votre place. Ouvrez chaque App, vérifiez-la et cliquez sur **Lancer
-le deploy**. Faites ensuite pointer le DNS de vos domaines vers le nouveau serveur.
+Envoyez son lien à chaque personne. Celles qui ont déjà un compte ici sont ajoutées automatiquement.
+
+</Step>
+<Step>
+
+### Lancez le deploy [#deploy]
+
+Cliquez sur **Afficher le log** pour voir ce qui n'est pas arrivé. Ouvrez ensuite chaque App, vérifiez-la et cliquez sur **Lancer le deploy**. Quand elle fonctionne, faites pointer le DNS de
+son domaine vers le nouveau serveur.
 
 </Step>
 </Steps>
 
-**Chaque service coché s'arrête sur l'ancien panneau** quand la copie de ses données commence.
+## À vérifier après le transfert [#what-needs-a-look]
 
-## Prendre le contrôle de ce serveur [#take-over-this-server]
+- **Les tâches cron sont désactivées.** Activez-les dans **Paramètres -> Avancé** de l'App.
+- **L'ancien webhook lance toujours le deploy sur l'ancien panneau.** Supprimez-le chez votre fournisseur Git.
+- **Les Apps sans données tournent encore sur l'ancien panneau.** Arrêtez-les là-bas, sinon elles tournent deux fois.
+- **Les images et dépôts privés** ont besoin d'un [registre](/guides/deploy/docker-image) ou d'une
+  [connexion Git](/guides/deploy/from-git).
+
+## Remplacer l'ancien panneau sur le même serveur [#take-over-this-server]
 
 <Steps>
 <Step>
 
-### Lancer l'installateur sur la machine de l'ancien panneau [#run-the-installer-on-the-old-panels-machine]
+### Exécutez l'installateur sur ce serveur [#run-the-installer-on-the-old-panels-machine]
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash
 ```
 
-Il détecte Dokploy ou Coolify et demande si Deplo peut le remplacer. Si vous répondez non, rien n'est installé.
+Répondez `y` quand il demande s'il doit remplacer l'ancien panneau.
 
 </Step>
 <Step>
 
-### Ouvrir l'adresse qu'il affiche [#open-the-address-it-prints]
+### Récupérez vos données [#open-the-address-it-prints]
 
-Créez votre compte, puis choisissez **Récupérer vos données** ou **Repartir de zéro**. Repartir de zéro
-supprime l'ancien panneau et tout ce qu'il fait tourner. C'est irréversible.
-
-</Step>
-<Step>
-
-### Lancer l'assistant [#run-the-wizard-1]
-
-L'adresse du panneau est déjà remplie. Suivez les [étapes ci-dessus](#run-the-wizard) : tout
-arrive sur cette machine.
+Ouvrez l'adresse affichée, créez votre compte et cliquez sur **Récupérer vos données**. Suivez ensuite les
+[étapes ci-dessus](#run-the-wizard), jusqu'à **Lancez le deploy**.
 
 </Step>
 <Step>
 
-### Prise de contrôle [#take-over]
+### Prenez le contrôle [#take-over]
 
-La dernière étape s'ouvre une fois que toutes les équipes sont arrivées. Cochez les cases affichées et
-saisissez le nom de l'ancien panneau. Deplo supprime cet ancien panneau, garde les données de vos Apps sur
-le disque et passe automatiquement en https.
+Cliquez sur **Prendre le contrôle de la machine**, cochez la case et saisissez le nom de l'ancien panneau. Cliquez ensuite sur
+**Lancer le deploy** dans chaque App.
 
 </Step>
 </Steps>
 
-## Revenir en arrière [#back-out]
+<Callout type="warn" title="Prendre le contrôle arrête toutes les Apps et supprime l'ancien panneau">
+  Y compris les Apps que vous n'avez pas transférées. Ensuite, seul votre snapshot ramène l'ancien panneau.
+</Callout>
 
-- **Arrêter et annuler**, à n'importe quelle étape, supprime ce que la migration a créé ici et redémarre les
-  services arrêtés sur l'ancien panneau.
-- **Une migration qui échoue avant la copie des données** est annulée automatiquement.
-- **Une migration qui échoue pendant la copie** garde ce qu'elle a créé. Si les données d'un service ne sont
-  pas arrivées, son deploy est bloqué tant que vous ne cliquez pas sur **Copier à nouveau les données** ou **Lancer
-  le deploy quand même**.
-- **Lors d'une prise de contrôle, avant le transfert des ports**, **Annuler et retirer Deplo** redémarre
-  l'ancien panneau et désinstalle Deplo. Après ce transfert, seul votre snapshot permet de revenir en
-  arrière.
+## Arrêter ou revenir en arrière [#back-out]
 
-## Ce qu'il faut vérifier [#what-needs-a-look]
+- **Pendant la migration** : **Arrêter**, puis **Arrêter et annuler**. Les anciens services redémarrent.
+- **Avant de prendre le contrôle** : **Annuler et retirer Deplo**, avec la clé de l'ancien panneau.
 
-Le rapport final liste ce qui n'a pas été transféré. Les cas habituels :
+## Si ça ne marche pas [#if-it-does-not-work]
 
-- **Les mots de passe des registres et les clés de deploy Git** ne sont jamais transférés. Ajoutez le
-  registre dans [Image Docker](/guides/deploy/docker-image) et une [connexion Git](/guides/deploy/from-git).
-- **Les valeurs qu'une App a enregistrées elle-même**, comme l'URL de son site, gardent l'ancienne adresse.
-  Les chaînes de connexion à une base de données sont réécrites.
-- **Les noms d'hôte temporaires** (`sslip.io`, `traefik.me`, `nip.io`) reçoivent une nouvelle adresse
-  gratuite `deplo.site`. Vos propres domaines sont transférés tels quels.
-- **Une stack qui accède directement au serveur** (`privileged`, `network_mode: host`, périphériques) exige
-  l'autorisation **Lier des dossiers du serveur**. Sans elle, la stack n'est pas transférée.
-- **Une App à plusieurs répliques** arrive avec une seule : augmentez **Répliques** dans les paramètres **Avancé**
-  de l'App.
-- **Ce qui se trouve hors de l'App** n'est pas transféré : une entrée cron du serveur, une unité systemd, un
-  fichier qu'aucun montage n'utilise.
+| Vous voyez | Faites ceci |
+| --- | --- |
+| **En attente de l'agent du serveur** | Exécutez la ligne en root sur cette machine |
+| Une App dit que ses données ne sont pas arrivées | Cliquez sur **Copier à nouveau les données**. **Lancer le deploy quand même** la démarre sans ses données |
 
-## Bon à savoir [#good-to-know]
-
-- **Migrations passées**, en haut à droite de l'onglet, conserve le rapport et le log de chaque
-  migration pendant 90 jours.
-- **Les en-têtes de sécurité sont désactivés au départ** sur les domaines d'une App transférée.
-  Activez-les dans [Domaines et HTTPS](/guides/networking/domains-and-https).
-
-Un problème ? Consultez [Migrations](/troubleshooting/migrations).
+D'autres cas dans [Problèmes de migration](/troubleshooting/migrations).

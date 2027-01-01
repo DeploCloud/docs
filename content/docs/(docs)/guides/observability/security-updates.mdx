@@ -1,50 +1,57 @@
 ---
 title: Security updates
-description: See which apps have fixable security flaws, and fix or ignore each one.
+description: Fix or ignore the security updates Deplo finds in your apps.
 ---
 
-**SafeCheck** looks at the packages in every app and database for known security flaws, and tells you what
-to update. It is always on, for every team: see
-[what it sends](/operations/anonymous-usage-statistics#security-updates).
+## Apply an update
 
-## What you see
+<Steps>
+<Step>
 
-- **A banner on the app's Overview**, like "2 security updates available", with **Details**.
-- **A shield on the app's card**, next to its status dot. Databases get it on **Storage**, pull
-  request previews on their row.
-- **A notice at the top of the Overview** naming every app and database to update. **Show these
-  apps** filters the grid.
-- **A notice next to your avatar**. **Dismiss** hides it until something new comes up.
-- **Details** lists every update and what to do. It is also in the app's menu (three dots, top
-  right) -> **Security updates**.
+### Open the app
 
-Only **Used in attacks** (already exploited in real attacks) and **Critical** count in these.
-**Important** ones are listed under **Less urgent**.
+Its **Overview** says, for example, **2 security updates available**.
 
-## How to fix it
+</Step>
+<Step>
 
-Details groups updates under **To apply**, **Waiting on the image's maintainers**, **Less urgent**,
-**Build only** and **Ignored**, with what to do:
+### Click Update, if it is there
 
-| What Details says | What to do |
+The app redeploys with the fix. Done. No **Update** button? Go on.
+
+</Step>
+<Step>
+
+### Click Details
+
+**To apply** lists what to change.
+
+<Screenshot src="security-updates/01-details" alt="The SafeCheck window of an app, with the updates to apply" />
+
+</Step>
+<Step>
+
+### Make the change and push
+
+| Details says | Do this |
 | --- | --- |
-| Update minimist to 1.2.6 in your code | Bump it in `package.json` and push |
-| Pulled in by monaco-editor ← @payloadcms/ui: add an override for dompurify 3.4.17 | [Add an override](#add-an-override) and push |
-| Update @payloadcms/richtext-lexical: the fix for happy-dom is a new major version, which an override could break | Update the package your app names to a version that brings the fix |
-| Only used to build the app: it never runs | Nothing urgent: it comes from `devDependencies` |
-| A newer build of this image fixes 3 known flaws: update to get it | Press **Update**. An app redeploys with the new build; a database asks first, then restarts with its data |
-| Version 1.60.2 is available and fixes 2 known flaws | Change the image version in **Settings -> Deployments** |
+| Update next to 15.2.3 in your code | Change the version in `package.json` |
+| Pulled in by sharp: add an override for semver 7.5.2 | [Add an override](#add-an-override) |
+| Update a package: the fix is a new major version | Update that package, in `package.json` |
+| Version 12.3.1 is available | Click **Use 12.3.1** on the Overview |
 
-### Add an override
+</Step>
+</Steps>
 
-An override makes every package that pulls in a dependency use the version you pick. Add it to
-`package.json`, install so the lockfile follows, and push:
+## Add an override
+
+Add it to your project, install, then push.
 
 <Tabs items={["bun", "pnpm", "npm"]}>
 <Tab value="bun">
 
 ```json title="package.json"
-{ "overrides": { "dompurify": "3.4.17" } }
+{ "overrides": { "semver": "7.5.2" } }
 ```
 
 Then run `bun install`.
@@ -52,8 +59,9 @@ Then run `bun install`.
 </Tab>
 <Tab value="pnpm">
 
-```json title="package.json"
-{ "pnpm": { "overrides": { "dompurify": "3.4.17" } } }
+```yaml title="pnpm-workspace.yaml"
+overrides:
+  semver: 7.5.2
 ```
 
 Then run `pnpm install`.
@@ -62,7 +70,7 @@ Then run `pnpm install`.
 <Tab value="npm">
 
 ```json title="package.json"
-{ "overrides": { "dompurify": "3.4.17" } }
+{ "overrides": { "semver": "7.5.2" } }
 ```
 
 Then run `npm install`.
@@ -72,39 +80,12 @@ Then run `npm install`.
 
 ## Ignore an update
 
-For a flaw your app cannot reach, or one your next release fixes.
+In **Details**, click **Ignore** on it and pick 30, 90 or 180 days. **Stop ignoring** brings it back.
 
-<Steps>
-<Step>
+## If it does not work [#if-it-does-not-work]
 
-### Press Ignore
-
-In **Details**, press **Ignore** on the update.
-
-</Step>
-<Step>
-
-### Say why and for how long
-
-Write why, then pick 30, 90 or 180 days.
-
-</Step>
-</Steps>
-
-- It moves to **Ignored**, stops counting and never alerts until then. **Activity** records who,
-  until when, and why.
-- When the time is up it counts again. A **new** flaw in the same package shows right away.
-- **Stop ignoring** brings it back at once.
-
-It needs **Ignore security updates**. Owners have it; give it to a role in
-[Settings -> Roles](/guides/team/members#build-a-role).
-
-## Good to know
-
-- **Security update available** is an [alert](/guides/observability/notifications-and-alerts), on
-  by default, for running apps and databases.
-- **Right after a deploy**, Details reads **Checking the new deploy** for about a minute.
-- **Only what you chose is checked**: your app's dependencies and the images you run, not the system
-  packages inside an image.
-
-Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
+| You see | Do this |
+| --- | --- |
+| **Waiting on the image's maintainers** | Nothing to do yet: no fixed version exists |
+| The update is still there after a push | Wait for **Checking the new deploy** to end. Still there? Check that the lockfile changed too |
+| No **Ignore** button | Ask an owner for **Ignore security updates** |

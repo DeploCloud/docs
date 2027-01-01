@@ -1,125 +1,71 @@
 ---
 title: Cronjobs
-description: Einen Befehl nach Zeitplan im Container einer App oder Datenbank ausführen und sehen, ob es geklappt hat.
+description: Führe einen Befehl nach Zeitplan in einer App oder Datenbank aus und sieh, ob er geklappt hat.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+Cronjobs sind aus, bis du sie einschaltest, für jede App und jede Datenbank.
 
-Nachts aufräumen, um 6 Uhr einen Bericht schicken, `php artisan schedule:run` ausführen: Ein Cronjob
-führt einen Befehl im laufenden Container der App aus, mit ihren Variablen und als Benutzer des
-Containers.
-
-## Cronjobs einschalten [#turn-on-cron-jobs]
-
-Cronjobs sind standardmäßig ausgeschaltet. Du schaltest sie pro App und pro Datenbank ein.
+## Cronjobs einschalten [#turn-it-on]
 
 <Steps>
 <Step>
 
-### Einschalten [#turn-it-on]
+### Schalter einschalten [#turn-on-the-switch]
 
-Öffne die App oder die Datenbank und dann **Einstellungen -> Erweitert** und schalte **Cronjobs**
-ein.
-
-<Image
-  src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
-  alt="Der Schalter Cronjobs unter Einstellungen -> Erweitert"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Öffne die App oder die Datenbank, dann **Einstellungen -> Erweitert**, und schalte **Cronjobs** ein.
 
 </Step>
 <Step>
 
-### Den Tab öffnen [#open-the-tab]
+### Speichern [#save]
 
-Bei der App oder der Datenbank erscheint der Tab **Cronjobs**.
+Klicke unten in der Leiste auf **Speichern**. Der Tab **Cronjobs** erscheint.
 
 </Step>
 </Steps>
-
-Schaltest du die Option wieder aus, bleiben alle Jobs erhalten, aber keiner läuft.
 
 ## Einen Job erstellen [#create-a-job]
 
 <Steps>
 <Step>
 
-### „Neuer Cronjob“ öffnen [#open-new-cron-job]
+### Auf Neuer Cronjob klicken [#click-new-cron-job]
 
 Klicke im Tab **Cronjobs** auf **Neuer Cronjob**.
 
-<Image
-  src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
-  alt="Der Dialog Neuer Cronjob: Zeitplan, Zeitzone, nächster Lauf und Befehl"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Screenshot src="cron-jobs/01-new-cron-job" alt="Der Dialog Neuer Cronjob: Name, Zeitplan, Uhrzeit, Zeitzone und Befehl" />
 
 </Step>
 <Step>
 
-### Ausfüllen [#fill-it-in]
+### Festlegen, was wann läuft [#say-what-to-run-and-when]
 
-<TypeTable
-  type={{
-    Name: { type: "text", description: "Frei wählbar. So steht er in der Liste." },
-    Dienst: { type: "select", description: "Der Compose-Dienst, in dem der Job läuft, wenn die App mehrere hat.", default: "der Dienst der App" },
-    Zeitplan: { type: "cron expression", description: "Fünf Felder, zum Beispiel 0 9 * * MON-FRI, oder @hourly, @daily, @weekly.", default: "0 3 * * *" },
-    Zeitzone: { type: "zone", description: "Zum Beispiel Europe/Rome.", default: "deine" },
-    Befehl: { type: "text", description: "Läuft in der Shell, deshalb funktionieren Pipes und &&. Interaktive Befehle gehen nicht." },
-  }}
-/>
-
-Unter **Erweitert** findest du die Shell (`sh` oder `bash`), **Timeout (Minuten)** (standardmäßig
-60), **Versuche**, **Aufbewahrte Läufe** und zusätzliche **Variablen** nur für diesen Job.
+Gib unter **Name** einen Namen ein, wähle den **Zeitplan** und gib den **Befehl** ein, zum Beispiel `php artisan
+schedule:run`.
 
 </Step>
 <Step>
 
-### Erstellen, dann ausprobieren [#create-it-then-try-it]
+### Erstellen und ausprobieren [#create-it-and-try-it]
 
-Klicke auf **Erstellen** und dann beim Job auf **Jetzt ausführen**. So prüfst du noch vor dem ersten
-geplanten Lauf, ob er funktioniert.
+Klicke auf **Erstellen** und dann beim Job auf das Play-Symbol (**Jetzt ausführen**).
 
 </Step>
 </Steps>
 
-## Prüfen, ob es geklappt hat [#see-if-it-worked]
+## Sehen, ob es geklappt hat [#see-if-it-worked]
 
-<Image
-  src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
-  alt="Die Cronjobs einer App mit ihrem Zeitplan und dem letzten Ergebnis"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Klicke auf den Job. Jeder Lauf zeigt **Erfolgreich** oder **Fehlgeschlagen**: Klicke auf einen, um
+die Ausgabe des Befehls zu sehen.
 
-Öffne einen Job, um seine Läufe zu sehen, jeden mit seiner Ausgabe.
+Um von einem Fehler zu erfahren, schalte die Warnung **Cronjob fehlgeschlagen** unter
+[Benachrichtigungen](/guides/observability/notifications-and-alerts) ein.
 
-| Status | Bedeutung |
+## Wenn es nicht klappt [#if-it-does-not-work]
+
+| Du siehst | Mach das |
 | --- | --- |
-| **Läuft** | Der Job läuft gerade. Zwischen zwei Versuchen steht dort **Neuer Versuch** |
-| **Erfolgreich** | Der Befehl wurde mit Code 0 beendet |
-| **Fehlgeschlagen** | Der Befehl wurde mit einem anderen Code beendet |
-| **Zeit überschritten** | Das Timeout ist abgelaufen. Erhöhe es unter **Erweitert**, wenn der Befehl länger braucht |
-| **Übersprungen** | Der Lauf ist nie gestartet: Der Container war gestoppt, oder der vorherige Lauf war noch nicht fertig |
-| **Unbekannt** | Deplo weiß nicht, wie der Lauf ausgegangen ist. Vielleicht ist der Befehl fertig geworden, vielleicht nicht |
-| **Verloren: Server gestoppt** | Der Server wurde während des Laufs gestoppt, deshalb ist der Befehl vielleicht nur halb fertig. Deplo führt ihn nie erneut aus: Klicke auf **Jetzt ausführen**, wenn das gefahrlos geht |
-
-Mit **Diesen Lauf stoppen** beendest du einen laufenden Befehl. Die Warnungen **Cronjob
-fehlgeschlagen** und **Cronjob abgeschlossen** findest du unter
-[Benachrichtigungen](/guides/observability/notifications-and-alerts).
-
-## Gut zu wissen [#good-to-know]
-
-- **Ein Job läuft ohne Login-Shell.** Ein Befehl, der in der
-  [Konsole](/guides/observability/console) funktioniert, braucht hier eventuell einen absoluten Pfad.
-- **Der Job läuft immer im aktuellen Container**, er funktioniert also auch nach einem erneuten
-  Deployment.
-- **Um einen Job zu erstellen oder auszuführen, brauchst du „Cronjobs verwalten“.**
-
-Etwas klappt nicht? Sieh unter [Server und Agents](/troubleshooting/servers-and-agents) nach.
+| `not found`, aber der Befehl klappt in der [Konsole](/guides/observability/console) | Gib den vollen Pfad ein, zum Beispiel `/usr/local/bin/php` |
+| **Übersprungen** | Die App war gestoppt, oder der letzte Lauf war noch nicht fertig. Starte die App oder führe den Job seltener aus |
+| **Zeit überschritten** | Klicke auf den Stift beim Job, dann auf **Erweitert**, und erhöhe **Timeout (Minuten)** |
+| `This container has no shell` | Das Image kann keine Cronjobs ausführen. Nimm eines mit einer Shell |

@@ -1,83 +1,45 @@
 ---
 title: Rollbacks
-description: Ein misslungenes Deployment rückgängig machen und zu einem zurückkehren, das funktioniert hat.
+description: Mach ein schlechtes Deployment rückgängig und bring die letzte funktionierende Version wieder online.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+## Zurückgehen [#roll-back]
 
-**Rewind** ist der Rollback von Deplo: Ein früheres Deployment ist in Sekunden wieder online, ohne
-neuen Build. Das geht bei Apps, die Deplo baut, also aus einem Repository oder einem hochgeladenen
-Archiv. Du brauchst dafür die Berechtigung **Rollback von Apps**.
+Öffne die App, klicke oben auf **Rollback** und bestätige. Die vorige Version ist wieder online.
 
-## Zu einer früheren Version zurückkehren [#roll-back]
+Um weiter zurückzugehen:
 
 <Steps>
 <Step>
 
-### Tab „Deployments“ öffnen [#open-deployments]
-
-Öffne die App und dann **Deployments**.
-
-<Image
-  src={`${basePath}/screenshots/rollbacks/01-deployment-history.png`}
-  alt="Der Deployment-Verlauf: jeder Build mit Commit, Dauer und Ergebnis, die Liste, in der du einen Rollback startest"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Öffne **Deployments** in der App.
 
 </Step>
 <Step>
 
-### Das Deployment wählen [#pick-the-deployment]
-
-Klicke in seinem Menü oder auf seiner Seite auf **Rollback** und bestätige.
-
-<Image
-  src={`${basePath}/screenshots/rollbacks/02-deployment-actions.png`}
-  alt="Das Aktionsmenü eines älteren Deployments"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Öffne das Menü der gewünschten Version und klicke auf **Rollback**.
 
 </Step>
 </Steps>
 
-Der Button **Rollback** oben auf der Seite der App führt direkt zum Deployment vor dem aktuellen.
+<Screenshot src="rollbacks/01-roll-back" alt="Die Liste der Deployments mit dem offenen Menü eines älteren und dem Eintrag Rollback" />
 
-<Callout type="warn" title="Nur der Code wird zurückgesetzt">
-Variablen, Domains, Volumes und Ressourcenlimits bleiben, wie sie jetzt sind. Auch eine
-Datenbankmigration wird nicht rückgängig gemacht: Für Daten gibt es
-[Backups](/guides/data/backups-and-restore).
+<Callout type="warn" title="Nur der Code geht zurück">
+Deine Daten, Variablen und Domains bleiben, wie sie jetzt sind. Um Daten zurückzuholen, stelle ein
+[Backup](/guides/data/backups-and-restore) wieder her.
 </Callout>
 
-## Aufbewahrte Rollbacks [#rollbacks-kept]
+## Mehr Versionen bereithalten [#rollbacks-kept]
 
-<Image
-  src={`${basePath}/screenshots/rollbacks/03-retention.png`}
-  alt="Aufbewahrte Rollbacks: wie viele alte Deployments für einen Rollback bereitliegen"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Erhöhe unter **Einstellungen -> Deployments** den Wert **Aufbewahrte Rollbacks**, bis zu 20, und klicke auf
+**Speichern**. Diese Versionen sind sofort wieder da. Ältere werden erst neu gebaut, das dauert ein paar Minuten.
 
-**Aufbewahrte Rollbacks** findest du unter **Einstellungen -> Deployments** auf der Karte
-**Releases**. Voreingestellt ist 1, möglich sind bis zu 20. Bei 0 wird für jeden Rollback zuerst neu
-gebaut. Solange die Festplatte des Servers fast voll ist, bewahrt Deplo nur 1 auf.
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-Auch zu einem älteren Deployment aus einem Repository kannst du zurück: Deplo baut dann zuerst
-seinen Commit neu, und beim Bestätigen steht dort **zuerst neu gebaut - das dauert ein paar
-Minuten**. Ein hochgeladenes Archiv hat keinen Commit, deshalb kannst du dort nur zu aufbewahrten
-Deployments zurück. Im Verlauf bleiben die neuesten 100 Deployments jeder App. Zu älteren kannst du
-nicht zurück.
-
-## Gut zu wissen [#good-to-know]
-
-- **Auto-Deploy bleibt nach einem Rollback eingeschaltet.** Der nächste Push ersetzt die Version:
-  Schalte vorher **Bei Push deployen** aus, wenn der Branch fehlerhaft ist.
-- **Ein neuer Build nutzt die aktuellen Build-Einstellungen**, auch das Stammverzeichnis.
-- **Ein Rollback ist ein normales Deployment**, mit eigener Zeile und eigenen Logs.
-
-Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| Es gibt keinen Button **Rollback** | Ein Docker-Image oder eine eingefügte Compose-Datei hat keinen: Trage die alte Version unter **Einstellungen -> Deployments** wieder ein |
+| Dasselbe bei einer App aus dem App Store | Nutze [Zurückkehren](/guides/deploy/app-store#go-back) |
+| **Rollback** schlägt vor, ein Backup wiederherzustellen | Es ist keine frühere Version mehr da. Stelle ein Backup wieder her oder deploye einen älteren Commit |
+| Eine alte Version hat kein **Rollback** im Menü | Es war ein Upload, den der Server nicht mehr aufbewahrt: Lade diese Zip-Datei noch einmal hoch |
+| Der nächste Push bringt das Problem zurück | Schalte [Bei Push deployen](/guides/configure/automatic-deployments#deploy-on-push) aus, bis es behoben ist |

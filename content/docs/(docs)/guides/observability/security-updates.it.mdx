@@ -1,50 +1,57 @@
 ---
 title: Aggiornamenti di sicurezza
-description: Scopri quali App hanno vulnerabilità che si possono correggere, e correggile o ignorale una per una.
+description: Applica o ignora gli aggiornamenti di sicurezza che Deplo trova nelle tue App.
 ---
 
-**SafeCheck** cerca vulnerabilità note nei pacchetti di ogni App e di ogni database, e ti dice cosa
-aggiornare. È sempre attivo, per ogni team: vedi
-[quali dati invia](/operations/anonymous-usage-statistics#security-updates).
+## Applica un aggiornamento [#apply-an-update]
 
-## Cosa vedi [#what-you-see]
+<Steps>
+<Step>
 
-- **Un banner nella Panoramica dell'App**, come "2 aggiornamenti di sicurezza disponibili", con **Dettagli**.
-- **Uno scudo sul riquadro dell'App**, accanto al pallino dello stato. Per i database compare in
-  **Archiviazione**, per le anteprime delle pull request sulla loro riga.
-- **Un avviso in cima alla Panoramica** con i nomi di tutte le App e i database da aggiornare. **Mostra
-  queste App** filtra la griglia.
-- **Un avviso accanto al tuo avatar**. **Ignora** lo nasconde finché non c'è qualcosa di nuovo.
-- **Dettagli** elenca tutti gli aggiornamenti e cosa fare. Si apre anche dal menu dell'App (tre puntini, in
-  alto a destra) -> **Aggiornamenti di sicurezza**.
+### Apri l'App [#open-the-app]
 
-Questi avvisi contano solo le vulnerabilità con l'etichetta **Sfruttata in attacchi** (attacchi
-reali, già avvenuti) e quelle di livello **Critica**. Quelle di livello **Importante** si trovano in **Meno urgenti**.
+Nella **Panoramica** c'è scritto, per esempio, **2 aggiornamenti di sicurezza disponibili**.
 
-## Come correggerle [#how-to-fix-it]
+</Step>
+<Step>
 
-Dettagli divide gli aggiornamenti in **Da applicare**, **In attesa dei maintainer dell'immagine**, **Meno
-urgenti**, **Solo build** e **Ignorati**, e indica cosa fare:
+### Fai clic su Aggiorna, se c'è [#click-update-if-it-is-there]
+
+Parte un nuovo deploy con la correzione. Hai finito. Non c'è il pulsante **Aggiorna**? Vai avanti.
+
+</Step>
+<Step>
+
+### Fai clic su Dettagli [#click-details]
+
+**Da applicare** elenca cosa cambiare.
+
+<Screenshot src="security-updates/01-details" alt="La finestra SafeCheck di un'App, con gli aggiornamenti da applicare" />
+
+</Step>
+<Step>
+
+### Fai la modifica e il push [#make-the-change-and-push]
 
 | Cosa dice Dettagli | Cosa fare |
 | --- | --- |
-| Aggiorna minimist alla versione 1.2.6 nel tuo codice | Aggiorna la versione in `package.json` e fai push |
-| Incluso da monaco-editor ← @payloadcms/ui: aggiungi un override per dompurify 3.4.17 | [Aggiungi un override](#add-an-override) e fai push |
-| Aggiorna @payloadcms/richtext-lexical: la correzione per happy-dom è una nuova versione major, che un override potrebbe rompere | Aggiorna il pacchetto usato dalla tua App a una versione che include la correzione |
-| Usato solo per fare la build dell'App: non viene mai eseguito | Niente di urgente: viene da `devDependencies` |
-| Una build più recente di questa immagine corregge 3 falle note: aggiorna per installarla | Fai clic su **Aggiorna**. Per un'App parte un deploy con la nuova build; per un database compare prima una conferma, poi si riavvia con i suoi dati |
-| La versione 1.60.2 è disponibile e corregge 2 falle note | Cambia la versione dell'immagine in **Impostazioni -> Deploy** |
+| Aggiorna next alla versione 15.2.3 nel tuo codice | Cambia la versione in `package.json` |
+| Incluso da sharp: aggiungi un override per semver 7.5.2 | [Aggiungi un override](#add-an-override) |
+| Aggiorna un pacchetto: la correzione è una nuova versione major | Aggiorna quel pacchetto, in `package.json` |
+| La versione 12.3.1 è disponibile | Fai clic su **Usa 12.3.1** nella Panoramica |
 
-### Aggiungi un override [#add-an-override]
+</Step>
+</Steps>
 
-Con un override, tutti i pacchetti che includono una dipendenza usano la versione che scegli tu. Aggiungilo
-a `package.json`, esegui l'installazione per aggiornare il lockfile e fai push:
+## Aggiungi un override [#add-an-override]
+
+Aggiungilo al tuo progetto, installa, poi fai il push.
 
 <Tabs items={["bun", "pnpm", "npm"]}>
 <Tab value="bun">
 
 ```json title="package.json"
-{ "overrides": { "dompurify": "3.4.17" } }
+{ "overrides": { "semver": "7.5.2" } }
 ```
 
 Poi esegui `bun install`.
@@ -52,8 +59,9 @@ Poi esegui `bun install`.
 </Tab>
 <Tab value="pnpm">
 
-```json title="package.json"
-{ "pnpm": { "overrides": { "dompurify": "3.4.17" } } }
+```yaml title="pnpm-workspace.yaml"
+overrides:
+  semver: 7.5.2
 ```
 
 Poi esegui `pnpm install`.
@@ -62,7 +70,7 @@ Poi esegui `pnpm install`.
 <Tab value="npm">
 
 ```json title="package.json"
-{ "overrides": { "dompurify": "3.4.17" } }
+{ "overrides": { "semver": "7.5.2" } }
 ```
 
 Poi esegui `npm install`.
@@ -72,39 +80,12 @@ Poi esegui `npm install`.
 
 ## Ignora un aggiornamento [#ignore-an-update]
 
-È utile per una vulnerabilità che non riguarda la tua App, o che verrà corretta con il tuo prossimo rilascio.
+In **Dettagli**, fai clic su **Ignora** sull'aggiornamento e scegli 30, 90 o 180 giorni. **Non ignorare più** lo fa tornare.
 
-<Steps>
-<Step>
+## Se non funziona [#if-it-does-not-work]
 
-### Fai clic su Ignora [#press-ignore]
-
-In **Dettagli**, fai clic su **Ignora** accanto all'aggiornamento.
-
-</Step>
-<Step>
-
-### Scrivi perché e per quanto tempo [#say-why-and-for-how-long]
-
-Scrivi il motivo, poi scegli 30, 90 o 180 giorni.
-
-</Step>
-</Steps>
-
-- L'aggiornamento passa in **Ignorati**, non viene più contato e non invia avvisi fino alla scadenza.
-  **Attività** registra chi l'ha ignorato, fino a quando e perché.
-- Alla scadenza viene contato di nuovo. Una **nuova** vulnerabilità nello stesso pacchetto compare subito.
-- **Non ignorare più** lo riattiva subito.
-
-Serve il permesso **Ignorare gli aggiornamenti di sicurezza**. I proprietari lo hanno già; puoi darlo a un
-ruolo in [Impostazioni -> Ruoli](/guides/team/members#build-a-role).
-
-## Da sapere [#good-to-know]
-
-- **Aggiornamento di sicurezza disponibile** è un [avviso](/guides/observability/notifications-and-alerts)
-  attivo di default, per le App e i database in esecuzione.
-- **Subito dopo un deploy**, Dettagli mostra **Controllo del nuovo deploy in corso** per circa un minuto.
-- **Viene controllato solo ciò che hai scelto tu**: le dipendenze della tua App e le immagini che esegui,
-  non i pacchetti di sistema dentro un'immagine.
-
-Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).
+| Vedi | Fai così |
+| --- | --- |
+| **In attesa dei maintainer dell'immagine** | Per ora niente: non esiste una versione corretta |
+| L'aggiornamento c'è ancora dopo un push | Aspetta che finisca **Controllo del nuovo deploy in corso**. C'è ancora? Controlla che sia cambiato anche il lockfile |
+| Non c'è il pulsante **Ignora** | Chiedi a un proprietario il permesso **Ignorare gli aggiornamenti di sicurezza** |

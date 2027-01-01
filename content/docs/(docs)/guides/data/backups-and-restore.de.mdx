@@ -1,171 +1,110 @@
 ---
 title: Backups und Wiederherstellung
-description: Eine App oder eine Datenbank nach Zeitplan auf S3 oder einem anderen Server sichern und wiederherstellen.
+description: Sichere eine App oder Datenbank nach Zeitplan, bewahre eine Kopie außerhalb des Servers auf und stelle sie wieder her.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Sichere eine App oder eine Datenbank nach Zeitplan, in einen S3-Bucket oder in einen Ordner auf
-einem deiner Server. Alles dazu findest du unter **Speicher** und im Tab **Backups** jeder App und
-Datenbank.
-
-- **Das Backup einer App** enthält ihre Volumes, Dateien und Compose-Ordner wie `./data` sowie ihre
-  Compose-Datei und ihre Variablen. Die App wird dafür höchstens eine Sekunde angehalten.
-- **Das Backup einer Datenbank** ist ein Dump dieser Datenbank.
-
-## Ein Backup-Ziel hinzufügen [#add-a-destination]
-
-<Steps>
-<Step>
-
-### „Ziele“ öffnen [#open-destinations]
-
-Jedes Team hat schon das Ziel **This server**: einen Ordner, den Deplo auf seinem eigenen Server
-verwaltet. Nutze dieses Ziel oder füge unter **Speicher -> Ziele -> Ziel hinzufügen** ein eigenes
-hinzu. Wähle dort den Typ und gib bei **Name** einen Namen ein.
-
-</Step>
-<Step>
-
-### Ausfüllen [#fill-it-in]
-
-<Tabs items={['Server', 'S3-Bucket']}>
-<Tab value="Server">
-
-Ein Ordner auf einem beliebigen deiner Server. Lass **Erweitert -> Ordner** leer, dann verwaltet
-Deplo ihn.
-
-**Erweitert -> Ordner** kann nur ein Instanz-Admin ausfüllen. Den Ordner muss es auf diesem Server
-schon geben, und er muss leer sein. Deplo richtet ihn beim ersten Test oder Backup ein.
-
-</Tab>
-<Tab value="S3-Bucket">
-
-| Feld | Was du einträgst |
-| --- | --- |
-| **Anbieter** | Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO oder ein anderer S3-kompatibler Dienst |
-| **Endpoint**, **Region**, **Bucket** | So, wie dein Anbieter sie anzeigt. Voreinstellung für **Region** ist `auto` |
-| **Access Key ID**, **Secret Access Key** | Ein Schlüssel, der schreiben und löschen darf |
-
-</Tab>
-</Tabs>
-
-</Step>
-<Step>
-
-### Die Verbindung testen [#test-it]
-
-Klicke im Menü des Ziels auf **Verbindung testen**: Deplo schreibt eine kleine Datei und löscht sie
-wieder. Schlägt das fehl, siehst du unter **Verbindungsprotokoll** im selben Menü jeden Schritt.
-
-</Step>
-</Steps>
-
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/01-destinations.png`}
-  alt="Speicher -> Ziele: ein S3-Ziel mit Bucket, Endpoint und dem Hinweis zum Wiederherstellungsschlüssel"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-## Den Wiederherstellungsschlüssel sichern [#save-the-recovery-key]
-
-Backups sind verschlüsselt. Klicke im Menü des Ziels auf **Wiederherstellungsschlüssel
-herunterladen** und bewahre die Datei außerhalb von Deplo auf. Verlierst du die Maschine, auf der
-Deplo läuft, kannst du deine Backups nur noch damit öffnen:
-
-```bash
-age -d -i deplo-recovery-key.txt backup.tar.gz.age > backup.tar.gz
-```
+Jede App und jede Datenbank hat einen Tab **Backups**.
 
 ## Ein Backup planen [#schedule-a-backup]
 
 <Steps>
 <Step>
 
-### Wählen, was gesichert wird [#pick-what-to-back-up]
+### Auf Neuer Zeitplan klicken [#click-new-schedule]
 
-Öffne **Speicher -> Backups -> Neues Backup** und wähle eine **App** oder eine **Datenbank**. Im Tab
-**Backups** einer App oder Datenbank klickst du auf **Sichern -> Neuer Zeitplan**.
+Öffne die App oder die Datenbank, dann **Backups -> Sichern -> Neuer Zeitplan**.
 
-</Step>
-<Step>
-
-### Ziel und Häufigkeit wählen [#pick-the-destination-and-how-often]
-
-Möglich ist höchstens ein Backup alle 15 Minuten, in der **Zeitzone**, die du wählst. Voreingestellt
-ist jede Nacht zwischen 03:00 und 03:59 Uhr. Backups auf einem Server laufen nacheinander.
+<Screenshot src="backups-and-restore/01-new-schedule" alt="Der Tab Backups einer App mit dem offenen Menü Sichern" />
 
 </Step>
 <Step>
 
-### „Aufbewahren“ festlegen [#set-keep]
+### Ziel wählen [#pick-where-it-goes]
 
-Hier legst du fest, wie viele der neuesten Backups aufbewahrt werden: standardmäßig `7`, höchstens
-`365`.
+Wähle **This server** oder das Ziel mit dem Namen deines Servers. Klicke dann auf **Weiter**. Ist
+die Liste leer, [füge zuerst ein Ziel hinzu](#add-a-destination).
+
+</Step>
+<Step>
+
+### Zeitpunkt und Anzahl wählen [#set-keep]
+
+Jede Nacht, 7 Backups, wenn du nichts änderst. Klicke auf **Zeitplan erstellen**.
 
 </Step>
 </Steps>
 
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/02-schedules.png`}
-  alt="Speicher -> Backups: jeder Zeitplan, sein Ziel, die Aufbewahrung und der letzte Lauf"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Für ein sofortiges Backup klicke auf **Sichern -> Jetzt sichern** und dann auf **Backup starten**. Es
+erscheint unter **Wiederherstellungspunkte**.
 
-Mit **Sichern -> Jetzt sichern** erstellst du sofort ein Backup.
+<Callout type="warn" title="Im Backup einer App ist keine Datenbank">
+Plane auch jede Datenbank ein. Löschst du eine App oder Datenbank, sind auch ihre Backups weg.
+</Callout>
 
-## Wiederherstellen [#restore]
+## Eine Kopie außerhalb des Servers aufbewahren [#add-a-destination]
 
-Jedes erfolgreiche Backup ist ein Wiederherstellungspunkt. Du findest sie im Tab **Backups** unter
-**Wiederherstellungspunkte**.
+Fällt der Server aus, sind auch die Backups darauf verloren.
 
 <Steps>
 <Step>
 
-### Den Wiederherstellungspunkt wählen [#pick-the-restore-point]
+### Auf Ziel hinzufügen klicken [#click-add-destination]
 
-Öffne sein Menü und klicke auf **Wiederherstellen**.
+Öffne **Speicher -> Ziele** und klicke auf **Ziel hinzufügen**. Wähle **S3-Bucket** und trage die
+Daten deines Anbieters ein, oder wähle **Server** (Beta) und einen anderen deiner Server.
+
+<Screenshot src="backups-and-restore/02-add-destination" alt="Der Dialog zum Hinzufügen eines Backup-Ziels mit gewähltem S3-Bucket" />
 
 </Step>
 <Step>
 
-### Bestätigen [#confirm]
+### Wiederherstellungsschlüssel sichern [#save-the-recovery-key]
 
-Gib den Namen der App oder der Datenbank ein. Deplo ersetzt die aktuellen Daten durch die aus dem
-Backup.
+Klicke auf **Herunterladen**, wenn Deplo dir den Schlüssel anbietet, und bewahre die Datei außerhalb
+von Deplo auf. Backups sind verschlüsselt: Verlierst du die Maschine, auf der Deplo läuft, öffnet
+sie nur dieser Schlüssel.
+
+</Step>
+<Step>
+
+### Ziel nutzen [#use-it]
+
+Wähle das neue Ziel in deinen Backup-Zeitplänen.
 
 </Step>
 </Steps>
 
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/03-app-backups.png`}
-  alt="Der Tab Backups einer App: Zeitpläne und Wiederherstellungspunkte"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Wiederherstellen [#restore]
 
-<Callout type="warn" title="Eine Wiederherstellung lässt sich nicht rückgängig machen">
-Was nach dem Backup dazugekommen ist, geht verloren. Erstelle vorher ein neues Backup, wenn du es
-noch brauchen könntest.
+<Steps>
+<Step>
+
+### Auf Wiederherstellen klicken [#click-restore]
+
+Öffne im Tab **Backups** unter **Wiederherstellungspunkte** das Menü des Backups und klicke auf **Wiederherstellen**.
+
+</Step>
+<Step>
+
+### Namen eingeben [#type-the-name]
+
+Gib zum Bestätigen den Namen der App oder der Datenbank ein.
+
+</Step>
+</Steps>
+
+Um eine Datei von deinem Computer wiederherzustellen, nutze **Sichern -> Aus Datei
+wiederherstellen**.
+
+<Callout type="warn" title="Eine Wiederherstellung ersetzt deine jetzigen Daten">
+Was nach dem Backup dazukam, geht verloren.
 </Callout>
 
-- Mit **Herunterladen** im selben Menü speicherst du das Backup entschlüsselt auf deinem Computer.
-- Mit **Sichern -> Aus Datei wiederherstellen** spielst du eine `.gz`-, `.tgz`- oder `.age`-Datei
-  ein. Bei einer `.age`-Datei fügst du den Wiederherstellungsschlüssel ein.
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-## Gut zu wissen [#good-to-know]
-
-- **Das Backup einer App enthält ihre Datenbanken nicht.** Lege auch für jede Datenbank einen
-  Zeitplan an.
-- **Löschst du eine App oder eine Datenbank, werden auch ihre Backups gelöscht.** Löschst du nur
-  einen Zeitplan, bleiben sie erhalten.
-- **Bewahre eine Kopie außerhalb des Servers auf.** Ein Ziel auf demselben Server geht mit ihm
-  verloren.
-
-Etwas klappt nicht? Sieh unter [Daten, Speicher und Backups](/troubleshooting/databases-and-backups) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| Der Test des Ziels schlägt fehl | Öffne **Verbindungsprotokoll** in seinem Menü: Dort steht der Schritt, der fehlschlug. Oft darf der Schlüssel nicht schreiben |
+| `zu wenig für dieses Backup` | Schaffe Platz auf der Festplatte oder wähle ein anderes Ziel |
+| Ein geplantes Backup fehlt | Die App lief zu dieser Zeit nicht. Starte sie und klicke dann auf **Jetzt sichern** |
+| Es wird ein **Wiederherstellungsschlüssel** verlangt | Füge den Schlüssel ein, den du beim Ziel dieses Backups heruntergeladen hast |

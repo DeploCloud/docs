@@ -1,69 +1,76 @@
 ---
 title: Server security
-description: What a Deplo for hosting does to keep customers apart, which servers it accepts, and what is left to you.
+description: Add servers for your customers, open port 25 for one of them, and see what Deplo does not protect.
 ---
 
 <Callout type="info" title="Beta">
-This feature is in beta and subject to change. It is
-not recommended for production. Try it out and share your feedback on
-[our GitHub](https://github.com/DeploCloud/deplo/issues).
+  This feature is in beta: it can change, and it is not recommended for production.
 </Callout>
 
-On a Deplo for hosting, the customers' apps run next to each other on your servers. Deplo sets every
-server up to keep them apart, with nothing for you to configure.
+For a Deplo [installed for hosting](/hosting-providers/sell-apps), where the apps of many customers share a server.
 
-## What Deplo does on every server
-
-- **An app has no power over the server.** Even an administrator inside an app is nobody outside it.
-- **An app cannot get more rights** than it started with.
-- **Customers cannot reach each other's apps**, except at their public addresses.
-- **Apps cannot reach** the server itself, your panel or your internal network. To check, open the
-  server's **Network** page: **What customers' Apps can reach**.
-- **Customers see the charts of their own apps only**, never how busy a server is.
-- **Sending email on port 25 is closed**, for every customer.
-- **Your staff need two-factor authentication** or a passkey.
-
-## Open port 25 for a customer
-
-Email sent through a service on ports `465` or `587` always works. To let one customer run their own
-mail server:
-
-1. Open **Settings -> Teams**.
-2. In the customer's menu, pick **Open port 25**. **Close port 25** undoes it.
+<Callout type="warn" title="Keep these servers on a network of their own">
+  Customers' apps cannot open the server they run on, except its public website. Deplo does **not** stop them from
+  reaching other machines on the same private network.
+</Callout>
 
 ## Add a server
 
-**Settings -> Servers -> Add**, as in [Add a server](/operations/servers/add-a-server). The
-machine must be:
+<Steps>
+<Step>
 
-- **Clean**, with no containers on it.
-- **A virtual or a physical machine.** An unprivileged LXC container cannot keep the apps fully
-  apart, so it is refused.
+### Get a clean server
 
-### Accept a server that is refused
+A virtual machine with no containers on it, and nothing private on its network.
+
+</Step>
+<Step>
+
+### Add it
+
+Press **Settings -> Servers -> Add** and follow [Add a server](/operations/servers/add-a-server).
+
+</Step>
+<Step>
+
+### Check it
+
+Open the server's **Network** tab and press **Check again**. Under **What customers' Apps can reach** it must say that apps reach nothing
+they should not. It checks this server, not your private network.
+
+<Screenshot src="server-security/01-network-check" alt="The Network tab of a server after the check" />
+
+</Step>
+</Steps>
+
+To see what is left to sell on each server, open **Origin -> Servers**.
+
+### Accept a server that is refused [#accept-a-server-that-is-refused]
+
+Some small virtual servers (unprivileged LXC containers) cannot keep customers fully apart, so Deplo refuses them.
 
 <Callout type="warn" title="Only if you have no other server">
-  On such a server, a break-in in one app could reach the server and the apps of other customers.
+  There, a break-in in one app could reach the server and the apps of other customers.
 </Callout>
 
-- **The first server:** add `--no-userns-remap` to the install command.
-- **Another server:** in the same dialog, open **Advanced** and tick **This server cannot keep
-  customers' container users apart**.
-- **One already added:** **Settings -> Origin -> Servers -> Accept this server**.
+| Server | Do this |
+| --- | --- |
+| The first one | Add `--no-userns-remap` to the install command |
+| A new one | When you add it, open **Advanced** and tick **This server cannot keep customers' container users apart** |
+| One already added | **Origin -> Servers -> Accept this server** |
 
-## See what is left to sell
+## Open port 25 for a customer
 
-**Settings -> Origin -> Servers** shows what you sold and what is left on each server.
+Apps cannot send email on port 25. Ports `465` and `587` work. To open 25 for one customer:
 
-- **Memory and disk** are never sold twice.
-- **vCPUs per core** is how many vCPUs you sell for each real core: 4 by default, from 1 to 32. With
-  4, a server with 16 cores sells 64. Change it in **Origin -> Settings**.
+1. Open **Origin -> Teams**.
+2. In the menu of the customer's team, press **Open port 25**.
 
-## What is left to you
+## If it does not work [#if-it-does-not-work]
 
-- Keep the operating system of your servers updated.
-- Read [abuse reports](/hosting-providers/ip-addresses#answer-an-abuse-report) and act on them.
-- Keep some disk free: [disk limits](/hosting-providers/products-and-services#know-what-a-limit-does)
-  warn you, they do not stop an app.
-
-Something wrong? See [Extensions and hosting](/troubleshooting/extensions-and-hosting).
+| You see | Do this |
+| --- | --- |
+| `a hosting Deplo needs a clean server` | Use a server without containers |
+| `This server agent is too old` | Update the server in **Settings -> Servers** |
+| `Not changed yet on` a server, after you open port 25 | It was off. It changes when the server is back |
+| A server shows `0` left to sell | Add a server, or [move an app](/hosting-providers/products-and-services#look-after-a-service) |

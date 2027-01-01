@@ -1,85 +1,70 @@
 ---
 title: Move from Coolify
-description: Bring a Coolify installation to Deplo, data included.
+description: Get the Coolify API token, start the migration and check what to finish by hand.
 ---
 
 <Callout type="info" title="Beta">
-  This feature is in beta and subject to change. It is not
-  recommended for production. Try it out and share your feedback on [our
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  This feature is in beta: it can change, and it is not recommended for production.
 </Callout>
 
-The steps are in [Migrations](/migrations). This page covers what is specific to Coolify.
-
-## Create a token
+## Get the API token [#create-a-token]
 
 <Steps>
 <Step>
 
-### Turn the API on
+### Turn the API on [#turn-the-api-on]
 
-In Coolify's **Settings**. If it only accepts listed IPs, add the machine Deplo runs on.
-
-</Step>
-<Step>
-
-### Create the token
-
-**Keys & Tokens -> API tokens**, from an account that is an **admin** or **owner** of the team.
-Tick **`root`**.
+In Coolify's **Settings**. If it lists allowed IPs, add the Deplo server's.
 
 </Step>
 <Step>
 
-### One per team
+### Create the token [#create-the-token]
 
-A token sees only the team it was created in. Switch team in Coolify for the next one.
+As an admin or owner of the team, open **Keys & Tokens -> API tokens**, tick **`root`**, create it and copy it.
+
+</Step>
+<Step>
+
+### Repeat for each team [#one-per-team]
+
+A token reads only the team you create it in.
+
+</Step>
+<Step>
+
+### Start the migration [#start-the-migration]
+
+In Deplo, open **Settings -> Platform -> Migrations -> Other panels** and follow [Migrations](/migrations#run-the-wizard).
+To replace Coolify on the same server, start [with the installer](/migrations#take-over-this-server).
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Without root, tick deploy first">
-  The token then needs `deploy`, `read` and `read:sensitive`. Tick `deploy` first: Coolify clears
-  the list when you tick it.
+<Callout type="warn" title="Your apps go offline">
+  What you move stops on Coolify when its data is copied. [Read this first](/migrations#before-you-start).
 </Callout>
 
-If **Connect** refuses a token, its message names what is missing. A `root` token from an admin
-always works.
-
-## Take over a Coolify machine
-
-Run the Deplo installer on it, as in [Take over this server](/migrations#take-over-this-server).
-On the **Take over** step, tick **I have no other teams on this Coolify** and type `coolify`.
-
-Deplo removes Coolify, `/data/coolify` and Coolify's SSH key. Your apps' volumes and Coolify's
-database backups in `/data/coolify/backups` stay on the disk.
-
-## What lands as what
+## Check after the move [#what-needs-a-look]
 
 | On Coolify | In Deplo |
 | --- | --- |
-| Application, `dockerfile` | App built from its repository, with that Dockerfile |
-| Application, `nixpacks` or `static` | App built with **Railpack** |
-| Application, `dockerimage` | App running that image |
-| Application, `dockercompose` | Compose app |
-| Service (one-click) | Compose app |
-| PostgreSQL, MySQL, MariaDB, MongoDB, Redis, ClickHouse | The same database, with its data |
-| Persistent storage | Volume, with its data |
-| File storage | File under **Storage** |
-| Shared variables | Shared variables at the same level |
-| Domains, basic auth, limits | Domains, **Access**, **Resources** |
-| Scheduled tasks | Cron jobs |
-| S3 storages and backups | Backup destinations and schedules |
+| Scheduled tasks | They arrive off. Turn on **Cron jobs** in the app's **Settings -> Advanced** |
+| Variables shown only once | They can arrive empty. **Show log** names them: fill them in **Environment** |
+| `COOLIFY_*` variables | They do not arrive. If your app reads one, add it with a new value |
+| Values that hold a `$` | They can arrive as written. **Show log** names them: type the final value |
+| Commands before or after a deploy | They do not arrive |
+| Private registry, private repository | Add the [registry](/guides/deploy/docker-image) or the [git connection](/guides/deploy/from-git) again |
+| Backups on the server's disk | They stay there. Backups to S3 arrive with their schedule |
 
-## What needs a look
+KeyDB and Dragonfly databases, custom labels and docker run options do not move.
 
-- **A variable Coolify shows only once** arrives as a secret. If Coolify gives no value, it arrives
-  empty and the report names it: fill it in the app's **Environment**.
-- **A `$` that Coolify would have expanded** arrives as written. The report names it.
-- **Left behind**, and named in the report: KeyDB and Dragonfly databases, `COOLIFY_*` variables,
-  a database backup kept only on Coolify's disk, custom labels, docker run options, and pre- and
-  post-deploy commands.
+## If it does not work [#if-it-does-not-work]
 
-What every source shares is in [What needs a look](/migrations#what-needs-a-look).
+| You see | Do this |
+| --- | --- |
+| `Coolify's API is turned off` | Turn it on in Coolify's **Settings** |
+| `only accepts API calls from the IP addresses on its list` | Add the Deplo server's IP |
+| `does not have the permissions this needs`, `cannot read values`, `cannot stop a service` | Create a new token with `root`, as an admin or owner |
 
-Something wrong? See [Migrations](/troubleshooting/migrations).
+More in [Migration problems](/troubleshooting/migrations).

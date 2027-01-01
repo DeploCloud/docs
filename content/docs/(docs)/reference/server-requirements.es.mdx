@@ -1,61 +1,46 @@
 ---
 title: Requisitos del servidor
-description: Los sistemas operativos en los que funciona Deplo, el tamaño de la máquina, los puertos que hay que abrir y los archivos que conviene copiar.
+description: El tamaño de la máquina, los sistemas operativos y los puertos que necesita Deplo.
 ---
-
-Todos los servidores, incluido el que ejecuta Deplo, necesitan:
-
-- Linux en `x86-64` o `arm64` (beta), con `systemd`.
-- Acceso root mientras dura la instalación.
-- Docker con Compose v2. El instalador lo configura en la mayoría de las distribuciones.
 
 ## Tamaño de la máquina [#machine-size]
 
-| | La máquina de Deplo | Otro servidor |
+| | Servidor de Deplo | Otro servidor |
 | --- | --- | --- |
-| **CPU y RAM** | 2 núcleos y 4 GB como mínimo. Con 4 núcleos y 8 GB, Deplo funciona con margen | Lo que necesiten tus Apps |
-| **Disco libre en `/`** | 30 GB. Por debajo de 8 GB el instalador se detiene | 30 GB. Por debajo de 5 GB el instalador se detiene |
+| **CPU** | 2 núcleos, mejor 4 | Lo que necesiten tus Apps |
+| **RAM** | 4 GB, mejor 8 GB | Lo que necesiten tus Apps |
+| **Disco libre** | 30 GB | 30 GB |
 
-Para comprobar una máquina antes de instalar, ejecuta el instalador con `--check`: consulta
-[Instaladores](/reference/installers).
+Para revisar un servidor antes de instalar, añade `--check`:
 
-## Sistemas operativos compatibles [#supported-operating-systems]
+```bash
+curl -fsSL https://deplo.build/install.sh | bash -s -- --check
+```
 
-| Distribución | Estado |
+## Sistemas operativos [#operating-systems]
+
+| Sistema | Estado |
 | --- | --- |
-| <Os name="ubuntu">Ubuntu 24.04 LTS y 26.04 LTS</Os> | **Probada** |
-| <Os name="debian">Debian 12 y 13</Os> | **Probada** |
+| <Os name="ubuntu">Ubuntu 24.04 LTS y 26.04 LTS</Os> | **Probado** |
+| <Os name="debian">Debian 12 y 13</Os> | **Probado** |
 | <Os name="ubuntu">Ubuntu 22.04 LTS</Os> | Funciona |
 | <Os name="fedora">Fedora 43 y 44</Os> | Funciona |
 | <Os name="rocky">Rocky Linux 9 y 10</Os> | Funciona |
+| <Os name="almalinux">AlmaLinux 9 y 10</Os> | Funciona |
 | <Os name="centos">CentOS Stream 9 y 10</Os> | Funciona |
 | <Os name="rhel">RHEL 9 y 10</Os> | Funciona |
 | <Os name="raspberrypi">Raspberry Pi OS 64-bit</Os> | Funciona |
-| <Os name="almalinux">AlmaLinux 9 y 10</Os> | Instala antes Docker |
 | <Os name="opensuse">openSUSE Leap 15</Os> | Instala antes Docker |
 | <Os name="arch">Arch Linux</Os> | Instala antes Docker |
-| <Os name="linux">Cualquier otra distribución con systemd</Os> | Instala antes Docker |
 | <Os name="alpine">Alpine Linux</Os>, <Os name="suse">SUSE Linux Enterprise</Os>, Linux de 32 bits, Windows, macOS | No compatible |
 
-**Funciona** significa que el instalador lo configura todo, pero que esa distribución no está
-probada. La compatibilidad con `arm64` está en **beta**.
+Funcionan los procesadores `x86-64` y `arm64`. `arm64` está en **beta**.
 
 ### Instala antes Docker [#install-docker-first]
 
-En estas distribuciones, instala Docker y Compose v2 y luego ejecuta el comando de Deplo como
-siempre: detecta Docker y se salta ese paso.
+Ejecuta esto y luego el comando normal de Deplo:
 
-<Tabs items={['AlmaLinux', 'openSUSE Leap', 'Arch Linux']}>
-<Tab value="AlmaLinux">
-
-```bash
-dnf -y install dnf-plugins-core
-dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
-dnf -y install docker-ce docker-ce-cli containerd.io docker-compose-plugin
-systemctl enable --now docker
-```
-
-</Tab>
+<Tabs items={["openSUSE Leap", "Arch Linux"]}>
 <Tab value="openSUSE Leap">
 
 ```bash
@@ -74,44 +59,14 @@ systemctl enable --now docker
 </Tab>
 </Tabs>
 
-`docker compose version` debe indicar la versión 2 o una posterior. El antiguo binario
-independiente `docker-compose` no sirve.
-
 ## Puertos que hay que abrir [#ports-to-open]
 
-Abre **`80` y `443`** a internet, en la máquina de Deplo y en cada servidor que ejecuta Apps. No
-hace falta nada más: tus servidores se conectan solos a Deplo.
+Abre **`80`** y **`443`** en cada servidor que ejecute Apps, y nada más. En casa, detrás de un router que no puedes cambiar, usa un [Cloudflare Tunnel](/operations/cloudflare-tunnel).
 
-- **El puerto `3000` se queda cerrado.** Ahí Deplo solo responde a la propia máquina.
-- **¿Estás detrás de un router que no puede abrir el `443`?** Usa un [Cloudflare
-  Tunnel](/operations/cloudflare-tunnel).
+## Si no funciona [#if-it-does-not-work]
 
-## Accede a Deplo por SSH [#reach-deplo-over-ssh]
-
-Si tu dominio o el proxy fallan, abre un túnel SSH desde tu propia máquina:
-
-```bash
-ssh -L 3000:localhost:3000 root@203.0.113.10
-```
-
-Luego abre `http://localhost:3000`. La dirección gratuita, como `deplo-cb00710a.deplo.site`, también sigue
-funcionando pase lo que pase con tu dominio.
-
-## Archivos que conviene copiar [#files-worth-backing-up]
-
-En la máquina de Deplo:
-
-| Archivo | Qué contiene |
+| Ves | Haz esto |
 | --- | --- |
-| `/opt/deplo/.env` | Los secretos de Deplo. Sin él, una base de datos restaurada no sirve de nada |
-| `/opt/deplo/acme/acme.json` | Los certificados HTTPS. Let's Encrypt limita cada cuánto tiempo se pueden volver a emitir |
-| `/opt/deplo/backups/` | Un dump de la base de datos de Deplo, hecho antes de cada actualización |
-
-En cada servidor:
-
-| Archivo | Qué contiene |
-| --- | --- |
-| `/data/backups/` | Las copias de seguridad enviadas a un destino **Servidor** en esa máquina |
-| `/var/lib/deplo-agent/traefik/acme/acme.json` | Los certificados HTTPS de ese servidor |
-
-Cómo usarlos: [Recuperación](/operations/recovery).
+| `Docker installation failed` | Tu sistema no está en la lista de arriba, o no puede conectarse a Docker. Instala Docker tú mismo y ejecuta el comando otra vez |
+| `Docker Compose v2 ... is missing` | El Docker de tu sistema es demasiado antiguo. Instálalo desde el sitio de Docker |
+| Un aviso sobre la memoria o los núcleos | Deplo se instala igualmente. Los builds grandes pueden fallar: usa un [servidor de build](/operations/servers/build-servers) |

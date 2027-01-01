@@ -1,161 +1,123 @@
 ---
 title: Migrations
-description: Move from Dokploy, Coolify or another Deplo to Deplo, data included.
+description: Move your apps and databases from Dokploy, Coolify or another Deplo, with their data.
 ---
 
 <Callout type="info" title="Beta">
-  This feature is in beta and subject to change. It is not
-  recommended for production. Try it out and share your feedback on [our
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  This feature is in beta: it can change, and it is not recommended for production.
 </Callout>
 
-**Move to Deplo** is a wizard that reads your old panel through its API and recreates it in Deplo: projects, apps,
-databases, domains, variables, volumes, cron jobs and backups, data included.
+Open **Settings -> Platform -> Migrations**. Only an instance admin sees it. Coming from another Deplo? Follow
+[Between Deplos](/migrations/move-from-another-deplo).
 
-## Pick a source
+<Callout type="warn" title="Your apps go offline">
+  An app or database with data stops on the old panel when its copy starts, and is not started again there. In Deplo,
+  databases start by themselves and apps wait for your **Deploy**.
+</Callout>
 
-| Moving from | What the wizard asks for |
-| --- | --- |
-| [Dokploy](/migrations/move-from-dokploy) | An API key per organization |
-| [Coolify](/migrations/move-from-coolify) | A token per team |
-| [Another Deplo](/migrations/move-from-another-deplo) | A move code, or a token per team |
+## Before you start [#before-you-start]
 
-## Pick a route
+- A snapshot of the old server.
+- Root access to every machine of the old panel.
+- Free disk on the new server: the data is copied, the old copy stays.
+- The key: one per [Dokploy organization](/migrations/move-from-dokploy) or [Coolify team](/migrations/move-from-coolify).
 
-| | From another server | Take over this server |
-| --- | --- | --- |
-| Deplo runs on | A machine of your own | The machine the old panel runs on |
-| You start it from | **Settings -> Platform -> Migrations** | The installer |
-| Apps land on | A server you pick, per app | This machine |
-| The old panel afterwards | Still there, still yours | Removed |
-
-Another Deplo always takes the first route.
-
-## Before you start
-
-- **Snapshot every source machine.** After a takeover, it is the only way back.
-- **Root on each source machine**, to run one command. No port has to be open on it.
-- **Free disk where the apps land**, enough for all their data.
-
-## Run the wizard
+## Move to this Deplo [#run-the-wizard]
 
 <Steps>
 <Step>
 
-### Connect
+### Connect the old panel [#connect]
 
-**Settings -> Platform -> Migrations -> Other panels**. Enter the old **Panel address**, like
-`http://203.0.113.10:3000`, and paste a key for each team. Each old team lands in the team here with the same name,
-or in a new one.
+Click **Other panels**. Enter the **Panel address**, like `http://203.0.113.10:3000`, and the key. More than one key? Click
+**Add** after each. Then click the button at the bottom.
 
-</Step>
-<Step>
-
-### Install
-
-Run each printed command as root on its source machine. The row goes from **Waiting for the
-server agent** to **Connected**. Deplo removes the agent again when the run ends.
+<Screenshot src="migrations/01-pick-the-source" alt="The Migrations tab with Between Deplo and Other panels" />
 
 </Step>
 <Step>
 
-### Review
+### Install the agent [#install]
 
-Tick what comes over and pick the server each app runs and builds on (**Build all on** sets every
-build at once). Click **Start migration**. You can close the tab: a chip on every page shows the
-progress.
+Run the line you see as root on each old machine. Wait for **Connected**.
 
 </Step>
 <Step>
 
-### People
+### Choose what comes over [#review]
 
-Members get single-use registration links and join as plain members. Someone who already has an
-account here is added to the team.
+Tick the apps and databases, pick a server for each, then click **Start migration**. You can close the page.
 
 </Step>
 <Step>
 
-### Deploy
+### Invite the people [#people]
 
-Nothing is deployed for you. Open each app, check it, and click **Deploy**. Then point your
-domains' DNS at the new server.
+Send each person their link. Anyone with an account here is added for you.
+
+</Step>
+<Step>
+
+### Deploy [#deploy]
+
+Click **Show log** for what did not arrive. Then open each app, check it and click **Deploy**. When it works, point its domain's DNS at the new server.
 
 </Step>
 </Steps>
 
-**Every service you tick stops on the old panel** when its data copy starts.
+## Check after the move [#what-needs-a-look]
 
-## Take over this server
+- **Cron jobs are off.** Turn them on in the app's **Settings -> Advanced**.
+- **The old webhook still deploys on the old panel.** Delete it on your git provider.
+- **Apps without data still run on the old panel.** Stop them there, or they run twice.
+- **Private images and repositories** need a [registry](/guides/deploy/docker-image) or a
+  [git connection](/guides/deploy/from-git).
+
+## Replace the old panel on the same server [#take-over-this-server]
 
 <Steps>
 <Step>
 
-### Run the installer on the old panel's machine
+### Run the installer on that server [#run-the-installer-on-the-old-panels-machine]
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash
 ```
 
-It finds Dokploy or Coolify and asks whether Deplo may replace it. Answer no and nothing is
-installed.
+Answer `y` when it asks to replace the old panel.
 
 </Step>
 <Step>
 
-### Open the address it prints
+### Bring your data over [#open-the-address-it-prints]
 
-Create your account, then pick **Bring your data over** or **Start clean**. Start clean deletes the
-old panel and everything it runs, and cannot be undone.
-
-</Step>
-<Step>
-
-### Run the wizard
-
-The panel address is filled in. Follow the [steps above](#run-the-wizard): everything lands on this
-machine.
+Open the address it prints, create your account and click **Bring your data over**. Then follow the
+[steps above](#run-the-wizard), up to **Deploy**.
 
 </Step>
 <Step>
 
-### Take over
+### Take over [#take-over]
 
-The last step opens once every team has landed. Tick the boxes it shows and type the old panel's name. Deplo
-removes the old panel, keeps your apps' data on the disk, and moves to https by itself.
+Click **Take over the machine**, tick the box and type the old panel's name. Then **Deploy** each app.
 
 </Step>
 </Steps>
 
-## Back out
+<Callout type="warn" title="Take over stops every app and deletes the old panel">
+  Also the apps you did not move. After this, only your snapshot brings the old panel back.
+</Callout>
 
-- **Stop and undo**, in any step, removes what the run created here and starts the stopped
-  services on the old panel again.
-- **A run that fails before copying data** is undone by itself.
-- **A run that fails during the copy** keeps what it created. A service whose data did not arrive
-  refuses to deploy until you click **Copy the data again** or **Deploy anyway**.
-- **On a takeover, before the ports move**, **Cancel and remove Deplo** starts the old panel again
-  and uninstalls Deplo. After that, only your snapshot brings it back.
+## Stop or go back [#back-out]
 
-## What needs a look
+- **While it runs**: **Stop**, then **Stop and undo**. The old services start again.
+- **Before Take over**: **Cancel and remove Deplo**, with the old panel's key.
 
-The report at the end lists what did not come across. The usual ones:
+## If it does not work [#if-it-does-not-work]
 
-- **Registry passwords and git deploy keys** never come across. Add the registry in
-  [Docker image](/guides/deploy/docker-image) and a [git connection](/guides/deploy/from-git).
-- **Values an app saved itself**, like a stored site URL, keep the old address. Connection strings
-  to a database are rewritten.
-- **Temporary hostnames** (`sslip.io`, `traefik.me`, `nip.io`) get a new free `deplo.site` address.
-  Your own domains come across as they are.
-- **A stack that reaches the host** (`privileged`, `network_mode: host`, devices) needs
-  **Bind server folders**, or it stays behind.
-- **More than one replica** arrives as one: raise **Replicas** in the app's **Advanced** settings.
-- **State outside the app**: a host cron entry, a systemd unit, a file no mount points at.
+| You see | Do this |
+| --- | --- |
+| **Waiting for the server agent** | Run the line as root on that machine |
+| An app says its data was not copied | **Copy the data again**. **Deploy anyway** starts it without its data |
 
-## Good to know
-
-- **Past migrations**, top right of the tab, keeps each run's report and log for 90 days.
-- **Security headers start off** on a moved app's domains. Turn them on in
-  [Domains and HTTPS](/guides/networking/domains-and-https).
-
-Something wrong? See [Migrations](/troubleshooting/migrations).
+More in [Migration problems](/troubleshooting/migrations).

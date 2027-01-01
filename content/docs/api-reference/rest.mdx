@@ -1,53 +1,47 @@
 ---
 title: REST endpoints
-description: The endpoints that stay outside GraphQL because they carry bytes, receive webhooks or serve a browser flow, each with its request and its errors.
+description: Deploy an app from a webhook or CI, check that Deplo answers, export a volume, and the routes the dashboard and the servers keep for themselves.
 ---
 
-GraphQL is the wrong transport for a 500 MB archive, a log stream that never ends, or a webhook sender that can only post a URL. Those stay REST. Everything else is on the GraphQL pages.
+Use these routes where GraphQL does not fit: a sender that can only post to an address, or a stream of bytes. Everything else is in [GraphQL](/api-reference).
 
-Two kinds of credential apply. The **deploy hook** and the **migration export** take an [API token](/api-reference/authentication). The byte streams take the **session cookie** only: they are what the dashboard uses, and a bearer token is not accepted there.
+| Route | Auth | What it does |
+| --- | --- | --- |
+| `POST /api/graphql` | API token or session | The [GraphQL API](/api-reference/conventions) |
+| `POST /api/mcp` | API token or OAuth access token | The [MCP server](/api-reference/mcp-tools) |
+| `POST /api/apps/[id]/deploy-hook/[token]` | API token | [Deploy an app](#deploy-hook) |
+| `POST /api/migration/export` | API token | [Copy a volume](#migration-export) to another Deplo |
+| `GET /api/health` | None | [Check that Deplo answers](#health) |
 
-Every route is one of three kinds:
-
-- **Contract**: covered by [Stability](/api-reference/stability), so it breaks only in a major.
-- **Kept**: called by something on another version of Deplo, such as a server agent, another Deplo or a git host holding the URL. You do not call it, but it keeps working for the whole major.
-- **Internal**: the dashboard's own. It can change in any release.
-
-| Endpoint | Auth | Kind | What it is |
-| --- | --- | --- | --- |
-| `POST /api/graphql` | API token or session | Contract | The GraphQL API, see [Conventions](/api-reference/conventions) |
-| `POST /api/apps/[id]/deploy-hook/[token]` | API token | Contract | Deploy an app from a webhook sender |
-| `POST /api/mcp` | API token | Contract | The MCP server, see [MCP](/api-reference/mcp) |
-| `POST /api/migration/export` | API token | Contract | Another Deplo reading one volume for a migration |
-| `GET /api/health` | None | Contract | Liveness |
-| `POST /api/apps/[id]/upload` | Session | Internal | Upload an archive to deploy |
-| `GET /api/apps/[id]/logs` | Session | Internal | Live log stream of an app |
-| `GET /api/databases/[id]/logs` | Session | Internal | Live log stream of a database |
-| `GET POST DELETE /api/apps/[id]/attach` | Session | Internal | Interactive console into an app |
-| `GET POST DELETE /api/databases/[id]/attach` | Session | Internal | Interactive console into a database |
-| `GET /api/backups/[runId]/download` | Session | Internal | Download one backup artifact |
-| `POST /api/backups/restore-upload` | Session | Internal | Restore from an uploaded file |
-| `POST /api/git/webhook/[token]` | Signature | Kept | Push receiver for GitLab, Gitea, Bitbucket, plain git |
-| `POST /api/github/webhook` | Signature | Kept | Push receiver for the GitHub App |
-| `GET /api/github/callback`, `GET /api/github/setup` | Browser | Kept | The GitHub App install flow |
-| `GET POST /api/auth/*`, `/.well-known/*` | Varies | Kept | Sign-in and OAuth, see below |
-
----
+These five are **Contract**: they break only in a major, as [Stability](/api-reference/stability) says.
 
 ## Deploy hook
 
-```
-POST /api/apps/[id]/deploy-hook/[token]
-```
+Deploy an app from CI or any webhook sender that can set a header.
 
-Two secrets are required. The `[token]` in the URL says **which app**: read the URL with `revealAppDeployHook`, replace it with `rotateAppDeployHook`, switch the hook off with `deployHookEnabled: false` in `updateAppSettings`, all on [Deployments](/api-reference/deployments). The bearer token says **who**, and must hold `deploy_apps` in that app's team. The **Deploy hook & CI** token template is exactly that. The deploy runs through the same gates the dashboard button does.
+<Steps>
+<Step>
+
+### Get the address
+
+It is in the app, or comes from `revealAppDeployHook`. To replace it, use `rotateAppDeployHook`. Both are on [Deployments](/api-reference/deployments#deploy-hook).
+
+</Step>
+<Step>
+
+### Create a token
+
+The address says which app, the token says who. Create one with the **Deploy hook & CI** template, or any with `deploy_apps` in the app's team.
+
+</Step>
+<Step>
+
+### Call it
 
 ```bash
-curl -X POST https://deplo.example.com/api/apps/prj_9f1c2ab7d3e4f5a6/deploy-hook/<token> \
-  -H "Authorization: Bearer deplo_xxxxxxxxxxxxxxxxxxxxxxxx"
+curl -X POST https://deplo.example.com/api/apps/prj_9f1c2ab7d3e4f5a6/deploy-hook/<hook token> \
+  -H "Authorization: Bearer <token>"
 ```
-
-Answers `200` with the queued deployment:
 
 ```json
 {
@@ -58,147 +52,57 @@ Answers `200` with the queued deployment:
 }
 ```
 
-| Status | Meaning |
-| --- | --- |
-| `401` | No or invalid API token. |
-| `403` | The hook is switched off, or the token may not deploy this app. |
-| `404` | No such app, wrong URL token, the app is in another team, or outside the token's scope. |
+The answer comes when the deployment is queued, not when it is done. Read `deployment(id:)` to follow it. `url` is `null` for an app with no address.
 
----
+</Step>
+</Steps>
 
-## Upload an archive
+| Status | Meaning | Fix |
+| --- | --- | --- |
+| `401` | No API token, or not a valid one | Send the `Authorization` header |
+| `403` | The hook is off, or the token cannot deploy this app | Turn the hook on in the app, or give the token `deploy_apps` |
+| `404` | No such app, an old address, or an app the token cannot reach | Copy the address again, and check the token's team |
+| `405` | It was not a `POST` | Send a `POST` |
 
-```
-POST /api/apps/[id]/upload
-```
+Errors on the REST routes are `{ "error": "<message>" }`.
 
-The body is the archive itself, streamed, not multipart. Name it with `X-Upload-Filename`; the extension picks the format: `.tar.gz`, `.tgz`, `.tar` or `.zip`. The app must have been created with `source: UPLOAD`. Nothing deploys: the archive is stored and the app points at it, and `redeploy` builds it. Needs `deploy_apps`.
+## Health
 
 ```bash
-curl -X POST https://deplo.example.com/api/apps/prj_9f1c2ab7d3e4f5a6/upload \
-  -b "deplo.session_token=..." \
-  -H "X-Upload-Filename: shop.tar.gz" \
-  --data-binary @shop.tar.gz
+curl https://deplo.example.com/api/health
 ```
 
 ```json
-{ "ok": true, "upload": { "filename": "shop.tar.gz", "size": 1834021, "uploadedAt": "2026-09-01T10:00:00.000Z" } }
+{ "ok": true }
 ```
 
-| Status | Meaning |
-| --- | --- |
-| `400` | Empty archive. |
-| `403` | Cross-site request, or missing capability. |
-| `409` | An upload or a deploy is already running for this app. |
-| `413` | Over 512 MiB. |
-| `415` | Not one of the four archive formats. |
-
----
-
-## Log streams
-
-```
-GET /api/apps/[id]/logs
-GET /api/databases/[id]/logs
-```
-
-`docker logs -f` of one container, as Server-Sent Events. Needs `view_logs`.
-
-| Query parameter | Meaning |
-| --- | --- |
-| `container` | Which container, for a compose stack. Omit for the default. |
-| `tail` | Lines of history before following, `0` to `5000`. Default `500`. |
-| `sinceMinutes` | Only lines newer than this many minutes. Capped by the instance's `logMaxDays`. |
-| `timestamps` | `1` to prefix every line with its write time. |
-
-```bash
-curl -N "https://deplo.example.com/api/apps/prj_9f1c2ab7d3e4f5a6/logs?tail=100&timestamps=1" \
-  -b "deplo.session_token=..."
-```
-
-```
-event: session
-data: "ses_..."
-
-event: data
-data: "2026-09-01T10:00:00.123Z listening on :3000\n"
-
-event: exit
-data: ""
-```
-
-Events are `session` (the id, first), `data` (log bytes, JSON-encoded so newlines survive), `failure` (a reason, then the stream closes) and `exit`. `DELETE` the same path with `?sessionId=` to close it early. `503` means the owning agent could not be reached.
-
----
-
-## Console streams
-
-```
-GET    /api/apps/[id]/attach          open a session
-POST   /api/apps/[id]/attach          send keystrokes or a resize
-DELETE /api/apps/[id]/attach          close it
-```
-
-The same three for `/api/databases/[id]/attach`. An interactive `docker attach` to the running container, needing `open_app_console` or `open_database_console`. `GET` takes `container`, `cols` and `rows` and answers the same SSE frames as a log stream. Then:
-
-```bash
-curl -X POST https://deplo.example.com/api/apps/prj_9f1c2ab7d3e4f5a6/attach \
-  -b "deplo.session_token=..." \
-  -H "Content-Type: application/json" \
-  -d '{"sessionId":"ses_...","data":"ls -la\n"}'
-```
-
-A body of `{ "sessionId": "...", "resize": { "cols": 120, "rows": 40 } }` resizes the terminal instead. Every write re-checks that the caller is the person who opened the session and still holds the capability, so a session id alone keeps nobody typing. For one command with no session, use `execConsole` on [Console and logs](/api-reference/console-and-logs).
-
-| Status | Meaning |
-| --- | --- |
-| `403` | Cross-site request, or missing `open_app_console` / `open_database_console`. |
-| `404` | No such app or database in this team, or the app's console is switched off. |
-| `409` | The container is stopped or not there yet. |
-| `429` | Too many consoles open at once. |
-| `503` | The owning agent could not be reached. |
-
----
-
-## Backups
-
-```
-GET  /api/backups/[runId]/download
-POST /api/backups/restore-upload?app=[id]      or ?database=[id]
-```
-
-**Download** streams one artifact as `application/gzip`, server destinations only: an S3 artifact is fetched from the bucket with your own credentials. Needs `restore_backups`.
-
-**Restore from a file** takes the artifact as the request body and overwrites the live target. Needs `restore_backups`. An encrypted artifact needs its recovery key in `X-Recovery-Key`. The response is a streamed text log of the restore; a failure this late arrives as its last line, not as a status.
-
-```bash
-curl -X POST "https://deplo.example.com/api/backups/restore-upload?database=db_9f1c2ab7d3e4f5a6" \
-  -b "deplo.session_token=..." \
-  -H "X-Recovery-Key: ..." \
-  --data-binary @orders-2026-09-01.tar.gz
-```
-
----
+It says that the panel answers, and nothing about the database or the servers.
 
 ## Migration export
 
-```
-POST /api/migration/export
-```
+Another Deplo calls this to copy the data of an app or a database when it [migrates the team](/migrations/move-from-another-deplo). The settings come from `migrationExport` on [Migration and takeover](/api-reference/migration).
 
-What another Deplo calls to copy one volume of this team when it [migrates the team](/migrations/move-from-another-deplo). The token needs `reveal_secrets` over the whole team. The configuration itself comes from the `migrationExport` query on [Migration and takeover](/api-reference/migration).
-
-The body names one app or database, and one volume it mounts:
+The token needs `reveal_secrets` over the whole team.
 
 ```bash
 curl -X POST https://deplo.example.com/api/migration/export \
-  -H "Authorization: Bearer deplo_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"kind": "database", "id": "db_9f1c2ab7d3e4f5a6", "volume": "deplo-db-orders_db-orders-data"}' \
+  -d '{"kind":"database","id":"db_9f1c2ab7d3e4f5a6","volume":"deplo-db-orders_db-orders-data"}' \
   --output orders-data.tar.gz
 ```
 
-Answers `200` with the volume as `application/gzip`. Use `hostPath` instead of `volume` for a directory the app mounts, or `check: ["<volume>"]` to ask which of those volumes exist without reading them:
+| Field | What it is |
+| --- | --- |
+| `kind` | `app` or `database` |
+| `id` | The id of the app or the database |
+| `volume` | A volume it mounts |
+| `hostPath` | A folder of the server it mounts, instead of `volume` |
+| `check` | A list of volumes: says which ones exist and copies nothing |
+
+A Deplo also sends `upload`, `image`, `dump` and `allowFile`, for an app's uploaded archive, its image and a database dump.
+
+A volume comes as a `.tar.gz`. `check` answers JSON:
 
 ```json
 { "reachable": true, "present": ["deplo-db-orders_db-orders-data"] }
@@ -206,82 +110,48 @@ Answers `200` with the volume as `application/gzip`. Use `hostPath` instead of `
 
 | Status | Meaning |
 | --- | --- |
-| `401` | No or invalid API token. |
-| `403` | The token lacks `reveal_secrets` or covers only part of the team, or the host path is outside the app's own files and the caller is not an instance admin with the host-volumes permission. |
-| `404` | No such app or database in this team, one in a folder you cannot open, or a volume it does not mount. |
+| `204` | There is nothing in it |
+| `400` | The body is not JSON |
+| `401` | No API token, or not a valid one |
+| `403` | The token lacks `reveal_secrets`, covers only part of the team, or may not read that folder of the server |
+| `404` | No such app or database in the team, or it does not mount that volume |
+| `502`, `503` | The server that holds the data did not answer, or its agent is too old |
 
----
+## Routes you do not call
 
-## Git webhooks
+They are here so that nothing is hidden. None of them takes an API token.
 
-```
-POST /api/git/webhook/[token]
-POST /api/github/webhook
-```
+- **Kept**: a server, another Deplo or a git host calls it. It works for the whole major.
+- **Internal**: the dashboard calls it, with the session cookie. It can change in any release.
 
-The push receivers Deplo registers on your git host. You do not call them; the host does. Deploy hooks and previews build from what they deliver.
+If you need one of the first rows from a script, use the GraphQL operation instead:
 
-- `/api/git/webhook/[token]` serves every provider except GitHub. The token identifies the git connection, which says how the delivery is verified (a signature header for GitLab and Gitea, the unguessable token alone for Bitbucket with no secret). Answers `200 ok`, `401 invalid signature`, `404` for an unknown token.
-- `/api/github/webhook` verifies `X-Hub-Signature-256` against the App's secret and acts on `push` only. Other events answer `200 ok`; a delivery for an App this instance does not know answers `202 ignored`.
-- `/api/github/callback` and `/api/github/setup` are where GitHub sends the browser during the App install flow that `startGithubConnect` opens. See [Git providers](/api-reference/git).
+| Route | Kind | What it does | From a script |
+| --- | --- | --- | --- |
+| `GET /api/apps/[id]/logs`, `GET /api/databases/[id]/logs` | Internal | Live logs | `appLogsSnapshot` and `databaseLogsSnapshot`, on [Console and logs](/api-reference/console-and-logs) |
+| `GET POST DELETE /api/apps/[id]/attach`, the same on `/api/databases/[id]` | Internal | The interactive console | `execConsole` and `execDatabaseConsole`, for one command |
+| `POST /api/apps/[id]/upload` | Internal | Uploads an archive, 512 MiB at most. It does not deploy | Deploy from a git repository or an image |
+| `GET /api/backups/[runId]/download` | Internal | Downloads a backup | A backup on S3 is also in your bucket |
+| `POST /api/backups/restore-upload` | Internal | Restores an uploaded backup over the present data | `restoreBackup`, for a backup Deplo has |
 
----
+The others:
 
-## Sign-in and OAuth
-
-```
-/api/auth/*
-/.well-known/oauth-protected-resource
-/.well-known/oauth-authorization-server
-/.well-known/openid-configuration
-```
-
-`/api/auth/*` is the session and OAuth provider. The dashboard signs in through the GraphQL sign-in mutations on [Account](/api-reference/account), so the only paths a client needs by hand are the OAuth 2.1 ones under `/api/auth/oauth2/`: registration (the one unauthenticated write endpoint Deplo exposes, rate-limited per address), authorization, token and userinfo. Read their exact URLs from the discovery documents under `/.well-known` rather than hard-coding them. The flow is on [Authentication](/api-reference/authentication).
-
----
-
-## Liveness
-
-```
-GET /api/health
-```
-
-Answers `{ "ok": true }` with `Cache-Control: no-store`. No auth, no database: it says one thing, that the web server hosting the panel answered this request.
-
----
-
-## Other endpoints
-
-These exist for the installer, the server agents and the dashboard. They are listed so nothing is hidden, not because you would call them.
-
-| Endpoint | Kind | Who calls it |
+| Route | Kind | Who calls it |
 | --- | --- | --- |
-| `POST /api/agent/bootstrap` | Kept | A freshly installed server agent, once, with its bootstrap token, to be issued its certificate. |
-| `/api/agent/link` | Kept | Every server agent: the connection it holds open to Deplo. |
-| `GET /api/agent/release/[file]` | Kept | A server agent updating itself. Redirects to the agent binary Deplo pins, on its GitHub release. |
-| `GET /install-agent.sh`, `GET /install-agent/deplo-agent?arch=` | Kept | The install command of a server. The second redirects to the pinned binary for `amd64` or `arm64`. |
-| `GET /uninstall-agent.sh` | Kept | The command that removes a server agent from a machine. |
-| `GET /install`, `GET /uninstall.sh` | Kept | The Deplo installer and uninstaller. |
-| `/api/deplo-move/[step]` | Kept | The new Deplo during a [move](/api-reference/instance#moving-deplo-to-another-machine), with the move code. |
-| `GET POST /api/takeover` | Kept | The installer during a [takeover](/api-reference/migration#takeover), with the host bootstrap token: `GET` polls the state, `POST` reports `done`, `removing`, `removed` or `failed`. |
-| `GET /api/offline` | Internal | The page an address shows while none of its apps is running: `503` for an address Deplo holds, `404` for one it does not. |
-| `GET /api/deployments/[id]/screenshot` | Internal | The screenshot of a deployment, with the session cookie. |
-| `GET /api/logo/[kind]/[id]` | Internal | An uploaded app or database logo, with the session cookie. |
-| `GET /api/brand/[image]` | Internal | The logo and icon set in [Branding](/operations/branding). Public: the sign-in page and the emails show them. |
-| `GET /api/session` | Internal | An open page asking whether its sign-in still stands. |
-| `GET /api/login-link/[token]` | Internal | A single-use sign-in link. |
-| `POST /api/extensions/packages` | Internal | Upload an extension package, in **Beta**. Instance admin, with the session cookie. |
-| `/api/extensions/[id]/token`, `/call`, `/ui/*` | Internal | The pages of an installed extension, in **Beta**. |
-| `/api/extensions/[id]/hooks/[hook]` | Internal | The webhook address an extension gives to an outside service, in **Beta**. |
-| `GET /api/avatar/[style]/[preset]/[seed]` | Internal | The browser, for generated profile pictures. Public. |
-| `GET /api/database-versions?engine=` | Internal | The database version picker. Live engine tags from Docker Hub. |
-| `GET /api/node-versions` | Internal | The Node.js version picker in the build settings. |
-| `GET /api/registry/images?action=search&q=` | Internal | The image inputs. `action=tags&image=&filter=` lists tags. |
-
-## See also
-
-<Cards>
-  <Card title="Deployments" description="The GraphQL side of the deploy hook" href="/api-reference/deployments" />
-  <Card title="Console and logs" description="Which containers exist, and one-off commands" href="/api-reference/console-and-logs" />
-  <Card title="Upload your code" description="The upload flow, in the dashboard" href="/guides/deploy/upload-code" />
-</Cards>
+| `POST /api/git/webhook/[token]` | Kept | GitLab, Gitea or Bitbucket, at every push. Each delivery must carry the connection's secret or a signature made with it |
+| `POST /api/github/webhook` | Kept | GitHub: pushes, pull requests and changes to the installation. Each delivery must be signed |
+| `GET /api/github/callback`, `GET /api/github/setup` | Kept | The browser, back from installing the GitHub App |
+| `/api/auth/*`, `/.well-known/*` | Kept | Sign-in and [OAuth](/api-reference/authentication#oauth-access-token) |
+| `POST /api/agent/bootstrap`, `/api/agent/link`, `GET /api/agent/release/[file]` | Kept | Deplo's agent on a server |
+| `GET /install-agent.sh`, `GET /install-agent/deplo-agent`, `GET /uninstall-agent.sh` | Kept | The command that adds a server, or removes it |
+| `GET /install`, `GET /uninstall.sh` | Kept | The Deplo installer and uninstaller |
+| `/api/deplo-move/[step]` | Kept | The new Deplo, during a [move](/api-reference/instance#moving-deplo-to-another-machine) |
+| `GET POST /api/takeover` | Kept | The installer, during a [takeover](/api-reference/migration#takeover) |
+| `/api/extensions/[id]/hooks/[hook]` | Internal | An outside service that calls an extension, in **Beta**. The [Billing API](/api-reference/billing-api#what-can-change) is one, with a promise of its own |
+| `POST /api/extensions/packages` | Internal | An instance admin uploading an extension, in **Beta** |
+| `/api/extensions/[id]/token`, `/call`, `/ui/*` | Internal | The pages of an extension, in **Beta** |
+| `GET /api/offline` | Internal | The page an address shows while its app is stopped |
+| `GET /api/session`, `GET /api/login-link/[token]` | Internal | The dashboard, and a link that signs a person in once |
+| `GET /api/deployments/[id]/screenshot` | Internal | The dashboard, for the picture of a deployment |
+| `GET /api/logo/[kind]/[id]`, `GET /api/brand/[image]`, `GET /api/avatar/[style]/[preset]/[seed]` | Internal | The dashboard, for its pictures. The last two are public |
+| `GET /api/database-versions`, `GET /api/node-versions`, `GET /api/registry/images` | Internal | The pickers of versions and images |

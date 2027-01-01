@@ -1,124 +1,63 @@
 ---
-title: Lancer le deploy d'une image Docker
-description: Exécutez une image déjà construite, depuis Docker Hub, GitHub Container Registry ou n'importe quel registre.
+title: Deploy d'une image Docker
+description: Exécutez une image de Docker Hub, GitHub, GitLab ou d'un registre privé.
 ---
-
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Exécutez une image déjà construite, comme `nginx:1.27-alpine` ou `ghcr.io/acme/api:v2.3.1`. Comme il
-n'y a pas de build, il n'y a pas de rollback : le tag est votre version.
 
 ## Lancer le deploy d'une image [#deploy-an-image]
 
 <Steps>
 <Step>
 
-### Saisir l'image [#type-the-image]
-
-**Ajouter -> App -> Image Docker**, puis saisissez la référence de l'image. Les noms de Docker Hub
-se complètent automatiquement, et un `:` affiche la liste des tags.
-
-<Image
-  src={`${basePath}/screenshots/docker-image/01-wizard-image.png`}
-  alt="L'étape de la source Image Docker dans l'assistant"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Dans la **Vue d'ensemble**, cliquez sur **Ajouter -> App**, puis sur **Image Docker**.
 
 </Step>
 <Step>
 
-### Vérifier le port [#check-the-port]
-
-Deplo le lit dans l'image : `80` pour `nginx`. Si l'image n'en déclare aucun, en déclare plusieurs
-ou est privée, le port est `3000`. Corrigez-le dans **Avancé -> Port interne**.
+Saisissez l'image, comme `nginx:1.29`. Ajoutez `:` après le nom pour voir ses versions.
 
 </Step>
 <Step>
 
-### Lancer le deploy [#deploy]
-
-Cliquez sur **Lancer le deploy**.
+Vérifiez le **Nom de l'App** et cliquez sur **Lancer le deploy**.
 
 </Step>
 </Steps>
 
-**Le port est incorrect après le premier deploy ?** Dans l'onglet **Domaines** de l'App, modifiez le
-**Port de l'App** de ce nom d'hôte. Le changement s'applique sans relancer le deploy.
+<Screenshot src="docker-image/01-type-the-image" alt="Le champ de l'image Docker avec nginx: et la liste de ses versions en dessous" />
 
-## Configurer l'App [#configure-it]
-
-La plupart des images lisent leurs paramètres dans des variables d'environnement, à définir dans
-l'onglet **Variables** de l'App. Pour les données, ajoutez un Volume dans **Paramètres ->
-Stockage**, avec le chemin complet, comme `/var/lib/app`. Consultez [Stockage
-persistant](/guides/configure/storage).
+**Une nouvelle version est sortie ?** Dans **Paramètres -> Deploys**, changez le numéro après `:`, cliquez sur
+**Enregistrer**, puis sur **Relancer le deploy**.
 
 ## Images privées [#private-images]
 
-Ajoutez le registre une seule fois dans **Paramètres -> Registres -> Ajouter un registre**. Il faut
-l'autorisation **Gérer les registres d'images**. Toutes les Apps de l'équipe l'utilisent ensuite
-pour télécharger leurs images, y compris les services Compose et les images de base des
-`Dockerfile`.
+Ajoutez le registre une seule fois : toutes les Apps de l'équipe peuvent l'utiliser.
 
-Créez d'abord un jeton en lecture seule chez le fournisseur, puis renseignez **Hôte du registre**,
-**Nom d'utilisateur** et **Jeton** :
+<Steps>
+<Step>
 
-<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Autre']}>
-<Tab value="GHCR">
+Sur le site du registre, créez un jeton en lecture seule :
 
-- **Hôte du registre** : `ghcr.io`
-- **Nom d'utilisateur** : votre nom d'utilisateur GitHub
-- **Jeton** : un personal access token (classic) avec `read:packages`
+| Registre | Ce qu'il faut créer |
+| --- | --- |
+| GitHub | Un personal access token **classic** avec `read:packages` |
+| Docker Hub | Un personal access token avec **Read** |
+| GitLab | Un deploy token avec `read_registry` |
 
-<Callout type="warn" title="Un jeton classic, pas fine-grained">
-Un jeton fine-grained ne donne pas accès aux packages : le téléchargement échoue avec
-`unauthorized`.
-</Callout>
+</Step>
+<Step>
 
-</Tab>
-<Tab value="Docker Hub">
+Dans **Paramètres -> Registres**, cliquez sur **Ajouter un registre**. Choisissez le **Type**, puis remplissez
+**Nom**, **Nom d'utilisateur** et **Jeton**.
 
-- **Hôte du registre** : `docker.io`
-- **Nom d'utilisateur** : votre nom d'utilisateur Docker Hub
-- **Jeton** : un personal access token avec **Read**, pas votre mot de passe
+</Step>
+</Steps>
 
-</Tab>
-<Tab value="GitLab">
+<Screenshot src="docker-image/02-add-a-registry" alt="La fenêtre d'ajout d'un registre avec nom, type, utilisateur et jeton" />
 
-- **Hôte du registre** : `registry.gitlab.com`, ou celui de votre propre instance
-- **Nom d'utilisateur** et **Jeton** : un deploy token avec `read_registry`
+## Si ça ne marche pas [#if-it-does-not-work]
 
-</Tab>
-<Tab value="Autre">
-
-Harbor, un registre cloud ou le vôtre : saisissez son hôte et le compte en lecture seule qu'il
-fournit, comme un compte robot.
-
-</Tab>
-</Tabs>
-
-<Image
-  src={`${basePath}/screenshots/docker-image/02-registries.png`}
-  alt="Paramètres -> Registres, où se trouvent les identifiants des images privées"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-## Mettre à jour l'image [#update-the-image]
-
-Dans **Paramètres -> Deploys**, sur la carte **Source**, modifiez le tag, cliquez sur
-**Enregistrer**, puis sur **Relancer le deploy**.
-
-## Bon à savoir [#good-to-know]
-
-- **Indiquez un tag précis**, pas `latest` : `latest` n'est téléchargé de nouveau que si vous
-  relancez le deploy. Les [mises à jour de sécurité](/guides/observability/security-updates)
-  proposent **Mettre à jour** quand un build plus récent corrige une faille.
-- **Pour une base de données**, utilisez [Bases de données](/guides/data/databases).
-- **Plusieurs conteneurs ?** Utilisez [Compose](/guides/deploy/compose) ou
-  l'[App Store](/guides/deploy/app-store).
-
-Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).
+| Vous voyez | Faites ceci |
+| --- | --- |
+| `docker pull failed` | L'image est privée ou mal écrite : vérifiez le nom, ou ajoutez son registre |
+| `a refusé ce nom d'utilisateur et ce jeton` | Créez un nouveau jeton. Pour GitHub, il doit être **classic** |
+| Le site répond `502` | Dans **Domaines**, mettez dans **Port de l'App** le port utilisé par l'image |

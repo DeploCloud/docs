@@ -1,169 +1,50 @@
 ---
 title: Deploys and builds
-description: Fix a failed build or deploy, an app that does not answer, a push that does not deploy, and a full disk.
+description: Find the error from your build log or app page, and the fix for it.
 ---
 
-Find what you see, then apply the fix next to it.
+Search this page for the message in your build log. The fields are in the app's **Settings ->
+Deployments**. After a change, click **Save**, then **Redeploy**.
 
-## The build fails
+## The build fails [#the-build-fails]
 
-The last lines of the build log usually name the fix. The fields are in **Settings -> Deployments**:
-see [Build settings](/guides/configure/build-settings).
-
-| In the build log | Fix |
+| You see | Do this |
 | --- | --- |
-| `No start command detected` | Set **Start command** |
-| `Railpack does not recognise this folder` | Set **Root directory**, or add a `Dockerfile` |
-| `Node.js 25 is not available` | Pin a released **Node.js version**, or the variable the message names |
-| `The code needs Node 22 and the build used Node 20` | Pick a **Node.js version** in that range |
-| `The repository's lockfile does not match its package.json` | Commit an updated lockfile, or set **Install command** |
-| `command not found` or `Cannot find module` | Set **Build command**, **Root directory** or **Framework** |
+| `No start command detected` | Set **Start command**, like `npm start` |
+| `Railpack does not recognise this folder` | Set **Root directory** to the folder with your code, like `apps/web` |
+| `The code needs Node 22 and the build used Node 20` or `Node.js 25 is not available` | Set **Node.js version** |
+| `The repository's lockfile does not match its package.json` | Run your install command on your computer, commit the lockfile and push |
 | `The build needed more than 2.9 GB of memory` | Build on a bigger [build server](/operations/servers/build-servers) |
-| `GitHub refused a download with its rate limit` | Connect the [GitHub App](/guides/deploy/from-git), or retry in an hour |
-| `pull access denied` or `unauthorized` | Add the [registry](/guides/deploy/docker-image#private-images). GHCR needs a classic token |
 
-**Every build is slow?** Turn **Build cache** back on, in **Settings -> Advanced**.
+## The deploy fails [#the-deploy-fails]
 
-## The build passes but the deploy fails
-
-| In the build log | Fix |
+| You see | Do this |
 | --- | --- |
-| `keeps restarting` or `stopped right after it started` | It crashes on start, usually on a missing variable or an unreachable database |
-| `The start command runs a program that is not in the image` | Fix **Start command** |
-| `listens only on 127.0.0.1` | Make the app listen on `0.0.0.0` |
-| `never listened on port 3000` | Check that it starts a web server |
-| `was stopped: out of memory` | Raise its [Memory limit](/guides/configure/resources-and-replicas) |
-| `health check fails` | Check the [health check](/guides/configure/health-checks)'s path and port |
+| `keeps restarting` or `stopped right after it started` | The app crashes: the lines below say why. Often a [variable](/guides/configure/environment-variables) is missing |
+| `listens only on 127.0.0.1` | Make your app listen on `0.0.0.0` |
+| `never listened on port 3000` | Check that **Start command** starts your web server |
+| `docker pull failed`, `pull access denied` or `unauthorized` | Check the image name, or add its [registry](/guides/deploy/docker-image#private-images) |
 
-## The Logs tab shows a notice
+## The app cannot reach its database [#cannot-resolve-host]
 
-| Notice | Fix |
+Your app's log says `getaddrinfo ENOTFOUND orders-db` or `could not translate host name "orders-db"`,
+or the build log says `DATABASE_URL points at orders-db`. Put the app and the database in the same
+Environment, on the same server. See [Move an app](/guides/configure/move).
+
+## Saved, but nothing changed [#saved-but-nothing-changed]
+
+Click **Redeploy**: a change goes online with the next deploy.
+
+## The app page says it could not check [#the-app-page-says-it-could-not-check]
+
+`Could not check just now, retrying` goes away by itself. If it lasts more than a few minutes, see
+[A server is offline](/troubleshooting/servers-and-agents#a-server-is-offline).
+
+## Something else [#something-else]
+
+| The problem | Where to look |
 | --- | --- |
-| `This app keeps crashing` | The error is in the output below |
-| `This app is running but failing its health check` | Check the path, the port, and that `curl` or `wget` is in the image |
-| `This app is not running` | Read its last lines, then **Start** |
-| `web is missing from the server`, or **No logs yet** | **Redeploy** |
-| `Deplo stopped this app after 10 restarts` | Fix the error, then **Start**. See [Automatic restarts](/guides/configure/health-checks#automatic-restarts) |
-| **Not answering · restarts paused** | Read its logs. Restarts resume after your next deploy |
-
-- **Restarts with no error at all:** it goes past its **Memory limit**. Raise it.
-- **Empty while the app runs:** it logs to a file. Log to stdout.
-
-## The app page says it could not check
-
-**Could not check just now, retrying** means Deplo could not reach the App's server for a moment. The page recovers by itself.
-
-- **It lasts more than a few minutes:** see [A server is offline](/troubleshooting/servers-and-agents#a-server-is-offline).
-
-## The app does not answer
-
-1. **The free `deplo.site` address works?** Then see [Domains and TLS](/troubleshooting/domains-and-tls).
-2. **A Docker image answers 502?** Fix the domain's **Application port** in **Domains**.
-3. **A Compose app answers nothing?** Check the domain's **Service**, and that it has
-   `expose: ["3000"]`. A service with `network_mode:` cannot get a domain.
-
-## Cannot resolve host
-
-```text
-could not translate host name "orders-db" to address: Name or service not known
-```
-
-Or the deploy log says `DATABASE_URL points at orders-db, which lives in Shop / Production and is
-not reachable from here`.
-
-Apps reach each other by name only **in the same Environment, on the same server**. Move one next to
-the other, or use a [published port](/guides/networking/published-ports). See
-[Which apps can reach each other](/concepts/apps-projects-and-environments#which-apps-can-reach-each-other).
-
-## A push does not start a deploy
-
-- **Deploy on push** is on, on the **Releases** card of **Settings -> Deployments**.
-- The push is on the **Source** card's branch, and **Watch paths** match a changed file.
-- `Deplo could not add the push webhook` on the **Source** card: it lists the missing token access,
-  and the webhook URL to add by hand.
-- **A plain Git URL** has no webhook: use the deploy hook. It answers `405` to a browser: send a
-  `POST`. See [Automatic deployments](/guides/configure/automatic-deployments#deploy-from-ci-with-a-deploy-hook).
-
-## A repository is missing or does not clone
-
-| What you see | Fix |
-| --- | --- |
-| `No repositories accessible to this App.` | **Configure repository access on GitHub**, and add it |
-| `This repository can't be cloned` | It left the GitHub App's selection: **Manage**, in its menu on **Settings -> Git**, and add it back |
-| `Deplo is missing access on GitHub` | **Update on GitHub**, then accept the change on each installation |
-| `Authentication failed` while cloning | The token expired. **Edit** the connection on **Settings -> Git** with a new one |
-| `Permission denied (publickey)` while cloning | Use the repository's `https://` URL. A private one needs a [connection](/guides/deploy/from-git) |
-| `This token is missing access` | Replace it with one that has the [scopes it needs](/guides/deploy/from-git#what-the-token-needs) |
-| `commit 4abcdef is no longer in the repository` | A force push removed it. Deploy another commit |
-
-## A deploy waits in the queue
-
-- **Another deploy runs on that server.** Wait, or raise its **Deploys at once** in
-  [Server settings](/operations/servers/settings). A build server's queue is shared the same way.
-- **The server is offline.** See [Servers and agents](/troubleshooting/servers-and-agents).
-
-## No space left on device
-
-**Settings -> Servers**, the server, then **Free up disk space** in its menu. See
-[Docker cleanup](/operations/servers/cleanup).
-
-## Saved, but nothing changed
-
-Variables, build settings, resources and storage apply on the next deploy: click **Redeploy**.
-Still nothing? **Rebuild from scratch**, in **Settings -> Advanced**.
-
-## A variable is missing or has the wrong value
-
-- **Old value, or none:** redeploy. A shared variable must be added too: **Environment**, the arrow
-  next to **Add**, then **Shared**.
-- **Not the value Deplo shows:** a preview override, a shared variable or the compose file sets the
-  same name. See [Which value wins](/guides/configure/environment-variables#which-value-wins).
-- **Empty in the browser:** only prefixed names, like `NEXT_PUBLIC_` or `VITE_`, reach it. A
-  `Dockerfile` also needs an `ARG` line.
-
-## Rollback is greyed out or missing
-
-- **Greyed out:** you lack **Roll back apps**, or no earlier build is left.
-- **Missing:** the deployment failed, is a preview or is live. A Docker image or a Compose app has
-  none.
-- `This deployment's image is no longer kept on the server`: raise
-  [Rollbacks kept](/guides/configure/rollbacks#rollbacks-kept).
-
-**The bug survived the rollback?** It is in a variable or the data: only the code goes back.
-
-## Replicas and resource limits
-
-- `An App that keeps data on its own disk runs one copy`: it has a Volume, a Bind or a published
-  port. Move the data to a [database](/guides/data/databases).
-- `This server's Docker is older than version 25`: update Docker on that server.
-- **The deploy fails on the storage option:** clear **Disk quota** in **Settings -> Resources**.
-
-## Compose and the App Store
-
-| What you see | Fix |
-| --- | --- |
-| **Names already in use** | **Rename and deploy** |
-| `web is already answered by Shop on that network` | Rename the service or its `hostname:` |
-| `traefik is a name Deplo's own infrastructure answers to` | Rename the service or its `hostname:` |
-| A deploy refused with `no longer has permission` | Someone with **Configure Traefik** or **Bind server folders** saves the file again |
-| `pull access denied` for an image never in a registry | Add `--pull missing` to **Extra compose flags**, in **Settings -> Advanced** |
-| One container of an App Store app keeps restarting | A required variable is blank. Read that container's logs |
-| **The update to version 1.4.2 didn't work**, for an App Store app | The update failed: the app has its old version and data. **Update now** retries |
-| **Version 1.4.1 isn't back yet** | Its data is not back, so the app is blocked. The copy is safe: click **Go back** in **Settings -> Updates** |
-
-## Pull request previews
-
-- **No Pull requests tab:** turn on **Deploy pull requests**. The app must deploy from GitHub.
-- **A fork's preview never deploys:** click **Review and deploy** on **Needs approval**, or check
-  **Fork pull requests**.
-- **Grey and Stopped:** past **Live previews**. Only **Redeploy preview** brings it back.
-- **Gone:** its target branch or label changed, or it idled past **Destroy after**.
-- **It writes to the production database:** give `DATABASE_URL` a preview override.
-
-See [Pull request previews](/guides/networking/pull-request-previews).
-
-## A published port is refused
-
-- `port is already allocated`: a Compose stack's own `ports:`, or a program Deplo did not start,
-  holds it.
-- **The section is read-only:** an instance admin grants **Publish ports** in **Settings -> Users**.
+| A push does not deploy | [Automatic deployments](/guides/configure/automatic-deployments#if-it-does-not-work) |
+| The repository does not clone | [Deploy from Git](/guides/deploy/from-git#if-it-does-not-work) |
+| The domain does not open | [Add a domain](/guides/networking/domains-and-https#dns-is-pending-or-misconfigured) |
+| A rollback does not work | [Rollbacks](/guides/configure/rollbacks#if-it-does-not-work) |

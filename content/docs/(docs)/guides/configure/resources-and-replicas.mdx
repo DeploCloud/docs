@@ -1,79 +1,32 @@
 ---
 title: Resources and replicas
-description: Cap the memory and CPU an app or a database may take, and run several copies of an app.
+description: Limit the memory and CPU an app or a database can use, and run several copies of an app.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Limits stop one app from taking down its server. Replicas run several copies of an app, with
-visitors shared between them.
+Limits are in **Settings -> Resources** of each app and database.
 
 ## Set a memory and CPU limit
 
 <Steps>
 <Step>
 
-### Open Resources
-
-Open the app or the database, then **Settings -> Resources**.
-
-</Step>
-<Step>
-
 ### Pick a size
 
-**Nano** (256 MB, 0.25 CPU), **Micro** (512 MB, 0.5), **Small** (1 GB, 1), **Medium** (2 GB, 2) or
-**Large** (4 GB, 4). **No limit** is the default. Or type your own **Memory limit** and
-**CPU limit**.
+Open the app or the database, then **Settings -> Resources**, and click a size, like **Small**. Or
+type your own **Memory limit** and **CPU limit**. Not sure? Click **Apply** next to the suggested
+size.
 
-<Image
-  src={`${basePath}/screenshots/resource-limits/01-size-tiles.png`}
-  alt="The size tiles with live usage and the suggested cap"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-Each field shows what the app uses now and its recent peak. **Apply** fills in a suggested size.
+<Screenshot src="resources-and-replicas/01-pick-a-size" alt="Settings, Resources: the sizes from No limit to Large, with what the app uses now" />
 
 </Step>
 <Step>
 
-### Save, then redeploy
+### Save and redeploy
 
-**Save** in the bar at the bottom. The limits apply on the next deploy.
+Click **Save** in the bar at the bottom, then **Redeploy**. The limit applies from that deploy.
 
 </Step>
 </Steps>
-
-<Callout type="warn" title="Over its memory limit, the app is killed and restarted">
-It looks like a crash, with no error in the logs. Set the limit above the app's real peak, and
-watch [Monitoring](/guides/observability/monitoring) before tightening it.
-</Callout>
-
-## Advanced limits
-
-<Image
-  src={`${basePath}/screenshots/resource-limits/02-advanced-limits.png`}
-  alt="Advanced limits: processes, files and disk on top of memory and CPU"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Field | What it caps |
-| --- | --- |
-| **Memory reservation** | RAM kept free for it when the server is busy |
-| **Swap limit** | Memory plus swap |
-| **CPU shares** | Its share of CPU when the server is busy. Default `1024` |
-| **CPU pinning** | Which cores it runs on, like `0-3` |
-| **Process limit** | Processes and threads |
-| **Open files** | Open files. Raise it on "too many open files" |
-| **User processes** | Processes per user |
-| **Shared memory** | `/dev/shm`, 64 MB by default. Some databases and Chromium need more |
-| **Disk quota** | Its own files, not its volumes. Works only on some servers: leave it empty unless yours supports it |
-| **OOM priority** | Who is killed first when the server runs out of memory |
 
 ## Run several replicas
 
@@ -82,27 +35,20 @@ watch [Monitoring](/guides/observability/monitoring) before tightening it.
 
 ### Set Replicas
 
-Open the app, then **Settings -> Advanced -> Replicas**, and pick 1 to 10.
+Open the app, then **Settings -> Advanced**, and set **Replicas** to the number of copies you want,
+up to 10.
 
 </Step>
 <Step>
 
-### Redeploy
+### Save and redeploy
 
-The copies start on the next deploy, all on the app's server. A deploy briefly uses twice the
-memory while they start.
+Click **Save**, then **Redeploy**. Visitors are shared between the copies.
 
 </Step>
 </Steps>
 
-**An app that keeps data on its own disk runs one copy.** More is refused when the app has a
-Volume, a Bind or a [published port](/guides/networking/published-ports). Keep the data in a
-[database](/guides/data/databases) to run more.
-
-An app that remembers a visitor in its own memory needs **Keep each visitor on the same replica**,
-in the same place. It shows with more than one replica.
-
-A Compose app sets the number in its own file:
+In a Compose app, set the number in the compose file:
 
 ```yaml
 services:
@@ -112,10 +58,20 @@ services:
       replicas: 3
 ```
 
-## Good to know
+## Advanced limits
 
-- **On a Compose app, limits apply to each service.** A limit the compose file sets wins.
-- **MySQL and MariaDB need about 512 MB.** Less can make them restart in a loop.
-- **Replicas are not added under load.** The number is the one you set.
+Under the sizes, **Advanced limits** has two that people need:
 
-Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
+| Field | Raise it when |
+| --- | --- |
+| **Open files** | The logs say `too many open files` |
+| **Shared memory** | Chromium or a database crashes for lack of it |
+
+## If it does not work [#if-it-does-not-work]
+
+| You see | Do this |
+| --- | --- |
+| The alert **App ran out of memory**, or restarts with no error | Pick a bigger size |
+| MySQL or MariaDB keeps restarting | Give it at least 512 MB |
+| `An app that keeps data on its own disk runs one copy` | Move the data to a [database](/guides/data/databases) and remove the app's **Volume**, **Bind** and published ports |
+| Visitors get signed out at random | Turn on **Keep each visitor on the same replica**, under **Replicas** |

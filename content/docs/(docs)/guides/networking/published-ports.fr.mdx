@@ -1,74 +1,72 @@
 ---
 title: Ports publiés
-description: Donnez accès à une App sur un port du serveur, pour un serveur de jeu, SMTP ou tout autre protocole TCP ou UDP.
+description: Ouvrez un port du serveur vers votre App, pour un serveur de jeu, de mail ou tout ce qui n'est pas un site web.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Un port publié relie directement un port du serveur à un port de votre App : les clients se
-connectent à `203.0.113.10:25565` au lieu d'un domaine. Utilisez-le pour tout ce qui n'est pas du
-HTTP : un serveur de jeu, SMTP, du TCP ou de l'UDP brut. Pour un site web ou une API, [ajoutez un
-domaine](/getting-started/add-a-domain).
-
-Il vous faut **Publier des ports**, une autorisation qu'un administrateur de l'instance active pour
-votre compte. Consultez [Autorisations](/reference/capabilities).
+Pour un site web, [ajoutez un domaine](/guides/networking/domains-and-https).
 
 ## Publier un port [#publish-a-port]
 
 <Steps>
 <Step>
 
-### Ouvrir Ports publiés [#open-published-ports]
+### Cliquez sur Ajouter un port [#click-add-port]
 
-**Paramètres -> Avancé -> Ports publiés**, puis **Ajouter un port**. Une App peut publier jusqu'à 20
-ports.
-
-<Image
-  src={`${basePath}/screenshots/published-ports/01-published-ports.png`}
-  alt="La section Ports publiés dans Paramètres -> Avancé"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Ouvrez l'App, puis **Paramètres -> Avancé**. Sous **Ports publiés**, cliquez sur **Ajouter un port**.
 
 </Step>
 <Step>
 
-### Renseigner les deux ports [#fill-in-the-pair]
+### Remplissez la ligne [#fill-in-the-row]
 
-<TypeTable
-  type={{
-    "Port du serveur": { type: "1024-65535", description: "Le port du serveur auquel les clients se connectent. Il doit être libre." },
-    "Port interne": { type: "1-65535", description: "Le port sur lequel votre App écoute." },
-    Protocole: { type: "TCP or UDP", description: "TCP, sauf si le protocole en demande un autre. Un serveur de jeu utilise souvent UDP." },
-  }}
-/>
+| Champ | Quoi saisir |
+| --- | --- |
+| **Port du serveur** | Le port auquel les gens se connectent, comme `25565`. À partir de 1024 |
+| **Port interne** | Le port sur lequel votre App écoute, souvent le même numéro |
+| **Protocole** | **TCP**, sauf si la page de l'App indique UDP, comme pour certains jeux |
+
+<Screenshot src="published-ports/01-published-ports" alt="Ports publiés avec une ligne : port du serveur 3100, port interne 3000, protocole TCP" />
 
 </Step>
 <Step>
 
-### Enregistrer et lancer le deploy [#save-and-deploy]
+### Enregistrez et lancez un deploy [#save-and-deploy]
 
-Cliquez sur **Enregistrer** dans la barre du bas, puis lancez un deploy. Le port s'ouvre à ce
-deploy.
+Cliquez sur **Enregistrer** dans la barre du bas, puis sur **Relancer le deploy** en haut de la page.
+
+</Step>
+<Step>
+
+### Connectez-vous [#connect]
+
+Utilisez l'adresse du serveur et le port du serveur, comme `203.0.113.10:25565`.
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Accessible à tous ceux qui peuvent joindre le serveur">
-Un port publié n'est protégé ni par un certificat, ni par une connexion. Placez-le derrière un
-pare-feu.
+<Callout type="warn">
+Toute personne qui peut joindre le serveur peut utiliser ce port : Deplo ne met aucun mot de passe devant.
+Assurez-vous que votre App en demande un.
 </Callout>
 
-## Bon à savoir [#good-to-know]
+## Apps Compose [#compose-apps]
 
-- **Sur une adresse IPv6, votre App doit aussi écouter en IPv6**, pas seulement sur `0.0.0.0`.
-- **Les ports inférieurs à 1024 sont refusés.** Publiez plutôt `8025`, et laissez votre pare-feu
-  faire le reste.
-- **Sur un serveur, un port ne peut être utilisé qu'une seule fois.** S'il est déjà publié par une
-  autre App ou une base de données, il est refusé.
-- **Une App Compose publie ses propres ports** avec `ports:` dans son fichier compose, et demande la
-  même autorisation. Les aperçus de pull requests ne publient jamais de port.
+Elles n'ont pas de **Ports publiés**. Écrivez le port dans le fichier compose, puis lancez un deploy :
 
-Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).
+```yaml
+services:
+  minecraft:
+    image: itzg/minecraft-server
+    environment:
+      EULA: "TRUE"
+    ports:
+      - "25565:25565"
+```
+
+## Si ça ne marche pas [#if-it-does-not-work]
+
+| Vous voyez | Faites ceci |
+| --- | --- |
+| **Ajouter un port** est grisé | Demandez à un administrateur de l'instance d'activer **Publier des ports** pour vous dans **Paramètres -> Utilisateurs**, sous **Accès aux serveurs** |
+| `est déjà publié sur ce serveur` | Saisissez un autre **Port du serveur** |
+| Personne ne peut se connecter | Cliquez sur **Relancer le deploy** après l'enregistrement, puis ouvrez le port dans le pare-feu du serveur |

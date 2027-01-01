@@ -1,25 +1,9 @@
 ---
 title: Token API
-description: Crea un token per uno script o per la CI, usalo con curl, rigeneralo se finisce nelle mani sbagliate e revocalo.
+description: Crea un token per uno script o la CI, usalo, sostituiscilo se finisce nelle mani sbagliate e revocalo.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Un token permette a uno script, a una pipeline di CI o a un client API di usare Deplo senza un browser. I
-token si trovano in **Impostazioni -> Token API**, sotto **Account**. Per un agente AI, usa invece il
-[server MCP](/guides/integrations/mcp-server): crea il token per te.
-
-<Image
-  src={`${basePath}/screenshots/api-tokens-and-oauth/01-tokens-list.png`}
-  alt="Impostazioni -> Token API: ogni token con i suoi permessi, l'ambito, l'ultimo utilizzo e la scadenza"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-- **Un token è personale.** Solo tu puoi vederlo, modificarlo o revocarlo.
-- **Può fare al massimo ciò che puoi fare tu.** Se perdi un permesso, lo perdono anche i tuoi token.
+Devi collegare un agente AI? [Agenti AI](/guides/integrations/mcp-server) crea il token per te.
 
 ## Crea un token [#create-a-token]
 
@@ -28,54 +12,45 @@ token si trovano in **Impostazioni -> Token API**, sotto **Account**. Per un age
 
 ### Scegli un template [#pick-a-template]
 
-Vai su **Impostazioni -> Token API -> Nuovo token**, poi scegli un template o **Parti da zero**:
+Apri **Impostazioni -> Token API**, fai clic su **Nuovo token** e scegline uno:
 
-| Template | A cosa serve |
+| Template | Per |
 | --- | --- |
-| **Sola lettura** | Dashboard e report |
+| **Sola lettura** | Una dashboard o un report |
 | **Deploy hook e CI** | Una pipeline che fa il deploy |
-| **MCP e agenti AI** | Un agente che gestisce il team |
-| **Automazione delle App** | Uno script che crea, configura e pubblica App |
+| **MCP e agenti AI** | Un agente che gestisce le tue App |
+| **Automazione delle App** | Uno script che crea App |
 | **Configurazione con un agente** | Un agente che configura un nuovo Deplo |
-| **Accesso root** | Tutto ciò che puoi fare tu |
-
-<Image
-  src={`${basePath}/screenshots/api-tokens-and-oauth/02-new-token.png`}
-  alt="I template da cui può partire un nuovo token"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+| **Accesso root** | Tutto ciò che puoi fare nel team |
 
 </Step>
 <Step>
 
-### Imposta la scadenza e l'ambito [#set-the-expiry-and-the-scope]
+### Dagli un nome e un limite [#set-the-expiry-and-the-scope]
 
-- **Scadenza**: **Tra 30 giorni**, **Tra 90 giorni** (il valore predefinito), **Tra un anno** o **Mai**.
-- **Accesso**: seleziona team, Project, cartelle o singole App. Se non selezioni nulla, il token ha accesso
-  a tutti i tuoi team, compresi quelli in cui entrerai in futuro.
+Scrivi un **Nome** e scegli la **Scadenza**. In **Accesso** seleziona i team, i Project o le App che può usare. Se non selezioni nulla, può
+usare tutto ciò che puoi usare tu.
+
+<Screenshot src="api-tokens/01-name-it-and-limit-it" alt="Un nuovo token API con nome, scadenza e accesso" />
 
 </Step>
 <Step>
 
 ### Controlla i permessi [#check-the-permissions]
 
-Il template li seleziona per te. Cambia quelli che vuoi; i permessi sensibili sono segnalati.
+Il template li seleziona già. Cambia quelli che ti servono.
 
 </Step>
 <Step>
 
 ### Copialo [#copy-it]
 
-Fai clic su **Crea token** e copialo. Viene mostrato **una sola volta**.
+Fai clic su **Crea token** e copialo subito: viene mostrato una volta sola.
 
 </Step>
 </Steps>
 
 ## Usalo [#use-it]
-
-Invialo come bearer token, e indica il team con il suo slug:
 
 ```bash
 curl -s https://deplo.example.com/api/graphql \
@@ -85,51 +60,25 @@ curl -s https://deplo.example.com/api/graphql \
   -d '{"query":"{ apps { id name status } }"}'
 ```
 
-Nella CI, anche il [deploy hook](/guides/configure/automatic-deployments) accetta un token. Trovi tutto ciò
-che un token può chiamare nel [riferimento API](/api-reference).
+`acme` è il team nell'indirizzo del tuo pannello. Tutto ciò che puoi chiamare è nel [riferimento API](/api-reference). Per
+fare il deploy dalla CI, usa il [deploy hook](/guides/configure/automatic-deployments).
 
-## Rigenera un token [#reroll-a-token]
+## Sostituisci un token [#reroll-a-token]
 
-Serve quando un token è finito nelle mani sbagliate, è andato perso o è scaduto:
+Apri il token, fai clic su **Rigenera token**, scegli la scadenza, poi fai clic su **Rigenera** e copia quello nuovo.
 
-<Steps>
-<Step>
-
-### Aprilo [#open-it]
-
-In **Impostazioni -> Token API**, apri il token, poi fai clic su **Rigenera token**.
-
-</Step>
-<Step>
-
-### Scegli la nuova scadenza [#pick-the-new-expiry]
-
-La scadenza parte da adesso. Fai clic su **Rigenera**.
-
-</Step>
-<Step>
-
-### Copia il nuovo segreto [#copy-the-new-secret]
-
-Viene mostrato una sola volta, in **Token rigenerato**. Nome, permessi e ambito restano gli stessi.
-
-</Step>
-</Steps>
-
-<Callout type="warn" title="Il vecchio segreto smette subito di funzionare">
-I due segreti non funzionano mai insieme: aggiorna subito tutti i punti in cui usi il token.
+<Callout type="warn" title="Il vecchio token smette subito di funzionare">
+  Ciò che lo usa dà errore finché non ci incolli quello nuovo.
 </Callout>
 
 ## Revoca un token [#revoke-a-token]
 
-Aprilo e fai clic su **Revoca token**. Smette subito di funzionare, ovunque.
+Aprilo e fai clic su **Revoca token**.
 
-## Da sapere [#good-to-know]
+## Se non funziona [#if-it-does-not-work]
 
-- **Un token scaduto resta nell'elenco**, con lo stato **Scaduto**. Rigeneralo per usarlo di nuovo.
-- **È limitato a un Project, una cartella o un'App?** Non può fare azioni che riguardano tutto il team, come
-  gestire i membri. Per quelle, dagli accesso all'intero team.
-- **È il team a decidere dove funzionano i tuoi token.** Hanno accesso a un team solo finché lì hai il
-  permesso **Usare i token API**.
-
-Qualcosa non va? Vedi [Accesso e permessi](/troubleshooting/sign-in-and-access).
+| Vedi | Fai così |
+| --- | --- |
+| **Scaduto** nell'elenco | Apri il token, cambia la **Scadenza** e salva. Funziona di nuovo, è lo stesso token |
+| Hai perso il token | **Rigenera token** |
+| Viene rifiutato in un team | Chiedi a un amministratore del team il permesso **Usare i token API** lì, e controlla l'**Accesso** del token |

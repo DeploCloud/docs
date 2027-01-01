@@ -1,98 +1,64 @@
 ---
 title: Build settings
-description: Fix a build that picks the wrong thing or fails, with the build method, its commands and the port.
+description: Fix a build that fails or picks the wrong command, folder, port or Node.js version.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Deplo reads your code and builds it on its own. When it gets something wrong, change it on the
-**Build** card, in the app's **Settings -> Deployments**. A Docker image or a pasted Compose app has
-none.
-
-## Change a build setting
+## Change a build setting [#change-a-build-setting]
 
 <Steps>
 <Step>
 
-### Find the setting
+Open the app's **Settings -> Deployments** and find the setting:
 
 | The problem | The setting |
 | --- | --- |
-| The app lives in a subfolder, like `apps/web` | **Root directory**, on the **Source** card |
-| Deplo builds a `Dockerfile` or Compose file you do not want | **Always build with Railpack**, in **Advanced** |
-| The wrong framework | **Framework** |
-| The install, build or start step is wrong | **Install command**, **Build command** or **Start command**, in **Advanced** |
-| A static site, served from a folder like `dist` | **Output directory**, plus **Single-page application** for client-side routing, in **Advanced** |
+| The app is in a subfolder, like `apps/web` | **Root directory**, on the **Source** card |
+| The install, build or start command is wrong | **Install command**, **Build command** or **Start command**, in **Advanced** |
 | The wrong Node.js version | **Node.js version**, in **Advanced** |
-| The wrong version of another language | A variable like `RAILPACK_PYTHON_VERSION=3.13` |
-| The app gets no traffic | **Port** |
-
-A typed value wins over detection. Empty goes back to detection.
+| The wrong framework | **Framework** |
+| A static site | **Output directory**, like `dist`, in **Advanced** |
+| Links of a static site open a 404 | **Single-page application**, in **Advanced** |
 
 </Step>
 <Step>
 
-### Save, then redeploy
-
-**Save** in the bar at the bottom. Saving does not deploy: **Redeploy** applies it.
+Click **Save**, then **Redeploy**.
 
 </Step>
 </Steps>
 
-## Build methods
+<Screenshot src="build-settings/01-build-card" alt="The Build card with Advanced open: the commands, the output directory and the Node.js version" />
 
-Three tabs at the top of the **Build** card:
+Empty a field to let Deplo choose again.
 
-| Tab | What it does |
+## Build methods [#build-methods]
+
+| Tab | Pick it when |
 | --- | --- |
-| **Automatic** (default) | Builds your `Dockerfile` if there is one, else your Compose file, else Railpack builds the app |
-| **Dockerfile** | Builds your `Dockerfile` as it is. **Dockerfile path**, **Build context**, and **Build stage** for one stage of a multi-stage file, like `runtime` |
-| **Compose** | Builds and starts the Compose file of your repository. See [Docker Compose](/guides/deploy/compose) |
+| **Automatic** | Always, unless it gets it wrong |
+| **Dockerfile** | Your `Dockerfile` is in another folder or has another name |
+| **Compose** | Your repository runs from a `docker-compose.yml` |
 
-A deployment's page says what built it, under **Built with**.
+To ignore a `Dockerfile` in the repository, turn on **Always build with Railpack** in **Advanced**.
 
-## The port
+## The port [#the-port]
 
-Deplo sends traffic to one port per app. The framework sets it:
+Leave it: Deplo finds the port your app uses. If the address answers nothing, type it in **Port**.
 
-| Framework | Port | | Framework | Port |
-| --- | --- | --- | --- | --- |
-| Vite, Preact, Svelte | `4173` | | Astro | `4321` |
-| Angular | `4200` | | AdonisJS | `3333` |
-| Gatsby | `9000` | | Strapi | `1337` |
-| Eleventy, Vue | `8080` | | Everything else | `3000` |
+## Build cache [#build-cache]
 
-If the app listens on another port, like `8080`, the deploy finds it, sends the traffic there and
-saves it as **Port**. An app that listens only on `127.0.0.1` fails: make it listen on `0.0.0.0`.
+To build once from zero, click **Clear cache** in **Settings -> Advanced**, then **Redeploy**.
 
-## Build cache
+## Deployment screenshots [#deployment-screenshots]
 
-<Image
-  src={`${basePath}/screenshots/build-settings/03-build-cache.png`}
-  alt="Build cache and where the build runs, on Settings -> Advanced"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+To take the picture of your site again, point at it on the app's page and click the arrows,
+**Retake screenshot**. To stop them, turn off **Deployment screenshots** in **Settings -> Advanced**.
 
-**Settings -> Advanced**, the **Build & triggers** card. **Build cache** is on by default, so only
-the first build is slow.
+## If it does not work [#if-it-does-not-work]
 
-- **Clear cache** makes the next deploy build from scratch.
-- **Build on** builds on another server. See [Build servers](/operations/servers/build-servers).
-
-## Deployment screenshots
-
-After each deploy, Deplo takes a picture of the site for the **Production deployment** card. If a
-cookie banner covers it, hover the picture and click **Retake screenshot**.
-
-To turn it off, use **Settings -> Advanced -> Deployment screenshots**. That also deletes the saved
-ones.
-
-## Good to know
-
-- **Railpack reads `RAILPACK_*` variables** and a `railpack.json` in the repository.
-- **Detection runs on every deploy.** A **Framework** you pick stays.
-
-Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
+| You see | Do this |
+| --- | --- |
+| `No start command detected` | Set **Start command** |
+| `Railpack does not recognise this folder` | Set **Root directory** |
+| `The code needs Node 22 and the build used Node 20` | Set **Node.js version** |
+| Another message | Look in [Deploys and builds](/troubleshooting/deploys-and-builds) |

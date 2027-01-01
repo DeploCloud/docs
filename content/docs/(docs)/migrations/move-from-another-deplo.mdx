@@ -1,175 +1,123 @@
 ---
 title: Between Deplos
-description: Move a whole Deplo to a new machine, or bring some of its teams into another Deplo.
+description: Move a whole Deplo to a new server, or bring some of its teams into another Deplo.
 ---
 
 <Callout type="info" title="Beta">
-  This feature is in beta and subject to change. It is not
-  recommended for production. Try it out and share your feedback on [our
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  This feature is in beta: it can change, and it is not recommended for production.
 </Callout>
 
-Both live in **Settings -> Platform -> Migrations -> Between Deplo**. Nothing is installed on the old
-Deplo, and it keeps running until you switch.
+Everything here is in **Settings -> Platform -> Migrations -> Between Deplo**. You need an instance admin on both, and
+the same version.
 
-| You want to | Pick |
+- Everything, to a new server: [move a whole Deplo](#move-a-whole-deplo).
+- Into a Deplo already in use: [move some teams](#move-some-teams).
+
+## Move a whole Deplo [#move-a-whole-deplo]
+
+<Steps>
+<Step>
+
+### Prepare the new Deplo [#install-deplo-on-the-new-machine]
+
+[Install it](/getting-started/install) on a new server, with the old one's profile (Standard or Hosting). Set its
+[panel address](/operations/panel-address-and-certificates) and create nothing in it.
+
+</Step>
+<Step>
+
+### Create a move code on the old Deplo [#create-a-move-code-on-the-old-deplo]
+
+Pick **This Deplo to another Deplo** and click **Create move code**. It lasts one hour. The old Deplo must open on
+`https://`.
+
+</Step>
+<Step>
+
+### Start the move on the new Deplo [#connect-from-the-new-deplo]
+
+Pick **Another Deplo to this Deplo -> Everything**. Enter the old address and the code, click **Connect**, check the servers,
+then click **Start move**. Keep the progress page's address private.
+
+</Step>
+<Step>
+
+### Sign in again [#start-the-move]
+
+Use your account from the old Deplo. The apps start here by themselves.
+
+</Step>
+<Step>
+
+### Switch over [#switch-over]
+
+Point each domain's DNS at its new server. Click **Turn on** in the banner to start cron jobs and backups.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Every app now runs on both Deplos">
+  On the old one, stop bots, queue workers and anything that must not run twice. What it saves after the copy does not
+  arrive here.
+</Callout>
+
+## Move some teams [#move-some-teams]
+
+<Steps>
+<Step>
+
+### Create a token on the old Deplo [#create-a-token-on-the-old-deplo]
+
+**Settings -> API tokens -> New token -> Root access**. Under **Access** tick one team.
+
+</Step>
+<Step>
+
+### Connect from the new Deplo [#connect-with-the-token]
+
+Pick **Another Deplo to this Deplo -> Only some teams**. Enter the old address and the
+token. For more teams, add one token each with **Add**.
+
+</Step>
+<Step>
+
+### Start the migration [#review-and-start]
+
+Tick the apps and databases, pick a server for each, then click **Start migration**.
+
+</Step>
+<Step>
+
+### Deploy [#point-your-domains-here-and-deploy]
+
+Send people their links. Open each app, check it, click **Deploy** and point its DNS here. Then revoke the token.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Your apps go offline">
+  An app or database with data stops on the old Deplo when it is copied, and stays stopped. Want only a copy? Turn on
+  **Advanced -> Keep everything running on the other Deplo** first.
+</Callout>
+
+## What does not move [#what-lands-as-what]
+
+| | Whole Deplo | Some teams |
+| --- | --- | --- |
+| API tokens, notification channels | Move | Create them again |
+| Deploy hooks | Move | They get a new address |
+| Backups on a server's disk | Stay | Stay |
+| Dedicated IPs, Cloudflare tunnels | Stay | Stay |
+
+## Stop or go back [#back-out]
+
+- **Whole Deplo**: **Cancel move**, until it finishes. It empties the new Deplo.
+- **Some teams**: **Stop**, then **Stop and undo**, while it runs.
+
+## If it does not work [#if-it-does-not-work]
+
+| You see | Do this |
 | --- | --- |
-| Copy the whole Deplo, every team, account, app and database, to a new machine | **Everything** |
-| Bring one or more teams into a Deplo that already runs others | **Only some teams** |
-
-**Both Deplos must run the same version.** Update under **Settings -> Platform -> Updates**.
-
-<Tabs items={["Move this Deplo to a new machine", "Import teams from another Deplo"]}>
-<Tab value="Move this Deplo to a new machine">
-
-Everything comes across as it was, apps in the exact version they run, with no rebuild. API tokens
-and deploy hooks keep working. The old Deplo needs an https address.
-
-<Steps>
-<Step>
-
-### Install Deplo on the new machine
-
-```bash
-curl -fsSL https://deplo.build/install.sh | bash
-```
-
-Sign in and leave it empty. Add servers now if you want the apps spread over several.
-
-</Step>
-<Step>
-
-### Create a move code on the old Deplo
-
-**This Deplo to another Deplo -> Create move code**. It is shown once and expires after an hour.
-
-</Step>
-<Step>
-
-### Connect from the new Deplo
-
-**Another Deplo to this Deplo -> Everything**. Enter the old Deplo's address, like
-`https://deplo.example.com`, and the move code.
-
-</Step>
-<Step>
-
-### Choose where everything lands
-
-Each old server gets a server here, this machine by default. Pick others to spread the load.
-
-</Step>
-<Step>
-
-### Start the move
-
-Click **Start move**. The copy signs everyone out of the new Deplo: sign in again with your account
-from the old one.
-
-</Step>
-<Step>
-
-### Switch over
-
-Point each domain at its new server, for example the `A` record of `shop.example.com`. Then click
-**Turn on** in the banner: cron jobs and scheduled backups start paused, so nothing runs twice.
-
-</Step>
-</Steps>
-
-<Callout type="warn" title="Keep the progress page to yourself">
-  Its address works without signing in. Whoever has it can follow and retry the move.
-</Callout>
-
-- **On the old Deplo**, an app with data stops only while its data copies. Changes made there after
-  the copy started do not come across.
-- **To keep the panel's address**, point it at the new machine and set it as the
-  [panel address](/operations/panel-address-and-certificates). With a new address, passkeys must
-  be set up again.
-
-</Tab>
-<Tab value="Import teams from another Deplo">
-
-<Steps>
-<Step>
-
-### Create a token on the old Deplo
-
-**Settings -> API tokens -> New token**:
-
-- **Access**: the whole team. A token limited to projects or apps is refused.
-- **Template**: **Root access**. A token with less leaves members, git tokens, registry
-  passwords and bucket keys behind.
-- **Expires**: soon, like **In 30 days**.
-
-</Step>
-<Step>
-
-### Connect from the new Deplo
-
-**Another Deplo to this Deplo -> Only some teams**. Enter the old Deplo's address, like
-`https://deplo.example.com`, and paste the token. **Add** a token for each other team.
-
-</Step>
-<Step>
-
-### Review and start
-
-Tick what comes over, pick where each app runs and builds, then click **Start migration**. Each
-ticked service stops on the old Deplo while its data copies.
-
-</Step>
-<Step>
-
-### People
-
-Someone who already has an account here gets their role back. Someone who registers through a link
-can only view at first. Without **Manage members** on the token, everyone joins as a plain member.
-
-</Step>
-<Step>
-
-### Point your domains here and deploy
-
-Update each domain's DNS, open each app, check it, and click **Deploy**.
-
-</Step>
-</Steps>
-
-<Callout type="warn" title="This token can read every secret of the team">
-  Every read shows in the old Deplo's **Activity**. Revoke the token when the migration is done.
-</Callout>
-
-**To test first**, open **Advanced** in **Review** and turn on **Keep everything running on** the
-old Deplo. Nothing stops there, and cron jobs, backups and deploy on push arrive switched off.
-
-</Tab>
-</Tabs>
-
-## What lands as what
-
-Everything comes across as it was, secrets stay secrets. The exceptions:
-
-- **A free address the old Deplo generated** gets a new one. The app's **Domains** shows which
-  became which.
-- **Restore points on a server's disk** stay with the old Deplo. Restore from there.
-- **Pushes keep deploying on the old Deplo** until you point the webhooks at the new one.
-- **Import only:** API tokens, notification channels and GitHub App links do not come across, and
-  deploy hooks get a new address.
-
-## Two Deplos, from now on
-
-After the move, a change on one stays there.
-
-- **API tokens, deploy hooks and members** exist on both. A token revoked on one still works on the
-  other.
-- **Backups made before the move** show on both, and the new Deplo never deletes them.
-- **Nothing on the old Deplo is deleted.** [Uninstall it](/operations/remove-a-server-or-uninstall),
-  or remove the team there, once the new one works.
-
-## Back out
-
-- **Move:** **Cancel move** deletes everything copied here and starts what the old Deplo paused.
-- **Import:** **Stop and undo**, as in [Migrations](/migrations#back-out).
-
-Something wrong? See [Migrations](/troubleshooting/migrations).
+| `This move code expired` or `is already in use` | Create a new code on the old Deplo |
+| Some apps failed | **Try again**. **Skip** leaves one out |
+| `That Deplo refused the token` | Create a new one with **Root access** for the whole team |

@@ -1,107 +1,63 @@
 ---
 title: Health checks et redémarrages automatiques
-description: Vérifiez qu'une App répond vraiment, et laissez Deplo la redémarrer quand elle ne répond plus.
+description: Deplo vérifie que votre App répond, et la redémarre quand elle s'arrête.
 ---
 
-Deplo vérifie régulièrement que chaque App qui a un domaine répond toujours, et la redémarre si ce
-n'est pas le cas. Cette vérification est activée par défaut.
+Une App avec un domaine est déjà vérifiée, et redémarrée quand elle ne répond plus. Cette page ne
+sert qu'à changer cela.
 
 ## Définir votre propre health check [#set-your-own-health-check]
-
-Votre propre vérification définit ce que « répondre » veut dire. Elle est réservée aux Apps à image
-unique.
 
 <Steps>
 <Step>
 
-### Activer l'option [#turn-it-on]
+### Activez-le [#turn-it-on]
 
 Ouvrez l'App, puis **Paramètres -> Avancé**, et activez **Health check**.
 
-</Step>
-<Step>
-
-### Choisir la vérification [#pick-the-check]
-
-- **Requête HTTP** : un **Chemin**, comme `/healthz`. Tout code de réponse inférieur à 400 est
-  considéré comme bon. Ne remplissez **Port** que si la vérification répond sur un autre port que
-  celui de l'App.
-- **Commande** : une ligne de shell qui se termine avec le code 0 quand tout va bien, comme
-  `pg_isready -U app`.
+<Screenshot src="health-checks/01-health-check" alt="Paramètres, Avancé avec Health check activé : requête HTTP, chemin et durées" />
 
 </Step>
 <Step>
 
-### Régler les délais, puis enregistrer [#set-the-timings-then-save]
+### Choisissez la vérification [#pick-the-check]
 
-| Champ | Signification | Par défaut |
-| --- | --- | --- |
-| **Intervalle** | Nombre de secondes entre deux vérifications | 30 |
-| **Délai maximal** | Durée maximale d'une vérification, en secondes, inférieure à l'intervalle | 5 |
-| **Tentatives** | Nombre d'échecs de suite avant que l'App soit en erreur | 3 |
-| **Période de démarrage** | Délai laissé à l'App pour démarrer, en secondes | 10 |
+- **Requête HTTP** : saisissez un **Chemin** de votre App, comme `/healthz`. La vérification réussit
+  quand cette page s'ouvre sans erreur.
+- **Commande** : pour une App sans page web. Saisissez une commande qui échoue quand l'App est en
+  panne, comme `pg_isready -U app`.
 
-Cliquez sur **Enregistrer**. La vérification commence au prochain deploy.
+</Step>
+<Step>
+
+### Enregistrez et relancez le deploy [#save-and-redeploy]
+
+Cliquez sur **Enregistrer** dans la barre en bas, puis sur **Relancer le deploy**. Passez la souris
+sur le point à côté du nom de l'App : il indique **En ligne**, ou **En erreur** quand la vérification échoue.
 
 </Step>
 </Steps>
 
-## Ce qui est vérifié [#what-gets-checked]
-
-| L'App a | Ce que Deplo vérifie | Redémarrage après |
-| --- | --- | --- |
-| Un domaine, sans vérification propre | `GET /` toutes les 30 secondes. Toute réponse convient, même un `404` | 3 échecs de suite |
-| Son propre health check | Votre vérification | Le nombre d'échecs de suite fixé par **Tentatives** |
-| Ni domaine, ni vérification | Rien | Un plantage uniquement |
-
-Pour qu'un worker sans domaine soit redémarré quand il se bloque, donnez-lui une vérification
-**Commande**.
-
-## Lire le résultat [#reading-the-result]
-
-Le statut s'affiche sur le badge de l'App, dans la Vue d'ensemble et dans la
-[Supervision](/guides/observability/monitoring).
-
-- **Opérationnelle** : la dernière vérification a reçu une réponse.
-- **En erreur** : l'App est en cours d'exécution, mais trop de vérifications de suite ont échoué.
-- **Démarrage** : l'App est encore dans sa période de démarrage.
-
-<Callout type="warn" title="« Erreur » et « En erreur » sont deux choses différentes">
-**Erreur** signifie que le dernier deploy a échoué. Une App peut avoir ce statut tout en étant
-opérationnelle, car la version précédente reste en service.
+<Callout type="warn" title="Une mauvaise vérification Commande met votre site hors ligne">
+Tant qu'une vérification **Commande** échoue, les visiteurs ne peuvent pas ouvrir l'App. C'est
+pareil avec un `healthcheck:` dans un fichier compose. Une vérification **Requête HTTP** ne fait
+jamais cela.
 </Callout>
 
-## Redémarrages automatiques [#automatic-restarts]
+## Désactiver les redémarrages automatiques [#automatic-restarts]
 
-Deplo redémarre une App qui plante ou ne répond plus, jusqu'à ce qu'il soit clair que cela ne sert à
-rien :
+Dans **Paramètres -> Avancé**, désactivez l'un de ceux-ci, puis **Enregistrer** :
 
-| L'App | Deplo s'arrête après | Ensuite |
-| --- | --- | --- |
-| Tourne mais ne répond pas | 5 redémarrages en 30 minutes | L'App continue de tourner et affiche **Ne répond pas · redémarrages en pause** |
-| Plante | 10 redémarrages en 30 minutes | L'App est arrêtée. **Logs** affiche **Arrêtée**, avec un bouton **Démarrer** |
+| Interrupteur | Ce qu'il fait quand il est activé |
+| --- | --- |
+| **Redémarrer quand elle ne répond plus** | Redémarre l'App quand la vérification échoue 3 fois de suite |
+| **Protection contre les redémarrages en boucle** | Arrête l'App quand elle plante 10 fois en 30 minutes |
 
-Les redémarrages en pause reprennent après votre prochain deploy, après un redémarrage manuel, ou
-après 30 minutes sans échec. Un deploy remet aussi à zéro le nombre de plantages.
+## Si ça ne marche pas [#if-it-does-not-work]
 
-Vous recevez l'alerte **L'App ne répond plus** au premier redémarrage, **L'App ne répond toujours
-pas** quand les redémarrages sont mis en pause, et **L'App redémarre sans arrêt** quand une App qui
-plante est arrêtée. L'[Activité](/guides/team/activity) enregistre chaque arrêt, ainsi que chaque
-redémarrage d'une App qui ne répondait plus.
-
-Les deux interrupteurs se trouvent dans **Paramètres -> Avancé** de l'App :
-
-- **Redémarrer quand elle ne répond plus** : désactivez cette option pour une App qui met
-  normalement du temps à répondre. Le changement s'applique à partir du prochain deploy.
-- **Protection contre les redémarrages en boucle**, disponible aussi pour une base de données :
-  désactivez-la pour laisser un conteneur redémarrer même s'il plante sans cesse. Le changement
-  s'applique immédiatement.
-
-## Bon à savoir [#good-to-know]
-
-- **Une App en erreur continue de recevoir son trafic.** Une vérification ne modifie jamais le
-  routage.
-- **Chaque réplique est vérifiée séparément.** Une réplique bloquée redémarre pendant que les autres
-  continuent de répondre.
-
-Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).
+| Vous voyez | Faites ceci |
+| --- | --- |
+| **En erreur**, mais l'App fonctionne | Le **Chemin** s'ouvre avec une erreur. Prenez-en un qui fonctionne |
+| **Ne répond pas · redémarrages en pause** | Redémarrer n'a rien changé. Lisez les **Logs**, corrigez l'App et relancez le deploy |
+| **Arrêtée** dans les **Logs** | Elle plantait sans cesse. Lisez les dernières lignes, corrigez l'erreur, puis cliquez sur **Démarrer** |
+| L'App redémarre avant d'avoir fini de démarrer | Activez **Health check** et augmentez **Période de démarrage**, en secondes |

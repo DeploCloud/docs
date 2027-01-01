@@ -45,6 +45,7 @@ const ALIASES: Record<string, string[]> = {
   remove: ["delete"],
   upgrade: ["update"],
   reset: ["recover"],
+  resolve: ["enotfound", "translate"],
   forgot: ["reset", "recover", "lost"],
   telemetry: ["usage statistics"],
   webhook: ["deploy hook"],
@@ -174,9 +175,9 @@ export async function searchDocs(query: string, tag: string | null, locale: stri
     const spots = terms.map((term) => [...text.matchAll(term.every)].map((match) => match.index));
     return spots[0].some((start) => spots.every((at) => at.some((i) => Math.abs(i - start) <= 40)));
   };
-  // Share of the title the query accounts for: "deploy" fits "Deploy" better than "Deploy from Git".
+  // Share of the title the query accounts for, "App" aside: "deploy" fits "Deploy an app" better than "Deploy from Git".
   const titleFit = (title: string) => {
-    const words = title.split(/[^\p{L}\p{N}_]+/u).filter((word) => word && !STOP_WORDS.has(word.toLowerCase()));
+    const words = title.split(/[^\p{L}\p{N}_]+/u).filter((word) => word && !/^app$/i.test(word) && !STOP_WORDS.has(word.toLowerCase()));
     return words.filter((word) => coverage(word)).length / (words.length || 1);
   };
   const groups = new Map<string, Row[]>();

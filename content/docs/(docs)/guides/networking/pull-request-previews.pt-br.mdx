@@ -1,94 +1,75 @@
 ---
 title: Prévias de pull requests
-description: Cada pull request aberta ganha uma cópia do App em execução, com URL própria.
+description: Dê a cada pull request aberta a própria cópia do App em execução, na própria URL.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+Para Apps que [fazem deploy do GitHub](/guides/deploy/from-git).
 
-Quem revisa clica em um link em vez de fazer checkout de um branch. Cada pull request aberta para o
-branch do App ganha uma cópia própria em execução, removida quando a pull request é fechada. A URL
-continua a mesma a cada novo build.
-
-| | URL da prévia |
-| --- | --- |
-| Por padrão | `blog-pr-42-3f9a1c-cb00710a.deplo.site`, HTTP simples |
-| Com um **Domínio das prévias** | `blog-pr-42.preview.example.com`, HTTPS se você ativar |
-
-## Ativar as prévias [#turn-it-on]
-
-As prévias exigem um App com deploy a partir do **GitHub**. Para outras origens, as configurações
-aparecem desabilitadas.
+## Ative [#turn-it-on]
 
 <Steps>
 <Step>
 
-### Abra as configurações de pull requests [#open-pull-request-settings]
+### Ative Deploy de pull requests [#turn-on-deploy-pull-requests]
 
-Abra o App e vá em **Configurações -> Pull requests**.
-
-</Step>
-<Step>
-
-### Ative as prévias [#turn-on-previews]
-
-Ative **Deploy de pull requests** e clique em **Salvar**, na barra inferior.
+Abra o App, depois **Configurações -> Pull requests**, e ative **Deploy de pull requests**.
 
 </Step>
 <Step>
 
-### Use a aba [#use-the-tab]
+### Salve [#save]
 
-Uma aba **Pull requests** aparece no App.
+Clique em **Salvar** na barra de baixo. Agora o App tem uma aba **Pull requests**.
+
+</Step>
+<Step>
+
+### Abra uma pull request [#open-a-pull-request]
+
+Abra uma no GitHub para o branch do qual o App faz deploy. A prévia aparece na aba **Pull requests**, e o
+Deplo escreve o link na pull request.
+
+<Screenshot src="pull-request-previews/01-pull-requests-tab" alt="A aba Pull requests de um App, com duas prévias em execução e o endereço de cada uma" />
 
 </Step>
 </Steps>
 
+Para uma pull request que já está aberta, clique em **Nova prévia** nessa aba e depois em **Fazer deploy**.
+
+Uma prévia acompanha cada novo commit, e é excluída quando a pull request é fechada.
+
+<Callout type="warn">
+Com uma `DATABASE_URL` que você digitou, as prévias usam seu **banco de dados de produção**. A criada por
+**Conectar** não é passada a elas. Crie uma só para as prévias: **Variáveis -> Variáveis de prévia -> Adicionar variável**.
+</Callout>
+
 ## Configurações [#settings]
 
-| Configuração | Padrão | O que faz |
-| --- | --- | --- |
-| **Domínio das prévias** | nenhum | Um domínio base como `preview.example.com`, com um registro DNS wildcard `*.preview.example.com` apontando para o servidor |
-| **HTTPS** | desativado | Um certificado por prévia. Exige um domínio das prévias |
-| **Refazer o build a cada commit** | ativado | Desativado, só **Fazer deploy da prévia de novo** faz o build do último commit |
-| **Prévias ativas** | 3 | Quantas rodam ao mesmo tempo, de 1 a 50. Acima disso, uma prévia nova encerra a menos ativa |
-| **Porta** | a do App | A porta em que uma prévia responde |
-| **Só pull requests com a label** | nenhuma | Uma label por linha. Só as pull requests que têm uma delas ganham prévia |
-| **Fazer build dos rascunhos** | desativado | Enquanto está desativado, um rascunho espera até ficar pronto para revisão |
-| **Comentar na pull request** | ativado | Publica a URL na pull request e a mantém atualizada |
-| **Excluir depois de** | 3 dias | Dias sem atividade até uma prévia ser excluída, de 1 a 365 |
-| **Pull requests de forks** | Esperar aprovação | Ou **Ignorá-las**, ou **Fazer o build automaticamente** |
-| **Servidor** | Igual ao App | Onde as prévias rodam, muitas vezes uma máquina mais barata |
+| Configuração | O que faz |
+| --- | --- |
+| **Prévias ativas** | Quantas rodam ao mesmo tempo, 3 no início. Com uma a mais, a que está há mais tempo sem uso é parada |
+| **Excluir depois de** | Dias sem atividade antes de uma prévia ser excluída, 3 no início |
+| **Só pull requests com a label** | Só pull requests com uma destas labels ganham uma prévia |
+| **Fazer build dos rascunhos** | Rascunhos também ganham uma prévia |
+| **Servidor** | Rodar as prévias em outro servidor |
 
-**Só pull requests com a label** e todas as configurações abaixo dela ficam em **Avançado**.
+Todas, menos a primeira, ficam em **Avançado**.
 
-## A aba Pull requests [#the-pull-requests-tab]
+## Use seu próprio domínio [#use-your-own-domain]
 
-Cada prévia é uma linha, com **Fazer deploy da prévia de novo**, **Excluir prévia** e **Abrir pull
-request**. **Nova prévia** faz o deploy de uma prévia manualmente, inclusive de um rascunho.
+Crie um registro DNS para `*.preview.example.com` que aponte para o servidor. Depois coloque **Domínio das
+prévias** em `preview.example.com` e ative **HTTPS**.
 
-<Image
-  src={`${basePath}/screenshots/pull-request-previews/01-preview-deployments.png`}
-  alt="Deploys de prévias no histórico, cada um na URL da própria pull request"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Pull requests de um fork [#fork-pull-requests]
 
-Dentro de uma prévia, `DEPLO_PREVIEW=1`, `DEPLO_PREVIEW_URL` e `DEPLO_PR_NUMBER` vêm definidas.
+Uma pull request de um fork espera em **Precisa de aprovação**, porque o código não é seu. Leia o código e
+clique em **Revisar e fazer deploy** e em **Aprovar e fazer deploy**. Cada novo commit pede aprovação de novo.
 
-## Pull requests de forks [#fork-pull-requests]
+## Se não funcionar [#if-it-does-not-work]
 
-A prévia de um fork não recebe nenhuma das variáveis do App: defina o que ela precisa com uma
-[variável de prévia](/guides/configure/environment-variables#which-value-wins) normal. Por padrão, ela
-fica com o status **Precisa de aprovação** até que alguém com a permissão **Gerenciar prévias de pull
-requests** clique em **Revisar e fazer deploy**. Cada novo commit precisa de uma nova aprovação.
-
-## Bom saber [#good-to-know]
-
-- **Uma prévia lê as variáveis do App.** Com uma `DATABASE_URL` escrita manualmente, ela usa o banco de
-  dados de produção: defina antes uma [variável de prévia](/guides/configure/environment-variables#which-value-wins).
-- **Desativar as prévias exclui todas as prévias ativas** e os dados delas, depois de uma confirmação.
-- **Cada prévia é uma cópia em execução** que usa a CPU e a memória do servidor.
-
-Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).
+| Você vê | Faça isto |
+| --- | --- |
+| Uma pull request não tem prévia | É um rascunho, ou não aponta para o branch do App. Clique em **Nova prévia** |
+| `Parada no limite de 3 prévias` | Clique em **Fazer deploy da prévia de novo**, ou aumente **Prévias ativas** |
+| A prévia de um fork não inicia | Ela não recebe nenhuma variável do App. Adicione o que ela precisa em **Variáveis de prévia**, não como segredo |
+| **Configurações -> Pull requests** aparece em cinza | O App precisa fazer deploy do GitHub. Mude em **Configurações -> Deploys** |

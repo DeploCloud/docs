@@ -47,7 +47,6 @@ export const VALUES: Record<string, string> = {
   buildMethod: '"auto"',
   path: '"config/app.yml"',
   content: '"port: 3000\\n"',
-  blob: '"API_URL=https://api.example.com\\nLOG_LEVEL=info"',
   color: '"#3b82f6"',
   schedule: '"0 3 * * *"',
   command: '"ls -la /app"',
@@ -55,7 +54,6 @@ export const VALUES: Record<string, string> = {
   role: '"build"',
   apiKey: '"<source panel api key>"',
   token: '"<token from the registration link>"',
-  certificateId: '"sha256:3f8c…"',
   clientId: '"oauth_client_9f1c2ab7"',
   endpoint: '"https://push.example.com/send/abc"',
   p256dh: '"BNc…"',
@@ -83,7 +81,6 @@ export const VALUES: Record<string, string> = {
 /** Int argument values by argument name. */
 export const INTS: Record<string, number> = {
   limit: 20,
-  count: 5,
   days: 30,
   concurrency: 2,
   prNumber: 42,
@@ -106,53 +103,50 @@ export const EXAMPLES: {
     CreateAppInput: `{
       name: "shop"
       source: GITHUB
-      repo: { provider: "github", repo: "acme/shop", branch: "main", url: "https://github.com/acme/shop", installationId: "ghi_9f1c2ab7d3e4f5a6" }
-      build: { buildMethod: "auto", port: 3000 }
+      repo: { provider: github, repo: "acme/shop", branch: "main", url: "https://github.com/acme/shop", installationId: "ghi_9f1c2ab7d3e4f5a6" }
+      build: { buildMethod: auto, port: 3000 }
       env: [{ key: "NODE_ENV", value: "production" }]
       autoDeploy: true
     }`,
     CreateAppFromTemplateInput: `{ templateSlug: "umami", name: "analytics", deploy: true }`,
     CreateDatabaseInput: `{ name: "orders", type: postgres, version: "17" }`,
     CreateTokenInput: `{ name: "ci", capabilities: [deploy_apps, view_logs], teamIds: ["team_9f1c2ab7d3e4f5a6"] }`,
-    UpdateTokenInput: `{ id: "tok_9f1c2ab7d3e4f5a6", name: "ci", capabilities: [deploy_apps] }`,
+    UpdateTokenInput: `{ id: "tok_9f1c2ab7d3e4f5a6", name: "ci", capabilities: [deploy_apps, view_logs], teamIds: ["team_9f1c2ab7d3e4f5a6"] }`,
     AddMemberInput: `{ userId: "user_9f1c2ab7d3e4f5a6", roleId: "role_9f1c2ab7d3e4f5a6" }`,
     UpdateMemberInput: `{ userId: "user_9f1c2ab7d3e4f5a6", roleId: "role_9f1c2ab7d3e4f5a6" }`,
-    SetMemberAccessInput: `{ userId: "user_9f1c2ab7d3e4f5a6", roleId: "role_9f1c2ab7d3e4f5a6", granular: true, grants: [{ folderIds: ["fld_9f1c2ab7d3e4f5a6"], capabilities: [deploy_apps, view_logs] }] }`,
-    SetUserTeamAccessInput: `{ userId: "user_9f1c2ab7d3e4f5a6", teamId: "team_9f1c2ab7d3e4f5a6", roleId: "role_9f1c2ab7d3e4f5a6", granular: false }`,
-    UserTeamInput: `{ userId: "user_9f1c2ab7d3e4f5a6", teamId: "team_9f1c2ab7d3e4f5a6", roleId: "role_9f1c2ab7d3e4f5a6" }`,
+    SetMemberAccessInput: `{ userId: "user_9f1c2ab7d3e4f5a6", roleId: "role_9f1c2ab7d3e4f5a6", granular: true, targets: [{ folderIds: ["fld_9f1c2ab7d3e4f5a6"], capabilities: [deploy_apps, view_logs] }] }`,
     CreateRoleInput: `{ name: "Deployer", capabilities: [deploy_apps, rollback_apps, view_logs] }`,
     UpdateRoleInput: `{ id: "role_9f1c2ab7d3e4f5a6", name: "Deployer", capabilities: [deploy_apps, rollback_apps, view_logs, open_app_console] }`,
     UpdateTeamInput: `{ name: "Acme", requireTwoFactor: true }`,
-    MintRegistrationLinkInput: `{ mode: existing_teams, teamAssignments: [{ teamId: "team_9f1c2ab7d3e4f5a6", role: member }] }`,
+    MintRegistrationLinkInput: `{ mode: existing_teams, teamAssignments: [{ teamId: "team_9f1c2ab7d3e4f5a6", rank: member }] }`,
     UpdateUserAdminInput: `{ userId: "user_9f1c2ab7d3e4f5a6", isInstanceAdmin: false, suspended: false, canExposePorts: true }`,
     DeleteUserInput: `{ userId: "user_9f1c2ab7d3e4f5a6", deleteFoundedTeams: false }`,
     UpsertEnvInput: `{ appId: "prj_9f1c2ab7d3e4f5a6", key: "DATABASE_URL", value: "postgres://shop:secret@db-orders:5432/orders", type: secret, targets: [production, preview] }`,
-    SaveSharedVarInput: `{ key: "API_BASE_URL", value: "https://api.example.com", type: plain, teamIds: [], projectIds: [], environmentIds: [], appIds: ["prj_9f1c2ab7d3e4f5a6"] }`,
+    SaveSharedVarInput: `{ key: "API_BASE_URL", value: "https://api.example.com", type: plain, teamWide: false, projectIds: [], environmentIds: [], appIds: ["prj_9f1c2ab7d3e4f5a6"] }`,
     EnvEntryInput: `{ key: "NODE_ENV", value: "production" }`,
     DomainConfigInput: `{ port: 3000, www: toThis }`,
     DomainPatchInput: `{ pathPrefix: "/api", stripPrefix: true }`,
     UpdateSourceInput: `{ source: DOCKER_IMAGE, dockerImage: "ghcr.io/acme/shop:1.4.0" }`,
-    BuildConfigInput: `{ buildMethod: "railpack", buildCommand: "npm run build", startCommand: "npm start", port: 3000 }`,
+    BuildConfigInput: `{ buildMethod: railpack, buildCommand: "npm run build", startCommand: "npm start", port: 3000 }`,
     ResourceLimitsInput: `{ memoryMb: 512, cpuMilli: 500 }`,
     HealthCheckInput: `{ type: http, path: "/healthz", port: 3000, intervalS: 10, timeoutS: 5, retries: 3, startPeriodS: 15 }`,
-    PublishedPortInput: `{ published: 8080, target: 3000, protocol: "tcp" }`,
-    VolumeInput: `{ type: "named", name: "uploads", mountPath: "/app/uploads" }`,
+    PublishedPortInput: `{ published: 8080, target: 3000, protocol: tcp }`,
+    VolumeInput: `{ type: named, name: "uploads", mountPath: "/app/uploads" }`,
     MountInput: `{ filePath: "config/app.yml", content: "port: 3000\\n" }`,
     DatabaseMountInput: `{ filePath: "postgresql.conf", mountPath: "/etc/postgresql/postgresql.conf", content: "max_connections = 200\\n" }`,
     UpdateDatabaseInput: `{ exposedPublicly: true, exposedPort: 5432 }`,
     UpdateDatabaseImageInput: `{ version: "17.2" }`,
     CronJobInput: `{ name: "nightly-report", schedule: "0 3 * * *", command: "node scripts/report.js", timezone: "Europe/Rome" }`,
-    CreateBackupInput: `{ name: "orders nightly", databaseId: "db_9f1c2ab7d3e4f5a6", destinationId: "dst_9f1c2ab7d3e4f5a6", schedule: "0 3 * * *", retentionCount: 7 }`,
-    UpdateBackupInput: `{ name: "orders nightly", destinationId: "dst_9f1c2ab7d3e4f5a6", schedule: "0 4 * * *", retentionCount: 14 }`,
+    CreateBackupScheduleInput: `{ name: "orders nightly", databaseId: "db_9f1c2ab7d3e4f5a6", destinationId: "dst_9f1c2ab7d3e4f5a6", schedule: "0 3 * * *", retentionCount: 7 }`,
+    UpdateBackupScheduleInput: `{ name: "orders nightly", destinationId: "dst_9f1c2ab7d3e4f5a6", schedule: "0 4 * * *", retentionCount: 14 }`,
     CreateDestinationInput: `{ name: "R2 backups", kind: s3, provider: CLOUDFLARE_R2, bucket: "deplo-backups", endpoint: "https://<account>.r2.cloudflarestorage.com", accessKey: "…", secretKey: "…" }`,
     AddRegistryInput: `{ name: "GHCR", type: ghcr, username: "ada", password: "<personal access token>" }`,
     AddServerInput: `{ name: "eu-1", host: "203.0.113.10", allTeams: true }`,
     InstanceBrandingInput: `{ name: "Acme Cloud", supportUrl: "https://acme.com/support", poweredBy: false }`,
     InstanceEmailInput: `{ provider: smtp, smtpHost: "smtp.acme.com", smtpPort: 587, smtpUser: "deplo@acme.com", secret: "<smtp password>" }`,
     SetServerTeamsInput: `{ serverId: "srv_9f1c2ab7d3e4f5a6", allTeams: false, teamIds: ["team_9f1c2ab7d3e4f5a6"] }`,
-    ConnectGitProviderInput: `{ provider: "gitlab", label: "GitLab", baseUrl: "https://gitlab.com", token: "<personal access token>" }`,
+    ConnectGitProviderInput: `{ provider: gitlab, label: "GitLab", baseUrl: "https://gitlab.com", token: "<personal access token>" }`,
     UpdateGitConnectionInput: `{ label: "GitLab (ops)" }`,
-    ServerCertificateInput: `{ certificate: "-----BEGIN CERTIFICATE-----\\n…", privateKey: "-----BEGIN PRIVATE KEY-----\\n…" }`,
     AppPreviewSettingsInput: `{ enabled: true, port: 3000, ttlDays: 7 }`,
     ComposeNameClashesInput: `{ compose: "services:\\n  web:\\n    image: nginx\\n", serverId: "srv_9f1c2ab7d3e4f5a6" }`,
     MigrationSourceInput: `{ url: "https://dokploy.example.com", apiKey: "<source panel api key>" }`,
@@ -161,7 +155,7 @@ export const EXAMPLES: {
     MigrationRunTargetInput: `{ projectId: "<project id from the scan>", projectName: "shop", serviceId: "<service id from the scan>", serverId: "srv_9f1c2ab7d3e4f5a6" }`,
     AccessTargetInput: `{ folderIds: ["fld_9f1c2ab7d3e4f5a6"], capabilities: [deploy_apps, view_logs] }`,
     RoleScopeInput: `{ projectIds: ["prc_9f1c2ab7d3e4f5a6"] }`,
-    GitRepoInput: `{ provider: "github", repo: "acme/shop", branch: "main", url: "https://github.com/acme/shop", installationId: "ghi_9f1c2ab7d3e4f5a6" }`,
+    GitRepoInput: `{ provider: github, repo: "acme/shop", branch: "main", url: "https://github.com/acme/shop", installationId: "ghi_9f1c2ab7d3e4f5a6" }`,
     ExtraDomainInput: `{ service: "api", port: 4000, path: "/api" }`,
     TeamQuotaInput: `{ cpuMillis: 2000, memoryMb: 4096, diskGb: 40, maxApps: 5, maxDatabases: 2 }`,
     ExtensionSettingInput: `{ name: "apiUrl", value: "https://api.example.com" }`,
@@ -185,7 +179,6 @@ export const EXAMPLES: {
     Folder: "{ id name parentId appCount }",
     Project: "{ id slug name environmentCount }",
     Environment: "{ id slug name isDefault gitBranch }",
-    Backup: "{ id name schedule enabled lastStatus }",
     BackupRun: "{ id status startedAt sizeBytes verified }",
     BackupDestination: "{ id name kind status }",
     CronJob: "{ id name schedule enabled nextRunAt }",
@@ -202,7 +195,7 @@ export const EXAMPLES: {
     AppRuntime: "{ running total unhealthy unreachable }",
     ContainerMetrics: "{ cpu memUsed memLimit netRx netTx }",
     ServerMetrics: "{ cpu memPct diskPct online }",
-    InstanceSettings: "{ panelUrl panelUrlSource gravatarEnabled logMaxDays version }",
+    InstanceSettings: "{ panelUrl panelUrlSource logMaxDays version }",
     PanelAddressImpact: "{ sessions passkeys deployHooks mcpConnections }",
     MigrationPlan: "{ platform orgName projects { name sourceId exists } }",
     MigrationRun: "{ id status phase created failed }",
@@ -211,18 +204,15 @@ export const EXAMPLES: {
     AppPreviewsView: "{ enabled previews { id prNumber status url } }",
     GitConnection: "{ id provider label health }",
     GithubConnectStart: "{ actionUrl manifest state }",
-    DockerCleanupRun: "{ id status reclaimedBytes trigger }",
     UserDetail: "{ userId username email isInstanceAdmin suspended }",
     GlobalUser: "{ userId username isInstanceAdmin suspended }",
     RegistrationLink: "{ id status mode expiresAt }",
     UserTeamAccess: "{ teamId roleName granular }",
-    TeamMembership: "{ id slug name role }",
+    TeamMembership: "{ id slug name rank }",
     Takeover: "{ state platform dataLoss error }",
     ServerHostInfo: "{ osPretty kernel arch cpuCores timezone }",
     ServerReadinessReport: "{ verdict summary checks { label severity } }",
     ServerRestartReport: "{ restarted skipped failures { name error } }",
-    CertificateAccount: "{ serverName email unavailable }",
-    ServerCertificate: "{ id subject domains expiresInDays }",
     RecognizedFramework: "{ id name buildCommand startCommand defaultPort }",
     HostPortCheck: "{ checked inUse reason }",
     Passkey: "{ id name kind createdAt }",
@@ -256,7 +246,6 @@ export const EXAMPLES: {
     BackupDestinationOption: "{ id name kind status }",
     FleetServerMetrics: "{ serverId online cpu memPct diskPct }",
     ContainerMetricsSample: "{ ts cpu memUsed }",
-    ServerMetricsHistory: "{ ts cpu memPct }",
     DeleteUserImpact: "{ username tokenCount soloTeams { name appCount } blockedReason }",
     DeleteUserResult: "{ username teamsDeleted appsDeleted }",
     FolderAccess: "{ userId username capabilities isOwner }",
@@ -268,7 +257,6 @@ export const EXAMPLES: {
     GitRepoSummary: "{ fullName defaultBranch private }",
     GithubApp: "{ id name slug installations { id accountLogin } }",
     GithubInstallation: "{ id accountLogin accountType }",
-    GithubRepo: "{ fullName defaultBranch private }",
     GithubPullRequest: "{ number title headRef fromFork }",
     TemplateVariantSummary: "{ templateSlug variantSlug name category }",
     ComposeNameClash: "{ name owner renamedTo }",
@@ -374,7 +362,7 @@ export const EXAMPLES: {
 }`,
     setAppEnv: `mutation {
   setAppEnv(
-    appId: "prj_9f1c2ab7d3e4f5a6"
+    id: "prj_9f1c2ab7d3e4f5a6"
     entries: [{ key: "NODE_ENV", value: "production" }, { key: "PORT", value: "3000" }]
     defaultTargets: [production, preview]
   )
@@ -389,7 +377,7 @@ export const EXAMPLES: {
   cancelAllDeployments(appId: "prj_9f1c2ab7d3e4f5a6")
 }`,
     deleteAllDeployments: `mutation {
-  deleteAllDeployments(appId: "prj_9f1c2ab7d3e4f5a6", status: "error")
+  deleteAllDeployments(appId: "prj_9f1c2ab7d3e4f5a6", status: error)
 }`,
     bulkAppAction: `mutation {
   bulkAppAction(action: restart, folderId: "fld_9f1c2ab7d3e4f5a6") {
@@ -414,8 +402,12 @@ export const EXAMPLES: {
 }`,
     saveNotificationChannel: `mutation {
   saveNotificationChannel(
-    input: { kind: "slack", name: "#deploys", enabled: true, url: "https://hooks.slack.com/services/…", alerts: ["deployment_failed", "backup_failed"] }
-  )
+    input: { kind: slack, name: "#deploys", enabled: true, url: "https://hooks.slack.com/services/…", alerts: [deployment_failed, backup_failed] }
+  ) {
+    id
+    kind
+    alerts
+  }
 }`,
     setPanelUrl: `mutation {
   setPanelUrl(url: "https://deplo.example.com") {
@@ -440,9 +432,6 @@ export const EXAMPLES: {
 }`,
     subscribeWebPush: `mutation {
   subscribeWebPush(endpoint: "https://push.example.com/send/abc", p256dh: "BNc…", auth: "k8s…")
-}`,
-    updateServerAddress: `mutation {
-  updateServerAddress(id: "srv_9f1c2ab7d3e4f5a6", address: "203.0.113.20")
 }`,
     setMigrationMachineAddress: `mutation {
   setMigrationMachineAddress(
@@ -472,7 +461,7 @@ export const EXAMPLES: {
   }
 }`,
     dataRecopySource: `query {
-  dataRecopySource(kind: "database", id: "db_9f1c2ab7d3e4f5a6") {
+  dataRecopySource(kind: database, id: "db_9f1c2ab7d3e4f5a6") {
     platform
     sourceUrl
     sourceName
@@ -481,7 +470,7 @@ export const EXAMPLES: {
 }`,
     createCronJob: `mutation {
   createCronJob(
-    targetKind: "app"
+    targetKind: app
     targetId: "prj_9f1c2ab7d3e4f5a6"
     input: { name: "nightly-report", schedule: "0 3 * * *", command: "node scripts/report.js", timezone: "Europe/Rome" }
   ) {
@@ -491,7 +480,7 @@ export const EXAMPLES: {
   }
 }`,
     setCronEnabled: `mutation {
-  setCronEnabled(targetKind: "app", targetId: "prj_9f1c2ab7d3e4f5a6", enabled: false)
+  setCronEnabled(targetKind: app, targetId: "prj_9f1c2ab7d3e4f5a6", enabled: false)
 }`,
     shellLabel: `query {
   shellLabel(input: { appId: "prj_9f1c2ab7d3e4f5a6" })
@@ -509,7 +498,7 @@ export const EXAMPLES: {
   }
 }`,
     setAppPorts: `mutation {
-  setAppPorts(id: "prj_9f1c2ab7d3e4f5a6", ports: [{ published: 8080, target: 3000, protocol: "tcp" }]) {
+  setAppPorts(id: "prj_9f1c2ab7d3e4f5a6", ports: [{ published: 8080, target: 3000, protocol: tcp }]) {
     id
     ports { published target protocol }
   }
@@ -518,8 +507,8 @@ export const EXAMPLES: {
   setAppVolumes(
     id: "prj_9f1c2ab7d3e4f5a6"
     volumes: [
-      { type: "named", name: "uploads", mountPath: "/app/uploads" }
-      { type: "app", projectPath: "config", mountPath: "/app/config" }
+      { type: named, name: "uploads", mountPath: "/app/uploads" }
+      { type: app, projectPath: "config", mountPath: "/app/config" }
     ]
   ) {
     id
@@ -551,7 +540,7 @@ export const EXAMPLES: {
   }
 }`,
     setServerRole: `mutation {
-  setServerRole(id: "srv_9f1c2ab7d3e4f5a6", role: "build") {
+  setServerRole(id: "srv_9f1c2ab7d3e4f5a6", role: build) {
     id
     role
   }
@@ -563,7 +552,7 @@ export const EXAMPLES: {
   }
 }`,
     detectRepoFramework: `query {
-  detectRepoFramework(repo: "acme/shop", buildMethod: "auto", installationId: "ghi_9f1c2ab7d3e4f5a6") {
+  detectRepoFramework(repo: "acme/shop", buildMethod: auto, installationId: "ghi_9f1c2ab7d3e4f5a6") {
     id
     name
     buildCommand
@@ -633,7 +622,7 @@ export const EXAMPLES: {
       name
       sourceId
       exists
-      environments { name services { name kind status } }
+      environments { name items { name kind status } }
     }
     servers { name ipAddress deploServerName }
   }
@@ -744,7 +733,7 @@ export const EXAMPLES: {
     id
     slug
     name
-    role
+    rank
   }
 }`,
     me: `query {
@@ -756,7 +745,11 @@ export const EXAMPLES: {
   }
 }`,
     apiContext: `query {
-  apiContext
+  apiContext {
+    via
+    teamId
+    capabilities
+  }
 }`,
     updateProfile: `mutation {
   updateProfile(name: "Ada Lovelace", username: "ada")
@@ -764,8 +757,8 @@ export const EXAMPLES: {
     renamePasskey: `mutation {
   renamePasskey(id: "pk_9f1c2ab7d3e4f5a6", name: "MacBook Touch ID")
 }`,
-    finishPasskeyRegistration: `mutation {
-  finishPasskeyRegistration(name: "MacBook Touch ID", response: { id: "…", rawId: "…", type: "public-key", response: { … } }) {
+    finishPasskeyRegistration: `mutation ($response: JSON!) {
+  finishPasskeyRegistration(name: "MacBook Touch ID", response: $response) {
     id
     name
     kind
@@ -842,26 +835,26 @@ export const EXAMPLES: {
   docs: {
     moveAppToEnvironment:
       "Move an app into a specific environment of a project. Each environment holds its own apps, so the app's project follows the environment.",
-    moveAppToServer: "Move the app to another server: it is redeployed there and its data copied first. Offline during the copy; a failed copy leaves it where it was.",
+    moveAppToServer: "Move the app to another server: its data is copied first, then it is redeployed there. An app that keeps data is offline during the copy; a move that fails leaves it on its old server.",
     app: "One app by its team-scoped slug, or null.",
     database: "One database by id, or null.",
     deployment: "One deployment by id, or null. `logs` carries the build output.",
-    deployments: "Deployment history in the active team, newest first. Filter to one app, one environment or one status.",
     server: "One server by id, or null.",
     addDomain: "Attach a hostname to an app. `config` sets the routing (port, service, path prefix, www redirect) and the certificate provider; omit it for the defaults.",
     addServer: "Enrol a machine. Returns the install command to paste on the host; the row stays `provisioning` until the agent calls home. `importOnly` registers a migration source instead (instance admin).",
     cancelDeployment: "Stop a queued or building deployment. Returns true.",
     createApp: "Create an app from a repository, an uploaded archive, a Docker image or a compose stack, with its first build settings, variables, domains and mounts. Deploys immediately unless the source needs an upload first. A repository or an upload sent with no `build.buildMethod` gets `auto`. `autoDomain: \"\"` creates no generated address.",
-    createAppFromTemplate: "Create an app from the public template catalog. `deploy: true` builds it right away.",
     createCronJob: "Add a job to an app or a database. `targetKind` is `app` or `database`.",
     createDatabase: "Provision a managed database. `username`, `password` and `dbName` are generated when omitted; `environmentId` files it into an environment, or omit it for the team's top level.",
     createDestination: "Add a backup destination: an S3-compatible bucket, or a folder on one of the team's servers. Test it with `testDestination` before trusting it.",
-    redeploy: "Build and release the app again from its current source and settings. Returns the queued deployment.",
     renameApp: "Rename an app. The slug, and with it the auto domain, stays as it is.",
     setDatabaseRunning: "Start (`running: true`) or stop the database container.",
     startApp: "Start a stopped app from its last deployment.",
     stopApp: "Stop the app's containers without deleting anything.",
-    updateAppBuild: "Save the app's build settings: method, commands, port, root directory, runtime version. Applied on the next deploy. `buildMethod` is `auto`, `railpack`, `dockerfile` or `compose`. A retired name such as `nixpacks` or `static` is read as `railpack`, and any other name is refused. `settings` takes `dockerfilePath`, `dockerContextPath`, `dockerBuildStage`, `composeFile` and `staticSinglePageApp`, and drops any other key.",
+    updateAppBuild: "Save the app's build settings: method, commands, port, root directory, runtime version. Applied on the next deploy. `buildMethod` is `auto`, `railpack`, `dockerfile` or `compose`. `settings` takes `dockerfilePath`, `dockerContextPath`, `dockerBuildStage`, `composeFile` and `staticSinglePageApp`.",
+    setAppTraefikLabels: "Replace the app's own Traefik labels. Applied on the next deploy. Refused for a compose stack, which writes its own.",
+    deploMoveReadiness: "Whether this Deplo can take in another one now. A move only goes into a fresh Deplo, one at a time.",
+    securityUpdatesStatus: "When the last check ran, and since when OSV.dev could not be reached.",
     updateAppLogo: "Set the app's logo (an image data-URI), or clear it with null.",
     updateAppSource: "Change where the app is built from: another repository or branch, a different image, or a new compose file. Applied on the next deploy.",
     updateCronJob: "Edit a job. Every omitted field is left as it is.",
@@ -877,7 +870,7 @@ export const PAGES: Page[] = [
     title: "Account",
     description: "Signing in, sessions, profile, two-factor and passkeys: the operations only a person at the dashboard can call.",
     intro: `
-Everything on this page acts on the caller's **own** account. An API token is refused by all of it, whatever capabilities it holds: the answer is \`An API token can't access <that resource>\`. See [Authentication](/api-reference/authentication) for why a token is never a stand-in for the person who minted it.
+Everything on this page acts on the caller's **own** account. An API token can only read \`me\` and \`apiContext\`. Every other operation here that needs a sign-in refuses it, whatever capabilities it holds, with \`An API token can't access <that resource>\`. See [Authentication](/api-reference/authentication) for why a token is never a stand-in for the person who minted it.
 
 The sign-in mutations are public. They set the session cookie the browser sends on every later request.
 `,
@@ -900,7 +893,6 @@ The sign-in mutations are public. They set the session cookie the browser sends 
       },
     ],
     seeAlso: [
-      { title: "Authentication", description: "Session cookie, API token, OAuth", href: "/api-reference/authentication" },
       { title: "Account security", description: "The same settings in the dashboard", href: "/guides/team/account-security" },
     ],
   },
@@ -926,7 +918,7 @@ Publishing ports and binding server folders are not capabilities but grants on t
       { title: "Reading", ops: [q("apiTokens")] },
       {
         title: "Lifecycle",
-        intro: `The raw secret comes back **once**, in \`createToken\`'s payload. A token that names no capabilities is view-only.`,
+        intro: `The raw secret comes back **once**, in \`createToken\`'s payload. A token that names no capabilities is view-only, and one created without \`expiresAt\` expires after 90 days (\`null\` means never). \`updateToken\` replaces the whole grant: a capability or a scope list you leave out is dropped. \`rotateToken\` returns a new secret and restarts the expiry.`,
         ops: [m("createToken"), m("updateToken"), m("rotateToken"), m("revokeToken")],
       },
       {
@@ -936,7 +928,6 @@ Publishing ports and binding server folders are not capabilities but grants on t
       },
     ],
     seeAlso: [
-      { title: "Authentication", description: "Sending a token on a request", href: "/api-reference/authentication" },
       { title: "API tokens", description: "The same model, from the dashboard", href: "/guides/integrations/api-tokens" },
       { title: "Capabilities", description: "The full list a token draws from", href: "/reference/capabilities" },
     ],
@@ -944,7 +935,7 @@ Publishing ports and binding server folders are not capabilities but grants on t
   {
     slug: "teams",
     title: "Teams",
-    description: "The active team, the teams the viewer belongs to, team settings, ownership and the MCP switch.",
+    description: "The active team, the teams the viewer belongs to, team settings, ownership, the MCP switch and the activity log.",
     intro: `
 Every request acts in exactly one team. \`viewerTeam\` says which. A session picks it with \`switchTeam\`; an API token picks it with the \`X-Deplo-Team\` header (see [Authentication](/api-reference/authentication)).
 `,
@@ -959,13 +950,18 @@ Every request acts in exactly one team. \`viewerTeam\` says which. A session pic
       { title: "Ownership and deletion", ops: [m("transferTeamOwnership"), m("deleteTeam")] },
       {
         title: "MCP",
-        intro: `Whether AI agents may act in this team over MCP. The wire protocol is on [MCP](/api-reference/mcp).`,
+        intro: `Whether AI agents may act in this team over MCP. How an agent calls Deplo is on [MCP](/api-reference/mcp-tools).`,
         ops: [q("mcpSettings"), m("setMcpSettings"), q("mcpTeams"), q("mcpAgentCount"), q("mcpConnected")],
+      },
+      {
+        title: "Activity",
+        intro: `Changes made in the dashboard, over the API and by AI agents leave a row. To get the next page, pass the last row's \`cursor\` back as \`cursor\`.`,
+        ops: [q("activity")],
       },
     ],
     seeAlso: [
-      { title: "Members and roles", description: "Who is in the team and what they may do", href: "/api-reference/members-and-roles" },
       { title: "Teams and capabilities", description: "The concept", href: "/guides/team/members" },
+      { title: "Activity", description: "The same log, in the dashboard", href: "/guides/team/activity" },
     ],
   },
   {
@@ -973,7 +969,7 @@ Every request acts in exactly one team. \`viewerTeam\` says which. A session pic
     title: "Members and roles",
     description: "Who is on the active team, the role each one holds, and the roles themselves.",
     intro: `
-A role is a named set of [capabilities](/reference/capabilities), owned by the team, that any number of members hold. Membership mutations take a \`roleId\`. The older \`role\` + \`capabilities\` pair still works and lands on the matching role when there is one.
+A role is a named set of [capabilities](/reference/capabilities), owned by the team, that any number of members hold. Membership mutations take a \`roleId\`. The older \`rank\` + \`capabilities\` pair still works and lands on the matching role when there is one.
 
 <Callout type="info" title="Inviting somebody new is not a mutation">
   Registering an account that does not exist yet goes through a registration link, see [Users](/api-reference/users). These mutations put an account that already exists onto the team.
@@ -989,7 +985,6 @@ A role is a named set of [capabilities](/reference/capabilities), owned by the t
     ],
     seeAlso: [
       { title: "Members", description: "Adding and removing people, in the dashboard", href: "/guides/team/members" },
-      { title: "Members and roles", description: "Building a role, in the dashboard", href: "/guides/team/members" },
       { title: "Capabilities", description: "The full list", href: "/reference/capabilities" },
     ],
   },
@@ -998,7 +993,7 @@ A role is a named set of [capabilities](/reference/capabilities), owned by the t
     title: "Users and registration",
     description: "Instance-admin operations on accounts, team access across the instance, and registration links.",
     intro: `
-Everything here is gated on **instance admin**, except the two public mutations that create an account: \`registerThroughLink\` for an invitee, \`completeSetup\` for the first account on a fresh install.
+Everything here is gated on **instance admin**, except three public mutations: \`registerThroughLink\` for an invitee, \`activateAccount\` for somebody with an activation link, and \`completeSetup\` for the first account on a fresh install.
 `,
     sections: [
       {
@@ -1074,11 +1069,6 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
         ops: [m("updateStoreApp"), m("goBackStoreApp"), m("customizeStoreApp"), m("manageStoreApp")],
       },
       {
-        title: "Deploy buttons",
-        intro: `A Deploy button can copy a public repository into one of the team's git accounts first, so the new App deploys from a repository the team owns. \`cloneRepository\` never changes or deletes an existing repository.`,
-        ops: [q("cloneDestinations"), q("githubSignInUrl"), m("cloneRepository")],
-      },
-      {
         title: "Running and stopping",
         ops: [m("startApp"), m("stopApp"), m("reloadApp"), m("rebuildApp"), m("bulkAppAction"), m("bulkRedeployApps")],
       },
@@ -1088,10 +1078,13 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
       },
       { title: "Logo and framework", ops: [m("updateAppLogo"), m("findAppLogo")] },
       { title: "Subscription", ops: [s("appStatus"), s("appsStatus")] },
+      {
+        title: "Deploy buttons",
+        intro: `A Deploy button can copy a public repository into one of the team's git accounts first, so the new App deploys from a repository the team owns. \`cloneRepository\` never changes or deletes an existing repository.`,
+        ops: [q("cloneDestinations"), q("githubSignInUrl"), m("cloneRepository")],
+      },
     ],
     seeAlso: [
-      { title: "App settings", description: "Source, build, resources, ports, volumes and files", href: "/api-reference/app-settings" },
-      { title: "Deployments", description: "Deploying, cancelling, rolling back", href: "/api-reference/deployments" },
       { title: "Deploy from Git", description: "The dashboard flow", href: "/guides/deploy/from-git" },
     ],
   },
@@ -1100,7 +1093,7 @@ An app is one deployable unit: a repository, an uploaded archive, a Docker image
     title: "App settings",
     description: "Source, build, build server, resources, health check, published ports, volumes and config files of an existing app.",
     intro: `
-Every write here changes what the **next** deploy renders. None of them starts a deploy on its own: call \`redeploy\` (see [Deployments](/api-reference/deployments)) when you want the change live.
+Most writes here change what the **next** deploy renders: call \`redeploy\` (see [Deployments](/api-reference/deployments)) when you want the change live. \`moveAppToServer\` deploys on its own.
 `,
     sections: [
       {
@@ -1112,8 +1105,8 @@ Every write here changes what the **next** deploy renders. None of them starts a
         ops: [m("updateAppResources"), m("updateAppHealthCheck"), q("hostPortsInUse"), m("setAppPorts"), m("setAppVolumes"), m("setAppTraefikLabels")],
       },
       {
-        title: "Replicas",
-        intro: `Both apply from the next deploy. Replicas are refused with a Volume, a Bind or a published host port, and sticky sessions need more than one replica.`,
+        title: "Any setting in one call",
+        intro: `\`updateAppSettings\` takes every setting of an app, replicas and sticky sessions included. Replicas are refused with a Volume, a Bind or a published host port, and sticky sessions need more than one replica.`,
         ops: [m("updateAppSettings")],
       },
       {
@@ -1135,7 +1128,7 @@ Every write here changes what the **next** deploy renders. None of them starts a
     intro: `
 A deployment is one build-and-release of an app. \`redeploy\` starts one from the current source; the [deploy hook](/api-reference/rest#deploy-hook) is the same action behind a REST URL a webhook sender can call.
 
-A rollback re-runs the image an earlier build already produced, no rebuild. Only the code goes back: variables, domains, volumes and limits stay current. Ask for \`Deployment.canRollback\` first.
+A rollback re-runs the image an earlier build left on the server. When that image is gone, an app from a repository is rebuilt from the same commit. Only the code goes back: variables, domains, volumes and limits stay current. Ask for \`canRollback\` and \`rollbackRebuilds\` on the deployment first.
 `,
     sections: [
       { title: "Reading", ops: [q("deployments"), q("deployment")] },
@@ -1155,7 +1148,6 @@ A rollback re-runs the image an earlier build already produced, no rebuild. Only
       { title: "Subscriptions", ops: [s("activeDeployments"), s("shellPulse")] },
     ],
     seeAlso: [
-      { title: "REST endpoints", description: "The deploy hook, upload and log stream", href: "/api-reference/rest" },
       { title: "Rollbacks", description: "The dashboard flow", href: "/guides/configure/rollbacks" },
       { title: "Automatic deployments", description: "The deploy hook in context", href: "/guides/configure/automatic-deployments" },
     ],
@@ -1179,7 +1171,6 @@ A preview is a short-lived deployment of one pull request, on its own hostname. 
     ],
     seeAlso: [
       { title: "Pull request previews", description: "The dashboard guide", href: "/guides/networking/pull-request-previews" },
-      { title: "Environment variables", description: "The app's own variables", href: "/api-reference/environment-variables" },
     ],
   },
   {
@@ -1202,8 +1193,6 @@ A variable is \`plain\` or \`secret\` and applies to one or more \`targets\` (\`
     ],
     seeAlso: [
       { title: "Environment variables", description: "The dashboard guide", href: "/guides/configure/environment-variables" },
-      { title: "Shared variables", description: "The dashboard guide", href: "/guides/configure/environment-variables" },
-      { title: "Pull request previews", description: "Preview-only overrides", href: "/api-reference/previews" },
     ],
   },
   {
@@ -1279,8 +1268,6 @@ A managed database is provisioned and versioned the same way an app is, and reac
     ],
     seeAlso: [
       { title: "Databases", description: "The dashboard guide", href: "/guides/data/databases" },
-      { title: "Backups", description: "Schedules, runs, destinations", href: "/api-reference/backups" },
-      { title: "Console and logs", description: "A shell into the container", href: "/api-reference/console-and-logs" },
     ],
   },
   {
@@ -1297,7 +1284,6 @@ Opening an app console needs \`open_app_console\`; a database console needs \`op
       { title: "Database", ops: [q("databaseConsoleInfo"), q("databaseShellLabel"), m("execDatabaseConsole"), q("databaseLogsInfo"), q("databaseLogsSnapshot")] },
     ],
     seeAlso: [
-      { title: "REST endpoints", description: "The attach and log streams", href: "/api-reference/rest" },
       { title: "Console", description: "The dashboard guide", href: "/guides/observability/console" },
       { title: "Logs", description: "The dashboard guide", href: "/guides/observability/logs" },
     ],
@@ -1307,7 +1293,7 @@ Opening an app console needs \`open_app_console\`; a database console needs \`op
     title: "Cron jobs",
     description: "Scheduled commands inside an app or database container, their runs and the master switch per target.",
     intro: `
-A job runs a command inside a running container on a cron schedule. Every job belongs to one target, an app or a database, and \`targetKind\` names which (\`"app"\` or \`"database"\`). Runs and their output are gated on \`manage_crons\`, not on view: stdout can carry whatever the command printed.
+A job runs a command inside a running container on a cron schedule. Every job belongs to one target, an app or a database, and \`targetKind\` names which (\`app\` or \`database\`, without quotes). Runs and their output are gated on \`manage_crons\`, not on view: stdout can carry whatever the command printed.
 `,
     sections: [
       { title: "Reading", ops: [q("appCronJobs"), q("databaseCronJobs"), q("cronRuns")] },
@@ -1337,7 +1323,7 @@ Deplo reads the packages of every image it runs and matches them against OSV.dev
     intro: `
 A **schedule** backs up one target (an app or a database) to one **destination** on a cron. Every execution is a **run**; a successful run leaves an **artifact** at the destination. Restoring overwrites the live target and needs \`restore_backups\`.
 
-Downloading an artifact and restoring from an uploaded file are byte streams, so they are REST: see [REST endpoints](/api-reference/rest#backups).
+Downloading an artifact and restoring from an uploaded file are byte streams, so they are REST: see [REST endpoints](/api-reference/rest#routes-you-do-not-call).
 
 <Callout type="info" title="A verdict is a return value, not an error">
   \`testDestination\` resolves normally when the probe fails. \`report.ok\` is the verdict, \`report.error\` the agent's verbatim message, \`report.steps\` the probe sequence. A client that treats a resolved call as success will report a working destination over one that just failed.
@@ -1356,17 +1342,16 @@ Downloading an artifact and restoring from an uploaded file are byte streams, so
     ],
     seeAlso: [
       { title: "Backups and restore", description: "The dashboard guide", href: "/guides/data/backups-and-restore" },
-      { title: "REST endpoints", description: "Download and upload-restore", href: "/api-reference/rest" },
     ],
   },
   {
     slug: "git",
-    title: "Git providers",
-    description: "Git connections for GitLab, Gitea, Bitbucket and plain git, and the GitHub App integration.",
+    title: "Git providers and registries",
+    description: "Git connections for GitLab, Gitea, Bitbucket and plain git, the GitHub App, and the credentials for private container images.",
     intro: `
-Two kinds of source integration. A **git connection** stores a token for a git host and drives repository listing, branch listing and push webhooks. A **GitHub App** is installed on an account or organisation through GitHub's manifest flow and covers repositories, branches, pull requests and previews.
+What Deplo uses to fetch what it deploys. A **git connection** stores a token for a git host and drives repository listing, branch listing and push webhooks. A **GitHub App** is installed on an account or organisation through GitHub's manifest flow and covers repositories, branches, pull requests and previews.
 
-The webhook receivers themselves are REST: see [REST endpoints](/api-reference/rest#git-webhooks).
+The webhook receivers themselves are REST: see [REST endpoints](/api-reference/rest#routes-you-do-not-call).
 `,
     sections: [
       {
@@ -1378,29 +1363,21 @@ The webhook receivers themselves are REST: see [REST endpoints](/api-reference/r
         intro: `\`startGithubConnect\` returns what the browser posts to GitHub. GitHub then sends the user back through the callback endpoint; there is no mutation to finish the flow.`,
         ops: [q("githubApps"), m("startGithubConnect"), m("removeGithubApp")],
       },
+      {
+        title: "Container registries",
+        intro: `A registry credential lets a server pull a private image, for an app deployed from a Docker image or a compose file. The password is write-only: no operation returns it.`,
+        ops: [q("registries"), m("addRegistry"), m("deleteRegistry")],
+      },
     ],
     seeAlso: [
       { title: "Git connections", description: "The dashboard guide", href: "/guides/deploy/from-git" },
-      { title: "GitHub", description: "Installing the GitHub App", href: "/guides/deploy/from-git" },
-    ],
-  },
-  {
-    slug: "registries",
-    title: "Container registries",
-    description: "Credentials for pulling private images.",
-    intro: `
-A registry credential lets a server pull a private image for an app deployed from a Docker image or a compose stack. The password is write-only; the entity never returns it.
-`,
-    sections: [{ title: "Operations", ops: [q("registries"), m("addRegistry"), m("deleteRegistry")] }],
-    seeAlso: [
-      { title: "Container registries", description: "The dashboard guide", href: "/guides/deploy/docker-image" },
-      { title: "Deploy a Docker image", description: "Where the credential is used", href: "/guides/deploy/docker-image" },
+      { title: "Deploy a Docker image", description: "Where a registry credential is used", href: "/guides/deploy/docker-image" },
     ],
   },
   {
     slug: "servers",
     title: "Servers",
-    description: "The fleet: enrolling and removing machines, their role, teams and settings, health checks, maintenance and the Let's Encrypt account.",
+    description: "The fleet: enrolling and removing machines, their role, teams and settings, health checks, maintenance and Docker cleanup.",
     intro: `
 A server is a machine running the Deplo agent. Servers are the one resource shared across teams, so most writes here are **instance admin**.
 
@@ -1426,11 +1403,16 @@ A server's \`role\` is \`everything\`, \`build\`, \`storage\` or \`import\`. The
         title: "Maintenance",
         ops: [m("retryServerAgentUpdate"), q("fleetAgents"), m("restartServerTraefik"), m("restartServerWorkloads"), m("restartDeploPanel"), m("retryNetworkIsolation"), m("dismissNetworkIsolationNotice")],
       },
+      {
+        title: "Docker cleanup",
+        intro: `Deplo cleans every server each night, and earlier when its disk passes 85%. A cleanup never removes containers, named volumes or anything in use, so a stopped app keeps its data. The result is in [Activity](/api-reference/teams#activity).`,
+        ops: [m("runCleanupNow")],
+      },
     ],
     seeAlso: [
       { title: "Add a server", description: "The dashboard flow", href: "/operations/servers/add-a-server" },
-      { title: "Add a server", description: "Everything, build or backups", href: "/operations/servers/add-a-server" },
       { title: "Maintenance and advanced", description: "The dashboard view", href: "/operations/servers/settings" },
+      { title: "Docker cleanup", description: "The dashboard guide", href: "/operations/servers/cleanup" },
     ],
   },
   {
@@ -1452,7 +1434,7 @@ A \`*Metrics\` query returns a fresh live sample; its \`*MetricsHistory\` counte
     title: "Notifications",
     description: "Alert channels and browser push subscriptions.",
     intro: `
-A channel is a webhook (Slack, Discord, a generic URL) with its own set of subscribed alerts. Channels are \`JSON\` in and out: the shape is the one the dashboard's channel editor saves, and the webhook URL is the credential for the room it posts in, so reading channels needs \`manage_notifications\`.
+A channel is one place alerts go to (Slack, Discord, Microsoft Teams, Telegram, email, browser push or a webhook of yours), with its own set of alerts. An API token reads the webhook URL masked; saving the mask back keeps the stored one.
 `,
     sections: [
       { title: "Channels", ops: [q("notificationChannels"), m("saveNotificationChannel"), m("testNotificationChannel"), m("deleteNotificationChannel")] },
@@ -1461,31 +1443,11 @@ A channel is a webhook (Slack, Discord, a generic URL) with its own set of subsc
     seeAlso: [{ title: "Notifications and alerts", description: "The dashboard guide", href: "/guides/observability/notifications-and-alerts" }],
   },
   {
-    slug: "activity",
-    title: "Activity",
-    description: "The team's audit trail.",
-    intro: `
-One read-only query. Nothing writes to the trail directly; every mutation that changes state is what populates a row. Page with \`cursor\`: pass the last row's \`cursor\` to get the next page.
-`,
-    sections: [{ title: "Operations", ops: [q("activity"), q("extensionRunSteps")] }],
-    seeAlso: [{ title: "Activity", description: "The same trail, in the dashboard", href: "/guides/team/activity" }],
-  },
-  {
-    slug: "docker-cleanup",
-    title: "Docker cleanup",
-    description: "Start a full disk cleanup on one server.",
-    intro: `
-Deplo sweeps every server nightly, and early when its disk passes 85%; nothing about it is configurable. A sweep is allow-listed: it never prunes containers, named volumes or anything in use, so a stopped app and its data survive. The outcome lands in Activity.
-`,
-    sections: [{ title: "Operations", ops: [m("runCleanupNow")] }],
-    seeAlso: [{ title: "Cleanup", description: "The dashboard guide", href: "/operations/servers/cleanup" }],
-  },
-  {
     slug: "instance",
     title: "Instance settings",
     description: "The panel's own address and HTTPS, instance-wide switches, updates and instance ownership.",
     intro: `
-The panel publishes itself through its host's proxy, so the address it answers on is a setting, not an install-time fact. \`setPanelUrl\` moves the route with the address and puts the old one back if the new address does not answer. \`instanceSettings.panelIpUrl\` is the address every instance also answers on straight on its own machine: not a setting, cannot be turned off, and the way back in when a domain or certificate broke.
+The panel publishes itself through its host's proxy, so the address it answers on is a setting, not an install-time fact. \`setPanelUrl\` moves the route with the address and puts the old one back if the new address does not answer. \`instanceSettings.panelFallbackUrl\` is the generated address the panel also answers on, the way back in when its domain or certificate breaks. \`setPanelFallback\` turns it off.
 
 <Callout type="warn">
   Moving the address or dropping HTTPS breaks things a text field does not show: passkeys welded to the current hostname, live sessions, deploy hooks pasted into CI, connected AI clients. \`panelAddressImpact\` counts what a given address would cost. Read it before you write.
@@ -1507,12 +1469,12 @@ The panel publishes itself through its host's proxy, so the address it answers o
       { title: "Beta features", ops: [q("betaFeatures"), m("setBetaFeature")] },
       {
         title: "Extensions",
-        intro: `In Beta, behind the \`extensions\` beta feature. A package is staged with \`POST /api/extensions/packages\` first, then installed or updated from its staged id. A hosting Deplo downloads its own extension and updates it at night; \`updateHostingExtension\` does it now.`,
-        ops: [q("extensions"), m("installExtension"), m("updateExtension"), m("updateHostingExtension"), m("setExtensionSettings"), m("resumeExtension"), m("uninstallExtension"), q("removedExtensionData"), m("deleteRemovedExtensionData")],
+        intro: `In Beta, behind the \`extensions\` beta feature. A package is staged with \`POST /api/extensions/packages\` first, then installed or updated from its staged id. A hosting Deplo comes with its own extension, installed and updated with Deplo itself: \`updateExtension\` and \`uninstallExtension\` refuse it.`,
+        ops: [q("extensions"), m("installExtension"), m("updateExtension"), m("setExtensionSettings"), m("resumeExtension"), m("uninstallExtension"), q("extensionRunSteps"), q("removedExtensionData"), m("deleteRemovedExtensionData")],
       },
       {
         title: "Moving Deplo to another machine",
-        intro: `The old Deplo mints a move code with \`createMoveCode\`; a fresh Deplo on the new machine connects with it and starts the copy. The calls keyed by the move's \`id\` are public on purpose: the copy signs everyone out, so the progress page cannot lean on a session.`,
+        intro: `The old Deplo mints a move code with \`createMoveCode\`; a fresh Deplo on the new machine connects with it and starts the copy. \`deploMoveStatus\`, \`retryDeploMove\` and \`cancelDeploMove\` need no sign-in, only the move's \`id\`: the copy signs everyone out.`,
         ops: [q("deploMoveReadiness"), q("sourceMove"), m("createMoveCode"), m("cancelMoveCode"), m("resumeMoveSchedules"), q("targetMove"), q("deploMoveStatus"), m("connectDeploMove"), m("startDeploMove"), m("retryDeploMove"), m("skipDeploMoveWorkload"), m("finishDeploMoveWithoutSource"), m("cancelDeploMove")],
       },
       {
@@ -1552,11 +1514,7 @@ Some operations only answer on a Deplo installed for a hosting provider, and say
       },
       { title: "Network", ops: [m("setTeamSmtp"), q("searchNetworkLogs"), m("setNetworkLogDays"), q("serverHostAudit"), m("auditServerHostReach")] },
     ],
-    seeAlso: [
-      { title: "Teams", description: "The active team and its settings", href: "/api-reference/teams" },
-      { title: "Servers", description: "Enrolling and running the machines", href: "/api-reference/servers" },
-      { title: "Instance settings", description: "Instance-wide switches", href: "/api-reference/instance" },
-    ],
+    seeAlso: [{ title: "Hosting providers", description: "The user guide", href: "/hosting-providers" }],
   },
   {
     slug: "migration",
@@ -1565,7 +1523,7 @@ Some operations only answer on a Deplo installed for a hosting provider, and say
     intro: `
 A migration reads a Dokploy or Coolify panel, or another Deplo, through its API and recreates what it finds here: environments, apps, compose stacks, databases, variables, domains, config files, volumes, limits, basic-auth users and crons. Nothing is deployed by an import, the source is still answering those hostnames.
 
-The source's API key rides every call in \`MigrationSourceInput\` and is stored only for the length of a run started with \`startMigration\`. Everything is gated on \`create_projects\` and refused to a narrowed principal, since an import writes across the whole team.
+The source's API key rides every call in \`MigrationSourceInput\` and is stored only for the length of a run started with \`startMigration\`. An import needs \`create_projects\` on the whole team: a token scoped to some projects, folders or apps is refused. A takeover needs an instance admin, and \`migrationExport\` needs \`reveal_secrets\`.
 
 <Callout type="warn" title="Neither data-move call accepts a volume, a path or a host">
   The volumes are derived from the service and the app, the target from the run's own record of what it created, and the source machine from its address. Naming any of them would be an instruction to copy any volume on any host over any other one.
@@ -1595,7 +1553,7 @@ The source's API key rides every call in \`MigrationSourceInput\` and is stored 
       },
       {
         title: "Takeover",
-        intro: `A takeover runs after a migration finished on the same machine: the installer stops the other platform, inherits its certificates, moves the proxy onto 80/443 and removes the other platform. The installer's own endpoint is REST, see [REST endpoints](/api-reference/rest#other-endpoints).`,
+        intro: `A takeover runs after a migration finished on the same machine: the installer stops the other platform, inherits its certificates, moves the proxy onto 80/443 and removes the other platform. The installer's own endpoint is REST, see [REST endpoints](/api-reference/rest#routes-you-do-not-call).`,
         ops: [q("takeover"), q("takeoverPreflight"), m("requestTakeover"), m("cancelTakeover")],
       },
     ],
@@ -1607,3 +1565,29 @@ The source's API key rides every call in \`MigrationSourceInput\` and is stored 
     ],
   },
 ];
+
+/** Tool groups of the MCP catalog, by heading, in the order of the page. */
+export const TOOL_SECTIONS: Record<string, string[]> = {
+  "Diagnostics and GraphQL": ["Diagnostics", "Escape hatch"],
+  "Apps and deployments": ["Apps", "Deployments"],
+  "Environment and domains": ["Environment", "Domains"],
+  Databases: ["Databases"],
+  "Logs and monitoring": ["Logs", "Monitoring"],
+  "Backups and cron": ["Backups", "Cron"],
+  Previews: ["Previews"],
+  "Organization and team": ["Organization", "Team"],
+  "Git, registries and access": ["Git", "Registries", "Access"],
+  "Notifications and security": ["Notifications", "Security"],
+  "Servers and instance": ["Servers", "Instance"],
+};
+
+/** Tools whose title in the catalog says too little. */
+export const TOOL_TITLES: Record<string, string> = {
+  list_templates: "Deprecated, use `list_store_apps`",
+  create_app_from_template: "Deprecated, use `create_app_from_store`",
+  cancel_deployments: "Cancel one deployment, an app's, a server's or the whole team's",
+  update_app_settings: "Change an app's name, build, resources, health check, replicas, auto-deploy and other settings",
+  update_database: "Change a database's name, version, image, resources, environment, public port or server",
+  add_server: "Register a new server (its install command stays in the dashboard)",
+  update_server: "Change a server's type, teams, generated-domain address, timezone or limits",
+};

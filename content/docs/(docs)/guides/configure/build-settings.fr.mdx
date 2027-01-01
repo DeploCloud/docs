@@ -1,102 +1,65 @@
 ---
 title: Paramètres de build
-description: Corrigez un build qui fait le mauvais choix ou qui échoue, avec la méthode de build, ses commandes et le port.
+description: Corrigez un build qui échoue ou qui choisit la mauvaise commande, le mauvais dossier, le mauvais port ou la mauvaise version de Node.js.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Deplo lit votre code et le compile automatiquement. S'il se trompe, corrigez-le sur la carte
-**Build**, dans **Paramètres -> Deploys** de l'App. Une image Docker ou une App Compose collée n'a
-pas cette carte.
-
-## Modifier un paramètre de build [#change-a-build-setting]
+## Changer un paramètre de build [#change-a-build-setting]
 
 <Steps>
 <Step>
 
-### Trouver le paramètre [#find-the-setting]
+Ouvrez **Paramètres -> Deploys** dans l'App et trouvez le paramètre :
 
 | Le problème | Le paramètre |
 | --- | --- |
-| L'App se trouve dans un sous-dossier, comme `apps/web` | **Dossier racine**, sur la carte **Source** |
-| Deplo compile un `Dockerfile` ou un fichier compose dont vous ne voulez pas | **Toujours compiler avec Railpack**, dans **Avancé** |
-| Le framework détecté est incorrect | **Framework** |
-| L'étape d'installation, de build ou de démarrage est incorrecte | **Commande d'installation**, **Commande de build** ou **Commande de démarrage**, dans **Avancé** |
-| Le site est statique et servi depuis un dossier comme `dist` | **Dossier de sortie**, et **Application monopage** si le routage se fait côté client, dans **Avancé** |
-| La version de Node.js est incorrecte | **Version de Node.js**, dans **Avancé** |
-| La version d'un autre langage est incorrecte | Une variable comme `RAILPACK_PYTHON_VERSION=3.13` |
-| L'App ne reçoit aucun trafic | **Port** |
-
-Une valeur que vous saisissez l'emporte sur la détection. Laissez le champ vide pour revenir à la
-détection.
+| L'App est dans un sous-dossier, comme `apps/web` | **Dossier racine**, sur la carte **Source** |
+| La commande d'installation, de build ou de démarrage est mauvaise | **Commande d'installation**, **Commande de build** ou **Commande de démarrage**, dans **Avancé** |
+| La version de Node.js est mauvaise | **Version de Node.js**, dans **Avancé** |
+| Le framework est mauvais | **Framework** |
+| C'est un site statique | **Dossier de sortie**, comme `dist`, dans **Avancé** |
+| Les liens d'un site statique ouvrent une 404 | **Application monopage**, dans **Avancé** |
 
 </Step>
 <Step>
 
-### Enregistrer, puis relancer le deploy [#save-then-redeploy]
-
-Cliquez sur **Enregistrer** dans la barre du bas. L'enregistrement ne lance pas de deploy : cliquez
-sur **Relancer le deploy** pour appliquer la modification.
+Cliquez sur **Enregistrer**, puis sur **Relancer le deploy**.
 
 </Step>
 </Steps>
 
+<Screenshot src="build-settings/01-build-card" alt="La carte Build avec Avancé ouvert : les commandes, le dossier de sortie et la version de Node.js" />
+
+Videz un champ pour laisser Deplo choisir de nouveau.
+
 ## Méthodes de build [#build-methods]
 
-Trois onglets en haut de la carte **Build** :
-
-| Onglet | Ce qu'il fait |
+| Onglet | Quand le choisir |
 | --- | --- |
-| **Automatique** (par défaut) | Compile votre `Dockerfile` s'il y en a un, sinon votre fichier compose. Sans l'un ni l'autre, Railpack compile l'App |
-| **Dockerfile** | Compile votre `Dockerfile` tel quel. Options : **Chemin du Dockerfile**, **Contexte de build**, et **Étape de build** pour une seule étape d'un fichier qui en a plusieurs, comme `runtime` |
-| **Compose** | Compile et démarre le fichier compose de votre dépôt. Consultez [Docker Compose](/guides/deploy/compose) |
+| **Automatique** | Toujours, sauf s'il se trompe |
+| **Dockerfile** | Votre `Dockerfile` est dans un autre dossier ou porte un autre nom |
+| **Compose** | Votre dépôt démarre avec un `docker-compose.yml` |
 
-La page d'un deploy indique comment l'App a été compilée, sous **Méthode de build**.
+Pour ignorer un `Dockerfile` du dépôt, activez **Toujours compiler avec Railpack** dans **Avancé**.
 
 ## Le port [#the-port]
 
-Deplo envoie le trafic vers un seul port par App. Il dépend du framework :
-
-| Framework | Port | | Framework | Port |
-| --- | --- | --- | --- | --- |
-| Vite, Preact, Svelte | `4173` | | Astro | `4321` |
-| Angular | `4200` | | AdonisJS | `3333` |
-| Gatsby | `9000` | | Strapi | `1337` |
-| Eleventy, Vue | `8080` | | Tout le reste | `3000` |
-
-Si l'App écoute sur un autre port, comme `8080`, le deploy le détecte, y envoie le trafic et
-l'enregistre comme **Port**. Le deploy d'une App qui n'écoute que sur `127.0.0.1` échoue : faites-la
-écouter sur `0.0.0.0`.
+Laissez-le : Deplo trouve le port utilisé par votre App. Si l'adresse ne répond pas, saisissez-le dans **Port**.
 
 ## Cache de build [#build-cache]
 
-<Image
-  src={`${basePath}/screenshots/build-settings/03-build-cache.png`}
-  alt="Le cache de build et le serveur de build, dans Paramètres -> Avancé"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-Il se trouve dans **Paramètres -> Avancé**, sur la carte **Build et déclencheurs**. Le **Cache de
-build** est activé par défaut : seul le premier build est lent.
-
-- **Vider le cache** oblige le prochain deploy à tout compiler depuis zéro.
-- **Serveur de build** permet de compiler sur un autre serveur. Consultez [Serveurs de
-  build](/operations/servers/build-servers).
+Pour refaire un build à partir de zéro, cliquez sur **Vider le cache** dans **Paramètres -> Avancé**, puis sur
+**Relancer le deploy**.
 
 ## Captures d'écran des deploys [#deployment-screenshots]
 
-Après chaque deploy, Deplo prend une capture d'écran du site pour la carte **Deploy de production**.
-Si une bannière de cookies le masque, survolez l'image et cliquez sur **Refaire la capture**.
+Pour refaire l'image de votre site, passez la souris dessus sur la page de l'App et cliquez sur les flèches,
+**Refaire la capture**. Pour ne plus en faire, désactivez **Captures d'écran des deploys** dans **Paramètres -> Avancé**.
 
-Pour désactiver les captures, utilisez **Paramètres -> Avancé -> Captures d'écran des deploys**.
-Celles déjà enregistrées sont alors supprimées.
+## Si ça ne marche pas [#if-it-does-not-work]
 
-## Bon à savoir [#good-to-know]
-
-- **Railpack lit les variables `RAILPACK_*`** et le fichier `railpack.json` du dépôt.
-- **La détection a lieu à chaque deploy.** Un **Framework** choisi à la main est conservé.
-
-Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).
+| Vous voyez | Faites ceci |
+| --- | --- |
+| `No start command detected` | Remplissez **Commande de démarrage** |
+| `Railpack does not recognise this folder` | Remplissez **Dossier racine** |
+| `The code needs Node 22 and the build used Node 20` | Remplissez **Version de Node.js** |
+| Un autre message | Cherchez-le dans [Deploys et builds](/troubleshooting/deploys-and-builds) |

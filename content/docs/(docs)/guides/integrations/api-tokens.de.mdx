@@ -1,85 +1,56 @@
 ---
 title: API-Tokens
-description: Ein Token für ein Skript oder die CI erstellen, mit curl nutzen, neu erzeugen, wenn es in falsche Hände geraten ist, und widerrufen.
+description: Erstelle ein Token für ein Skript oder die CI, nutze es, ersetze es nach einem Leak und widerrufe es.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+Du willst einen KI-Agenten verbinden? [KI-Agenten](/guides/integrations/mcp-server) erstellt das Token für dich.
 
-Mit einem Token kann ein Skript, eine CI-Pipeline oder ein API-Client Deplo ohne Browser nutzen.
-Deine Tokens findest du unter **Einstellungen -> API-Tokens** im Bereich **Konto**. Für einen
-KI-Agenten nimmst du stattdessen den [MCP-Server](/guides/integrations/mcp-server): Dort wird das
-Token für dich erstellt.
-
-<Image
-  src={`${basePath}/screenshots/api-tokens-and-oauth/01-tokens-list.png`}
-  alt="Einstellungen -> API-Tokens: jedes Token mit Berechtigungen, Bereich, letzter Nutzung und Ablauf"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-- **Ein Token gehört dir.** Nur du kannst es sehen, bearbeiten oder widerrufen.
-- **Es darf höchstens so viel wie du.** Verlierst du eine Berechtigung, verlieren sie auch deine
-  Tokens.
-
-## Ein Token erstellen [#create-a-token]
+## Token erstellen [#create-a-token]
 
 <Steps>
 <Step>
 
-### Eine Vorlage wählen [#pick-a-template]
+### Vorlage wählen [#pick-a-template]
 
-Öffne **Einstellungen -> API-Tokens -> Neues Token** und wähle eine Vorlage oder **Von Grund auf neu
-beginnen**:
+Öffne **Einstellungen -> API-Tokens**, klicke auf **Neues Token** und wähle eine:
 
 | Vorlage | Für |
 | --- | --- |
-| **Nur lesen** | Dashboards und Berichte |
+| **Nur lesen** | Ein Dashboard oder einen Bericht |
 | **Deploy-Hook & CI** | Eine Pipeline, die deployt |
-| **MCP & KI-Agenten** | Einen Agenten, der das Team steuert |
-| **App-Automatisierung** | Ein Skript, das Apps erstellt, konfiguriert und deployt |
+| **MCP & KI-Agenten** | Einen Agenten, der deine Apps betreut |
+| **App-Automatisierung** | Ein Skript, das Apps erstellt |
 | **Agent-Einrichtung** | Einen Agenten, der ein neues Deplo einrichtet |
-| **Root-Zugriff** | Alles, was du kannst |
-
-<Image
-  src={`${basePath}/screenshots/api-tokens-and-oauth/02-new-token.png`}
-  alt="Die Vorlagen für ein neues Token"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+| **Root-Zugriff** | Alles, was du im Team darfst |
 
 </Step>
 <Step>
 
-### Ablauf und Bereich festlegen [#set-the-expiry-and-the-scope]
+### Benennen und begrenzen [#set-the-expiry-and-the-scope]
 
-- **Läuft ab**: **In 30 Tagen**, **In 90 Tagen** (die Voreinstellung), **In einem Jahr** oder
-  **Nie**.
-- **Zugriff**: Hake Teams, Projects, Ordner oder einzelne Apps an. Ist nichts angehakt, gilt das
-  Token für alle deine Teams, auch für die, in die du später kommst.
+Gib unter **Name** einen Namen ein und wähle unter **Läuft ab**, wie lange es gilt. Hake unter **Zugriff** die Teams, Projects
+oder Apps an, die es nutzen darf. Ohne Häkchen gilt es für alles, was du nutzen kannst.
 
-</Step>
-<Step>
-
-### Die Berechtigungen prüfen [#check-the-permissions]
-
-Die Vorlage hat sie schon angehakt. Ändere sie nach Bedarf; sensible sind markiert.
+<Screenshot src="api-tokens/01-name-it-and-limit-it" alt="Ein neues API-Token mit Name, Ablauf und Zugriff" />
 
 </Step>
 <Step>
 
-### Das Token kopieren [#copy-it]
+### Berechtigungen prüfen [#check-the-permissions]
 
-Klicke auf **Token erstellen** und kopiere es. Es wird nur **einmal** angezeigt.
+Die Vorlage hakt sie schon an. Ändere, was du brauchst.
+
+</Step>
+<Step>
+
+### Kopieren [#copy-it]
+
+Klicke auf **Token erstellen** und kopiere es sofort: Es wird nur einmal angezeigt.
 
 </Step>
 </Steps>
 
-## Das Token nutzen [#use-it]
-
-Sende es als Bearer-Token mit und gib das Team mit seinem Slug an:
+## Token nutzen [#use-it]
 
 ```bash
 curl -s https://deplo.example.com/api/graphql \
@@ -89,53 +60,25 @@ curl -s https://deplo.example.com/api/graphql \
   -d '{"query":"{ apps { id name status } }"}'
 ```
 
-In der CI kannst du das Token auch mit dem [Deploy-Hook](/guides/configure/automatic-deployments)
-nutzen. Was sich mit einem Token alles aufrufen lässt, steht in der [API-Referenz](/api-reference).
+`acme` ist das Team in der Adresse deines Panels. Alles, was du aufrufen kannst, steht in der [API-Referenz](/api-reference). Zum
+Deployen aus der CI nutzt du den [Deploy-Hook](/guides/configure/automatic-deployments).
 
-## Ein Token neu erzeugen [#reroll-a-token]
+## Token ersetzen [#reroll-a-token]
 
-Wenn ein Token in falsche Hände geraten, verloren gegangen oder abgelaufen ist:
+Öffne das Token, klicke auf **Token neu erzeugen**, wähle, wann es abläuft, klicke auf **Neu erzeugen** und kopiere das neue.
 
-<Steps>
-<Step>
-
-### Das Token öffnen [#open-it]
-
-Öffne das Token unter **Einstellungen -> API-Tokens** und klicke auf **Token neu erzeugen**.
-
-</Step>
-<Step>
-
-### Den neuen Ablauf wählen [#pick-the-new-expiry]
-
-Die Frist beginnt jetzt. Klicke auf **Neu erzeugen**.
-
-</Step>
-<Step>
-
-### Das neue Secret kopieren [#copy-the-new-secret]
-
-Es wird nur einmal angezeigt, unter **Token neu erzeugt**. Name, Berechtigungen und Bereich bleiben
-gleich.
-
-</Step>
-</Steps>
-
-<Callout type="warn" title="Das alte Secret funktioniert sofort nicht mehr">
-Es gibt keine Übergangszeit: Trage das neue sofort überall ein, wo du das alte nutzt.
+<Callout type="warn" title="Das alte Token funktioniert sofort nicht mehr">
+  Was es nutzt, schlägt fehl, bis du dort das neue einfügst.
 </Callout>
 
-## Ein Token widerrufen [#revoke-a-token]
+## Token widerrufen [#revoke-a-token]
 
-Öffne das Token und klicke auf **Token widerrufen**. Es funktioniert ab sofort nirgends mehr.
+Öffne es und klicke auf **Token widerrufen**.
 
-## Gut zu wissen [#good-to-know]
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-- **Ein abgelaufenes Token bleibt in der Liste**, markiert als **Abgelaufen**. Erzeuge es neu, um es
-  wieder zu nutzen.
-- **Gilt ein Token nur für ein Project, einen Ordner oder eine App?** Dann kann es nichts tun, was
-  das ganze Team betrifft, etwa Mitglieder verwalten. Gib ihm dafür Zugriff auf das ganze Team.
-- **Ein Team entscheidet, ob deine Tokens dort funktionieren.** Sie haben nur Zugriff darauf,
-  solange du in diesem Team **API-Tokens nutzen** hast.
-
-Etwas klappt nicht? Sieh unter [Anmeldung und Zugriff](/troubleshooting/sign-in-and-access) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| **Abgelaufen** in der Liste | Öffne das Token, ändere **Läuft ab** und speichere. Dasselbe Token funktioniert wieder |
+| Du hast das Token verloren | **Token neu erzeugen** |
+| Es wird in einem Team abgelehnt | Bitte dort einen Team-Admin um **API-Tokens nutzen** und prüfe den **Zugriff** des Tokens |

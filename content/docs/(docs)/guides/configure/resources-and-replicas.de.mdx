@@ -1,111 +1,56 @@
 ---
 title: Ressourcen und Replikate
-description: Arbeitsspeicher und CPU einer App oder Datenbank begrenzen und mehrere Kopien einer App ausführen.
+description: Begrenze den Arbeitsspeicher und die CPU einer App oder Datenbank und führe mehrere Kopien einer App aus.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Limits verhindern, dass eine einzelne App ihren Server lahmlegt. Mit Replikaten laufen mehrere
-Kopien einer App, auf die sich die Besucher verteilen.
+Die Limits stehen unter **Einstellungen -> Ressourcen** jeder App und jeder Datenbank.
 
 ## RAM- und CPU-Limit setzen [#set-a-memory-and-cpu-limit]
 
 <Steps>
 <Step>
 
-### Ressourcen öffnen [#open-resources]
+### Größe wählen [#pick-a-size]
 
-Öffne die App oder die Datenbank und dann **Einstellungen -> Ressourcen**.
+Öffne die App oder die Datenbank, dann **Einstellungen -> Ressourcen**, und klicke auf eine Größe,
+zum Beispiel **Klein**. Oder gib **RAM-Limit** und **CPU-Limit** selbst ein. Unsicher? Klicke
+neben der vorgeschlagenen Größe auf **Übernehmen**.
 
-</Step>
-<Step>
-
-### Eine Größe wählen [#pick-a-size]
-
-**Nano** (256 MB, 0,25 CPU), **Micro** (512 MB, 0,5), **Klein** (1 GB, 1), **Mittel** (2 GB, 2) oder
-**Groß** (4 GB, 4). **Kein Limit** ist der Standard. Du kannst auch ein eigenes **RAM-Limit** und
-**CPU-Limit** eingeben.
-
-<Image
-  src={`${basePath}/screenshots/resource-limits/01-size-tiles.png`}
-  alt="Die Größen-Kacheln mit aktueller Nutzung und dem vorgeschlagenen Limit"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-Bei jedem Feld siehst du, was die App gerade nutzt und was zuletzt der Höchstwert war. Mit
-**Übernehmen** setzt du die vorgeschlagene Größe ein.
+<Screenshot src="resources-and-replicas/01-pick-a-size" alt="Einstellungen, Ressourcen: die Größen von Kein Limit bis Groß und der aktuelle Verbrauch der App" />
 
 </Step>
 <Step>
 
-### Speichern, dann erneut deployen [#save-then-redeploy]
+### Speichern und erneut deployen [#save-and-redeploy]
 
-Klicke in der Leiste unten auf **Speichern**. Die Limits gelten ab dem nächsten Deployment.
+Klicke unten in der Leiste auf **Speichern** und dann auf **Erneut deployen**. Das Limit gilt ab
+diesem Deployment.
 
 </Step>
 </Steps>
-
-<Callout type="warn" title="Überschreitet die App ihr RAM-Limit, wird sie beendet und neu gestartet">
-Das sieht aus wie ein Absturz, aber ohne Fehler in den Logs. Setze das Limit höher als den
-tatsächlichen Höchstwert der App und beobachte das [Monitoring](/guides/observability/monitoring),
-bevor du es senkst.
-</Callout>
-
-## Erweiterte Limits [#advanced-limits]
-
-<Image
-  src={`${basePath}/screenshots/resource-limits/02-advanced-limits.png`}
-  alt="Erweiterte Limits: Prozesse, Dateien und Festplatte zusätzlich zu Arbeitsspeicher und CPU"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Feld | Was es begrenzt |
-| --- | --- |
-| **RAM-Reservierung** | RAM, der für die App frei bleibt, wenn der Server ausgelastet ist |
-| **Swap-Limit** | Arbeitsspeicher und Swap zusammen |
-| **CPU-Anteile** | Der Anteil der App an der CPU, wenn der Server ausgelastet ist. Standard `1024` |
-| **CPU-Bindung** | Auf welchen Kernen die App läuft, zum Beispiel `0-3` |
-| **Prozesslimit** | Prozesse und Threads |
-| **Offene Dateien** | Gleichzeitig geöffnete Dateien. Erhöhe den Wert bei „too many open files“ |
-| **Benutzerprozesse** | Prozesse pro Benutzer |
-| **Gemeinsamer Speicher** | `/dev/shm`, standardmäßig 64 MB. Manche Datenbanken und Chromium brauchen mehr |
-| **Festplattenkontingent** | Die eigenen Dateien der App, nicht ihre Volumes. Funktioniert nur auf manchen Servern: Lass es leer, wenn deiner es nicht unterstützt |
-| **OOM-Priorität** | Welche App zuerst beendet wird, wenn dem Server der Arbeitsspeicher ausgeht |
 
 ## Mehrere Replikate ausführen [#run-several-replicas]
 
 <Steps>
 <Step>
 
-### Anzahl der Replikate wählen [#set-replicas]
+### Replikate einstellen [#set-replicas]
 
-Öffne die App und dann **Einstellungen -> Erweitert -> Replikate** und wähle 1 bis 10.
+Öffne die App, dann **Einstellungen -> Erweitert**, und stelle bei **Replikate** die gewünschte Zahl
+der Kopien ein, höchstens 10.
 
 </Step>
 <Step>
 
-### Erneut deployen [#redeploy]
+### Speichern und erneut deployen [#save-and-redeploy-1]
 
-Die Kopien starten beim nächsten Deployment, alle auf dem Server der App. Während sie starten,
-braucht das Deployment kurz den doppelten Arbeitsspeicher.
+Klicke auf **Speichern** und dann auf **Erneut deployen**. Die Besucher werden auf die Kopien
+verteilt.
 
 </Step>
 </Steps>
 
-**Eine App, die Daten auf ihrer eigenen Festplatte speichert, läuft nur einmal.** Hat sie ein
-Volume, einen Bind oder einen [veröffentlichten Port](/guides/networking/published-ports), lehnt
-Deplo weitere Kopien ab. Lege die Daten in einer [Datenbank](/guides/data/databases) ab, um mehrere
-auszuführen.
-
-Merkt sich eine App ihre Besucher im eigenen Arbeitsspeicher, schalte an derselben Stelle **Jeden
-Besucher auf demselben Replikat halten** ein. Die Option erscheint ab zwei Replikaten.
-
-Bei einer Compose-App steht die Anzahl in der Compose-Datei:
+Bei einer Compose-App steht die Zahl in der Compose-Datei:
 
 ```yaml
 services:
@@ -115,12 +60,20 @@ services:
       replicas: 3
 ```
 
-## Gut zu wissen [#good-to-know]
+## Erweiterte Limits [#advanced-limits]
 
-- **Bei einer Compose-App gelten die Limits für jeden Dienst einzeln.** Ein Limit aus der
-  Compose-Datei hat Vorrang.
-- **MySQL und MariaDB brauchen etwa 512 MB.** Mit weniger können sie in eine Neustartschleife
-  geraten.
-- **Unter Last kommen keine Replikate dazu.** Es laufen immer so viele, wie du eingestellt hast.
+Unter den Größen hat **Erweiterte Limits** zwei, die man wirklich braucht:
 
-Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.
+| Feld | Erhöhen, wenn |
+| --- | --- |
+| **Offene Dateien** | In den Logs steht `too many open files` |
+| **Gemeinsamer Speicher** | Chromium oder eine Datenbank stürzt ab, weil er nicht reicht |
+
+## Wenn es nicht klappt [#if-it-does-not-work]
+
+| Du siehst | Mach das |
+| --- | --- |
+| Die Warnung **App hatte zu wenig Arbeitsspeicher** oder Neustarts ohne Fehler | Wähle eine größere Größe |
+| MySQL oder MariaDB startet ständig neu | Gib der Datenbank mindestens 512 MB |
+| `Eine App, die Daten auf ihrer eigenen Festplatte speichert, läuft nur einmal` | Verschiebe die Daten in eine [Datenbank](/guides/data/databases) und entferne **Volume**, **Bind** und veröffentlichte Ports der App |
+| Besucher werden zufällig abgemeldet | Schalte **Jeden Besucher auf demselben Replikat halten** unter **Replikate** ein |

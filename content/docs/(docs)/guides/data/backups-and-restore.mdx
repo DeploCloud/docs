@@ -1,161 +1,108 @@
 ---
 title: Backups and restore
-description: Back up an app or a database on a schedule, to S3 or another server, and restore it.
+description: Back up an app or a database on a schedule, keep a copy off the server, and restore it.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Back up an app or a database on a schedule, to an S3 bucket or to a folder on one of your servers.
-Everything lives under **Storage**, and on the **Backups** tab of each app and database.
-
-- **An app backup** holds its volumes, files and Compose folders like `./data`, plus its compose file
-  and variables. It pauses the app for a second at most.
-- **A database backup** is a dump of that database.
-
-## Add a destination
-
-<Steps>
-<Step>
-
-### Open Destinations
-
-Every team already has a **This server** destination, a folder Deplo manages on the server
-running Deplo. Use it, or add your own: **Storage -> Destinations -> Add Destination**, then pick
-the type and give it a **Name**.
-
-</Step>
-<Step>
-
-### Fill it in
-
-<Tabs items={['Server', 'S3 bucket']}>
-<Tab value="Server">
-
-A folder on any of your servers. Leave **Advanced -> Folder** empty and Deplo manages it.
-
-**Advanced -> Folder** is for an instance admin. The folder must already exist on that server and
-be empty; Deplo sets it up on the first test or backup.
-
-</Tab>
-<Tab value="S3 bucket">
-
-| Field | What to enter |
-| --- | --- |
-| **Provider** | Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO or Other S3-compatible |
-| **Endpoint**, **Region**, **Bucket** | As your provider shows them. **Region** defaults to `auto` |
-| **Access Key ID**, **Secret Access Key** | A key that can write and delete |
-
-</Tab>
-</Tabs>
-
-</Step>
-<Step>
-
-### Test it
-
-**Test connection** in the destination's menu writes and deletes a small file. If it fails,
-**Connection log** in the same menu shows each step.
-
-</Step>
-</Steps>
-
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/01-destinations.png`}
-  alt="Storage -> Destinations: an S3 destination with its bucket, endpoint and the recovery key notice"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-## Save the recovery key
-
-Backups are encrypted. In the destination's menu, click **Download recovery key** and keep the file
-outside Deplo. If you lose the machine Deplo runs on, it is the only way to open your backups:
-
-```bash
-age -d -i deplo-recovery-key.txt backup.tar.gz.age > backup.tar.gz
-```
+Every app and every database has a **Backups** tab.
 
 ## Schedule a backup
 
 <Steps>
 <Step>
 
-### Pick what to back up
+### Click New schedule
 
-**Storage -> Backups -> New Backup**, then one **App** or one **Database**. From the **Backups** tab
-of an app or a database, use **Back up -> New schedule**.
+Open the app or the database, then **Backups -> Back up -> New schedule**.
 
-</Step>
-<Step>
-
-### Pick the destination and how often
-
-As often as every 15 minutes, in the **Timezone** you pick. Nightly by default, 03:00 to
-03:59. Backups on one server run one at a time.
+<Screenshot src="backups-and-restore/01-new-schedule" alt="An app's Backups tab with the Back up menu open" />
 
 </Step>
 <Step>
 
-### Set Keep
+### Pick where it goes
 
-How many recent backups to keep: `7` by default, up to `365`.
+Pick **This server**, or the one named after your server. Then click **Continue**. If the list is
+empty, [add a destination](#add-a-destination) first.
+
+</Step>
+<Step>
+
+### Pick when, and how many to keep [#set-keep]
+
+Every night, 7 backups, if you change nothing. Click **Create schedule**.
 
 </Step>
 </Steps>
 
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/02-schedules.png`}
-  alt="Storage -> Backups: every schedule, its target, retention and last run"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+To take one right away, click **Back up -> Back up now**, then **Start backup**. It shows up under **Restore
+points**.
 
-**Back up -> Back up now** takes one backup right away.
+<Callout type="warn" title="An app's backup has no database in it">
+Schedule each database too. Deleting an app or a database deletes its backups.
+</Callout>
 
-## Restore
+## Keep a copy off the server [#add-a-destination]
 
-Every successful backup is a restore point, under **Restore points** on the **Backups** tab.
+If the server dies, the backups on it die too.
 
 <Steps>
 <Step>
 
-### Pick the restore point
+### Click Add destination
 
-Open its menu and click **Restore**.
+Open **Storage -> Destinations** and click **Add destination**. Pick **S3 bucket** and fill in what
+your provider gave you, or pick **Server** (beta) and another of your servers.
+
+<Screenshot src="backups-and-restore/02-add-destination" alt="The Add backup destination dialog with S3 bucket picked" />
 
 </Step>
 <Step>
 
-### Confirm
+### Save the recovery key
 
-Type the app's or database's name. Deplo replaces the current data with the backup.
+Click **Download** when Deplo offers the key, and keep the file outside Deplo. Backups are
+encrypted: if you lose the machine Deplo runs on, only this key opens them.
+
+</Step>
+<Step>
+
+### Use it
+
+Pick the new destination in your backup schedules.
 
 </Step>
 </Steps>
 
-<Image
-  src={`${basePath}/screenshots/backups-and-restore/03-app-backups.png`}
-  alt="One app's Backups tab: schedules and restore points"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Restore
 
-<Callout type="warn" title="A restore cannot be undone">
-What was added after the backup is lost. Back up first if you may need it.
+<Steps>
+<Step>
+
+### Click Restore
+
+On the **Backups** tab, under **Restore points**, open the backup's menu and click **Restore**.
+
+</Step>
+<Step>
+
+### Type the name
+
+Type the name of the app or the database to confirm.
+
+</Step>
+</Steps>
+
+To restore a file from your computer, use **Back up -> Restore from file**.
+
+<Callout type="warn" title="A restore replaces the data you have now">
+What was added after the backup is lost.
 </Callout>
 
-- **Download** in the same menu saves the backup, decrypted, to your computer.
-- **Back up -> Restore from file** restores a `.gz`, `.tgz` or `.age` file. For an `.age` file,
-  paste the recovery key.
+## If it does not work [#if-it-does-not-work]
 
-## Good to know
-
-- **An app backup does not include its databases.** Schedule each database too.
-- **Deleting an app or a database deletes its backups.** Deleting only a schedule keeps them.
-- **Keep one copy off the server.** A destination on the same server is lost with it.
-
-Something wrong? See [Data, storage and backups](/troubleshooting/databases-and-backups).
+| You see | Do this |
+| --- | --- |
+| The destination test fails | Open **Connection log** in its menu: it names the step that failed. Often the key cannot write |
+| `too little for this backup` | Free some disk space, or pick another destination |
+| A scheduled backup is missing | The app was not running at that time. Start it, then **Back up now** |
+| It asks for a **Recovery key** | Paste the key you downloaded from that backup's destination |

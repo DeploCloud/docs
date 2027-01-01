@@ -12,10 +12,10 @@ const SKIPPED = ["Accordions", "Cards", "Card", "a"];
 const NAV_HEADINGS = ["next-steps", "see-also"];
 
 // Words outside code and links: "See [Deploys and builds] for more." has three.
-function proseWords(node: Nodes): number {
-  if (node.type === "text") return node.value.split(/\s+/).filter((word) => /[a-z]{2}/i.test(word)).length;
+function proseWords(node: Nodes, code = false): number {
+  if (node.type === "text" || (code && node.type === "inlineCode")) return node.value.split(/\s+/).filter((word) => /[a-z]{2}/i.test(word)).length;
   if (node.type === "link" || !("children" in node)) return 0;
-  return node.children.reduce((sum, child) => sum + proseWords(child), 0);
+  return node.children.reduce((sum, child) => sum + proseWords(child, code), 0);
 }
 
 const hasLink = (node: Nodes): boolean =>
@@ -62,8 +62,10 @@ function remarkSearch() {
         if (NAV_HEADINGS.includes(String(node.data?.hProperties?.id))) node.children.forEach(drop);
       } else if (BLOCK_TYPES.includes(node.type)) {
         // Fragments ("Save.", a lone `reset_role`) and "See [that page]." lines.
-        const words = proseWords(node);
-        if (words < 2 || (words <= 3 && hasLink(node))) drop(node);
+        // A row stays: it holds the error people paste.
+        const row = node.type === "tableRow";
+        const words = proseWords(node, row);
+        if (words < 2 || (!row && words <= 3 && hasLink(node))) drop(node);
         else if (node.type === "tableRow") {
           // `\|` is table syntax: the cell's text is a plain pipe.
           const cells = node.children;
@@ -81,7 +83,18 @@ function remarkSearch() {
   };
 }
 
-const PICTURES = ["Image", "PartsDiagram", "HierarchyDiagram"];
+// The steps of a task stay out of "On this page": it lists the tasks.
+function remarkStepHeadings() {
+  return (tree: Root) => {
+    const visit = (node: Nodes, inStep: boolean) => {
+      if (node.type === "heading" && inStep) node.data = { ...node.data, hProperties: { ...node.data?.hProperties, "data-fd-toc": "hidden" } };
+      else if ("children" in node) for (const child of node.children) visit(child, inStep || (node.type === "mdxJsxFlowElement" && node.name === "Step"));
+    };
+    visit(tree, false);
+  };
+}
+
+const PICTURES = ["Image", "Screenshot"];
 
 const dedent = (text: string) => {
   const lines = text.replace(/^\n+|\s+$/g, "").split("\n");
@@ -114,7 +127,6 @@ function remarkPlainMarkdown() {
       else if (node.name === "Tab") set((inner) => `**${attr("value")}**\n\n${inner}`);
       else if (node.name === "Accordion") set((inner) => `**${attr("title")}**\n\n${inner}`);
       else if (node.name === "Card" || node.name === "FeatureCard") set(`- ${link}: ${attr("description")}`);
-      else if (node.name === "HomePoint") set(`- **${attr("title")}**: ${attr("description")}`);
       else if (node.name === "HomeHeading") set((inner) => [`## ${attr("title")}`, inner].filter(Boolean).join("\n\n"));
       else if (node.name === "CtaCard") set((inner) => `**${attr("title")}**\n\n${inner}\n\n[${attr("cta")}](${attr("href")})`);
       else if (node.name === "a") set((inner) => `[${inner}](${attr("href")})`);
@@ -135,7 +147,7 @@ export default defineConfig({
   mdxOptions: {
     // deplo.build's code theme; `light` is never shown.
     rehypeCodeOptions: { themes: { light: "vitesse-black", dark: "vitesse-black" } },
-    remarkPlugins: [remarkSearch, remarkPlainMarkdown],
+    remarkPlugins: [remarkSearch, remarkPlainMarkdown, remarkStepHeadings],
     remarkStructureOptions: { types: BLOCK_TYPES },
   },
 });

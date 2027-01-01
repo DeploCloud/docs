@@ -1,25 +1,9 @@
 ---
 title: Tokens de API
-description: Crea un token para un script o tu CI, úsalo con curl, regenéralo si se filtra y revócalo.
+description: Crea un token para un script o la CI, úsalo, cámbialo si se filtra y revócalo.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Con un token, un script, un pipeline de CI o un cliente de API pueden usar Deplo sin navegador. Los
-tokens están en **Configuración -> Tokens de API**, dentro de **Cuenta**. Para un agente de IA, usa en su lugar el
-[servidor MCP](/guides/integrations/mcp-server): crea el token por ti.
-
-<Image
-  src={`${basePath}/screenshots/api-tokens-and-oauth/01-tokens-list.png`}
-  alt="Configuración -> Tokens de API: cada token con sus permisos, su acceso, su último uso y su caducidad"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-- **Un token es tuyo.** Solo tú puedes verlo, editarlo o revocarlo.
-- **Puede hacer, como máximo, lo mismo que tú.** Si pierdes un permiso, tus tokens también lo pierden.
+¿Quieres conectar un agente de IA? [Agentes de IA](/guides/integrations/mcp-server) crea el token por ti.
 
 ## Crea un token [#create-a-token]
 
@@ -28,54 +12,45 @@ tokens están en **Configuración -> Tokens de API**, dentro de **Cuenta**. Para
 
 ### Elige una plantilla [#pick-a-template]
 
-Ve a **Configuración -> Tokens de API -> Nuevo token** y elige una plantilla o **Empezar desde cero**:
+Abre **Configuración -> Tokens de API**, haz clic en **Nuevo token** y elige una:
 
 | Plantilla | Para |
 | --- | --- |
-| **Solo lectura** | Paneles de datos e informes |
+| **Solo lectura** | Un panel de datos o un informe |
 | **Deploy hook y CI** | Un pipeline que hace deploy |
-| **MCP y agentes de IA** | Un agente que trabaja en el equipo |
-| **Automatización de Apps** | Un script que crea, configura y publica Apps |
+| **MCP y agentes de IA** | Un agente que gestiona tus Apps |
+| **Automatización de Apps** | Un script que crea Apps |
 | **Configuración de agente** | Un agente que configura un Deplo nuevo |
-| **Acceso root** | Todo lo que puedes hacer tú |
-
-<Image
-  src={`${basePath}/screenshots/api-tokens-and-oauth/02-new-token.png`}
-  alt="Las plantillas para crear un token nuevo"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+| **Acceso root** | Todo lo que tú puedes hacer en el equipo |
 
 </Step>
 <Step>
 
-### Define la caducidad y el acceso [#set-the-expiry-and-the-scope]
+### Ponle un nombre y un límite [#set-the-expiry-and-the-scope]
 
-- **Caduca**: **En 30 días**, **En 90 días** (por defecto), **En un año** o **Nunca**.
-- **Acceso**: marca equipos, Projects, carpetas o Apps concretas. Si no marcas nada, accede a todos tus
-  equipos, también a los que te unas más adelante.
+Escribe un **Nombre** y elige cuándo **Caduca**. En **Acceso**, marca los equipos, Projects o Apps que puede usar. Si no
+marcas nada, puede usar todo lo que tú puedes usar.
+
+<Screenshot src="api-tokens/01-name-it-and-limit-it" alt="Un nuevo token de API con nombre, caducidad y acceso" />
 
 </Step>
 <Step>
 
 ### Revisa los permisos [#check-the-permissions]
 
-La plantilla ya los trae marcados. Cambia los que necesites: los sensibles están señalados.
+La plantilla ya los marca. Cambia los que necesites.
 
 </Step>
 <Step>
 
 ### Cópialo [#copy-it]
 
-Haz clic en **Crear token** y cópialo. Se muestra **una sola vez**.
+Haz clic en **Crear token** y cópialo ya: solo se muestra una vez.
 
 </Step>
 </Steps>
 
 ## Úsalo [#use-it]
-
-Envíalo como bearer token e indica el equipo por su slug:
 
 ```bash
 curl -s https://deplo.example.com/api/graphql \
@@ -85,51 +60,25 @@ curl -s https://deplo.example.com/api/graphql \
   -d '{"query":"{ apps { id name status } }"}'
 ```
 
-En tu CI, el [deploy hook](/guides/configure/automatic-deployments) también acepta un token. Todo lo
-que puedes hacer con un token está en la [referencia de la API](/api-reference).
+`acme` es el equipo que aparece en la dirección de tu panel. Todo lo que puedes usar está en la [referencia de la API](/api-reference).
+Para hacer deploy desde la CI, usa el [deploy hook](/guides/configure/automatic-deployments).
 
-## Regenera un token [#reroll-a-token]
+## Cambia un token [#reroll-a-token]
 
-Hazlo si un token se filtró, se perdió o caducó:
+Abre el token, haz clic en **Regenerar token**, elige cuándo caduca, haz clic en **Regenerar** y copia el nuevo.
 
-<Steps>
-<Step>
-
-### Ábrelo [#open-it]
-
-En **Configuración -> Tokens de API**, abre el token y haz clic en **Regenerar token**.
-
-</Step>
-<Step>
-
-### Elige la nueva caducidad [#pick-the-new-expiry]
-
-El plazo empieza a contar ahora. Haz clic en **Regenerar**.
-
-</Step>
-<Step>
-
-### Copia el nuevo secreto [#copy-the-new-secret]
-
-Se muestra una sola vez, en **Token regenerado**. El nombre, los permisos y el acceso no cambian.
-
-</Step>
-</Steps>
-
-<Callout type="warn" title="El secreto anterior deja de funcionar al momento">
-No hay un periodo en el que funcionen los dos: actualízalo enseguida en todos los lugares donde lo usas.
+<Callout type="warn" title="El token antiguo deja de funcionar al instante">
+  Lo que lo usa falla hasta que pegues allí el nuevo.
 </Callout>
 
 ## Revoca un token [#revoke-a-token]
 
-Ábrelo y haz clic en **Revocar token**. Deja de funcionar al momento, en todas partes.
+Ábrelo y haz clic en **Revocar token**.
 
-## A tener en cuenta [#good-to-know]
+## Si no funciona [#if-it-does-not-work]
 
-- **Un token caducado sigue en la lista**, marcado como **Caducado**. Regenéralo para volver a usarlo.
-- **Un token limitado a un Project, una carpeta o una App** no puede hacer acciones de todo el equipo, como
-  gestionar miembros. Para eso, dale acceso a todo el equipo.
-- **Cada equipo decide si tus tokens funcionan en él.** Solo tienen acceso mientras tú tengas allí **Usar
-  tokens de API**.
-
-¿Algo no va bien? Consulta [Inicio de sesión y acceso](/troubleshooting/sign-in-and-access).
+| Ves | Haz esto |
+| --- | --- |
+| **Caducó** en la lista | Abre el token, cambia **Caduca** y guarda. Vuelve a funcionar, es el mismo token |
+| Perdiste el token | Haz clic en **Regenerar token** |
+| Se rechaza en un equipo | Pide a un administrador de ese equipo el permiso **Usar tokens de API**, y revisa el **Acceso** del token |

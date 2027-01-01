@@ -1,168 +1,141 @@
 ---
 title: Récupération
-description: Reconstruisez Deplo sur une nouvelle machine, annulez une mise à jour, ou retrouvez l'accès si vous ne pouvez plus vous connecter.
+description: Reprenez l'accès si vous êtes bloqué, annulez une mise à jour ou reconstruisez Deplo sur une nouvelle machine.
 ---
 
-Chaque cas se règle depuis un shell sur la machine où tourne Deplo. Pendant ce temps, vos Apps restent en
-ligne : elles tournent sur vos serveurs, pas dans le panneau.
+Exécutez chaque commande en root sur la machine où tourne Deplo.
 
-## Votre machine Deplo a disparu [#your-deplo-machine-is-gone]
+| Ce qui s'est passé | Allez à |
+| --- | --- |
+| Vous ne pouvez pas vous connecter | [Réinitialiser un mot de passe](#reset-a-password) |
+| L'adresse du panneau ne s'ouvre pas | [Corriger l'adresse du panneau](#fix-the-panel-address) |
+| Deplo ne marche plus après une mise à jour | [Une mise à jour a cassé Deplo](#an-update-broke-deplo) |
+| La machine n'existe plus | [Votre machine Deplo est perdue](#your-deplo-machine-is-gone) |
 
-L'ancienne machine tourne encore ? Suivez plutôt [Entre deux Deplo](/migrations/move-from-another-deplo) :
-vous n'aurez pas besoin d'un shell.
+## Vous n'avez plus accès [#you-are-locked-out]
 
-Pour reconstruire, il vous faut trois choses. **Mettez-les de côté dès aujourd'hui**, hors de cette
-machine, par exemple dans un gestionnaire de mots de passe :
+### Réinitialiser un mot de passe [#reset-a-password]
 
-1. **`/opt/deplo/.env`**, qui contient `DEPLO_SECRET`. Sans cette valeur, tous les secrets enregistrés sont
-   illisibles : variables, mots de passe des bases de données, clés S3, identifiants Git. Elle ne peut pas
-   être changée.
-2. **Un dump de la base de données de Deplo**, fait régulièrement :
+```bash
+deplo recover list            # affiche tous les noms d'utilisateur
+deplo recover password ada    # demande le nouveau mot de passe
+```
 
-   ```bash
-   docker compose -f /opt/deplo/docker-compose.yml --env-file /opt/deplo/.env \
-     exec -T postgres pg_dump -U deplo deplo | gzip > deplo-$(date +%F).sql.gz
-   ```
+### Rétablir la propriété ou l'accès [#restore-ownership-or-access]
 
-3. **La clé de récupération de chaque destination de sauvegarde** : consultez
-   [Enregistrer la clé de récupération](/guides/data/backups-and-restore#save-the-recovery-key).
+```bash
+deplo recover unsuspend ada   # lève une suspension
+deplo recover admin ada       # fait d'ada un administrateur de l'instance
+deplo recover owner ada       # fait d'ada le propriétaire de l'instance
+```
 
-Ensuite :
+### Corriger l'adresse du panneau [#fix-the-panel-address]
+
+```bash
+deplo recover panel-address deplo.example.com
+deplo restart
+```
+
+Aucun domaine ne marche ? Saisissez `-` à la place du domaine. La commande affiche l'adresse à ouvrir.
+
+## Une mise à jour a cassé Deplo [#an-update-broke-deplo]
+
+<Callout type="warn">
+Tout ce qui a changé dans Deplo depuis cette mise à jour est perdu. Vos Apps et leurs données ne sont pas touchées.
+</Callout>
 
 <Steps>
 <Step>
 
-### Installer Deplo sur une nouvelle machine [#install-deplo-on-a-new-machine]
-
-```bash
-curl -fsSL https://deplo.build/install.sh | bash
-```
-
-</Step>
-<Step>
-
-### Restaurer le secret [#stop-it-and-restore-the-secret]
-
-Dans `/opt/deplo/.env`, mettez l'**ancien** `DEPLO_SECRET` à la place du nouveau.
-
-</Step>
-<Step>
-
-### Restaurer la base de données [#restore-the-database-then-start-it]
-
-Copiez le dump sur la nouvelle machine, puis lancez :
-
-```bash
-deplo recover database /root/deplo-2026-12-31.sql.gz
-```
-
-Saisissez `restore` quand la commande le demande. Elle arrête Deplo, restaure le dump et redémarre Deplo
-avec l'ancien secret. Respectez cet ordre : dans l'ordre inverse, tous les secrets du panneau seraient
-illisibles.
-
-</Step>
-<Step>
-
-### Faire pointer le domaine du panneau vers la nouvelle machine [#point-the-panels-domain-at-the-new-machine]
-
-Mettez la nouvelle IP dans son enregistrement DNS. Vos serveurs se reconnectent automatiquement.
-
-Un panneau qui n'a pas son propre domaine reçoit une nouvelle adresse : ouvrez chaque serveur, cliquez sur **Réinstaller
-l'agent du serveur** dans son menu (trois points, en haut à droite), et lancez la commande sur ce serveur.
-
-</Step>
-<Step>
-
-### Reconnecter le serveur de cette machine [#reconnect-this-machines-own-server]
-
-Il affiche **En préparation** dans **Paramètres -> Serveurs**. Ouvrez-le, cliquez sur **Afficher la
-commande d'installation** dans son menu (trois points, en haut à droite), et lancez la commande sur
-cette machine.
-
-</Step>
-<Step>
-
-### Mettre à jour les webhooks Git [#re-point-git-webhooks]
-
-Remplacez l'ancienne adresse dans les webhooks qui la contiennent encore.
-
-</Step>
-</Steps>
-
-## Une mise à jour a cassé Deplo [#an-update-broke-deplo]
-
-Deplo enregistre une copie de sa base de données avant chaque mise à jour. Pour la restaurer :
+Remettez la copie que Deplo a enregistrée avant la mise à jour, et la version qu'il avait. Saisissez `restore` quand on vous le demande :
 
 ```bash
 deplo recover database
 ```
 
-La commande indique la copie utilisée et vous demande de saisir `restore`. Deplo revient à la version
-correspondant à cette copie, et **tout ce qui a changé dans Deplo depuis cette mise à jour est perdu**.
-L'état actuel de la base de données est d'abord enregistré : une restauration peut ainsi être annulée avec
-cette commande :
+</Step>
+<Step>
+
+Dans **Paramètres -> Plateforme -> Mises à jour**, désactivez **Mises à jour automatiques** et enregistrez. Sinon, la même version peut se réinstaller automatiquement la nuit suivante.
+
+</Step>
+</Steps>
+
+## Votre machine Deplo est perdue [#your-deplo-machine-is-gone]
+
+Elle tourne encore ? Passez plutôt [d'un Deplo à un autre](/migrations/move-from-another-deplo).
+
+Il vous faut les deux fichiers de [Sauvegardez ceci aujourd'hui](#save-these-today).
+
+<Steps>
+<Step>
+
+Dans votre DNS, faites pointer le domaine du panneau vers la nouvelle machine.
+
+</Step>
+<Step>
+
+Installez-y Deplo, avec ce domaine. Ne créez pas de compte.
 
 ```bash
-deplo recover database /opt/deplo/backups/before-restore-<date>.sql.gz
+curl -fsSL https://deplo.build/install.sh | bash -s -- --domain deplo.example.com
 ```
 
-Les copies des trois dernières mises à jour restent dans `/opt/deplo/backups`.
+</Step>
+<Step>
 
-## Vous ne pouvez plus vous connecter [#you-are-locked-out]
+Dans `/opt/deplo/.env`, changez seulement la ligne `DEPLO_SECRET` : mettez l'ancienne.
 
-Lancez ces commandes en root sur la machine où tourne Deplo. Elles ne vérifient aucune autorisation.
+</Step>
+<Step>
 
-### Réinitialiser un mot de passe [#reset-a-password]
+Copiez le fichier de votre base de données sur la machine, puis restaurez-le. Saisissez `restore` quand on vous le demande :
 
 ```bash
-deplo recover list             # every account, with its username
-deplo recover password ada     # prompts for the new password
-deplo recover password ada -   # generates one and prints it
+deplo recover database /root/deplo-2026-12-31.sql.gz
 ```
 
-Toutes les sessions de ce compte sont déconnectées.
+Connectez-vous avec votre ancien compte. Vos autres serveurs se reconnectent automatiquement.
 
-### Rétablir la propriété ou l'accès [#restore-ownership-or-access]
+</Step>
+<Step>
+
+Dans **Paramètres -> Serveurs**, ouvrez le serveur de la machine perdue. Dans son menu, cliquez sur **Réinstaller
+l'agent du serveur** et exécutez la commande sur la nouvelle machine.
+
+</Step>
+<Step>
+
+Dans son onglet **Paramètres**, mettez **Les domaines gratuits pointent vers** sur **Manuelle**, saisissez l'IP de la
+nouvelle machine et enregistrez.
+
+</Step>
+<Step>
+
+Cliquez sur **Relancer le deploy** pour chaque App et base de données qui s'y trouvait, puis
+[restaurez sa sauvegarde](/guides/data/backups-and-restore#restore). Les sauvegardes gardées seulement sur la machine perdue n'existent plus.
+Vous aviez téléversé à la main le code d'une App ? Téléversez-le d'abord à nouveau.
+
+</Step>
+</Steps>
+
+## Sauvegardez ceci aujourd'hui [#save-these-today]
+
+Gardez les deux ailleurs que sur cette machine, et sauvegardez de nouveau la base de données chaque semaine :
+
+- Le fichier `/opt/deplo/.env`
+- Une copie de la base de données de Deplo :
 
 ```bash
-deplo recover owner ada        # instance owner and admin, not suspended
-deplo recover admin ada        # instance admin
-deplo recover unsuspend ada    # lift a suspension
+docker compose -f /opt/deplo/docker-compose.yml --env-file /opt/deplo/.env \
+  exec -T postgres pg_dump -U deplo deplo | gzip > deplo-$(date +%F).sql.gz
 ```
 
-L'ancien propriétaire reste administrateur tant que vous ne modifiez pas son compte dans **Paramètres ->
-Utilisateurs**.
+## Si ça ne marche pas [#if-it-does-not-work]
 
-### Réparer l'adresse du panneau [#fix-the-panel-address]
-
-Si le domaine, le DNS ou le certificat du panneau ne fonctionne plus :
-
-```bash
-deplo recover panel-address -                   # the generated address, like deplo-cb00710a.deplo.site
-deplo recover panel-address deplo.example.com   # or a domain that works
-deplo recover panel-address 192.168.1.50        # or this server's IPv4 address
-deplo restart
-```
-
-Ouvrez ensuite la nouvelle adresse. Si le panneau passait par un [Cloudflare
-Tunnel](/operations/cloudflare-tunnel), il ne l'utilise plus : Deplo désactive le tunnel et le supprime chez
-Cloudflare.
-
-### Réparer l'adresse d'un serveur [#fix-a-servers-address]
-
-Si l'adresse saisie dans **Les domaines gratuits pointent vers** est fausse et que vous ne pouvez pas la
-corriger depuis le panneau :
-
-```bash
-deplo recover server-address edge-2 203.0.113.24
-```
-
-La commande enregistre l'adresse telle quelle, sans la vérifier.
-
-## Bon à savoir [#good-to-know]
-
-- **`deplo logs`** affiche les logs du panneau en direct, **`deplo restart`** redémarre le panneau.
-- **Les commandes sur les comptes ne laissent aucune trace** dans l'**Activité**. Un accès root sur cette
-  machine suffit pour les lancer.
-
-Un problème ? Consultez [Connexion et accès](/troubleshooting/sign-in-and-access).
+| Vous voyez | Faites ceci |
+| --- | --- |
+| `This Deplo is older than the recovery tool` | Exécutez `deplo update`, puis réessayez |
+| `No database copy to restore` | Ajoutez le chemin de votre fichier à la commande |
+| `is SUSPENDED and still can't sign in` | `deplo recover unsuspend ada` |
+| On vous demande toujours un code à deux facteurs perdu | Un autre administrateur de l'instance le réinitialise dans **Paramètres -> Utilisateurs**. Pour le propriétaire de l'instance, [faites ceci](/troubleshooting/sign-in-and-access#you-are-the-owner-and-locked-out) |

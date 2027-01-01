@@ -1,189 +1,125 @@
 ---
-title: Entre deux Deplo
-description: Transférez un Deplo entier vers une nouvelle machine, ou importez certaines de ses équipes dans un autre Deplo.
+title: D'un Deplo à un autre
+description: Transférez un Deplo entier vers un nouveau serveur, ou amenez certaines de ses équipes dans un autre Deplo.
 ---
 
 <Callout type="info" title="Beta">
-  Cette fonctionnalité est en bêta et susceptible de changer. Elle n'est pas
-  recommandée en production. Essayez-la et donnez votre avis sur [notre
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Cette fonctionnalité est en bêta : elle peut changer et n'est pas recommandée en production.
 </Callout>
 
-Les deux opérations se trouvent dans **Paramètres -> Plateforme -> Migrations -> D'un Deplo à un autre**.
-Rien n'est installé sur l'ancien Deplo, qui continue de tourner jusqu'à la bascule.
+Tout se trouve dans **Paramètres -> Plateforme -> Migrations -> D'un Deplo à un autre**. Il vous faut un administrateur de l'instance sur
+les deux, et la même version.
 
-| Vous voulez | Choisissez |
+- Tout, vers un nouveau serveur : [transférez un Deplo entier](#move-a-whole-deplo).
+- Vers un Deplo déjà utilisé : [transférez certaines équipes](#move-some-teams).
+
+## Transférer un Deplo entier [#move-a-whole-deplo]
+
+<Steps>
+<Step>
+
+### Préparez le nouveau Deplo [#install-deplo-on-the-new-machine]
+
+[Installez-le](/getting-started/install) sur un nouveau serveur, avec le profil de l'ancien (Standard ou Hosting). Définissez son
+[adresse du panneau](/operations/panel-address-and-certificates) et n'y créez rien.
+
+</Step>
+<Step>
+
+### Créez un code de transfert sur l'ancien Deplo [#create-a-move-code-on-the-old-deplo]
+
+Choisissez **Ce Deplo vers un autre Deplo** et cliquez sur **Créer un code de transfert**. Il dure une heure. L'ancien Deplo doit
+s'ouvrir en `https://`.
+
+</Step>
+<Step>
+
+### Lancez le transfert sur le nouveau Deplo [#connect-from-the-new-deplo]
+
+Choisissez **Un autre Deplo vers ce Deplo -> Tout**. Saisissez l'ancienne adresse et le code, cliquez sur **Connecter**, vérifiez
+les serveurs, puis cliquez sur **Lancer le transfert**. Gardez privée l'adresse de la page de progression.
+
+</Step>
+<Step>
+
+### Reconnectez-vous [#start-the-move]
+
+Utilisez votre compte de l'ancien Deplo. Les Apps démarrent ici automatiquement.
+
+</Step>
+<Step>
+
+### Passez au nouveau [#switch-over]
+
+Faites pointer le DNS de chaque domaine vers son nouveau serveur. Cliquez sur **Réactiver** dans la bannière pour lancer les tâches cron
+et les sauvegardes.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Chaque App tourne maintenant sur les deux Deplo">
+  Sur l'ancien, arrêtez les bots, les workers de file et tout ce qui ne doit pas tourner deux fois. Ce qu'il enregistre après la
+  copie n'arrive pas ici.
+</Callout>
+
+## Transférer certaines équipes [#move-some-teams]
+
+<Steps>
+<Step>
+
+### Créez un jeton sur l'ancien Deplo [#create-a-token-on-the-old-deplo]
+
+**Paramètres -> Jetons d'API -> Nouveau jeton -> Accès root**. Sous **Accès**, cochez une seule équipe.
+
+</Step>
+<Step>
+
+### Connectez-vous depuis le nouveau Deplo [#connect-with-the-token]
+
+Choisissez **Un autre Deplo vers ce Deplo -> Seulement certaines équipes**. Saisissez l'ancienne adresse et le jeton. Pour
+d'autres équipes, ajoutez un jeton pour chacune avec **Ajouter**.
+
+</Step>
+<Step>
+
+### Lancez la migration [#review-and-start]
+
+Cochez les Apps et les bases de données, choisissez un serveur pour chacune, puis cliquez sur **Lancer la migration**.
+
+</Step>
+<Step>
+
+### Lancez le deploy [#point-your-domains-here-and-deploy]
+
+Envoyez leurs liens aux personnes. Ouvrez chaque App, vérifiez-la, cliquez sur **Lancer le deploy** et faites pointer son DNS ici. Révoquez
+ensuite le jeton.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Vos Apps passent hors ligne">
+  Une App ou une base de données avec des données s'arrête sur l'ancien Deplo quand elle est copiée, et reste arrêtée. Vous ne
+  voulez qu'une copie ? Activez d'abord **Avancé -> Tout laisser tourner sur l'autre Deplo**.
+</Callout>
+
+## Ce qui n'est pas transféré [#what-lands-as-what]
+
+| | Deplo entier | Certaines équipes |
+| --- | --- | --- |
+| Jetons d'API, canaux de notification | Transférés | Recréez-les |
+| Deploy hooks | Transférés | Ils reçoivent une nouvelle adresse |
+| Sauvegardes sur le disque d'un serveur | Restent | Restent |
+| IP dédiées, tunnels Cloudflare | Restent | Restent |
+
+## Arrêter ou revenir en arrière [#back-out]
+
+- **Deplo entier** : **Annuler le transfert**, tant qu'il n'est pas terminé. Cela vide le nouveau Deplo.
+- **Certaines équipes** : **Arrêter**, puis **Arrêter et annuler**, pendant la migration.
+
+## Si ça ne marche pas [#if-it-does-not-work]
+
+| Vous voyez | Faites ceci |
 | --- | --- |
-| Copier le Deplo entier (équipes, comptes, Apps et bases de données) vers une nouvelle machine | **Tout** |
-| Importer une ou plusieurs équipes dans un Deplo qui en héberge déjà d'autres | **Seulement certaines équipes** |
-
-**Les deux Deplo doivent avoir la même version.** Mettez à jour dans **Paramètres -> Plateforme ->
-Mises à jour**.
-
-<Tabs items={["Transférer ce Deplo vers une nouvelle machine", "Importer des équipes d'un autre Deplo"]}>
-<Tab value="Transférer ce Deplo vers une nouvelle machine">
-
-Tout est transféré tel quel. Les Apps gardent exactement la version en cours, sans nouveau build. Les jetons
-d'API et les deploy hooks continuent de fonctionner. L'ancien Deplo doit avoir une adresse https.
-
-<Steps>
-<Step>
-
-### Installer Deplo sur la nouvelle machine [#install-deplo-on-the-new-machine]
-
-```bash
-curl -fsSL https://deplo.build/install.sh | bash
-```
-
-Connectez-vous et laissez ce nouveau Deplo vide. Ajoutez des serveurs dès maintenant si vous voulez répartir
-les Apps sur plusieurs machines.
-
-</Step>
-<Step>
-
-### Créer un code de transfert sur l'ancien Deplo [#create-a-move-code-on-the-old-deplo]
-
-**Ce Deplo vers un autre Deplo -> Créer un code de transfert**. Il n'est affiché qu'une fois et
-expire au bout d'une heure.
-
-</Step>
-<Step>
-
-### Se connecter depuis le nouveau Deplo [#connect-from-the-new-deplo]
-
-**Un autre Deplo vers ce Deplo -> Tout**. Saisissez l'adresse de l'ancien Deplo, comme
-`https://deplo.example.com`, et le code de transfert.
-
-</Step>
-<Step>
-
-### Choisir la destination de chaque serveur [#choose-where-everything-lands]
-
-À chaque ancien serveur correspond un serveur ici : par défaut, cette machine. Choisissez-en d'autres pour
-répartir la charge.
-
-</Step>
-<Step>
-
-### Lancer le transfert [#start-the-move]
-
-Cliquez sur **Lancer le transfert**. La copie déconnecte tout le monde du nouveau Deplo : reconnectez-vous
-avec le compte que vous aviez sur l'ancien.
-
-</Step>
-<Step>
-
-### Basculer [#switch-over]
-
-Faites pointer chaque domaine vers son nouveau serveur, par exemple l'enregistrement `A` de
-`shop.example.com`. Cliquez ensuite sur **Réactiver** dans le bandeau : les tâches cron et les sauvegardes
-planifiées sont d'abord en pause, pour que rien ne s'exécute deux fois.
-
-</Step>
-</Steps>
-
-<Callout type="warn" title="Ne partagez pas la page de progression">
-  Son adresse s'ouvre sans se connecter. Toute personne qui l'a peut suivre le transfert et le relancer.
-</Callout>
-
-- **Sur l'ancien Deplo**, une App ne s'arrête que pendant la copie de ses données, si elle en a. Les
-  modifications qui y sont faites après le début de la copie ne sont pas transférées.
-- **Pour garder l'adresse du panneau**, faites-la pointer vers la nouvelle machine et définissez-la comme
-  [adresse du panneau](/operations/panel-address-and-certificates). Avec une nouvelle adresse, les clés
-  d'accès doivent être configurées à nouveau.
-
-</Tab>
-<Tab value="Importer des équipes d'un autre Deplo">
-
-<Steps>
-<Step>
-
-### Créer un jeton sur l'ancien Deplo [#create-a-token-on-the-old-deplo]
-
-**Paramètres -> Jetons d'API -> Nouveau jeton** :
-
-- **Accès** : toute l'équipe. Un jeton limité à des Projects ou à des Apps est refusé.
-- **Modèle** : **Accès root**. Un jeton avec moins de droits laisse de côté les membres, les jetons Git, les
-  mots de passe des registres et les clés des buckets.
-- **Expire** : une date proche, comme **Dans 30 jours**.
-
-</Step>
-<Step>
-
-### Se connecter depuis le nouveau Deplo [#connect-from-the-new-deplo-1]
-
-**Un autre Deplo vers ce Deplo -> Seulement certaines équipes**. Saisissez l'adresse de l'ancien Deplo,
-comme `https://deplo.example.com`, et collez le jeton. Pour chaque autre équipe, cliquez sur **Ajouter** et
-collez le sien.
-
-</Step>
-<Step>
-
-### Vérifier et lancer [#review-and-start]
-
-Cochez ce qui doit être transféré, choisissez où chaque App tourne et où se fait son build, puis cliquez sur **Lancer
-la migration**. Chaque service coché s'arrête sur l'ancien Deplo pendant la copie de ses données.
-
-</Step>
-<Step>
-
-### Personnes [#people]
-
-Une personne qui a déjà un compte ici retrouve son rôle. Une personne qui s'inscrit par un lien rejoint
-d'abord l'équipe en lecture seule. Si le jeton n'a pas l'autorisation **Gérer les membres**, tout le monde
-rejoint l'équipe comme simple membre.
-
-</Step>
-<Step>
-
-### Faire pointer vos domaines ici et lancer le deploy [#point-your-domains-here-and-deploy]
-
-Mettez à jour le DNS de chaque domaine, ouvrez chaque App, vérifiez-la et cliquez sur **Lancer
-le deploy**.
-
-</Step>
-</Steps>
-
-<Callout type="warn" title="Ce jeton peut lire tous les secrets de l'équipe">
-  Chaque lecture apparaît dans l'**Activité** de l'ancien Deplo. Révoquez le jeton une fois la
-  migration terminée.
-</Callout>
-
-**Pour faire d'abord un essai**, ouvrez **Avancé** dans **Vérification** et activez **Tout laisser tourner
-sur** l'ancien Deplo. Rien ne s'y arrête, et les tâches cron, les sauvegardes et le deploy à chaque push
-arrivent désactivés.
-
-</Tab>
-</Tabs>
-
-## Ce que devient chaque élément [#what-lands-as-what]
-
-Tout est transféré tel quel, et les secrets restent secrets. Les exceptions :
-
-- **Une adresse gratuite générée par l'ancien Deplo** en reçoit une nouvelle. La page **Domaines** de l'App
-  indique la nouvelle adresse de chacune.
-- **Les points de restauration sur le disque d'un serveur** restent avec l'ancien Deplo. Faites la
-  restauration depuis celui-ci.
-- **Les push lancent toujours le deploy sur l'ancien Deplo** tant que vous ne faites pas pointer les
-  webhooks vers le nouveau.
-- **Import uniquement :** les jetons d'API, les canaux de notification et les liens à la GitHub App ne sont
-  pas transférés, et les deploy hooks reçoivent une nouvelle adresse.
-
-## Deux Deplo indépendants [#two-deplos-from-now-on]
-
-Après le transfert, une modification faite sur l'un ne se répercute pas sur l'autre.
-
-- **Les jetons d'API, les deploy hooks et les membres** existent sur les deux. Un jeton révoqué sur
-  l'un fonctionne encore sur l'autre.
-- **Les sauvegardes faites avant le transfert** apparaissent sur les deux, et le nouveau Deplo ne
-  les supprime jamais.
-- **Rien n'est supprimé sur l'ancien Deplo.** [Désinstallez-le](/operations/remove-a-server-or-uninstall),
-  ou supprimez-y l'équipe, une fois que le nouveau fonctionne.
-
-## Revenir en arrière [#back-out]
-
-- **Transfert :** **Annuler le transfert** supprime tout ce qui a été copié ici et redémarre ce que
-  l'ancien Deplo avait mis en pause.
-- **Import :** **Arrêter et annuler**, comme dans [Migrations](/migrations#back-out).
-
-Un problème ? Consultez [Migrations](/troubleshooting/migrations).
+| `Ce code de transfert a expiré` ou `est déjà utilisé` | Créez un nouveau code sur l'ancien Deplo |
+| Certaines Apps ont échoué | Cliquez sur **Réessayer**. **Ignorer** en laisse une de côté |
+| `Ce Deplo a refusé le jeton` | Créez-en un nouveau avec **Accès root** pour toute l'équipe |

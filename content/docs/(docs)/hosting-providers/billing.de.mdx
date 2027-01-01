@@ -1,105 +1,87 @@
 ---
 title: Abrechnung
-description: Verbinde WHMCS oder dein eigenes Abrechnungssystem, damit eine Bestellung einen Dienst erstellt und eine offene Rechnung ihn sperrt.
+description: Verbinde WHMCS oder dein eigenes Abrechnungssystem, damit jede Bestellung einen Dienst erstellt.
 ---
 
 <Callout type="info" title="Beta">
-  Diese Funktion ist derzeit in der Beta und kann sich noch ändern. Für den
-  Produktivbetrieb wird sie nicht empfohlen. Probier sie aus und teile dein Feedback auf [unserem
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Diese Funktion ist in der Beta: Sie kann sich ändern und wird für den Produktivbetrieb nicht empfohlen.
 </Callout>
 
-Dein Abrechnungssystem verwaltet Preise, Rechnungen und Zahlungen. Den Rest erledigt Deplo in seinem
-Auftrag: einen Dienst erstellen, sperren, schließen oder seine Größe ändern.
+Du brauchst zuerst ein [Produkt im Verkauf](/hosting-providers/products-and-services#create-a-product) und
+WHMCS mit PHP 8.1 oder neuer.
 
-## WHMCS verbinden [#connect-whmcs]
-
-Du brauchst WHMCS mit PHP 8.1 oder neuer.
+## Verbinde WHMCS [#connect-whmcs]
 
 <Steps>
 <Step>
 
-### WHMCS in Deplo hinzufügen [#add-it-in-deplo]
+### Hol den Schlüssel in Deplo [#get-the-key-in-deplo]
 
-**Einstellungen -> Origin -> Integrationen -> Abrechnungssystem verbinden**, dann **WHMCS** und die
-Adresse deines WHMCS. Mit **Erstellen und Schlüssel zeigen** bekommst du einen Schlüssel und ein Secret.
-Beide werden nur einmal angezeigt.
+1. Klick unter **Origin -> Integrationen** auf **Abrechnungssystem verbinden**.
+2. Wähle **WHMCS** und gib die Adresse ein, wie `https://billing.example.com`.
+3. Klick auf **Erstellen und Schlüssel zeigen**.
 
-</Step>
-<Step>
-
-### Modul kopieren [#copy-the-module]
-
-Lade **Source code (zip)** aus dem [neuesten Release](https://github.com/DeploCloud/whmcs/releases/latest) herunter und entpacke es. Kopiere den Ordner
-`modules/servers/deplo` nach `modules/servers` in deinem WHMCS.
+<Screenshot src="billing/01-connect-whmcs" alt="Abrechnungssystem verbinden, mit der Adresse von WHMCS" />
 
 </Step>
 <Step>
 
-### Server in WHMCS hinzufügen [#add-the-server-in-whmcs]
+### Kopiere das Modul nach WHMCS [#copy-the-module-to-whmcs]
 
-Füge unter **System Settings -> Servers** einen Server vom Typ **Deplo Hosting** hinzu:
-
-| Feld | Wert |
-| --- | --- |
-| **Hostname** | Die Adresse deines Panels, etwa `panel.example.com` |
-| **Password** | Der Schlüssel |
-| **Access Hash** | Das Secret |
-| **Secure** | Angehakt |
-
-Klicke auf **Test Connection** und nimm den Server dann in eine Servergruppe auf. Die Seite in Deplo
-wechselt von selbst auf **Verbunden**.
+Lade **Source code (zip)** vom [neuesten Release](https://github.com/DeploCloud/whmcs/releases/latest)
+herunter. Kopiere `modules/servers/deplo` in `modules/servers` deines WHMCS und klick in Deplo auf **Weiter**.
 
 </Step>
 <Step>
 
-### Produkt in WHMCS erstellen [#create-a-product-in-whmcs]
+### Füge den Server in WHMCS hinzu [#add-the-server-in-whmcs]
 
-Wähle das Modul **Deplo Hosting** und deine Servergruppe. Lege dann unter **Deplo product** fest, was das Produkt verkauft.
+Füge unter **System Settings -> Servers** einen Server vom Typ **Deplo Hosting** hinzu. Deplo zeigt dir nur
+dieses eine Mal, was in **Hostname**, **Password** und **Access Hash** gehört. Hake **Secure** an.
 
-- Wähle dort keine Willkommens-E-Mail aus: Deplo schreibt dem Kunden selbst.
-- Entferne bei einem **Ressourcenpaket** den Haken bei **Require Domain**.
+Klick auf **Test Connection** und leg den Server in eine Servergruppe.
+
+</Step>
+<Step>
+
+### Erstelle das Produkt in WHMCS [#create-the-product-in-whmcs]
+
+Typ **Other**, Modul **Deplo Hosting**, deine Servergruppe. Wähle unter **Deplo product**, was es verkauft.
+Lass die Willkommens-E-Mail leer. Bei einem **Ressourcenpaket** nimm den Haken bei **Require Domain** weg.
+
+</Step>
+<Step>
+
+### Gib eine Testbestellung auf [#place-a-test-order]
+
+Mach das, bevor du verkaufst: Noch niemand hat das Modul mit einem lizenzierten WHMCS ausprobiert. Nimm eine
+E-Mail, die es in Deplo nicht gibt. Der Dienst wird in wenigen Minuten aktiv.
 
 </Step>
 </Steps>
 
-Gib eine Testbestellung auf. WHMCS meldet, dass Deplo den Dienst vorbereitet: Das ist normal, und nach ein
-paar Minuten wird er von selbst aktiv.
+## Verbinde dein eigenes Abrechnungssystem [#connect-your-own-billing-system]
 
-## Extras in WHMCS verkaufen [#sell-extras-in-whmcs]
+Klick auf **Abrechnungssystem verbinden**, dann auf **Ein eigenes**, und nutze die [Billing
+API](/api-reference/billing-api).
 
-Füge **Configurable Options** mit diesen Namen hinzu. Der Teil nach dem senkrechten Strich ist das, was der Kunde liest:
+## Ändere die Verbindung [#change-the-connection]
 
-| Name der Option | Fügt hinzu |
+Öffne die Integration:
+
+| Um | Geh zu |
 | --- | --- |
-| `deplo_memory_mb\|Mehr Arbeitsspeicher` | MB Arbeitsspeicher |
-| `deplo_cpu_millis\|Mehr Prozessor` | Tausendstel einer vCPU: 1000 ist eine |
-| `deplo_disk_gb\|Mehr Speicherplatz` | GB Speicherplatz |
-| `deplo_backup_gb\|Mehr Platz für Backups` | GB für Backups |
-| `deplo_dedicated_ips\|Eigene IP` | IP-Adressen |
+| Nur bestimmte IP-Adressen bestellen zu lassen | **Einstellungen -> Weitere Optionen** |
+| Den Aktivierungslink aus deinem Abrechnungssystem zu schicken | **Einstellungen -> Weitere Optionen** |
+| Den Schlüssel zu ersetzen | **Verbindung -> Neuer Schlüssel**. Bestellungen stehen still, bis du den neuen einfügst |
+| Sie anzuhalten | **Deaktivieren**. Die Dienste laufen weiter |
 
-Auch beim Produkt in Deplo muss das Extra unter **Extras** aufgeführt sein.
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-## Eigenes Abrechnungssystem verbinden [#connect-your-own-billing-system]
-
-Wähle **Ein eigenes** unter **Abrechnungssystem verbinden**. Dein System spricht mit der
-[Billing API](/api-reference/billing-api): eine Anfrage pro Bestellung, Sperrung oder Schließung.
-
-## Verbindung schützen [#protect-the-connection]
-
-Öffne die Integration, dann **Verbindung**:
-
-- **Bestellungen nur von diesen IP-Adressen annehmen**: Trage hier die Adressen deines Abrechnungssystems ein.
-- **Neuer Schlüssel** ersetzt den Schlüssel sofort. Bestellungen kommen erst wieder an, wenn der neue in
-  deinem Abrechnungssystem eingetragen ist.
-- **Deaktivieren** lehnt jede Anfrage ab. Die verkauften Dienste laufen weiter.
-
-**Anfragen** zeigt, was dein Abrechnungssystem angefragt und was Deplo geantwortet hat.
-
-## Festlegen, wer den Aktivierungslink verschickt [#choose-who-sends-the-activation-link]
-
-Ein neuer Kunde bekommt einen Link, über den er sein Passwort festlegt. Deplo schickt ihn per E-Mail.
-Soll ihn stattdessen dein Abrechnungssystem schicken, ändere **Wer einem neuen Kunden den Aktivierungslink schickt** unter
-**Weitere Optionen**.
-
-Etwas klappt nicht? Sieh unter [Erweiterungen und Hosting](/troubleshooting/extensions-and-hosting) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| `Deplo is preparing this service` | Warte: Das ist nach einer Bestellung normal |
+| `Deplo has no active product` | Klick bei einem Produkt in Deplo auf **Verkaufen** |
+| `This key is not valid` | Klick auf **Neuer Schlüssel** und füg ihn bei **Password** ein |
+| `The email belongs to a Deplo user` | [Verknüpfe diesen Benutzer](/hosting-providers/products-and-services#help-a-customer), dann wiederhole die Bestellung |
+| Die Bestellung kam an, aber in WHMCS steht sie noch als ausstehend | Klick in der Integration auf **Test-Benachrichtigung senden** |

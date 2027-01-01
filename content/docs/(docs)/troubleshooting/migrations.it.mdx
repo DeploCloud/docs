@@ -1,100 +1,50 @@
 ---
 title: Migrazioni
-description: Risolvi i problemi della procedura guidata di migrazione da Dokploy, Coolify o un altro Deplo, della presa di controllo e della copia dei dati.
+description: Risolvi una migrazione che non si collega, perde dati o si ferma mentre prende il controllo.
 ---
 
 <Callout type="info" title="Beta">
-  Questa funzionalità è in beta e soggetta a modifiche. Non è consigliata in
-  produzione. Provala e lascia il tuo feedback sul [nostro
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Questa funzionalità è in beta: può cambiare e non è consigliata in produzione.
 </Callout>
 
-Cerca il messaggio mostrato dalla procedura guidata, dal report o dall'installer. I passaggi sono in
-[Migrazioni](/migrations).
+Cerca il messaggio che vedi. I passaggi sono in [Migrazioni](/migrations). Per una chiave o un token rifiutato, vedi la pagina di
+[Dokploy](/migrations/move-from-dokploy#if-it-does-not-work), [Coolify](/migrations/move-from-coolify#if-it-does-not-work) o
+[un altro Deplo](/migrations/move-from-another-deplo#if-it-does-not-work).
 
-## Il passaggio Collegamento rifiuta l'indirizzo del vecchio pannello [#connect-refuses-the-old-panels-address]
+## Non si collega [#connect-refuses-the-old-panels-address]
 
-| Cosa vedi | Cosa fare |
+| Vedi | Fai così |
 | --- | --- |
-| `Questa macchina non considera valido il certificato https` | Usa l'indirizzo http non cifrato del pannello, come `http://203.0.113.10:3000` |
-| `ma dietro non c'è nulla in esecuzione` (un 502, o un 521 di Cloudflare) | Il proxy risponde, ma il vecchio pannello è fermo. Avvialo, o usa l'indirizzo diretto del pannello |
-| `ha già una migrazione in corso in questo team` | Ogni team può avere una sola migrazione alla volta. Aspetta, o ferma quella in corso in **Impostazioni -> Piattaforma -> Migrazioni** |
+| `non considera valido il certificato https` | Usa l'indirizzo `http://` del pannello, come `http://203.0.113.10:3000` |
+| `ma dietro non c'è nulla in esecuzione` | Il vecchio pannello è offline. Avvialo, o usa l'indirizzo del server |
+| `ha già una migrazione in corso in questo team` | Aspetta che finisca, o fermala in **Impostazioni -> Piattaforma -> Migrazioni** |
 
-## Dokploy rifiuta la chiave API o non trova nulla [#dokploy-refuses-the-api-key-or-finds-nothing]
+## Un server resta In attesa dell'agente del server [#a-source-machine-is-stuck-on-waiting-for-the-agent]
 
-| Cosa vedi | Cosa fare |
+| Vedi | Fai così |
 | --- | --- |
-| La scansione non trova nulla | Controlla l'indirizzo del pannello. La chiave può leggere solo l'organizzazione in cui è stata creata |
-| `Questa chiave API può solo leggere` | Creane una con accesso completo in **Settings -> Profile -> API/CLI** di Dokploy, poi collegati di nuovo |
-| `Dokploy non accetta più questa chiave API` | La chiave ha raggiunto il limite di richieste o è stata revocata. Aumenta o disattiva il limite in **Settings -> Profile -> API/CLI** di Dokploy, poi avvia di nuovo la migrazione. Ciò che è già stato trasferito viene saltato |
+| **In attesa dell'agente del server** | Esegui la riga come root su quel server. Deve poter aprire l'indirizzo del tuo pannello |
+| `Questo indirizzo è di Cloudflare, non della macchina` | Scrivi l'IP del server in quella riga |
+| `already runs Deplo's agent for another Deplo` | Non rimuoverlo. [Passa da quel Deplo](/migrations/move-from-another-deplo#move-some-teams) |
 
-## Coolify rifiuta il token [#coolify-refuses-the-token]
+## Mancano dati o un'App [#a-volume-arrives-empty]
 
-| Cosa vedi | Cosa fare |
+<Callout type="warn" title="Tieni il vecchio server finché i dati non sono qui">
+  **Fai comunque il deploy** e **Avvia comunque** partono senza dati.
+</Callout>
+
+| Vedi | Fai così |
 | --- | --- |
-| `L'API di Coolify è disattivata su quell'istanza` | Attivala nelle **Settings** di Coolify |
-| `Coolify accetta chiamate API solo dagli indirizzi IP del suo elenco` | Aggiungi l'indirizzo di questo Deplo a quell'elenco |
-| `Questo token non può leggere i valori`, `non può fermare un servizio`, `non ha i permessi necessari` | Crea un token con `root`, dall'account di un admin o di un owner del team |
-| `Coolify ha rifiutato il token` | È scaduto o è stato revocato. Creane uno nuovo in **Keys & Tokens** |
-| `Coolify risponde al massimo a 200 richieste al minuto` | Anche qualcos'altro sta usando la sua API. Aspetta, poi avvia di nuovo la migrazione |
-| `non ha fornito le variabili condivise` | Quel Coolify è troppo vecchio per fornirle. Copia quelle variabili a mano |
-
-## Un altro Deplo rifiuta il codice o il token [#another-deplo-refuses-the-code-or-the-token]
-
-| Cosa vedi | Cosa fare |
-| --- | --- |
-| `Questo codice di trasferimento è scaduto`, o `è già usato da un altro Deplo` | Un codice funziona una sola volta ed è valido per un'ora. Creane uno nuovo sul vecchio Deplo |
-| `Quel Deplo ha rifiutato il token` | È scaduto, è stato revocato, o viene da un altro Deplo. Creane uno nuovo sul vecchio Deplo |
-| `Questo token non può fermare ciò che dovrebbe spostare` | Aggiungi **Avviare e fermare le App** e **Avviare e fermare i database** al token |
-| `Quel Deplo è troppo vecchio per il trasferimento`, o `è più recente di questo` | Aggiorna quello più vecchio in **Impostazioni -> Piattaforma -> Aggiornamenti**, poi collegati di nuovo |
-
-## Una macchina di origine resta su In attesa dell'agente del server [#a-source-machine-is-stuck-on-waiting-for-the-agent]
-
-- **La riga non diventa mai Collegata:** il comando non è stato eseguito su quella macchina, o la
-  macchina non riesce a connettersi a questo Deplo. Vedi [Un server non si è ancora connesso a
-  Deplo](/troubleshooting/servers-and-agents#a-server-hasnt-connected-to-deplo-yet).
-- **Questo indirizzo è di Cloudflare, non della macchina:** scrivi l'IP della macchina nella riga
-  **Installazione**.
-- **L'aggiunta della macchina viene rifiutata:** il suo agente appartiene a un altro Deplo. Prima
-  disinstalla quell'agente.
-- **Una macchina smette di rispondere a metà migrazione:** il report elenca i suoi servizi, e per
-  quelli il deploy è bloccato. I dati delle altre macchine vengono comunque copiati.
-
-## Un volume arriva vuoto [#a-volume-arrives-empty]
-
-Il deploy dell'App è bloccato finché non fai clic su **Copia di nuovo i dati** o **Fai comunque il
-deploy**.
-
-| Cosa vedi | Cosa fare |
-| --- | --- |
-| La copia si è fermata dopo 7 ore | Se il volume è enorme e la connessione è lenta, copialo a mano |
-| `è usata anche da` un'altra App | Non è stato scritto nulla. Dai a ogni App una cartella propria, poi fai clic su **Copia di nuovo i dati** |
-| Un mount di un singolo file viene rifiutato | Aggiorna l'agente del server di destinazione, poi fai clic su **Copia di nuovo i dati** |
-| Il riepilogo mostra un avviso sul disco di destinazione | Sul disco restano meno di 5 GB o meno del 10% di spazio. Libera spazio, o scegli un altro server |
-| Il report elenca socket, pipe, file di dispositivo o symlink | Non vengono copiati. Ricreali se l'App ne ha bisogno |
-
-## Manca qualcosa dopo la migrazione [#something-is-missing-after-the-run]
-
-| Cosa vedi | Cosa fare |
-| --- | --- |
-| Uno stack importato non è stato creato, il report indica un permesso mancante | Un amministratore dell'istanza concede **Pubblicare porte** o **Collegare cartelle del server** in **Impostazioni -> Utenti**. Poi importa di nuovo |
-| Un'immagine di un registry privato non viene scaricata | Aggiungi il registry indicato nel report. Vedi [Immagine Docker](/guides/deploy/docker-image) |
-| **Agente ancora installato** su una macchina di origine | Fai clic su **Rimuovi da Deplo**, o esegui come root, su quella macchina, il comando mostrato |
+| I suoi dati `non sono arrivati con la migrazione` | Fai clic su **Copia di nuovo i dati** e incolla la chiave del vecchio pannello |
+| `è usata anche da` | Qui due App condividono quella cartella. Dai a ognuna la sua in **Archiviazione**, poi **Copia di nuovo i dati** |
+| Uno stack non è stato creato | Un amministratore dell'istanza ti dà **Pubblicare porte** o **Collegare cartelle del server** in **Impostazioni -> Utenti**. Poi importalo di nuovo |
+| **Agente ancora installato** | Fai clic su **Rimuovi da Deplo**, o esegui su quel server la riga che mostra |
 
 ## La presa di controllo si ferma [#the-takeover-stops]
 
-| Cosa vedi | Cosa fare |
+| Vedi | Fai così |
 | --- | --- |
-| `install.sh --yes` chiede ancora se sostituire il vecchio pannello | `--yes` non risponde mai a questa domanda. Rispondi tu, o imposta `DEPLO_TAKEOVER=dokploy` o `DEPLO_TAKEOVER=coolify` |
-| L'installer mostra un comando `ssh -L` invece di un indirizzo | Apri il tunnel con quel comando, come `ssh -L 3001:localhost:3001 root@203.0.113.10` |
-| **The server agent did not install** | Esegui di nuovo `/opt/deplo/install.sh`, o il comando che trovi in **Impostazioni -> Server** |
-| Lo spostamento delle porte non è riuscito | Il vecchio pannello è di nuovo sulle sue porte. Il passaggio indica cosa occupa la porta: liberala, poi fai clic su **Riprova** |
-| La procedura resta ferma su **Spostamento delle porte** | Leggi `/var/log/deplo-takeover.log`, poi esegui di nuovo l'installer: la presa di controllo riprende. Nel frattempo continua a usare l'indirizzo http |
-
-## Un trasferimento tra due Deplo si ferma per alcune App non riuscite [#a-move-between-deplos-stops-with-some-apps-failed]
-
-- **Risolvi il problema indicato, poi fai clic su Riprova.** Ripartono solo le App non riuscite e
-  quelle in attesa.
-- **Un'App continua a non riuscire:** usa **Salta** e aggiungila a mano.
-- **Il vecchio Deplo non è più disponibile a metà trasferimento:** usa **Concludi senza il vecchio
-  Deplo**. Le App di cui non sono mai arrivati i dati restano escluse.
+| `The server agent did not install` | Esegui di nuovo `/opt/deplo/install.sh` sul server |
+| `Le porte sono state ripristinate` | Il vecchio pannello gira di nuovo. Sistema ciò che dice il messaggio, poi fai clic su **Riprova** |
+| Fermo su **Spostamento delle porte** | Esegui di nuovo l'installer: riprende da lì. Il log è `/var/log/deplo-takeover.log` |
+| Un comando `ssh -L` invece di un indirizzo | Eseguilo sul tuo computer, poi apri l'indirizzo che mostra |

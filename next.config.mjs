@@ -6,6 +6,21 @@ const withMDX = createMDX();
 // for that deployment. Left unset, the app serves from the root as usual.
 const basePath = process.env.NEXT_BASE_PATH || "";
 
+const moved = [
+  ["/getting-started/search", "/getting-started/first-app"],
+  ["/getting-started/add-a-domain", "/guides/networking/domains-and-https"],
+  ["/concepts/how-deplo-works", "/operations/servers/add-a-server"],
+  ["/reference/glossary", "/"],
+  ["/troubleshooting/domains-and-tls", "/guides/networking/domains-and-https"],
+  ["/troubleshooting/databases-and-backups", "/guides/data/databases"],
+  ["/troubleshooting/extensions-and-hosting", "/guides/integrations/extensions"],
+  ["/guides/integrations/build-an-extension", "/guides/integrations/extensions"],
+  ["/api-reference/mcp", "/api-reference/mcp-tools"],
+  ["/api-reference/docker-cleanup", "/api-reference/servers#docker-cleanup"],
+  ["/api-reference/registries", "/api-reference/git#container-registries"],
+  ["/api-reference/activity", "/api-reference/teams#activity"],
+];
+
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
@@ -81,7 +96,7 @@ const config = {
       { source: "/api-reference/teams-and-members/roles", destination: "/api-reference/members-and-roles", permanent: true },
       { source: "/api-reference/backup-destinations", destination: "/api-reference/backups", permanent: true },
       { source: "/api-reference/dokploy-import", destination: "/api-reference/migration", permanent: true },
-      { source: "/api-reference/rest-and-mcp", destination: "/api-reference/mcp", permanent: true },
+      { source: "/api-reference/rest-and-mcp", destination: "/api-reference/mcp-tools", permanent: true },
       { source: "/advanced/mcp-server", destination: "/guides/integrations/mcp-server", permanent: true },
       // 2026-09: the migration pages became their own top-level section.
       { source: "/guides/what-migrates", destination: "/migrations", permanent: true },
@@ -101,8 +116,8 @@ const config = {
       { source: "/operations/upgrade", destination: "/operations/update", permanent: true },
       // 2026-12: the manual was rewritten for users and regrouped by task.
       { source: "/guides/data/persistent-storage", destination: "/guides/configure/storage", permanent: true },
-      { source: "/guides/search", destination: "/getting-started/search", permanent: true },
-      { source: "/concepts/servers-and-the-agent", destination: "/concepts/how-deplo-works", permanent: true },
+      { source: "/guides/search", destination: "/getting-started/first-app", permanent: true },
+      { source: "/concepts/servers-and-the-agent", destination: "/operations/servers/add-a-server", permanent: true },
       { source: "/concepts/teams-and-capabilities", destination: "/guides/team/members", permanent: true },
       { source: "/concepts/what-happens-on-a-deploy", destination: "/guides/deploy", permanent: true },
       { source: "/advanced/network-isolation", destination: "/concepts/apps-projects-and-environments", permanent: true },
@@ -156,6 +171,11 @@ const config = {
       { source: "/advanced/host-access-and-privileges", destination: "/reference/capabilities", permanent: true },
       // Installers up to 1.0.0-rc.4 link here.
       { source: "/hosting/server-security", destination: "/hosting-providers/server-security", permanent: true },
+      // 2027-01: pages that only explained, or repeated another, folded into the guide that answers them.
+      ...moved.flatMap(([from, to]) => [
+        { source: from, destination: to, permanent: true },
+        { source: `/:lang(it|es|de|fr|pt-br)${from}`, destination: `/:lang${to === "/" ? "" : to}`, permanent: true },
+      ]),
       // 2026-12: Templates became the App Store, the panel's own word.
       { source: "/guides/deploy/from-template", destination: "/guides/deploy/app-store", permanent: true },
     ];

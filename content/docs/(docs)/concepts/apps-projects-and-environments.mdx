@@ -1,96 +1,88 @@
 ---
-title: Apps, projects and environments
-description: What an App, a Folder, a Project and an Environment are, and when to use each.
+title: Organise your apps
+description: Group apps in folders, and keep staging apart from production with a project.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-import { HierarchyDiagram } from "@/components/diagrams/apps-projects-and-environments";
-
-An **App** is what runs. A **Folder** groups apps. A **Project** is a folder split into
-**Environments**, each one an isolated copy of its apps. None of it is required: a flat list of
-apps is a normal setup.
-
-<HierarchyDiagram />
+All of this is on the **Overview**.
 
 ## Which one do I want
 
-<Image
-  src={`${basePath}/screenshots/apps-projects-and-environments/01-overview.png`}
-  alt="The overview with apps, folders and projects side by side"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Situation | Use |
+| You want to | Use |
 | --- | --- |
-| A handful of apps, one of everything | Nothing. Leave them at the top level |
-| "These six apps belong to the marketing site" | A **Folder** |
-| "Sara should manage those six and nothing else" | A **Folder**, shared with her |
-| "Staging and production of the same three apps" | A **Project** with two **Environments** |
-| "Every pull request should get its own copy" | [Pull request previews](/guides/networking/pull-request-previews) |
+| Run a few apps | Nothing: leave them on the Overview |
+| Group apps, or let one person manage some of them | A **Folder** |
+| Keep staging and production of the same apps apart | A **Project** |
+| Try every pull request on its own address | [Pull request previews](/guides/networking/pull-request-previews) |
 
-## App
+## Make a folder [#folder]
 
-What you deploy: a repository, an image, an archive or a Compose file. It has its own build
-settings, domains, variables, storage and deploy history, and lives in one place: the top level,
-a Folder, or one Environment of a Project.
+<Steps>
+<Step>
 
-Its **slug** is set from the name when you create it and never changes; it is part of the free
-address. The display name can change. For what its status means, see
-[Deploy your first app](/getting-started/first-app#good-to-know).
+### Create the folder
 
-## Folder
+Click **Add new**, then **Folder**. Name it and click **Create folder**.
 
-A group of apps with a name, a color and an owner. Folders can nest. Share a folder with a
-member to let them manage what is inside it: see [Members](/guides/team/members).
+</Step>
+<Step>
 
-## Project
+### Move apps in [#app]
 
-A folder whose apps are split per Environment. A Project never nests in another one and holds no
-Folders. It has no page of its own: you browse it on the Overview.
+Drag an app's card onto the folder, or use **Move to folder** in the card's menu (three dots).
 
-<Image
-  src={`${basePath}/screenshots/apps-projects-and-environments/02-project.png`}
-  alt="One project filtered on the overview, its environments and apps"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+</Step>
+</Steps>
 
-## Environment
+To let someone manage it, use **Share folder** in its menu: see
+[Roles and folder access](/guides/team/roles).
 
-One copy of a project's apps, with its own containers, addresses, git branch and variables. A new
-Project starts with **Production**, **Preview** and **Development**. Rename them, or add more, up
-to ten.
+## Make a project [#project]
 
-A [shared variable](/guides/configure/environment-variables) scoped to an Environment is suggested
-to its apps; each app still links it.
+<Steps>
+<Step>
+
+### Create the project
+
+Click **Add new**, then **Project**. Name it and click **Create project**. It starts with three environments:
+Production, Preview and Development.
+
+</Step>
+<Step>
+
+### Pick an environment
+
+Open the project, then choose the environment in the menu next to the search. **New environment**, in the
+same menu, adds one.
+
+<Screenshot src="apps-projects-and-environments/01-environment-menu" alt="A project with its environment menu open" />
+
+</Step>
+<Step>
+
+### Add its apps
+
+Click **Add new**, then **App**. The app goes in the environment you are looking at. Staging and production
+each need their own copy of the app, with its own branch, variables and address.
+
+</Step>
+</Steps>
 
 ## Which apps can reach each other
 
-Apps and managed databases reach each other by name, like `db-orders`:
+An app reaches another app or a database by name, like `orders-db`, only in these cases:
 
 | Where the two are | By name |
 | --- | --- |
-| Same Environment, same server | Yes |
-| Both outside any project, same team, same server | Yes |
-| Same Environment, different servers | No |
-| Different Environments, projects or teams | No |
+| Same environment, same server | Yes |
+| Both outside projects, same team, same server | Yes |
+| Anywhere else | No |
 
-**A Folder changes nothing here.** To keep apps apart, put them in different Environments.
+A folder changes nothing here. A pull request preview reaches no database outside its own Compose file.
 
-<Callout type="warn" title="A preview cannot reach your database">
-A pull request preview has its own network, so it cannot reach the managed database of its
-Environment. Put a database in the Compose file, or use one with a
-[published port](/guides/networking/published-ports).
-</Callout>
+## If it does not work [#if-it-does-not-work]
 
-## Good to know
-
-- **Deleting a folder keeps its apps**, unless you choose otherwise in the confirmation.
-- **An app moved to another team** leaves its folder, project and shared variables behind. See
-  [Move an app](/guides/configure/move).
-
-Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).
+| You see | Do this |
+| --- | --- |
+| `could not translate host name "orders-db"` | The app and the database are not in the same environment and server. [Move one](/guides/configure/move) |
+| "Can't delete the default environment" | Click the star next to another one first |
+| "Only the folder owner can share this folder" | Ask whoever created it |

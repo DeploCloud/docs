@@ -17,44 +17,55 @@ other page follows "Who reads this" below.
 
 ### Who reads this
 
-**A person using Deplo, never a person building it.** Every page answers one question: "how
-do I use this feature?". Not why it exists, not how it works inside.
+**A person in a hurry who would rather not read.** Every page answers one question: "how do I
+do this?". Open with the first click, and stop when the thing is done. Somebody who wants to
+deploy an app reads how to deploy it, then a small table for when it fails. Nothing else.
 
-- **No internals.** No control plane, agent protocol, TLS between components, Docker network
-  names, retry schedules, timers, polling, caches, encryption details or "the server does the
-  asking". `concepts/how-deplo-works` says the minimum, once.
-- **No "why".** A sentence that justifies a design ("so that", "for security reasons", "which
-  is why") goes, unless the reader must act on it.
-- **No edge cases.** If a user would not meet it in their first month, it is a row in
-  `troubleshooting/` or nothing.
+- **No concept, no purpose, no "why".** Not what the feature is for, not how it works inside,
+  not the reason behind a rule. A sentence the reader does not act on goes.
+- **No internals, limits or edge cases.** They go in the page's notes for agents, below.
+- **Write for somebody who does not know Docker, DNS or YAML.** A technical word stays only
+  when it is on the button they click.
 - **One fact, one home.** Grep before writing a fact; if another page owns it, link there.
-- **Numbers only when the user can change them or they block the user**: "Rollbacks kept: 3,
-  up to 20", "archives up to 4 GiB". No internal limits, no counts that change every release
-  ("163 tools", "47 alerts").
 - **Panel labels, not ids.** "needs **Manage notifications**", not `manage_notifications`.
-  Permission ids and API or MCP names live only in `reference/capabilities` and the API reference.
 - **The current version only.** No "since 0.8.2", no upgrade history: that is the release notes.
 
 ### Page shape
 
-A guide is **about 400 words, 500 at most**. `bun scripts/docs-check.ts` enforces the budget
-of each folder and the rules above it can match. Copy `getting-started/first-app`,
-`guides/configure/storage` or `guides/data/backups-and-restore`.
+A guide is **150 to 300 words, 350 at most**. Copy `guides/deploy/index`,
+`guides/configure/storage` or `guides/networking/domains-and-https`.
 
-1. `description`: what it does, one line.
-2. One or two lines: what it is and where it lives (**Settings -> Storage**).
-3. One `## <task>` with `<Steps>` per real task, the most common first.
-4. An options table, only when there are options.
-5. `## Good to know`: three bullets at most.
-6. Last line: `Something wrong? See [Deploys and builds](/troubleshooting/deploys-and-builds).`
+1. `title`: the words a person types in search. `description`: what they can do here, one line.
+2. At most one sentence, with where it lives (**Settings -> Storage**).
+3. The most common task: `## <verb + thing>` with `<Steps>`, one action per step, and what you
+   see when it worked.
+4. Other tasks only if many people do them. Options in one table.
+5. `## If it does not work [#if-it-does-not-work]`: "You see | Do this", 2 to 5 rows, with the
+   exact message. A failure lives on the page of the task that fails; `troubleshooting/` keeps
+   only what a reader meets without knowing which page they need.
+6. `<Callout type="warn">` only when data, money or access can be lost.
 
-- **Troubleshooting lives only in `troubleshooting/`**, as symptom -> fix. A guide has no
-  `## Troubleshooting` section.
-- **`## Next steps` cards only in `getting-started/`**, where there is a path to follow.
+- **No "Good to know", no "Something wrong?" line, no "Next steps"** outside `getting-started/`.
 - **A section index page only when it helps choose** (`guides/deploy`: which source fits).
-  One that only lists its children is deleted: the sidebar already does that.
-- **Moving or deleting a page** adds a redirect in `next.config.ts` and updates
-  `scripts/search-check.ts` and `lib/beta-pages.ts`.
+- **Moving or deleting a page** adds a redirect in `next.config.mjs`. Installed panels open our
+  addresses and their `#anchors` forever (`lib/docs.ts` in `DeploCloud/deplo`; check with its
+  `scripts/check-docs-links.mts <this folder>`), so an anchor in use never disappears.
+- **Every step is clicked in a real panel before it ships**, never written from the code alone.
+
+### Notes for AI agents
+
+`content/agents/<page path>.md`, one per page, English only, never shown on the site. Every page
+is also plain Markdown at its address plus `.mdx` (listed in `/llms.txt`): the page, then these
+notes under "Details for agents" (`lib/get-llm-text.ts`).
+
+- **What the page leaves out:** exact behaviour, defaults, limits, states, permission ids with
+  their labels, GraphQL operations, MCP tools, flags, variables, error strings and their cause,
+  what an agent must ask before doing.
+- **Do not repeat the page.** `###` headings, lists and tables, 150 to 1000 words.
+- **Only facts checked in the code.** A wrong note is worse than none: an agent acts on it.
+
+`bun scripts/docs-check.ts` checks all of this: word budgets, missing translations, missing
+notes, broken links and anchors, pictures nobody shows. Run it before every commit.
 
 ### Style
 
@@ -72,14 +83,11 @@ of each folder and the rules above it can match. Copy `getting-started/first-app
 - **Concrete examples, never abstract placeholders.** Write `https://deplo.example.com/api/graphql`,
   not `https://<deplo>/...`; `deplo-cb00710a.deplo.site` (IP `203.0.113.10`), not
   `deplo-<hex>.deplo.site`. Placeholders stay only for secrets (`<token>`) and command synopses.
-- **Diagrams: at most 3 nodes per row.** Built with `<Diagram>` (`components/diagram.tsx`, one
-  file per page under `components/diagrams/`). Four nodes in a flow become two rows of two.
+- **No diagrams.** A page that needs one explains too much.
 - **Stay inside Deplo's mission.** Your own servers, no SSH required on the happy path, no Docker
   socket exposed, the control plane never touches a host directly. Never invent a feature
   that doesn't exist in the product. If you're unsure whether something is real, check the
-  `DeploCloud/deplo` repo before writing about it - `CONTEXT.md` for the vocabulary,
-  `AGENTS.md` for the architecture, `docs/adr/` for the decisions, the code for the rest.
-  This repo is the only place the manual lives; that one has no user docs to read.
+  code of `DeploCloud/deplo` before writing about it. This repo is the only place the manual lives.
 - **Use the available Fumadocs components** (all pre-registered in `mdx-components.tsx`, no
   import needed except icons for `Card`):
   - `Callout` for a tip, warning, or note
@@ -149,37 +157,22 @@ The index and ranking are ours: `source.config.ts` decides what a page contribut
 - **After touching search or renaming a heading**, run `bun scripts/search-check.ts
   http://localhost:3000` against `bun dev`. It lists real queries and the page each must find.
 
-## Screenshot automation
+## Screenshots
 
-Screenshots for `content/docs/` pages are generated by a tool that lives
-**outside this repo**, at `D:Downloadscreenshots` (its `AGENTS.md` has the
-full pipeline). One JSON recipe per docs page drives the live panel at
-`apps.idra.app` in a visible Chrome, rounds the corners, composes the shot over
-a random background and writes `out/<slug>/<name>.png`.
+Made by a tool **outside this repo**, `D:\Progetti\deplo\deplo-screenshots` (its `AGENTS.md` has
+the pipeline): one JSON recipe per page drives a panel in a hidden Chrome and composes the shot
+over the brand's liquid paint.
 
-**Status:** every page under `content/docs/` that describes panel UI has its
-shots, 85 of them across 36 pages, reviewed one by one before landing here.
-What is still missing, and why, is listed in that tool AGENTS.md: the server and
-instance-admin pages need a login this account does not have.
-
-Embed convention, matches the hero image in `(docs)/index.mdx`:
+- **0 to 2 per page**, only where a picture saves the reader from searching.
+- **The ground is the site's own art** (`bg.mjs`, drawn from `fluid()` in `DeploCloud/deplo-web`),
+  in one of its five tones. All the shots of a page share a tone (`"tone"` in the recipe), and
+  two pages next to each other in the sidebar never do.
+- **Never a real domain, address, repository or person** in a picture: use a panel with made-up data.
+- A panel screen that changes takes its picture with it: retake it in the same change.
 
 ```mdx
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-<Image
-  src={`${basePath}/screenshots/<page-slug>/<file>.png`}
-  alt="..."
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Screenshot src="automatic-dns/01-connect-cloudflare" alt="what the picture shows" />
 ```
-
-`width`/`height` must match the actual PNG, **1728x1080** for every shot the
-current tool produces. Older 1606x1088 shots are gone. Nothing here gets
-committed until the user asks for it explicitly.
 
 ## Styling
 
@@ -192,7 +185,8 @@ committed until the user asks for it explicitly.
   there). Every other page, its title and the footer stay black.
 - **Shapes:** pills for buttons (`lib/button-styles.ts`), search, tabs, chips and socials;
   `rounded-2xl` boxes with a 1px line, the `tile` class for a new one. `painted` gives the double
-  edge of a painted card. Steps are numbered 01, 02, 03; a callout is a
+  edge of a painted card. Steps are numbered 01, 02, 03; a step's title is one bold line, left out of
+  "On this page" (`remarkStepHeadings`), and a one-line step needs none. A callout is a
   rounded tint with no bar.
   No eyebrow above a title: a label goes next to it, as in `CtaCard`.
 - **The sidebar has no boxes and no icons:** search is a row, Docs and API Reference are two

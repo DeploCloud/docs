@@ -9,6 +9,7 @@ import { CtaCard } from "@/components/cta-card";
 import { CtaChevron } from "@/components/cta-chevron";
 import { DeployButton } from "@/components/deploy-button";
 import { PageBand } from "@/components/page-band";
+import { Screenshot } from "@/components/screenshot";
 import { type Lang, i18n, localize } from "@/lib/i18n";
 
 const { a: Anchor, Card } = defaultMdxComponents;
@@ -32,6 +33,7 @@ export function getMDXComponents(components?: MDXComponents, lang: Lang = i18n.d
     CtaChevron,
     DeployButton,
     PageBand,
+    Screenshot,
     ...components,
   };
 }

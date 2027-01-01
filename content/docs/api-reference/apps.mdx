@@ -190,8 +190,8 @@ mutation {
     input: {
       name: "shop"
       source: GITHUB
-      repo: { provider: "github", repo: "acme/shop", branch: "main", url: "https://github.com/acme/shop", installationId: "ghi_9f1c2ab7d3e4f5a6" }
-      build: { buildMethod: "auto", port: 3000 }
+      repo: { provider: github, repo: "acme/shop", branch: "main", url: "https://github.com/acme/shop", installationId: "ghi_9f1c2ab7d3e4f5a6" }
+      build: { buildMethod: auto, port: 3000 }
       env: [{ key: "NODE_ENV", value: "production" }]
       autoDeploy: true
     }
@@ -262,7 +262,7 @@ mutation {
 
 Needs `create_apps`. Returns [`App`](/api-reference/types/objects#app).
 
-Create an app from the public template catalog. `deploy: true` builds it right away.
+Create an idle App from an app in the App Store.
 
 **Deprecated.** Use createAppFromStore.
 
@@ -361,7 +361,7 @@ Read a GitHub repository before an app exists for it - the framework and the bui
 
 ```graphql
 query {
-  detectRepoFramework(repo: "acme/shop", buildMethod: "auto", installationId: "ghi_9f1c2ab7d3e4f5a6") {
+  detectRepoFramework(repo: "acme/shop", buildMethod: auto, installationId: "ghi_9f1c2ab7d3e4f5a6") {
     id
     name
     buildCommand
@@ -459,69 +459,6 @@ mutation {
     name
     status
     productionUrl
-  }
-}
-```
-
-## Deploy buttons
-
-A Deploy button can copy a public repository into one of the team's git accounts first, so the new App deploys from a repository the team owns. `cloneRepository` never changes or deletes an existing repository.
-
-### `cloneDestinations`
-
-Needs `create_apps`. Returns [`CloneDestinations`](/api-reference/types/objects#clonedestinations).
-
-Where Deplo can create a repository for a Deploy button's project.
-
-```graphql
-query {
-  cloneDestinations {
-    unreachable
-  }
-}
-```
-
-### `githubSignInUrl`
-
-Needs `create_apps`. Returns `String`.
-
-Where to send a person to sign in to GitHub, so Deplo can create a repository in their personal account.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `installationId` | `ID!` |  |
-| `returnTo` | `String` |  |
-
-```graphql
-query {
-  githubSignInUrl(installationId: "ghi_9f1c2ab7d3e4f5a6")
-}
-```
-
-### `cloneRepository`
-
-Needs `create_apps`. Returns [`ClonedRepository`](/api-reference/types/objects#clonedrepository).
-
-Copy a public repository into a new repository on one of the team's git accounts. It never deletes or changes an existing repository.
-
-| Argument | Type | Description |
-| --- | --- | --- |
-| `input` | [`CloneRepositoryInput!`](/api-reference/types/inputs#clonerepositoryinput) |  |
-| `input.compose` | `String` | A link to a compose file in that repository. Alone, it names the repository too. |
-| `input.connectionId` | `ID` | Create it through this git connection. |
-| `input.installationId` | `ID` | Create it on this GitHub account. |
-| `input.name` | `String!` |  |
-| `input.owner` | `String!` | The CloneDestination's ownerId. |
-| `input.private` | `Boolean!` |  |
-| `input.repo` | `String` | A public GitHub or GitLab repository link. |
-
-```graphql
-mutation {
-  cloneRepository(input: { name: "shop", owner: "owner", private: true }) {
-    url
-    branch
-    composeFile
-    connectionId
   }
 }
 ```
@@ -845,10 +782,71 @@ subscription {
 }
 ```
 
+## Deploy buttons
+
+A Deploy button can copy a public repository into one of the team's git accounts first, so the new App deploys from a repository the team owns. `cloneRepository` never changes or deletes an existing repository.
+
+### `cloneDestinations`
+
+Needs `create_apps`. Returns [`CloneDestinations`](/api-reference/types/objects#clonedestinations).
+
+Where Deplo can create a repository for a Deploy button's project.
+
+```graphql
+query {
+  cloneDestinations {
+    unreachable
+  }
+}
+```
+
+### `githubSignInUrl`
+
+Needs `create_apps`. Returns `String`.
+
+Where to send a person to sign in to GitHub, so Deplo can create a repository in their personal account.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `installationId` | `ID!` |  |
+| `returnTo` | `String` |  |
+
+```graphql
+query {
+  githubSignInUrl(installationId: "ghi_9f1c2ab7d3e4f5a6")
+}
+```
+
+### `cloneRepository`
+
+Needs `create_apps`. Returns [`ClonedRepository`](/api-reference/types/objects#clonedrepository).
+
+Copy a public repository into a new repository on one of the team's git accounts. It never deletes or changes an existing repository.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `input` | [`CloneRepositoryInput!`](/api-reference/types/inputs#clonerepositoryinput) |  |
+| `input.compose` | `String` | A link to a compose file in that repository. Alone, it names the repository too. |
+| `input.connectionId` | `ID` | Create it through this git connection. |
+| `input.installationId` | `ID` | Create it on this GitHub account. |
+| `input.name` | `String!` |  |
+| `input.owner` | `String!` | The CloneDestination's ownerId. |
+| `input.private` | `Boolean!` |  |
+| `input.repo` | `String` | A public GitHub or GitLab repository link. |
+
+```graphql
+mutation {
+  cloneRepository(input: { name: "shop", owner: "owner", private: true }) {
+    url
+    branch
+    composeFile
+    connectionId
+  }
+}
+```
+
 ## See also
 
 <Cards>
-  <Card title="App settings" description="Source, build, resources, ports, volumes and files" href="/api-reference/app-settings" />
-  <Card title="Deployments" description="Deploying, cancelling, rolling back" href="/api-reference/deployments" />
   <Card title="Deploy from Git" description="The dashboard flow" href="/guides/deploy/from-git" />
 </Cards>

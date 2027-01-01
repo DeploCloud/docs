@@ -1,121 +1,71 @@
 ---
 title: Cron jobs
-description: Ejecuta un comando de forma programada dentro del contenedor de una App o de una base de datos, y comprueba si funcionó.
+description: Ejecuta un comando de forma programada dentro de una App o una base de datos, y mira si funcionó.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+Los cron jobs están desactivados hasta que los activas, en cada App y en cada base de datos.
 
-Una limpieza nocturna, un informe a las 6 de la mañana, `php artisan schedule:run`. Un cron job ejecuta un
-comando dentro del contenedor de la App, con sus variables y el usuario del contenedor.
-
-## Activa los cron jobs [#turn-on-cron-jobs]
-
-Los cron jobs están desactivados por defecto. Se activan en cada App y en cada base de datos.
+## Activa los cron jobs [#turn-it-on]
 
 <Steps>
 <Step>
 
-### Actívalos [#turn-it-on]
+### Activa el interruptor [#turn-on-the-switch]
 
-Abre la App o la base de datos, ve a **Configuración -> Avanzado** y activa **Cron jobs**.
-
-<Image
-  src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
-  alt="El interruptor Cron jobs en Configuración -> Avanzado"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Abre la App o la base de datos, luego **Configuración -> Avanzado**, y activa **Cron jobs**.
 
 </Step>
 <Step>
 
-### Abre la pestaña [#open-the-tab]
+### Guarda [#save]
 
-En la App o en la base de datos aparece la pestaña **Cron jobs**.
+Haz clic en **Guardar** en la barra de abajo. Aparece la pestaña **Cron jobs**.
 
 </Step>
 </Steps>
 
-Si desactivas el interruptor, los jobs se conservan, pero no se ejecuta ninguno.
-
-## Crea un job [#create-a-job]
+## Crea un cron job [#create-a-job]
 
 <Steps>
 <Step>
 
-### Abre Nuevo cron job [#open-new-cron-job]
+### Haz clic en Nuevo cron job [#click-new-cron-job]
 
 En la pestaña **Cron jobs**, haz clic en **Nuevo cron job**.
 
-<Image
-  src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
-  alt="El diálogo Nuevo cron job: programación, zona horaria, próxima ejecución y comando"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+<Screenshot src="cron-jobs/01-new-cron-job" alt="El diálogo Nuevo cron job: nombre, programación, hora, zona horaria y comando" />
 
 </Step>
 <Step>
 
-### Completa los campos [#fill-it-in]
+### Elige qué ejecutar y cuándo [#say-what-to-run-and-when]
 
-<TypeTable
-  type={{
-    Nombre: { type: "text", description: "El que quieras. Es el que aparece en la lista." },
-    Servicio: { type: "select", description: "El servicio de Compose en el que se ejecuta, si la App tiene varios.", default: "el de la App" },
-    Programación: { type: "cron expression", description: "Cinco campos, como 0 9 * * MON-FRI, o @hourly, @daily, @weekly.", default: "0 3 * * *" },
-    "Zona horaria": { type: "zone", description: "Como Europe/Rome.", default: "la tuya" },
-    Comando: { type: "text", description: "Lo ejecuta la shell, así que puedes usar pipes y &&. No puede ser interactivo." },
-  }}
-/>
-
-En **Avanzado** están la shell (`sh` o `bash`), el **Tiempo límite (minutos)** (60 por defecto), los
-**Intentos**, las **Ejecuciones guardadas** y **Variables** adicionales solo para este job.
+Escribe un **Nombre**, elige la **Programación** y escribe el **Comando**, como `php artisan
+schedule:run`.
 
 </Step>
 <Step>
 
-### Créalo y pruébalo [#create-it-then-try-it]
+### Créalo y pruébalo [#create-it-and-try-it]
 
-Haz clic en **Crear**. Después usa **Ejecutar ahora** en el job para comprobar que funciona antes de su
-primera ejecución programada.
+Haz clic en **Crear** y luego en el icono de reproducir del cron job (**Ejecutar ahora**).
 
 </Step>
 </Steps>
 
-## Comprueba si funcionó [#see-if-it-worked]
+## Mira si funcionó [#see-if-it-worked]
 
-<Image
-  src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
-  alt="Los cron jobs de una App con su programación y su último resultado"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Haz clic en el cron job. Cada ejecución muestra **Completada** o **Fallida**: haz clic en una para ver lo
+que imprimió el comando.
 
-Abre un job para ver sus ejecuciones, cada una con su salida.
+Para enterarte de un fallo, activa la alerta **Cron job fallido** en
+[Notificaciones](/guides/observability/notifications-and-alerts).
 
-| Estado | Qué significa |
+## Si no funciona [#if-it-does-not-work]
+
+| Ves | Haz esto |
 | --- | --- |
-| **En ejecución** | Se está ejecutando ahora. Entre un intento y otro dice **Reintentando** |
-| **Completada** | Terminó con el código 0 |
-| **Fallida** | Terminó con otro código |
-| **Tiempo agotado** | Superó el tiempo límite. Auméntalo en **Avanzado** si el comando necesita más |
-| **Omitida** | No llegó a empezar: el contenedor estaba detenido o la ejecución anterior seguía en curso |
-| **Desconocido** | Deplo perdió el rastro de la ejecución. No se sabe si el comando terminó |
-| **Perdida: su servidor se detuvo** | El servidor se detuvo durante la ejecución, así que puede haber quedado a medias. Deplo no la repite: usa **Ejecutar ahora** si hacerlo es seguro |
-
-**Detener esta ejecución** detiene un comando en curso. Las alertas **Cron job fallido** y
-**Cron job terminado** están en [Notificaciones](/guides/observability/notifications-and-alerts).
-
-## A tener en cuenta [#good-to-know]
-
-- **Los jobs no usan una shell de login.** Un comando que funciona en la
-  [Consola](/guides/observability/console) puede necesitar aquí una ruta absoluta.
-- **El job se ejecuta siempre en el contenedor actual**, así que sigue funcionando después de un deploy.
-- **Para crear o ejecutar un job necesitas Gestionar cron jobs.**
-
-¿Algo no va bien? Consulta [Servidores y agentes](/troubleshooting/servers-and-agents).
+| `not found`, pero el comando funciona en la [Consola](/guides/observability/console) | Escribe su ruta completa, como `/usr/local/bin/php` |
+| **Omitida** | La App estaba detenida, o la última ejecución no había terminado. Inicia la App, o ejecuta el cron job con menos frecuencia |
+| **Tiempo agotado** | Haz clic en el lápiz del cron job, luego en **Avanzado**, y sube **Tiempo límite (minutos)** |
+| `This container has no shell` | La imagen no puede ejecutar cron jobs. Usa una que tenga una shell |

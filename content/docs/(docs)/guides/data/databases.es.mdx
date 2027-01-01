@@ -1,140 +1,95 @@
 ---
 title: Bases de datos
-description: Crea una base de datos Postgres, MySQL, MariaDB, MongoDB o Redis en uno de tus servidores y conecta una App a ella.
+description: Crea una base de datos PostgreSQL, MySQL, MariaDB, MongoDB o Redis y conecta tu App a ella.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
+## Añade una base de datos a una App [#connect-an-app-to-it]
 
-Una base de datos gestionada en uno de tus servidores: PostgreSQL, MySQL, MariaDB, MongoDB o Redis. Deplo
-la crea, con logs, métricas, copias de seguridad y una consola. Todas están en **Almacenamiento ->
-Bases de datos**. Si necesitas ClickHouse, haz su deploy desde la [App Store](/guides/deploy/app-store).
+<Steps>
+<Step>
 
-<Image
-  src={`${basePath}/screenshots/databases/01-storage-list.png`}
-  alt="Almacenamiento -> Bases de datos: todas las bases de datos gestionadas, con su motor y su cadena de conexión"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+### Abre la lista de bases de datos [#open-the-database-list]
 
-## Crea una base de datos [#create-a-database]
+Abre la App, luego **Variables**. Haz clic en la flecha junto a **Añadir** y luego en **Base de
+datos**.
+
+</Step>
+<Step>
+
+### Créala [#create-it]
+
+Haz clic en **Nueva base de datos**, elige el **Motor** y haz clic en **Crear y conectar**.
+
+<Screenshot src="databases/01-create-and-connect" alt="El diálogo Crear base de datos abierto desde una App: nombre, motor, versión y la variable que rellena" />
+
+¿Ya tienes una? Elígela en la lista y haz clic en **Conectar**.
+
+</Step>
+<Step>
+
+### Vuelve a hacer deploy de la App [#redeploy-the-app]
+
+Haz clic en **Volver a hacer deploy**. La App encuentra la cadena de conexión en `DATABASE_URL`,
+`MONGODB_URI` para MongoDB o `REDIS_URL` para Redis.
+
+</Step>
+</Steps>
+
+## Crea una base de datos aparte [#create-a-database]
 
 <Steps>
 <Step>
 
 ### Elige el motor [#pick-the-engine]
 
-Ve a **Almacenamiento -> Bases de datos -> Nueva base de datos**. Escribe un **Nombre** y elige el **Motor** y la
-**Versión**.
-
-<Image
-  src={`${basePath}/screenshots/databases/02-create-dialog.png`}
-  alt="El diálogo Crear base de datos: motor, versión, credenciales y Environment"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Abre **Almacenamiento -> Bases de datos** y haz clic en **Nueva base de datos**. Escribe un **Nombre**
+y elige el **Motor**. Elige el **Servidor** y el **Environment** de la App que la va a usar.
 
 </Step>
 <Step>
 
 ### Define la contraseña [#set-the-password]
 
-Deja las credenciales en blanco para que Deplo las genere, o haz clic en **Generar**. El nombre de usuario y el
-de la base de datos no se pueden cambiar después.
+Deplo crea una por ti. Para elegirla tú, abre **Avanzado**.
 
 </Step>
 <Step>
 
-### Elige el servidor y el Environment [#pick-the-server-and-the-environment]
+### Créala [#create-it-1]
 
-En **Environment**, elige el de las Apps que la usan. Si no están en un Project, elige **Sin Environment**.
-
-</Step>
-<Step>
-
-### Opcional: puerto del servidor [#optional-host-port]
-
-Activa **Exponer públicamente** solo si la necesita algo que está fuera del servidor. Requiere **Publicar
-puertos**, y puedes hacerlo más adelante.
+Haz clic en **Crear base de datos**. Para conectar una App más tarde, usa **Conectar App** en su **Resumen**.
 
 </Step>
 </Steps>
 
-Haz clic en **Crear base de datos**.
+## Conéctate desde tu ordenador [#optional-host-port]
 
-## Conecta una App [#connect-an-app-to-it]
+En el **Resumen** de la base de datos, activa **Pública**, haz clic en **Generar** para obtener un
+puerto y luego en **Guardar**. Después copia la cadena de conexión de arriba. Desde ese momento cualquiera en
+internet puede probar contraseñas, así que desactiva **Pública** al terminar.
 
-En el **Resumen** de la base de datos, haz clic en **Apps conectadas -> Conectar App**. También puedes hacerlo desde la
-App, en **Variables -> Añadir -> Base de datos**. La App recibe una variable con la cadena de conexión, que se actualiza
-en cada deploy:
+## Cámbiala o ábrela [#settings]
 
-```
-DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
-```
+| Para | Ve a |
+| --- | --- |
+| Cambiar la contraseña | **Configuración -> Conexión -> Renovar contraseña**, y luego vuelve a hacer deploy de sus Apps |
+| Cambiar la versión | **Configuración -> Avanzado -> Versión**, y luego **Volver a hacer deploy** de la base de datos |
+| Ejecutar `psql` o `redis-cli` | **Configuración -> Avanzado -> Consola** |
+| Hacer una copia de seguridad | [Copias de seguridad y restauración](/guides/data/backups-and-restore) |
 
-Es `DATABASE_URL` para PostgreSQL, MySQL y MariaDB, `MONGODB_URI` para MongoDB y `REDIS_URL`
-para Redis. **Variables -> Añadir -> Base de datos -> Nueva base de datos** crea una junto a la App y
-la conecta en un solo paso.
+## Reconstruir y Eliminar [#actions-and-which-ones-delete-data]
 
-## El resumen [#the-overview]
-
-<Image
-  src={`${basePath}/screenshots/databases/03-database-overview.png`}
-  alt="El resumen de una base de datos: conexión, red, estado, datos y copias de seguridad"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-En la tarjeta **Conexión** están la cadena de conexión (haz clic para mostrarla) y dos direcciones:
-
-- **Interna:** para las Apps del mismo Environment, en el mismo servidor.
-- **Pública:** `203.0.113.10:25432`, si **Exponer públicamente** está activado. Su única protección es la contraseña.
-
-**Logs**, **Monitoreo** y **Copias de seguridad** funcionan como en una App. **Consola** abre la shell propia
-del motor, como `psql` o `redis-cli`.
-
-## Qué acciones borran datos [#actions-and-which-ones-delete-data]
-
-| Acción | Qué hace | Datos |
-| --- | --- | --- |
-| **Iniciar** / **Detener** / **Reiniciar** | Inicia, detiene o reinicia el contenedor | se conservan |
-| **Volver a hacer deploy** | Vuelve a crear el contenedor con los mismos datos | se conservan |
-| **Reconstruir** | En **Configuración -> Avanzado -> Zona de peligro**. Empieza desde cero con una base de datos vacía y las mismas credenciales | **se borran** |
-| **Eliminar** | Elimina la base de datos, sus datos y **todas sus copias de seguridad guardadas** | **se borran** |
-
-<Callout type="warn" title="Reconstruir la deja como recién creada">
-La cadena de conexión sigue funcionando, así que todo parece estar bien, pero los datos ya no están.
+<Callout type="warn" title="Las dos acciones borran todos los datos">
+**Reconstruir** deja una base de datos vacía con la misma contraseña. **Eliminar** borra también sus
+copias de seguridad. **Detener**, **Reiniciar** y **Volver a hacer deploy** lo conservan todo.
 </Callout>
 
-## Configuración [#settings]
+## Si no funciona [#if-it-does-not-work]
 
-<Image
-  src={`${basePath}/screenshots/databases/04-database-settings.png`}
-  alt="La configuración de la base de datos, donde puedes cambiar su nombre visible sin tocar la cadena de conexión"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Página | Qué hay |
+| Ves | Haz esto |
 | --- | --- |
-| **General** | Logo, nombre visible y la tarjeta **Servidor** |
-| **Conexión** | **Exponer públicamente** con el **Puerto del servidor**, y **Renovar contraseña** |
-| **Recursos** | Límites de CPU y memoria |
-| **Avanzado** | Versión, imagen personalizada, archivos de configuración como `postgresql.conf`, cron jobs y zona de peligro |
-
-Para mover una base de datos a otro servidor o equipo, consulta [Mover](/guides/configure/move).
-
-## A tener en cuenta [#good-to-know]
-
-- **Una App solo se conecta por nombre a una base de datos de su mismo Environment y servidor.**
-  En cualquier otro caso, activa **Exponer públicamente**.
-- **Las vistas previas de pull requests no reciben la variable.** Dales una [sustitución de vista previa](/guides/configure/environment-variables#which-value-wins).
-- **Una nueva versión principal puede no abrir los datos de la anterior.** En ese caso, Deplo la rechaza. Crea una
-  base de datos con la nueva versión y restaura en ella una copia con **Restaurar desde archivo**, o sigue el paso
-  que indica el mensaje.
-
-¿Algo no va bien? Consulta [Datos, almacenamiento y copias de seguridad](/troubleshooting/databases-and-backups).
+| `is not publicly reachable` al hacer deploy de la App | Mueve la base de datos al servidor y al Environment de la App, o [hazla pública](#optional-host-port) |
+| `password authentication failed` | La contraseña cambió. Vuelve a hacer deploy de la App |
+| El build no se conecta a la base de datos | [Hazla pública](#optional-host-port) y vuelve a hacer deploy de la App |
+| `no puede abrirlos` al cambiar la versión | Crea una base de datos nueva con esa versión y usa **Restaurar desde archivo** con una copia de la antigua |
+| <span id="a-backup-fails">Una copia de seguridad falla</span> | Consulta [Copias de seguridad](/guides/data/backups-and-restore#if-it-does-not-work) |

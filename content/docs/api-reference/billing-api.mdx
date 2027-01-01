@@ -19,7 +19,7 @@ You use only your own numbers: `order_id` is one service sold, `customer_id` is 
 
 ## Authenticate
 
-Create the key in **Settings -> Origin -> Integrations -> Connect a billing system -> Your own**, and send it with every request:
+Create the key in **Origin -> Integrations -> Connect a billing system -> Your own**, and send it with every request:
 
 ```bash
 curl https://panel.example.com/api/extensions/hosting/hooks/billing/v1/ping \
@@ -52,7 +52,7 @@ This key is not an [API token](/api-reference/api-tokens): it opens nothing else
 | `POST /services/{order_id}/change-plan` | New product or extras |
 | `POST /services/{order_id}/login-link` | A link that signs the customer in, valid once and for 2 minutes |
 | `GET /services/{order_id}/usage` | What it used this month and the previous one |
-| `GET /usage` | The same for every active and suspended service, 200 at a time |
+| `GET /usage` | The same for every active and suspended service, 25 at a time |
 | `GET /customers/{customer_id}` | The customer and their services |
 | `PATCH /customers/{customer_id}` | Change `name`, `email` or `locale` |
 | `POST /customers/{customer_id}/activation-link` | A new activation link, valid for 7 days. The old one stops working |
@@ -78,7 +78,7 @@ curl -X POST https://panel.example.com/api/extensions/hosting/hooks/billing/v1/s
 | --- | --- | --- |
 | `order_id` | string, required | Your number for this service |
 | `product` | string, required | The **Product id** in Deplo |
-| `customer` | object, required | `id`, `name` and `email`, plus an optional `locale`: `en`, `it`, `es`, `de`, `fr` or `pt-BR`. For a customer that exists only `id` counts |
+| `customer` | object, required | `id`, `name` and `email`, plus an optional `locale`: `en`, `it`, `es`, `de`, `fr` or `pt-BR`. For a customer that exists `name` and `email` change nothing, but you must still send them |
 | `addons` | object | Extras on top of the product, name and quantity to add. The product must accept them |
 | `domain` | string | A domain of the customer, only for a single app |
 
@@ -90,7 +90,7 @@ The extras are `cpu_millis` (1000 is one vCPU), `memory_mb`, `processes`, `disk_
 
 ### Repeat a creation
 
-The same `order_id` with the same data gives the same service, never a second one. If its creation had failed, it starts again, also with another `product`, `addons` or `domain`. Otherwise the same `order_id` with different data answers `409` `order_conflict`.
+The same `order_id` with the same data gives the same service, never a second one. If its creation had failed, it starts again, also with another `product`, `addons` or `domain`, but not another customer. Otherwise the same `order_id` with different data answers `409` `order_conflict`.
 
 Once staff close an order whose creation failed, sending it again creates nothing. To sell it again, send a new `order_id`.
 
@@ -153,7 +153,7 @@ What each request does in each state:
 
 ## Change the plan
 
-`change-plan` takes `product`, `addons` or both. `addons` replaces the whole set of extras; a field left out does not change. The new product must be the same kind of service, and for a single app the same app. New vCPU and memory count at once: a single app stops for a few seconds.
+`change-plan` takes `product`, `addons` or both. `addons` replaces the whole set of extras; a field left out does not change. The new product must be the same kind of service, and for a single app the same app and variant. New vCPU and memory count at once, and a single app restarts. A suspended one gets them when it starts again.
 
 ## Sign the customer in
 
@@ -172,12 +172,12 @@ What each request does in each state:
 
 `null` means not measured. Traffic counts in and out since the start of the month, UTC; the other numbers of the current month are the last reading.
 
-`GET /usage` answers `{ "usage": [...], "next_cursor": "..." }`. Call it again with `?cursor=` until `next_cursor` is `null`: a page can be short, even empty, and not be the last.
+`GET /usage` answers `{ "usage": [...], "next_cursor": "..." }`. Call it again with `?cursor=` until `next_cursor` is `null`: a page can have fewer than 25 services and not be the last.
 
 ## Errors
 
 ```json
-{ "error": { "code": "order_conflict", "message": "Order 1042 already exists with another product.", "owner": "billing" } }
+{ "error": { "code": "order_conflict", "message": "Order 1042 already exists with other data: another product, customer, extras or domain.", "owner": "billing" } }
 ```
 
 `code` never changes meaning. `message` is for your staff. `owner` says whose problem it is: `billing` (the request), `provider` (something to do in Deplo) or `deplo` (try again later).
@@ -188,10 +188,10 @@ What each request does in each state:
 | 401 | `invalid_key` | billing | The key is missing, wrong or removed |
 | 403 | `ip_not_allowed` | provider | The key does not accept this IP address |
 | 403 | `staff_account` | provider | The account belongs to the provider's staff |
-| 404 | `service_not_found`, `customer_not_found`, `not_found` | billing | No such order, customer or path |
+| 404 | `service_not_found`, `customer_not_found`, `not_found` | billing | No such order, customer or path. On `login-link`, `customer_not_found` belongs to `provider` |
 | 409 | `order_conflict` | billing | The order exists with other data |
 | 409 | `email_in_use` | provider | The email belongs to a user not linked to this customer. Staff link it on the customer's page |
-| 409 | `different_service_type` | billing | The new product is another kind of service or another app |
+| 409 | `different_service_type` | billing | The new product is another kind of service, another app or another variant |
 | 409 | `plan_too_small` | billing | The customer already uses more disk than the new plan has |
 | 409 | `service_not_ready` | billing | Deplo is still preparing it |
 | 409 | `service_failed` | provider | Its creation failed |
@@ -208,7 +208,7 @@ What each request does in each state:
 | 422 | `addon_not_available` | provider | The product does not sell this extra |
 | 422 | `invalid_value` | billing | A name, email, domain or link that cannot be used |
 | 429 | `rate_limited` | billing | Over the requests per minute of this key |
-| 503 | `no_capacity` | provider | No server or IP address has room. Nothing was created |
+| 503 | `no_capacity` | provider | No server or IP address has room. Nothing was created or changed |
 | 503 | `server_unreachable` | provider | The server does not answer. Repeat the request as it is |
 | 502, 503, 504 | `unavailable` | deplo | Deplo could not answer. The work may still finish: repeat the request as it is |
 
@@ -220,10 +220,10 @@ Deplo calls your **Address for notices** when something happens on its own:
 
 | Type | When |
 | --- | --- |
-| `service.ready` | A creation ended well. `activation_url` is set when your billing system sends the activation link |
+| `service.ready` | A creation ended well. `activation_url` is set when your billing system sends the activation link and the customer has no password yet |
 | `service.failed` | A creation failed. `service.error` says why |
-| `service.usage_warning` | Disk or backups reached 80% of what was sold. `warning` has `resource`, `used_mb` and `sold_mb` |
-| `service.state_changed` | Staff suspended, reactivated or closed it, or cancelled a closure |
+| `service.usage_warning` | Disk or backups reached 80% of what was sold. `warning` has `resource`, `used_mb` and `sold_mb`. Once a month for each resource |
+| `service.state_changed` | Staff suspended, reactivated or closed it, or cancelled a closure. Also your own request, when it ended after Deplo had answered an error |
 | `service.address_changed` | It has a new address or new IP addresses. The customer's DNS must follow |
 | `service.deleted` | Everything was deleted |
 | `connection.test` | Staff pressed **Send a test notice**. It has no `service` |
@@ -266,10 +266,20 @@ function isFromDeplo(string $header, string $rawBody, string $secret): bool
 ### Answer it
 
 - Answer any `2xx` within 8 seconds. Redirects are not followed.
-- Otherwise Deplo tries again for 24 hours, with a new signature and the same `id`.
+- Otherwise Deplo tries again after 1, 2, 5, 15 and 30 minutes, then every hour for 24 hours, with a new signature and the same `id`.
 - The same `id` can arrive twice, and events can arrive out of order: compare `created_at`.
 - **Do not call this API before you have answered.** Deplo may be waiting for your answer before it handles other requests.
 
 ## What can change
 
 New fields, error codes, extras and callbacks can appear at any time: ignore what you do not know. An incompatible change becomes a `v2` next to `v1`.
+
+## If it does not work
+
+| What you see | Fix |
+| --- | --- |
+| `409 order_conflict` when you repeat a creation | Send the first data again, or a new `order_id` |
+| `409 email_in_use` | Staff link the user on the customer's page |
+| `503 no_capacity` | Staff free room or add a server, then send it again |
+| `400` for a customer that exists | Send `name` and `email` too |
+| Callbacks do not arrive | Press **Send a test notice**: it says what your address answered |

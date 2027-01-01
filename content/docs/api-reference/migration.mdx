@@ -7,7 +7,7 @@ description: "Reading another panel, importing it project by project, moving its
 
 A migration reads a Dokploy or Coolify panel, or another Deplo, through its API and recreates what it finds here: environments, apps, compose stacks, databases, variables, domains, config files, volumes, limits, basic-auth users and crons. Nothing is deployed by an import, the source is still answering those hostnames.
 
-The source's API key rides every call in `MigrationSourceInput` and is stored only for the length of a run started with `startMigration`. Everything is gated on `create_projects` and refused to a narrowed principal, since an import writes across the whole team.
+The source's API key rides every call in `MigrationSourceInput` and is stored only for the length of a run started with `startMigration`. An import needs `create_projects` on the whole team: a token scoped to some projects, folders or apps is refused. A takeover needs an instance admin, and `migrationExport` needs `reveal_secrets`.
 
 <Callout type="warn" title="Neither data-move call accepts a volume, a path or a host">
   The volumes are derived from the service and the app, the target from the run's own record of what it created, and the source machine from its address. Naming any of them would be an instruction to copy any volume on any host over any other one.
@@ -67,7 +67,7 @@ mutation {
       name
       sourceId
       exists
-      environments { name services { name kind status } }
+      environments { name items { name kind status } }
     }
     servers { name ipAddress deploServerName }
   }
@@ -479,7 +479,7 @@ Where a workload whose data did not come across was imported from, so the copy c
 
 ```graphql
 query {
-  dataRecopySource(kind: "database", id: "db_9f1c2ab7d3e4f5a6") {
+  dataRecopySource(kind: database, id: "db_9f1c2ab7d3e4f5a6") {
     platform
     sourceUrl
     sourceName
@@ -600,7 +600,7 @@ query {
 
 ## Takeover
 
-A takeover runs after a migration finished on the same machine: the installer stops the other platform, inherits its certificates, moves the proxy onto 80/443 and removes the other platform. The installer's own endpoint is REST, see [REST endpoints](/api-reference/rest#other-endpoints).
+A takeover runs after a migration finished on the same machine: the installer stops the other platform, inherits its certificates, moves the proxy onto 80/443 and removes the other platform. The installer's own endpoint is REST, see [REST endpoints](/api-reference/rest#routes-you-do-not-call).
 
 ### `takeover`
 

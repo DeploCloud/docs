@@ -1,105 +1,70 @@
 ---
 title: Eine Compose-Datei deployen
-description: Eine docker-compose.yml einfügen und ihre Dienste als eine App ausführen, mit Domains, HTTPS, Variablen und Backups.
+description: Füge eine docker-compose.yml ein, oder nutze die aus deinem Repository, und starte sie als eine App.
 ---
-
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Füge eine `docker-compose.yml` ein, um mehrere Container als eine App auszuführen. Deplo ergänzt
-Domains, HTTPS, Variablen, Speicher und Backups.
-
-Liegt die Datei in deinem Repository? Dann [deploye das Repository](/guides/deploy/from-git): Deplo
-liest die Datei bei jedem Deployment neu.
 
 ## Eine Compose-Datei deployen [#deploy-a-compose-file]
 
 <Steps>
 <Step>
 
-### Compose wählen [#pick-compose]
-
-Öffne **Neu hinzufügen -> App -> Compose** und klicke auf **Weiter**.
-
-<Image
-  src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
-  alt="Der Schritt mit der Quelle Compose im Assistenten"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+Klicke in der **Übersicht** auf **Neu hinzufügen -> App**, dann auf **Compose**.
 
 </Step>
 <Step>
 
-### Deine Datei einfügen [#paste-your-file]
-
-Klicke auf **Compose schreiben** und füge die Datei ein. Der Editor markiert schon beim Tippen, was
-Deplo ändert, wofür du eine Berechtigung brauchst und was Deplo ablehnt.
+Klicke auf **Compose schreiben**, füge deine Datei ein und klicke auf **Speichern**.
 
 </Step>
 <Step>
 
-### Den Dienst wählen, der die Domain bekommt [#pick-the-service-that-gets-the-domain]
-
-Deplo hakt einen Dienst an und markiert ihn als **Primär**: einen mit einem Port, von dem kein
-anderer Dienst abhängt, und nie eine Datenbank. Hake jeden weiteren Dienst an, der eine eigene
-Adresse braucht.
+Hake jeden Dienst an, der eine eigene Adresse braucht. Den wichtigsten hat Deplo schon gewählt.
 
 </Step>
 <Step>
 
-### Deployen [#deploy]
-
-Der **App-Name** kommt vom ersten Dienst, den Server findest du unter **Erweitert**. Klicke auf
-**Deployen**.
+Prüfe den **App-Name** und klicke auf **Deployen**.
 
 </Step>
 </Steps>
 
-Später bearbeitest du die Datei unter **Einstellungen -> Deployments**.
+<Screenshot src="compose/01-pick-the-services" alt="Eine Compose-Datei mit drei Diensten: web ist als primär angehakt, docs und die Datenbank nicht" />
+
+## Die Datei liegt in deinem Repository [#the-file-is-in-your-repository]
+
+[Deploye das Repository](/guides/deploy/from-git), öffne aber vor dem Klick auf **Deployen** den Bereich
+**Erweitert** und wähle den Tab **Compose**. Sonst kann es sein, dass Deplo die Datei ignoriert und deinen Code baut.
+
+Bei einer App, die du schon hast, findest du den Tab unter **Einstellungen -> Deployments**, auf der Karte **Build**.
 
 ## Was Deplo ändert oder ablehnt [#what-deplo-changes-or-refuses]
 
 | In deiner Datei | Was passiert |
 | --- | --- |
-| `ports:` | Du brauchst **Ports veröffentlichen** |
-| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` und andere Schlüssel, die auf den Server selbst zugreifen | Du brauchst **Serverordner einbinden** |
-| Ein Pfad auf dem Server wie `/srv/data` oder `../data` oder ein `external`-Volume | Du brauchst **Serverordner einbinden**. Ein Pfad wie `./data` ist der eigene Ordner der App und immer erlaubt |
-| `traefik.*`-Labels | Du brauchst **Traefik konfigurieren**. Domains funktionieren auch ohne sie |
-| `include:`, `extends:` aus einer anderen Datei, `label_file:` | Wird abgelehnt. Füge den Inhalt direkt in die Datei ein |
-| Der Name eines Dienstes, den eine andere App oder Datenbank im Environment schon nutzt, etwa `db` | **Namen bereits vergeben**: Mit **Umbenennen und deployen** bekommt der Dienst einen anderen Namen |
-| `container_name:`, `version:` | Wird entfernt |
+| `ports:` | Braucht die Berechtigung **Ports veröffentlichen**. Eine Domain geht auch ohne |
+| Ein Ordner des Servers, wie `/srv/data` | Braucht **Serverordner einbinden**. `./data` ist in Ordnung |
+| `privileged`, `devices`, `network_mode` | Braucht **Serverordner einbinden** |
+| `include:` oder `extends:` aus einer anderen Datei | Abgelehnt. Füge diesen Teil in die Datei ein |
 
-Diese drei Berechtigungen vergibt ein Instanz-Admin unter **Einstellungen -> Benutzer**. Siehe
-[Berechtigungen](/reference/capabilities).
+In einer Datei aus deinem Repository hat `ports:` keine Wirkung, und die anderen Zeilen werden immer abgelehnt.
 
-**Für eine Compose-Datei in deinem Repository** gelten strengere Regeln: `ports:` werden nicht
-geöffnet, Schlüssel, für die du eine Berechtigung bräuchtest, werden abgelehnt, und von den
-`traefik.*`-Labels bleiben nur die für Middlewares erhalten.
+Diese [Berechtigungen](/reference/capabilities#instance-admin-and-advanced-grants) vergibt ein Instanz-Admin.
 
-## Was bei einer Compose-App anders ist [#how-a-compose-app-differs]
+## Später ändern [#how-a-compose-app-differs]
 
-- **Jede Domain gehört zu einem Dienst.** Welcher das ist, änderst du unter **Domains**.
-- **Es gibt keinen Rollback.** Um zurückzugehen, bearbeite die Datei und klicke auf **Erneut
-  deployen**.
-- **Ein erneutes Deployment lädt jedes Image neu**, ein Stack auf `:latest` wird also aktualisiert.
-- **Speicher und Cronjobs gehören zu einem Dienst.**
+- **Die Datei**: **Einstellungen -> Deployments**, dann **Speichern** und **Erneut deployen**.
+- **Der Dienst, den eine Domain öffnet**: die **Domains** der App.
 
-<Image
-  src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
-  alt="Einstellungen -> Deployments einer laufenden Compose-App, mit „Vollständiges Compose ansehen“"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
+## Zusätzliche Compose-Optionen [#good-to-know]
 
-## Gut zu wissen [#good-to-know]
+Um `docker compose up` Optionen wie `--wait` mitzugeben, nutze **Zusätzliche Compose-Optionen** unter
+**Einstellungen -> Erweitert**, dann **Speichern** und **Erneut deployen**.
 
-- **Zwei Dienste unter einem Hostnamen**, etwa eine Oberfläche unter `/` und ihre API unter `/api`:
-  Füge unter **Domains** eine zweite Zeile mit demselben Hostnamen und dem **Pfad** `/api` hinzu.
-- Mit **Zusätzliche Compose-Optionen** unter **Einstellungen -> Erweitert** ergänzt du
-  `docker compose up` um Optionen wie `--wait`. `-p`, `-f`, `--env-file` und `--project-directory`
-  werden abgelehnt.
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| **Namen bereits vergeben** | Klicke auf **Umbenennen und deployen** |
+| `Du hast keine Berechtigung, Ports zu veröffentlichen` | Entferne `ports:` aus der Datei |
+| `builds nothing from this repository` | Wähle auf der Karte **Build** den Tab **Compose**, dann **Erneut deployen** |
+| Die Adresse antwortet nicht | Prüfe unter **Domains** den **Dienst** und seinen **App-Port** |

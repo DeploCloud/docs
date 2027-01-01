@@ -1,172 +1,126 @@
 ---
 title: Migraciones
-description: Pasa a Deplo desde Dokploy, Coolify u otro Deplo, con todos tus datos.
+description: Trae tus Apps y bases de datos desde Dokploy, Coolify u otro Deplo, con sus datos.
 ---
 
 <Callout type="info" title="Beta">
-  Esta función está en beta y puede cambiar. No se recomienda en
-  producción. Pruébala y comparte tu opinión en [nuestro
-  GitHub](https://github.com/DeploCloud/deplo/issues).
+  Esta función está en beta: puede cambiar y no se recomienda en producción.
 </Callout>
 
-**Move to Deplo** es un asistente que lee tu panel anterior a través de su API y lo recrea en
-Deplo: Projects, Apps, bases de datos, dominios, variables, volúmenes, cron jobs y copias de
-seguridad, con todos sus datos.
+Abre **Configuración -> Plataforma -> Migraciones**. Solo la ve un administrador de la instancia. ¿Vienes de otro Deplo? Sigue
+[Entre instancias de Deplo](/migrations/move-from-another-deplo).
 
-## Elige un origen [#pick-a-source]
-
-| Vienes de | Qué te pide el asistente |
-| --- | --- |
-| [Dokploy](/migrations/move-from-dokploy) | Una clave de API por organización |
-| [Coolify](/migrations/move-from-coolify) | Un token por equipo |
-| [Otro Deplo](/migrations/move-from-another-deplo) | Un código de traslado o un token por equipo |
-
-## Elige una forma de migrar [#pick-a-route]
-
-| | Desde otro servidor | Tomar el control de este servidor |
-| --- | --- | --- |
-| Deplo se ejecuta en | Una máquina tuya | La máquina donde se ejecuta el panel anterior |
-| Lo inicias desde | **Configuración -> Plataforma -> Migraciones** | El instalador |
-| Las Apps quedan en | El servidor que elijas para cada una | Esta máquina |
-| El panel anterior, al terminar | Sigue ahí y sigue siendo tuyo | Se elimina |
-
-Desde otro Deplo solo se puede usar la primera.
+<Callout type="warn" title="Tus Apps quedan sin conexión">
+  Una App o una base de datos con datos se detiene en el panel antiguo cuando empieza su copia, y allí no se vuelve a iniciar.
+  En Deplo, las bases de datos se inician solas y las Apps esperan a que hagas clic en **Hacer deploy**.
+</Callout>
 
 ## Antes de empezar [#before-you-start]
 
-- **Haz un snapshot de cada máquina de origen.** Después de tomar el control de una, es la única
-  forma de volver atrás.
-- **Acceso root en cada máquina de origen**, para ejecutar un comando. No hace falta abrir ningún
-  puerto.
-- **Espacio libre en el disco de destino**, suficiente para todos los datos de las Apps.
+- Un snapshot del servidor antiguo.
+- Acceso root a cada máquina del panel antiguo.
+- Espacio libre en el servidor nuevo: los datos se copian, la copia antigua se queda.
+- La clave: una por [organización de Dokploy](/migrations/move-from-dokploy) o [equipo de Coolify](/migrations/move-from-coolify).
 
-## Ejecuta el asistente [#run-the-wizard]
+## Pásate a este Deplo [#run-the-wizard]
 
 <Steps>
 <Step>
 
-### Conecta [#connect]
+### Conecta el panel antiguo [#connect]
 
-**Configuración -> Plataforma -> Migraciones -> Otros paneles**. Escribe la **Dirección del panel**
-anterior, como `http://203.0.113.10:3000`, y pega una clave por equipo. Cada equipo anterior pasa
-al equipo de aquí que tiene el mismo nombre, o a uno nuevo.
+Haz clic en **Otros paneles**. Escribe la **Dirección del panel**, como `http://203.0.113.10:3000`, y la clave. ¿Más de una
+clave? Haz clic en **Añadir** después de cada una. Luego haz clic en el botón de abajo.
 
-</Step>
-<Step>
-
-### Instala [#install]
-
-Ejecuta como root cada comando que aparece, en su máquina de origen. La fila pasa de **Esperando al
-agente del servidor** a **Conectada**. Cuando termina la migración, Deplo quita el agente.
+<Screenshot src="migrations/01-pick-the-source" alt="La pestaña Migraciones con Entre instancias de Deplo y Otros paneles" />
 
 </Step>
 <Step>
 
-### Revisa [#review]
+### Instala el agente [#install]
 
-Marca lo que quieres traer y elige el servidor donde se ejecuta y se compila cada App (**Compilar
-todo en** lo elige para todos los builds a la vez). Haz clic en **Iniciar migración**. Puedes
-cerrar la pestaña: un indicador muestra el progreso en todas las páginas.
+Ejecuta como root, en cada máquina antigua, la línea que ves. Espera a **Conectada**.
 
 </Step>
 <Step>
 
-### Personas [#people]
+### Elige qué traer [#review]
 
-Los miembros reciben enlaces de registro de un solo uso y entran como miembros normales. Quien ya
-tiene una cuenta aquí pasa a formar parte del equipo.
+Marca las Apps y las bases de datos, elige un servidor para cada una y haz clic en **Iniciar migración**. Puedes cerrar la
+página.
+
+</Step>
+<Step>
+
+### Invita a las personas [#people]
+
+Envía a cada persona su enlace. A quien ya tiene una cuenta aquí lo añade Deplo.
 
 </Step>
 <Step>
 
 ### Haz deploy [#deploy]
 
-Deplo no hace ningún deploy por ti. Abre cada App, revísala y haz clic en **Hacer deploy**.
-Después, apunta el DNS de tus dominios al servidor nuevo.
+Haz clic en **Ver log** para saber qué no llegó. Luego abre cada App, revísala y haz clic en **Hacer deploy**. Cuando funcione, apunta el DNS de su dominio al
+servidor nuevo.
 
 </Step>
 </Steps>
 
-**Todos los servicios que marques se detienen en el panel anterior** cuando empieza la copia de sus
-datos.
+## Revisa después del cambio [#what-needs-a-look]
 
-## Toma el control de este servidor [#take-over-this-server]
+- **Los cron jobs están desactivados.** Actívalos en **Configuración -> Avanzado** de la App.
+- **El webhook antiguo sigue haciendo deploy en el panel antiguo.** Elimínalo en tu servicio de Git.
+- **Las Apps sin datos siguen en ejecución en el panel antiguo.** Detenlas allí, o se ejecutarán dos veces.
+- **Las imágenes y los repositorios privados** necesitan un [registro](/guides/deploy/docker-image) o una
+  [conexión de Git](/guides/deploy/from-git).
+
+## Sustituye el panel antiguo en el mismo servidor [#take-over-this-server]
 
 <Steps>
 <Step>
 
-### Ejecuta el instalador en la máquina del panel anterior [#run-the-installer-on-the-old-panels-machine]
+### Ejecuta el instalador en ese servidor [#run-the-installer-on-the-old-panels-machine]
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash
 ```
 
-El instalador detecta Dokploy o Coolify y pregunta si Deplo puede sustituirlo. Si respondes que no,
-no se instala nada.
+Responde `y` cuando pregunte si quieres sustituir el panel antiguo.
 
 </Step>
 <Step>
 
-### Abre la dirección que muestra [#open-the-address-it-prints]
+### Trae tus datos [#open-the-address-it-prints]
 
-Crea tu cuenta y elige **Traer tus datos** o **Empezar desde cero**. Empezar desde cero elimina el
-panel anterior y todo lo que ejecuta, y no se puede deshacer.
-
-</Step>
-<Step>
-
-### Ejecuta el asistente [#run-the-wizard-1]
-
-La dirección del panel ya está puesta. Sigue los [pasos de arriba](#run-the-wizard): todo queda en
-esta máquina.
+Abre la dirección que muestra, crea tu cuenta y haz clic en **Traer tus datos**. Luego sigue los
+[pasos de arriba](#run-the-wizard), hasta **Haz deploy**.
 
 </Step>
 <Step>
 
 ### Toma el control [#take-over]
 
-El último paso se abre cuando ya llegaron todos los equipos. Marca las casillas que muestra y
-escribe el nombre del panel anterior. Deplo elimina el panel anterior, conserva en el disco los
-datos de tus Apps y pasa solo a https.
+Haz clic en **Tomar el control de la máquina**, marca la casilla y escribe el nombre del panel antiguo. Luego haz clic en **Hacer deploy**
+en cada App.
 
 </Step>
 </Steps>
 
-## Cómo volver atrás [#back-out]
+<Callout type="warn" title="Tomar el control detiene todas las Apps y elimina el panel antiguo">
+  También las Apps que no trajiste. Después, solo podrás recuperar el panel antiguo con tu snapshot.
+</Callout>
 
-- **Detener y deshacer**, en cualquier paso, elimina lo que la migración creó aquí y vuelve a
-  iniciar los servicios detenidos en el panel anterior.
-- **Una migración que falla antes de copiar datos** se deshace sola.
-- **Una migración que falla durante la copia** conserva lo que creó. Si los datos de un servicio no
-  llegaron, no se puede hacer su deploy hasta que haces clic en **Volver a copiar los datos** o **Hacer
-  deploy igualmente**.
-- **Al tomar el control, antes de que Deplo tome los puertos**, **Cancelar y quitar Deplo** vuelve
-  a iniciar el panel anterior y desinstala Deplo. A partir de ahí, solo puedes recuperarlo con tu
-  snapshot.
+## Detén o vuelve atrás [#back-out]
 
-## Qué hay que revisar [#what-needs-a-look]
+- **Mientras está en curso**: **Detener** y luego **Detener y deshacer**. Los servicios antiguos se inician de nuevo.
+- **Antes de tomar el control**: **Cancelar y quitar Deplo**, con la clave del panel antiguo.
 
-El informe final indica lo que no se pudo traer. Los casos habituales:
+## Si no funciona [#if-it-does-not-work]
 
-- **Las contraseñas de los registros de imágenes y las deploy keys de git** nunca se traen. Añade
-  el registro en [Imagen de Docker](/guides/deploy/docker-image) y crea una [conexión de
-  Git](/guides/deploy/from-git).
-- **Los valores que una App guardó por su cuenta**, como la URL del sitio, conservan la dirección
-  anterior. Las cadenas de conexión a una base de datos sí se actualizan.
-- **Los hostnames temporales** (`sslip.io`, `traefik.me`, `nip.io`) reciben una nueva dirección
-  gratuita de `deplo.site`. Tus propios dominios se traen tal cual.
-- **Un stack que accede al servidor** (`privileged`, `network_mode: host`, dispositivos) necesita
-  el permiso **Vincular carpetas del servidor**. Sin él, no se trae.
-- **Más de una réplica** llega como una sola: sube el número de **Réplicas** en la configuración **Avanzado**
-  de la App.
-- **Lo que está fuera de la App**: una entrada de cron del servidor, una unidad de systemd o un
-  archivo que ningún montaje incluye.
+| Ves | Haz esto |
+| --- | --- |
+| **Esperando al agente del servidor** | Ejecuta la línea como root en esa máquina |
+| Una App dice que sus datos no se copiaron | Haz clic en **Volver a copiar los datos**. **Hacer deploy igualmente** la inicia sin sus datos |
 
-## A tener en cuenta [#good-to-know]
-
-- **Migraciones anteriores**, arriba a la derecha de la pestaña, conserva el informe y el log de
-  cada migración durante 90 días.
-- **Las cabeceras de seguridad empiezan desactivadas** en los dominios de una App trasladada.
-  Actívalos en [Dominios y HTTPS](/guides/networking/domains-and-https).
-
-¿Algo no va bien? Consulta [Migraciones](/troubleshooting/migrations).
+Más casos en [Problemas de migración](/troubleshooting/migrations).

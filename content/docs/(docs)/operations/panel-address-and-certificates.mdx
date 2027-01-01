@@ -1,120 +1,99 @@
 ---
 title: Panel address and certificates
-description: Move the panel to a new domain, and upload your own certificates for wildcards or private hostnames.
+description: Move the Deplo panel to your own domain, and upload your own certificates.
 ---
 
-The panel answers over HTTPS on two addresses:
-
-- **Your domain**, like `deplo.example.com`, with a free Let's Encrypt certificate.
-- **The backup address**, like `deplo-cb00710a.deplo.site`. It needs no DNS and keeps working when
-  your domain breaks.
-
-Instance admins change them at the top of **Settings -> Platform -> General**.
+Only instance admins see these settings.
 
 ## Change the panel address
 
 <Steps>
 <Step>
 
-### Point DNS at this server
+### Type the new address
 
-Click **Change** next to **Address**: it shows the record to create, and says when the name
-resolves here.
-
-</Step>
-<Step>
-
-### Enter the new address and save
-
-Type the hostname, like `deplo.example.com`, then **Save** in the bar at the bottom. An IPv4
-address works too: the browser then warns about the certificate, and passkeys are not available.
+Open **Settings -> Platform -> General** and click **Change** next to **Address**. Type your domain,
+like `deplo.example.com`.
 
 </Step>
 <Step>
 
-### Read the impact, then confirm
+### Create the DNS record
 
-**Move the panel to https://deplo.example.com?** lists what breaks:
+The panel shows the record to create. Add it on the site where you bought the domain, and wait for
+**points at this server**.
 
-- passkeys stop working: everyone registers a new one
-- deploy hooks and invite links keep the old address: copy them again
-- browser notifications stop: each person turns them back on
-- connected AI clients must reconnect
-- every sign-in ends, yours included
+</Step>
+<Step>
 
-Click **Change address**.
+### Click Save
+
+Read what stops working, like passkeys and connected AI agents, then click **Change address**.
+
+</Step>
+<Step>
+
+### Sign in again
+
+Open the new address. Everyone signs in again, and every site on this server is offline for a few
+seconds.
 
 </Step>
 </Steps>
 
-Your servers follow by themselves, and the backup address keeps working throughout. Re-point any
-git webhook that names the old address.
+Is the server at home or behind a router? Use a [Cloudflare Tunnel](/operations/cloudflare-tunnel).
 
-- **The new address does not answer?** Fix it from the machine Deplo runs on: see
-  [Recovery](/operations/recovery#fix-the-panel-address).
-- **Behind a home or office router?** Use a [Cloudflare Tunnel](/operations/cloudflare-tunnel)
-  instead.
+## Backup address [#panel-access-settings]
 
-## Panel access settings
-
-| Setting | What it does |
-| --- | --- |
-| **Backup address** | On by default. Turn it off only if you don't want the generated address. It can't be off while it is the panel's only address |
-| **HTTPS** | Always on. An IP address or a private network gets a certificate Deplo signs itself, so the browser warns about it. Give the panel a domain that is reachable from the internet to get a trusted one |
+A second address, like `deplo-cb00710a.deplo.site`, opens the panel when your domain is broken. Leave
+**Backup address** on, click the copy icon next to it and keep the address somewhere safe.
 
 ## Add a certificate
 
-Upload your own certificate for a wildcard like `*.example.com`, a private certificate authority,
-or a hostname that can't get a free one. **Settings -> Certificates**, instance admins only.
+Domains get a free one from Let's Encrypt. Upload your own for a wildcard, like `*.example.com`, or a
+certificate you already have.
 
 <Steps>
 <Step>
 
-### Upload it
+### Click Add certificate
 
-**Add certificate**, then paste both, or pick each file with **Choose file**:
+Open **Settings -> Certificates** and click **Add certificate**.
 
-- **Certificate:** the full chain, usually `fullchain.pem`.
-- **Private key:** without a passphrase. It is never shown again.
+</Step>
+<Step>
+
+### Paste the two files
+
+**Certificate** is usually `fullchain.pem`, and **Private key** is `privkey.pem`. **Choose file** reads
+them from your computer.
+
+<Screenshot src="panel-address-and-certificates/01-add-certificate" alt="The Add certificate window, with a box for the certificate and one for the private key" />
 
 </Step>
 <Step>
 
 ### Share it with teams
 
-**All teams** by default, or pick some. A team without it can't add a domain the certificate
-covers. Change it later with **Teams** on its row.
+**All teams** can use it, or only the ones you pick. Click **Add certificate**.
 
 </Step>
 <Step>
 
 ### Use it on a domain
 
-A new domain the certificate covers picks **Your own certificate** by itself. For an existing one,
-set its **Certificate** to **Your own certificate**. The field says which one covers it:
-
-```txt
-Covered by *.example.com, expires 3/12/2027
-```
+Edit the app's domain and set **Certificate** to **Your own certificate**.
 
 </Step>
 </Steps>
 
-Deplo installs it on every server that serves a domain it covers.
+Deplo does not renew it. Before it expires, upload the new one the same way: it replaces the old one.
 
-## Renew a certificate
+## If it does not work [#if-it-does-not-work]
 
-**Nothing renews it for you.** The list warns 21 days before it expires, and instance admins get an
-alert.
-
-Upload the renewed one with **Add certificate**. When it covers the same names, it replaces the old
-one and keeps its teams: nothing else to change.
-
-## Good to know
-
-- **A team never sees the private key**, only the certificate's names and expiry date.
-- **Delete** a certificate only after you switch its domains to another one: Deplo refuses while a
-  domain uses it.
-- **Changing the Let's Encrypt email** restarts the proxy on every server, for a few seconds.
-
-Something wrong? See [Domains and TLS](/troubleshooting/domains-and-tls).
+| You see | Do this |
+| --- | --- |
+| `The panel is still on` your old address | Nothing changed. Correct the DNS record, then save again |
+| The panel does not open at its domain | Open the backup address. No luck? See [Recovery](/operations/recovery#fix-the-panel-address) |
+| `does not belong to that certificate` | The two files are not a pair. Upload the key made for this certificate |
+| `these domains still use it` | Pick another certificate on the domains it names, then delete it |

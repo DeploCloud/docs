@@ -1,101 +1,72 @@
 ---
 title: Server hinzufügen
-description: Füge Deplo mit einem einzigen Befehl eine weitere Maschine hinzu.
+description: Füge Deplo eine weitere Maschine hinzu, indem du dort einen Befehl ausführst.
 ---
 
-Deplo gibt dir einen Befehl. Führe ihn als root auf der neuen Maschine aus: Der Server erscheint von
-selbst unter **Einstellungen -> Server**. Du brauchst kein SSH und musst keine Adresse eingeben. Nur für Instanz-Admins.
-
-Prüfe zuerst die Maschine: [Server-Anforderungen](/reference/server-requirements).
+Du brauchst eine Linux-Maschine mit root-Zugang und offenen Ports `80` und `443`. Siehe
+[Server-Anforderungen](/reference/server-requirements).
 
 ## Hinzufügen [#add-it]
 
 <Steps>
 <Step>
 
-### Dialog öffnen [#open-the-dialog]
+### Gib ihm einen Namen [#name-it]
 
-**Einstellungen -> Server -> Hinzufügen**.
-
-</Step>
-<Step>
-
-### Benennen [#name-it]
-
-Gib unter **Anzeigename** einen Namen ein, etwa `eu-west-1`.
+Klicke unter **Einstellungen -> Server** auf **Hinzufügen** und gib einen **Anzeigenamen** ein, zum Beispiel
+`eu-west-1`.
 
 </Step>
 <Step>
 
-### Teams Zugriff geben [#let-teams-use-it]
+### Lass Teams ihn nutzen [#let-teams-use-it]
 
-Wähle unter **Team-Zugriff** **Alle Teams** oder **Bestimmte Teams** und hake diese an. Später änderst du das in den
-[Server-Einstellungen](/operations/servers/settings#who-can-deploy).
-
-</Step>
-<Step>
-
-### Typ wählen [#pick-its-type]
-
-Lass **Servertyp** auf **Alles**, es sei denn, du willst einen [dedizierten
-Server](#choose-a-server-type).
+Lass **Alle Teams** stehen, oder wähle **Bestimmte Teams** und hake sie an.
 
 </Step>
 <Step>
 
-### Befehl ausführen [#run-the-command]
+### Wähle den Typ [#choose-what-its-for]
 
-Klicke auf **Server hinzufügen** und führe dann den angezeigten Befehl auf der neuen Maschine aus:
+Lass **Alles** stehen, außer du willst einen [Server mit nur einer Aufgabe](#choose-a-server-type).
 
-```bash
-curl -fsSL 'https://deplo.example.com/install-agent.sh' --output ~/deplo-agent-install.sh && echo '<token>' | $(command -v sudo) bash ~/deplo-agent-install.sh - 'https://deplo.example.com' '<fingerprint>'
-```
+</Step>
+<Step>
 
-Der Status des Servers wechselt von selbst von **Wird eingerichtet** zu „Online“.
+### Führe den Befehl aus [#run-the-command]
 
-Läuft Deplo unter einer `http://`-Adresse ohne Verschlüsselung? Hake zuerst **Mir ist klar, dass dieser Server über
-eine unverschlüsselte Verbindung installiert wird** an oder gib Deplo eine
-[Domain mit HTTPS](/operations/panel-address-and-certificates).
+Klicke auf **Server hinzufügen**, kopiere den Befehl und führe ihn auf der neuen Maschine als root aus.
+
+</Step>
+<Step>
+
+### Warte kurz [#wait-for-it]
+
+In der Liste wird der Punkt neben dem Server von selbst grün.
+
+<Screenshot src="add-a-server/01-servers-list" alt="Die Serverliste mit einem grünen Punkt neben jedem verbundenen Server" />
 
 </Step>
 </Steps>
 
-Der Befehl wird nur einmal angezeigt, gilt etwa eine Stunde und funktioniert nur einmal. Hast du ihn
-verloren? Öffne den Server und klicke in seinem Menü (drei Punkte, oben rechts) auf **Installationsbefehl
-anzeigen**.
+## Servertyp wählen [#choose-a-server-type]
 
-## Servertyp festlegen [#choose-a-server-type]
-
-| Kachel | Gedacht für |
+| Typ | Was er macht |
 | --- | --- |
-| **Alles** | Das Ausführen und Bauen von Apps. Die übliche Wahl |
-| **Build** | Das Bauen von Apps für deine anderen Server, damit diese frei bleiben. Siehe [Build-Server](/operations/servers/build-servers) |
-| **Backups** | Das Aufbewahren von [Backup](/guides/data/backups-and-restore)-Dateien. Apps laufen darauf nicht |
-
-In der Serverliste heißen die letzten beiden **Nur Build** und **Nur Backups**. Später kannst du den Typ
-in den [Server-Einstellungen](/operations/servers/settings) ändern.
-
-Eine **Migrationsquelle** ist keine Kachel: Der [Migrationsassistent](/migrations) legt sie für die
-Maschine an, von der du umziehst. Entferne sie, wenn die Migration abgeschlossen ist.
-
-## Ports 80 und 443 öffnen [#open-ports-80-and-443]
-
-Deplo selbst braucht keinen offenen Port auf der Maschine, deine Apps schon: Gib `80` und `443` in der
-Firewall der Maschine und in der deines Anbieters frei. Ein Build- oder Backup-Server braucht beide
-nicht.
-
-**Hinter einem Router** leitest du `80` und `443` an die Maschine weiter. Deplo erkennt die Adresse des
-Routers und nutzt sie für deine Apps. Mehrere Maschinen hinter einem Router sind kein Problem: Füge jede
-mit ihrem eigenen Befehl hinzu.
+| **Alles** | Baut deine Apps und lässt sie laufen |
+| **Build** | [Baut nur Apps](/operations/servers/build-servers) für deine anderen Server |
+| **Backups** | Bewahrt nur Backup-Dateien auf |
 
 ## Bereitschaft prüfen [#check-readiness]
 
-**Bereitschaft prüfen**, neben dem Menü des Servers, testet den Server einmal: Agent, Docker, Routing,
-Kapazität und Build-Methoden. Das Ergebnis blockiert nichts: Es zeigt dir nur, was du beheben solltest.
+Öffne den Server und klicke auf **Bereitschaft prüfen**. Dort steht, was du vor dem ersten Deployment beheben musst.
 
-## Gut zu wissen [#good-to-know]
+## Wenn es nicht klappt [#if-it-does-not-work]
 
-- **Eine App und ihre Datenbank müssen auf demselben Server laufen**, damit sie sich über ihren Namen erreichen.
-- **Du willst einen Server wieder entfernen?** Siehe [Server entfernen](/operations/remove-a-server-or-uninstall).
-
-Etwas klappt nicht? Sieh unter [Server und Agents](/troubleshooting/servers-and-agents) nach.
+| Du siehst | Mach das |
+| --- | --- |
+| **Server hinzufügen** ist ausgegraut | Dein Panel hat kein HTTPS. Hake das gelbe Feld an, um weiterzumachen, oder [gib ihm zuerst eine Domain](/operations/panel-address-and-certificates) |
+| Der Befehl ist weg, oder `bootstrap token has expired` | Öffne den Server und klicke in seinem Menü auf **Installationsbefehl anzeigen** |
+| `This machine is already connected to Deplo as a server` | Öffne diesen Server und nutze in seinem Menü **Server-Agent neu installieren** |
+| `Ports 80/443 are already in use on this host` | Stoppe den Webserver, der sie nutzt, und führe den Befehl erneut aus |
+| Es bleibt bei **Wird eingerichtet** | Siehe [Ein Server hängt beim Einrichten](/troubleshooting/servers-and-agents#a-server-is-stuck-provisioning) |

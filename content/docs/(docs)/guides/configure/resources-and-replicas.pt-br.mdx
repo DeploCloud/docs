@@ -3,106 +3,54 @@ title: Recursos e réplicas
 description: Limite a memória e a CPU que um App ou um banco de dados pode usar, e rode várias cópias de um App.
 ---
 
-import Image from "next/image";
-import { basePath } from "@/lib/base-path";
-
-Os limites impedem que um App derrube o servidor. As réplicas são várias cópias do mesmo App, com os
-visitantes divididos entre elas.
+Os limites ficam em **Configurações -> Recursos** de cada App e de cada banco de dados.
 
 ## Definir um limite de memória e CPU [#set-a-memory-and-cpu-limit]
 
 <Steps>
 <Step>
 
-### Abra Recursos [#open-resources]
-
-Abra o App ou o banco de dados e vá em **Configurações -> Recursos**.
-
-</Step>
-<Step>
-
 ### Escolha um tamanho [#pick-a-size]
 
-**Nano** (256 MB, 0.25 CPU), **Micro** (512 MB, 0.5), **Pequeno** (1 GB, 1), **Médio** (2 GB, 2) ou
-**Grande** (4 GB, 4). **Sem limite** é o padrão. Você também pode digitar os seus próprios valores em
-**Limite de memória** e **Limite de CPU**.
+Abra o App ou o banco de dados, depois **Configurações -> Recursos**, e clique em um tamanho, como **Pequeno**.
+Ou digite você mesmo o **Limite de memória** e o **Limite de CPU**. Em dúvida? Clique em **Aplicar**
+ao lado do tamanho sugerido.
 
-<Image
-  src={`${basePath}/screenshots/resource-limits/01-size-tiles.png`}
-  alt="Os blocos de tamanho com o uso ao vivo e o limite sugerido"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-Cada campo mostra quanto o App usa agora e o pico recente. **Aplicar** preenche com um tamanho sugerido.
+<Screenshot src="resources-and-replicas/01-pick-a-size" alt="Configurações, Recursos: os tamanhos de Sem limite a Grande, com o que o App usa agora" />
 
 </Step>
 <Step>
 
-### Salve e faça deploy de novo [#save-then-redeploy]
+### Salve e faça deploy de novo [#save-and-redeploy]
 
-Clique em **Salvar**, na barra inferior. Os limites valem a partir do próximo deploy.
+Clique em **Salvar** na barra de baixo e depois em **Fazer deploy de novo**. O limite vale a partir
+desse deploy.
 
 </Step>
 </Steps>
-
-<Callout type="warn" title="Acima do limite de memória, o App é encerrado e reiniciado">
-Parece que o App caiu, mas sem nenhum erro nos logs. Defina o limite acima do pico real do App e
-acompanhe o [Monitoramento](/guides/observability/monitoring) antes de reduzi-lo.
-</Callout>
-
-## Limites avançados [#advanced-limits]
-
-<Image
-  src={`${basePath}/screenshots/resource-limits/02-advanced-limits.png`}
-  alt="Limites avançados: processos, arquivos e disco além de memória e CPU"
-  width={1728}
-  height={1080}
-  className="w-full rounded-lg"
-/>
-
-| Campo | O que limita |
-| --- | --- |
-| **Reserva de memória** | RAM reservada para o App quando o servidor está sobrecarregado |
-| **Limite de swap** | Memória mais swap |
-| **Cotas de CPU** | A parte da CPU que cabe ao App quando o servidor está sobrecarregado. Padrão: `1024` |
-| **Fixação de CPU** | Em quais núcleos o App roda, como `0-3` |
-| **Limite de processos** | Processos e threads |
-| **Arquivos abertos** | Arquivos abertos. Aumente em caso de "too many open files" |
-| **Processos do usuário** | Processos por usuário |
-| **Memória compartilhada** | `/dev/shm`, 64 MB por padrão. Alguns bancos de dados e o Chromium precisam de mais |
-| **Cota de disco** | Os arquivos do próprio App, não os volumes. Só funciona em alguns servidores: deixe vazio, a não ser que o seu tenha suporte |
-| **Prioridade OOM** | O que é encerrado primeiro quando o servidor fica sem memória |
 
 ## Rodar várias réplicas [#run-several-replicas]
 
 <Steps>
 <Step>
 
-### Defina as réplicas [#set-replicas]
+### Ajuste Réplicas [#set-replicas]
 
-Abra o App, vá em **Configurações -> Avançado -> Réplicas** e escolha de 1 a 10.
+Abra o App, depois **Configurações -> Avançado**, e ajuste **Réplicas** para o número de cópias que
+você quer, até 10.
 
 </Step>
 <Step>
 
-### Faça deploy de novo [#redeploy]
+### Salve e faça deploy de novo [#save-and-redeploy-1]
 
-As cópias iniciam no próximo deploy, todas no servidor do App. Durante o deploy, enquanto elas
-iniciam, o uso de memória dobra por um instante.
+Clique em **Salvar** e depois em **Fazer deploy de novo**. Os visitantes são divididos entre as
+cópias.
 
 </Step>
 </Steps>
 
-**Um App que guarda dados no próprio disco roda uma cópia só.** O Deplo recusa mais de uma quando o
-App tem um Volume, um Bind ou uma [porta publicada](/guides/networking/published-ports). Para rodar
-mais, guarde os dados em um [banco de dados](/guides/data/databases).
-
-Se o App guarda na própria memória os dados de cada visitante, ative **Manter cada visitante na mesma
-réplica**, no mesmo lugar. A opção aparece quando há mais de uma réplica.
-
-Um App Compose define o número no próprio arquivo:
+Em um App Compose, escreva o número no arquivo Compose:
 
 ```yaml
 services:
@@ -112,10 +60,20 @@ services:
       replicas: 3
 ```
 
-## Bom saber [#good-to-know]
+## Limites avançados [#advanced-limits]
 
-- **Em um App Compose, os limites valem para cada serviço.** Um limite definido no arquivo Compose tem prioridade.
-- **MySQL e MariaDB precisam de cerca de 512 MB.** Com menos que isso, podem reiniciar em loop.
-- **O Deplo não adiciona réplicas quando a carga aumenta.** O número é sempre o que você define.
+Abaixo dos tamanhos, **Limites avançados** tem dois que costumam ser necessários:
 
-Algo deu errado? Veja [Deploys e builds](/troubleshooting/deploys-and-builds).
+| Campo | Aumente quando |
+| --- | --- |
+| **Arquivos abertos** | Os logs dizem `too many open files` |
+| **Memória compartilhada** | O Chromium ou um banco de dados cai por falta dela |
+
+## Se não funcionar [#if-it-does-not-work]
+
+| Você vê | Faça isto |
+| --- | --- |
+| O alerta **App ficou sem memória**, ou reinícios sem erro | Escolha um tamanho maior |
+| O MySQL ou o MariaDB reinicia sem parar | Dê a ele pelo menos 512 MB |
+| `Um App que guarda dados no próprio disco roda uma só cópia` | Passe os dados para um [banco de dados](/guides/data/databases) e remova do App o **Volume**, o **Bind** e as portas publicadas |
+| Os visitantes são desconectados sem motivo | Ative **Manter cada visitante na mesma réplica**, abaixo de **Réplicas** |

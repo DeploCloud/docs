@@ -1,88 +1,96 @@
 ---
 title: Move an app or database
-description: Move an app or a database to another server, or hand it to another team, with its data.
+description: Move an app or a database, with its data, to another server or to another team.
 ---
-
-An app or a database can move to another of your servers, or to another team you belong to. Its
-data comes with it.
 
 ## Move an app to another server
 
+You need at least two [servers](/operations/servers/add-a-server).
+
 <Steps>
 <Step>
 
-### Open the Server card
+### Click Move
 
-Open the app, then **Settings -> General**, and click **Move** on the **Server** card. The card
-shows only when you have more than one server.
+Open the app, then **Settings -> General**. On the **Server** card, click **Move**.
+
+<Screenshot src="move/01-move-to-another-server" alt="Settings, General of an app: the Server card with its Move button" />
 
 </Step>
 <Step>
 
-### Pick the server and confirm
+### Pick the server
 
-Pick it under **Move to**. The dialog names the apps this one reaches by name: they stay on the old
-server, and it stops reaching them.
+Pick it under **Move to**, then click **Move**. Deplo copies the data and deploys the app there. An
+app with data is offline meanwhile.
+
+</Step>
+<Step>
+
+### Point your domain at the new server
+
+If the app has your own domain, change its DNS record to the new server's address. See [Add a
+domain](/guides/networking/domains-and-https).
 
 </Step>
 </Steps>
-
-- **An app that keeps data on its server is offline until it starts on the new one**: one with a
-  Volume, a Bind, a Compose folder like `./data` or a
-  [published port](/guides/networking/published-ports). Deplo stops it, redeploys it there and
-  copies its data. If that fails, it goes back to its old server.
-- **An app with no data keeps answering** on its old server until it runs on the new one.
-- **What does not move:** a Bind. The deploy log lists it.
 
 ## Move a database to another server
 
-Same place: the database's **Settings -> General**, then **Move** on the **Server** card. Deplo
-stops the database, copies its data and starts it on the new server. It is offline during the copy.
-If the copy fails, it stays where it was.
-
-## Move to another team
-
-| What | Where |
-| --- | --- |
-| An app | **Settings -> Advanced -> Danger zone -> Transfer**, or **Transfer to another team** in the app's menu |
-| A database | **Settings -> Advanced -> Danger zone -> Transfer**, or **Transfer to another team** in its menu on **Storage** |
-
 <Steps>
 <Step>
 
-### Pick the team
+### Move it
 
-The list shows only the teams where you may receive it: you need **Move & reorder apps** in both
-teams for an app, plus **Manage environment variables** in this one, and **Move databases** in both
-for a database.
+Open the database, then **Settings -> General**. On the **Server** card, click **Move** and pick the
+server. The database is offline until the copy ends.
 
 </Step>
 <Step>
 
-### Read what it costs, then confirm
+### Redeploy its apps
 
-The dialog lists what the move changes. Type the name to confirm.
+**Redeploy** each app that uses it, so it gets the new address.
 
 </Step>
 </Steps>
 
-It keeps its data, its address and its connection string, and restarts once. Three things to know
-first:
+## Move to another team
 
-- **It lands at the top level** of the new team, outside any project or folder.
-- **Its backup schedules and cron jobs are removed.** Backups already taken stay in the old team.
-- **Apps and databases reach each other only inside one team.** The app's dialog offers
-  to take its databases along: tick them under **Transfer its databases too**.
+<Steps>
+<Step>
+
+### Click Transfer
+
+Open the app or the database, then **Settings -> Advanced -> Danger zone**, and click **Transfer**.
+
+</Step>
+<Step>
+
+### Pick the team and confirm
+
+Pick the team and click **Continue**. Read what changes, then type the name. An app takes
+along the databases only it uses. Turn on the others in the dialog if they must go too.
+
+</Step>
+<Step>
+
+### Set up what stays behind
+
+Its backup schedules, cron jobs and shared variables do not move. Create them again in the new team.
+
+</Step>
+</Steps>
 
 <Callout type="warn" title="Only the new team can hand it back">
-After the move, the old team loses access to it.
+Your team loses access to it as soon as it moves.
 </Callout>
 
-## Good to know
+## If it does not work [#if-it-does-not-work]
 
-- **An app stops getting the old team's shared variables** from its next deploy.
-- **Its repository may be disconnected**, which turns auto-deploy off. The dialog says so: reconnect
-  it from the new team.
-- **Both teams' Activity record the move**, with who did it.
-
-Something wrong? See [Servers and agents](/troubleshooting/servers-and-agents).
+| You see | Do this |
+| --- | --- |
+| No **Server** card | You have only one server, or your plan picks it for you |
+| A folder of the server (**Bind**) is empty after the move | It is not copied. Copy it to the new server yourself |
+| `data did not come across from its previous server` | Bring the old server back online and redeploy. **Deploy anyway** starts the app without its data |
+| The team is not in the list | You need **Move & reorder apps** in both teams, or **Move databases** for a database |

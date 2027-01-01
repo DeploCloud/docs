@@ -1,11 +1,9 @@
 ---
 title: Offer Deplo to your customers
-description: Ship Deplo as a VPS template that installs itself on first boot, with the customer's account already in it.
+description: Sell servers that install Deplo by themselves, with the customer's account already in it.
 ---
 
-The setup we recommend to every hosting provider: a clean image, one command at first boot, and an
-address you can predict. The customer signs in with the email and password from your welcome
-email.
+The server installs Deplo the first time it starts. The customer signs in with the email and password you send.
 
 ## Build the template
 
@@ -14,17 +12,16 @@ email.
 
 ### Start from a clean image
 
-A minimal image that meets the [server requirements](/reference/server-requirements).
+Use a small image that meets the [server requirements](/reference/server-requirements). Do not install Deplo in
+the image.
 
 </Step>
 <Step>
 
-### Run the installer on first boot
+### Run the installer at the first start
 
-Chain it to your provisioning, right after the operating system install:
-
-<Tabs groupId="provisioning" persist items={['Using cloud-init', 'Provisioning script']}>
-<Tab value="Using cloud-init">
+<Tabs groupId="provisioning" persist items={['cloud-init', 'Script']}>
+<Tab value="cloud-init">
 
 ```yaml
 #cloud-config
@@ -33,7 +30,7 @@ runcmd:
 ```
 
 </Tab>
-<Tab value="Provisioning script">
+<Tab value="Script">
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash -s -- \
@@ -43,36 +40,19 @@ curl -fsSL https://deplo.build/install.sh | bash -s -- \
 </Tab>
 </Tabs>
 
-- **`--owner-email`**: the customer's, from their order.
-- **`--owner-password`**: a temporary one, at least 8 characters, new for every order. Your
-  billing (WHMCS, for example) already generates one. At the first sign-in Deplo makes the
-  customer replace it.
-- **`--domain panel.customer-domain.com`** (optional): the panel starts on the customer's own
-  domain, with HTTPS. Its DNS must point at the VM.
-
-The cloud-init version works on any panel that takes cloud-init user data: Proxmox VE, SolusVM 2,
-Convoy, OpenStack, CloudStack. On VirtFusion, add it as a server provisioner.
-
-<Callout type="warn" title="Treat the temporary password as seen">
-  cloud-init keeps it in the user data, and `--owner-password` shows it in the process list while
-  the install runs. To keep it out of there, put `DEPLO_OWNER_PASSWORD='<temporary password>'`
-  before `bash` instead. Tell the customer to sign in right away: the first sign-in replaces it.
-</Callout>
-
-<Callout type="warn" title="On Virtualizor: the root password as a fallback">
-  A recipe can pass only the root password: use
-  `--owner-email '{{username}}' --owner-password '{{root_pass}}'`. Until the first sign-in, the root
-  password also opens the panel.
-</Callout>
+| Option | What to put |
+| --- | --- |
+| `--owner-email` | The customer's email |
+| `--owner-password` | A new password for each order, at least 8 characters. Deplo makes the customer change it |
+| `--domain` | Optional: a domain that points to the server, like `panel.example.com` |
 
 </Step>
 <Step>
 
-### Build the customer's address
+### Work out the address
 
-With `--domain`, the address is that domain. Without it, the panel answers on `deplo.site`: each
-part of the IPv4 becomes two hex digits, so `203.0.113.10` gives
-`https://deplo-cb00710a.deplo.site`.
+With `--domain`, it is that domain. Without it, turn each number of the IP into two hex digits: `203.0.113.10`
+gives `https://deplo-cb00710a.deplo.site`.
 
 <Tabs items={['Bash', 'JavaScript', 'PHP']}>
 <Tab value="Bash">
@@ -100,23 +80,26 @@ $url = "https://deplo-" . bin2hex(inet_pton($ip)) . ".deplo.site";
 </Tab>
 </Tabs>
 
-An IPv6-only VM: `2001:db8::10` gives `https://deplo-v6-2001-db8--10.deplo.site`.
+</Step>
+<Step>
+
+### Send it to the customer
+
+Put the address, the email and the temporary password in your welcome email.
 
 </Step>
 <Step>
 
-### Send it
+### Try it once
 
-Put the address in the welcome email or on the VPS page, next to the email and temporary password.
-The install takes a few minutes after boot: until then the address does not answer.
+Order one server yourself, open the address and sign in. It answers when the install ends.
 
 </Step>
 </Steps>
 
-## Use your own wildcard domain
+## Use your own domain for every server
 
-To put the panel under your brand, run wildcard DNS on a domain of yours and pass the VM's name on
-it with `--domain`, built the same way:
+Point `*.example-vps.net` to your servers through your DNS, then pass each server its name:
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash -s -- \
@@ -124,14 +107,11 @@ curl -fsSL https://deplo.build/install.sh | bash -s -- \
   --domain deplo-cb00710a.example-vps.net
 ```
 
-- **Use a dedicated domain**, apart from your main one: customer servers answer on it, so abuse
-  reports and blocklists stay away from your website.
-- **[nip.io](https://github.com/exentriquesolutions/nip.io)**, run on a machine of yours, resolves the hex
-  form with no setup. It needs port `53` open on UDP and TCP.
-- **The `deplo.site` address stays on as a backup.** The customer can turn it off in
-  **Settings -> Platform -> General -> Backup address**.
+## If it does not work [#if-it-does-not-work]
 
-A different setup in mind? Write to [hello@deplo.build](mailto:hello@deplo.build).
-
-Something wrong for a customer? See
-[Buying from hosting providers](/troubleshooting/buying-from-hosting-providers).
+| You see | Do this |
+| --- | --- |
+| `--owner-email and --owner-password go together.` | Pass both |
+| `--owner-password needs at least 8 characters.` | Use a longer one |
+| `panel.example.com does not resolve yet.` | Point the domain to the server. The `deplo.site` address works meanwhile |
+| `An account already exists` | Deplo was already in the image. Start from a clean one |

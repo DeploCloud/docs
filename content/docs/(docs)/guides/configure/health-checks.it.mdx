@@ -1,14 +1,12 @@
 ---
 title: Health check e riavvii automatici
-description: Controlla che un'App risponda davvero, e lascia che Deplo la riavvii quando smette di funzionare.
+description: Fai controllare a Deplo che l'App risponda, e falla riavviare quando smette.
 ---
 
-Deplo controlla che ogni App con un dominio risponda ancora, e la riavvia quando non risponde. Il
-controllo è attivo di default.
+Un'App con un dominio è già controllata, e riavviata quando smette di rispondere. Questa pagina ti
+serve solo per cambiare come.
 
 ## Imposta il tuo health check [#set-your-own-health-check]
-
-Con un controllo tuo decidi cosa significa "rispondere". È disponibile per le App con una sola immagine.
 
 <Steps>
 <Step>
@@ -17,83 +15,48 @@ Con un controllo tuo decidi cosa significa "rispondere". È disponibile per le A
 
 Apri l'App, poi **Impostazioni -> Avanzate**, e attiva **Health check**.
 
+<Screenshot src="health-checks/01-health-check" alt="Impostazioni, Avanzate con Health check attivo: richiesta HTTP, percorso e tempi" />
+
 </Step>
 <Step>
 
 ### Scegli il controllo [#pick-the-check]
 
-- **Richiesta HTTP**: un **Percorso**, come `/healthz`. Con qualsiasi stato sotto 400 l'App risulta
-  funzionante. Compila **Porta** solo se la porta da controllare è diversa da quella dell'App.
-- **Comando**: una riga di shell che termina con codice 0 quando va tutto bene, come `pg_isready -U app`.
+- **Richiesta HTTP**: scrivi un **Percorso** della tua App, come `/healthz`. Il controllo riesce
+  quando quella pagina si apre senza errori.
+- **Comando**: per un'App senza pagine web. Scrivi un comando che fallisce quando l'App è rotta,
+  come `pg_isready -U app`.
 
 </Step>
 <Step>
 
-### Imposta i tempi, poi salva [#set-the-timings-then-save]
+### Salva e rifai il deploy [#save-and-redeploy]
 
-| Campo | Cosa significa | Predefinito |
-| --- | --- | --- |
-| **Intervallo** | Secondi tra un controllo e l'altro | 30 |
-| **Timeout** | Durata massima di un controllo in secondi, inferiore all'intervallo | 5 |
-| **Tentativi** | Controlli falliti di fila prima che l'App risulti non funzionante | 3 |
-| **Periodo di avvio** | Secondi di tolleranza mentre l'App si avvia | 10 |
-
-Fai clic su **Salva**. Il controllo parte con il deploy successivo.
+Fai clic su **Salva** nella barra in basso, poi su **Rifai il deploy**. Passa sul pallino
+accanto al nome dell'App: mostra **Online**, o **Non funzionante** quando il controllo non riesce.
 
 </Step>
 </Steps>
 
-## Cosa viene controllato [#what-gets-checked]
-
-| L'App ha | Cosa controlla Deplo | Viene riavviata dopo |
-| --- | --- | --- |
-| Un dominio, ma nessun controllo proprio | `GET /` ogni 30 secondi. Va bene qualsiasi risposta, anche un `404` | 3 controlli falliti di fila |
-| Un health check proprio | Il tuo controllo | Il numero di controlli falliti di fila impostato in **Tentativi** |
-| Né un dominio né un controllo | Niente | Solo un crash |
-
-Se un worker non ha un dominio, imposta un controllo **Comando**: così viene riavviato quando si blocca.
-
-## Leggere il risultato [#reading-the-result]
-
-Lo stato compare sul badge dell'App, nella Panoramica e in
-[Monitoraggio](/guides/observability/monitoring).
-
-- **Funzionante**: l'App ha risposto all'ultimo controllo.
-- **Non funzionante**: l'App è in esecuzione, ma ha fallito troppi controlli di fila.
-- **Avvio**: l'App è ancora nel periodo di avvio.
-
-<Callout type="warn" title="Errore non vuol dire non funzionante">
-**Errore** significa che l'ultimo deploy non è riuscito. Un'App può essere in Errore e funzionante allo
-stesso tempo, perché è ancora online la versione precedente.
+<Callout type="warn" title="Un controllo Comando sbagliato mette offline il tuo sito">
+Finché un controllo **Comando** fallisce, i visitatori non possono aprire l'App. Lo stesso vale per
+un `healthcheck:` in un file compose. Un controllo **Richiesta HTTP** non lo fa mai.
 </Callout>
 
-## Riavvii automatici [#automatic-restarts]
+## Disattiva i riavvii automatici [#automatic-restarts]
 
-Deplo riavvia un'App che va in crash o smette di rispondere, finché non è chiaro che riavviarla non serve:
+In **Impostazioni -> Avanzate**, disattiva uno di questi, poi **Salva**:
 
-| L'App | Deplo smette di riprovare dopo | Poi |
-| --- | --- | --- |
-| È in esecuzione ma non risponde | 5 riavvii in 30 minuti | L'App resta in esecuzione e mostra **Non risponde · riavvii in pausa** |
-| Va in crash | 10 riavvii in 30 minuti | L'App viene fermata. **Log** mostra **Ferma**, con il pulsante **Avvia** |
+| Interruttore | Cosa fa quando è attivo |
+| --- | --- |
+| **Riavvia quando smette di rispondere** | Riavvia l'App quando il controllo fallisce 3 volte di fila |
+| **Protezione dai riavvii in loop** | Ferma l'App quando va in crash 10 volte in 30 minuti |
 
-I riavvii in pausa riprendono dopo il tuo prossimo deploy, dopo un riavvio manuale o dopo 30 minuti
-senza controlli falliti. Un deploy azzera anche il conteggio dei crash.
+## Se non funziona [#if-it-does-not-work]
 
-Ricevi gli avvisi **L'App ha smesso di rispondere** al primo riavvio, **L'App ancora non risponde**
-quando i riavvii vanno in pausa, e **L'App continua a riavviarsi** quando un'App in crash viene fermata.
-[Attività](/guides/team/activity) registra ogni riavvio per mancata risposta, e ogni arresto.
-
-I due interruttori sono in **Impostazioni -> Avanzate** dell'App:
-
-- **Riavvia quando smette di rispondere**: disattivalo se è normale che l'App risponda lentamente. La
-  modifica vale dal deploy successivo.
-- **Protezione dai riavvii in loop**, disponibile anche per i database: disattivala se non vuoi che Deplo
-  fermi un container che continua ad andare in crash. La modifica vale subito.
-
-## Da sapere [#good-to-know]
-
-- **Un'App non funzionante continua a ricevere traffico.** Un controllo non cambia mai il routing.
-- **Ogni replica viene controllata separatamente.** Se una si blocca, viene riavviata mentre le altre
-  continuano a rispondere.
-
-Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).
+| Vedi | Fai così |
+| --- | --- |
+| **Non funzionante**, ma l'App funziona | Il **Percorso** si apre con un errore. Usane uno che funziona |
+| **Non risponde · riavvii in pausa** | Riavviarla non è servito. Leggi i **Log**, correggi l'App e rifai il deploy |
+| **Ferma** nei **Log** | Continuava ad andare in crash. Leggi le ultime righe, correggi l'errore, poi fai clic su **Avvia** |
+| L'App si riavvia prima di aver finito di avviarsi | Attiva **Health check** e alza **Periodo di avvio**, in secondi |
