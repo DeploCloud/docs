@@ -1,22 +1,23 @@
 ---
 title: Tâches cron
-description: Exécutez une commande selon une planification dans le conteneur d'une App ou d'une base de données, et vérifiez si elle a fonctionné.
+description: Exécutez une commande à heures fixes dans le conteneur d'une App ou d'une base de données, et vérifiez qu'elle a fonctionné.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Un nettoyage nocturne, un rapport à 6 h, `php artisan schedule:run`. Une tâche cron exécute une commande dans le
-conteneur en cours d'exécution de l'App, avec ses variables, en tant qu'utilisateur du conteneur.
+Un nettoyage chaque nuit, un rapport à 6 h, `php artisan schedule:run` : une tâche cron exécute une
+commande dans le conteneur de l'App en cours d'exécution, avec ses variables et l'utilisateur du
+conteneur.
 
 ## Activer les tâches cron [#turn-on-cron-jobs]
 
-Les tâches cron sont désactivées par défaut, par App et par base de données.
+Les tâches cron sont désactivées par défaut, pour chaque App et chaque base de données.
 
 <Steps>
 <Step>
 
-### Activez-les [#turn-it-on]
+### Activer l'option [#turn-it-on]
 
 Ouvrez l'App ou la base de données, puis **Paramètres -> Avancé**, et activez **Tâches cron**.
 
@@ -31,27 +32,28 @@ Ouvrez l'App ou la base de données, puis **Paramètres -> Avancé**, et activez
 </Step>
 <Step>
 
-### Ouvrez l'onglet [#open-the-tab]
+### Ouvrir l'onglet [#open-the-tab]
 
-Un onglet **Tâches cron** apparaît sur l'App ou la base de données.
+Un onglet **Tâches cron** apparaît dans l'App ou la base de données.
 
 </Step>
 </Steps>
 
-Désactiver l'interrupteur garde toutes les tâches et n'en exécute aucune.
+Si vous désactivez l'interrupteur, toutes les tâches sont conservées, mais aucune n'est exécutée.
 
 ## Créer une tâche [#create-a-job]
 
 <Steps>
 <Step>
 
-### Ouvrez Nouvelle tâche cron [#open-new-cron-job]
+### Ouvrir Nouvelle tâche cron [#open-new-cron-job]
 
 Dans l'onglet **Tâches cron**, cliquez sur **Nouvelle tâche cron**.
 
 <Image
   src={`${basePath}/screenshots/cron-jobs/03-new-job.png`}
-  alt="La boîte de dialogue Nouvelle tâche cron : planification, fuseau horaire, prochaine exécution et commande"
+  alt="La fenêtre Nouvelle tâche cron : planification, fuseau horaire, prochaine exécution et
+  commande"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -60,27 +62,29 @@ Dans l'onglet **Tâches cron**, cliquez sur **Nouvelle tâche cron**.
 </Step>
 <Step>
 
-### Remplissez-la [#fill-it-in]
+### Renseigner les champs [#fill-it-in]
 
 <TypeTable
   type={{
-    Nom: { type: "text", description: "Celui que vous voulez. C'est celui que montre la liste." },
-    Service: { type: "select", description: "Le service Compose où l'exécuter, pour une stack qui en a plusieurs.", default: "Celui de l'App" },
+    Nom: { type: "text", description: "Le nom de votre choix. C'est celui qui s'affiche dans la liste." },
+    Service: { type: "select", description: "Le service Compose où exécuter la commande, si l'App en a plusieurs.", default: "celui de l'App" },
     Planification: { type: "cron expression", description: "Cinq champs, comme 0 9 * * MON-FRI, ou @hourly, @daily, @weekly.", default: "0 3 * * *" },
-    "Fuseau horaire": { type: "zone", description: "Comme Europe/Rome.", default: "le vôtre" },
-    Commande: { type: "text", description: "Exécutée par le shell, donc les pipes et && marchent. Rien d'interactif." },
+    "Fuseau horaire": { type: "zone", description: "Par exemple Europe/Rome.", default: "le vôtre" },
+    Commande: { type: "text", description: "Exécutée par le shell : les pipes et && fonctionnent. Aucune commande interactive." },
   }}
 />
 
-**Avancé** contient le shell (`sh` ou `bash`), le **Délai maximal (minutes)** (60 par défaut),
-les **Tentatives**, les **Exécutions conservées** et des **Variables** en plus pour cette tâche seulement.
+**Avancé** contient le shell (`sh` ou `bash`), le **Délai maximal (minutes)** (60 par défaut), les
+**Tentatives**, les **Exécutions conservées** et des **Variables** supplémentaires, propres à cette
+tâche.
 
 </Step>
 <Step>
 
-### Créez-la, puis essayez-la [#create-it-then-try-it]
+### Créer la tâche, puis l'essayer [#create-it-then-try-it]
 
-Cliquez sur **Créer**, puis sur **Exécuter maintenant** sur la tâche pour vérifier qu'elle marche avant sa première exécution planifiée.
+Cliquez sur **Créer**, puis sur **Exécuter maintenant** dans la ligne de la tâche, pour vérifier
+qu'elle fonctionne avant sa première exécution planifiée.
 
 </Step>
 </Steps>
@@ -95,26 +99,27 @@ Cliquez sur **Créer**, puis sur **Exécuter maintenant** sur la tâche pour vé
   className="w-full rounded-lg"
 />
 
-Ouvrez une tâche pour voir ses exécutions, chacune avec sa sortie.
+Ouvrez une tâche pour voir ses exécutions et la sortie de chacune.
 
-| Statut | Ce que cela signifie |
+| Statut | Signification |
 | --- | --- |
-| **En cours d'exécution** | Elle tourne maintenant. **Nouvelle tentative** entre deux tentatives |
-| **Réussi** | Elle s'est terminée avec le code 0 |
-| **Échec** | Elle s'est terminée avec un autre code |
-| **Délai dépassé** | Elle a atteint le délai. Augmentez-le dans **Avancé** si la commande a besoin de plus de temps |
-| **Ignoré** | Elle n'a jamais démarré : le conteneur était arrêté, ou la dernière exécution tournait encore |
-| **Inconnu** | Deplo en a perdu la trace. La commande a pu se terminer, ou non |
-| **Perdu : son serveur s'est arrêté** | Le serveur s'est arrêté pendant l'exécution, elle est donc peut-être à moitié faite. Deplo ne la relance jamais : utilisez **Exécuter maintenant** si c'est sans risque |
+| **En cours d'exécution** | La tâche est en train de s'exécuter. Entre deux tentatives, le statut est **Nouvelle tentative** |
+| **Réussi** | La commande s'est terminée avec le code 0 |
+| **Échec** | La commande s'est terminée avec un autre code |
+| **Délai dépassé** | Le délai maximal est atteint. Augmentez-le dans **Avancé** si la commande a besoin de plus de temps |
+| **Ignoré** | La tâche n'a pas démarré : le conteneur était arrêté, ou l'exécution précédente était encore en cours |
+| **Inconnu** | Deplo a perdu la trace de l'exécution. La commande a pu se terminer, ou non |
+| **Perdu : son serveur s'est arrêté** | Le serveur s'est arrêté pendant l'exécution, qui est peut-être restée à moitié faite. Deplo ne la relance jamais : utilisez **Exécuter maintenant** si c'est sans risque |
 
-**Arrêter cette exécution** arrête une commande en cours. Les alertes **Échec de la tâche cron** et **Tâche cron terminée**
-sont dans [Notifications](/guides/observability/notifications-and-alerts).
+**Arrêter cette exécution** interrompt une commande en cours. Les alertes **Échec de la tâche cron**
+et **Tâche cron terminée** se règlent dans les
+[Notifications](/guides/observability/notifications-and-alerts).
 
 ## Bon à savoir [#good-to-know]
 
-- **Une tâche s'exécute sans shell de connexion.** Une commande qui marche dans la
-  [Console](/guides/observability/console) peut avoir besoin ici d'un chemin absolu.
-- **La tâche suit le conteneur**, donc refaire le deploy ne la casse pas.
-- **Créer ou exécuter une tâche demande Gérer les tâches cron.**
+- **Une tâche s'exécute sans shell de connexion.** Une commande qui fonctionne dans la
+  [Console](/guides/observability/console) peut demander ici un chemin absolu.
+- **La tâche suit le conteneur** : elle fonctionne toujours après un nouveau deploy.
+- **Pour créer ou exécuter une tâche, il faut l'autorisation Gérer les tâches cron.**
 
 Un problème ? Consultez [Serveurs et agents](/troubleshooting/servers-and-agents).

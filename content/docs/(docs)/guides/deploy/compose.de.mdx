@@ -1,16 +1,16 @@
 ---
 title: Eine Compose-Datei deployen
-description: Eine docker-compose.yml einfügen und ihre Services als eine App ausführen, mit Domains, HTTPS, Variablen und Backups.
+description: Eine docker-compose.yml einfügen und ihre Dienste als eine App ausführen, mit Domains, HTTPS, Variablen und Backups.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Füge eine `docker-compose.yml` ein, um mehrere Container als eine App auszuführen. Deplo ergänzt die
+Füge eine `docker-compose.yml` ein, um mehrere Container als eine App auszuführen. Deplo ergänzt
 Domains, HTTPS, Variablen, Speicher und Backups.
 
-Die Datei liegt in deinem Repository? [Deploye stattdessen das Repository](/guides/deploy/from-git):
-Deplo liest die Datei bei jedem Deployment.
+Liegt die Datei in deinem Repository? Dann [deploye das Repository](/guides/deploy/from-git): Deplo
+liest die Datei bei jedem Deployment neu.
 
 ## Eine Compose-Datei deployen [#deploy-a-compose-file]
 
@@ -19,7 +19,7 @@ Deplo liest die Datei bei jedem Deployment.
 
 ### Compose wählen [#pick-compose]
 
-**Neu hinzufügen -> App -> Compose**, dann **Weiter**.
+Öffne **Neu hinzufügen -> App -> Compose** und klicke auf **Weiter**.
 
 <Image
   src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
@@ -34,58 +34,61 @@ Deplo liest die Datei bei jedem Deployment.
 
 ### Deine Datei einfügen [#paste-your-file]
 
-Klicke auf **Compose schreiben** und füge sie ein. Der Editor markiert schon beim Tippen, was Deplo
-ändert, was eine Berechtigung braucht und was es ablehnt.
+Klicke auf **Compose schreiben** und füge die Datei ein. Der Editor markiert schon beim Tippen, was
+Deplo ändert, wofür du eine Berechtigung brauchst und was Deplo ablehnt.
 
 </Step>
 <Step>
 
-### Den Service wählen, der die Domain bekommt [#pick-the-service-that-gets-the-domain]
+### Den Dienst wählen, der die Domain bekommt [#pick-the-service-that-gets-the-domain]
 
-Deplo hakt einen an und markiert ihn als **Primär**: einen Service mit einem Port, von dem kein
-anderer Service abhängt, nie eine Datenbank. Hake jeden weiteren Service an, der eine eigene Adresse
-braucht.
+Deplo hakt einen Dienst an und markiert ihn als **Primär**: einen mit einem Port, von dem kein
+anderer Dienst abhängt, und nie eine Datenbank. Hake jeden weiteren Dienst an, der eine eigene
+Adresse braucht.
 
 </Step>
 <Step>
 
 ### Deployen [#deploy]
 
-**App-Name** kommt vom ersten Service, der Server steht unter **Erweitert**. Klicke auf **Deployen**.
+Der **App-Name** kommt vom ersten Dienst, den Server findest du unter **Erweitert**. Klicke auf
+**Deployen**.
 
 </Step>
 </Steps>
 
-Bearbeite die Datei später unter **Einstellungen -> Deployments**.
+Später bearbeitest du die Datei unter **Einstellungen -> Deployments**.
 
 ## Was Deplo ändert oder ablehnt [#what-deplo-changes-or-refuses]
 
 | In deiner Datei | Was passiert |
 | --- | --- |
-| `ports:` | Braucht **Ports veröffentlichen** |
-| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` und andere Schlüssel auf Host-Ebene | Braucht **Serverordner einbinden** |
-| Ein Pfad auf dem Server, wie `/srv/data` oder `../data`, oder ein `external`-Volume | Braucht **Serverordner einbinden**. Ein Pfad `./data` ist der eigene Ordner der App und frei |
-| `traefik.*`-Labels | Braucht **Traefik konfigurieren**. Domains funktionieren auch ohne sie |
-| `include:`, `extends:` aus einer anderen Datei, `label_file:` | Abgelehnt. Füge ein, was sie hereinholen |
-| Ein Service-Name, den eine andere App oder Datenbank im Environment nutzt, wie `db` | **Namen bereits vergeben**: **Umbenennen und deployen** benennt ihn um |
-| `container_name:`, `version:` | Entfernt |
+| `ports:` | Du brauchst **Ports veröffentlichen** |
+| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` und andere Schlüssel, die auf den Server selbst zugreifen | Du brauchst **Serverordner einbinden** |
+| Ein Pfad auf dem Server wie `/srv/data` oder `../data` oder ein `external`-Volume | Du brauchst **Serverordner einbinden**. Ein Pfad wie `./data` ist der eigene Ordner der App und immer erlaubt |
+| `traefik.*`-Labels | Du brauchst **Traefik konfigurieren**. Domains funktionieren auch ohne sie |
+| `include:`, `extends:` aus einer anderen Datei, `label_file:` | Wird abgelehnt. Füge den Inhalt direkt in die Datei ein |
+| Der Name eines Dienstes, den eine andere App oder Datenbank im Environment schon nutzt, etwa `db` | **Namen bereits vergeben**: Mit **Umbenennen und deployen** bekommt der Dienst einen anderen Namen |
+| `container_name:`, `version:` | Wird entfernt |
 
-Ein Instanz-Admin vergibt die drei Rechte unter **Einstellungen -> Benutzer**. Siehe
+Diese drei Berechtigungen vergibt ein Instanz-Admin unter **Einstellungen -> Benutzer**. Siehe
 [Berechtigungen](/reference/capabilities).
 
-**Eine Compose-Datei in deinem Repository** ist strenger: `ports:` werden nicht geöffnet, Schlüssel,
-die ein Recht brauchen, werden abgelehnt, und nur Middleware-Labels `traefik.*` bleiben erhalten.
+**Für eine Compose-Datei in deinem Repository** gelten strengere Regeln: `ports:` werden nicht
+geöffnet, Schlüssel, für die du eine Berechtigung bräuchtest, werden abgelehnt, und von den
+`traefik.*`-Labels bleiben nur die für Middlewares erhalten.
 
-## Wie sich eine Compose-App unterscheidet [#how-a-compose-app-differs]
+## Was bei einer Compose-App anders ist [#how-a-compose-app-differs]
 
-- **Jede Domain nennt einen Service.** Ändere das unter **Domains**.
-- **Kein Rollback.** Um zurückzugehen, bearbeite die Datei und klicke auf **Erneut deployen**.
-- **Erneut deployen zieht jedes Image neu**, ein Stack auf `:latest` wird also aktualisiert.
-- **Speicher und Cronjobs nennen einen Service.**
+- **Jede Domain gehört zu einem Dienst.** Welcher das ist, änderst du unter **Domains**.
+- **Es gibt keinen Rollback.** Um zurückzugehen, bearbeite die Datei und klicke auf **Erneut
+  deployen**.
+- **Ein erneutes Deployment lädt jedes Image neu**, ein Stack auf `:latest` wird also aktualisiert.
+- **Speicher und Cronjobs gehören zu einem Dienst.**
 
 <Image
   src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
-  alt="Einstellungen -> Deployments einer laufenden Compose-App, mit 'Vollständiges Compose ansehen'"
+  alt="Einstellungen -> Deployments einer laufenden Compose-App, mit „Vollständiges Compose ansehen“"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -93,9 +96,9 @@ die ein Recht brauchen, werden abgelehnt, und nur Middleware-Labels `traefik.*` 
 
 ## Gut zu wissen [#good-to-know]
 
-- **Zwei Services auf einem Hostnamen**, wie eine UI auf `/` und ihre API auf `/api`: Füge unter
-  **Domains** eine zweite Zeile mit demselben Hostnamen und dem **Pfad** `/api` hinzu.
-- **Zusätzliche Compose-Optionen**, unter **Einstellungen -> Erweitert**, ergänzen
+- **Zwei Dienste unter einem Hostnamen**, etwa eine Oberfläche unter `/` und ihre API unter `/api`:
+  Füge unter **Domains** eine zweite Zeile mit demselben Hostnamen und dem **Pfad** `/api` hinzu.
+- Mit **Zusätzliche Compose-Optionen** unter **Einstellungen -> Erweitert** ergänzt du
   `docker compose up` um Optionen wie `--wait`. `-p`, `-f`, `--env-file` und `--project-directory`
   werden abgelehnt.
 

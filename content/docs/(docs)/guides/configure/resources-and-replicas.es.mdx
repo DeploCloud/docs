@@ -6,10 +6,10 @@ description: Limita la memoria y la CPU que puede usar una App o una base de dat
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Los límites impiden que una sola App tumbe su servidor. Las réplicas ejecutan varias copias de una
-App, con los visitantes repartidos entre ellas.
+Los límites evitan que una sola App deje caído su servidor. Las réplicas son varias copias de una
+App, que se reparten los visitantes.
 
-## Definir un límite de memoria y CPU [#set-a-memory-and-cpu-limit]
+## Define un límite de memoria y CPU [#set-a-memory-and-cpu-limit]
 
 <Steps>
 <Step>
@@ -24,32 +24,32 @@ Abre la App o la base de datos y luego **Configuración -> Recursos**.
 ### Elige un tamaño [#pick-a-size]
 
 **Nano** (256 MB, 0.25 CPU), **Micro** (512 MB, 0.5), **Pequeño** (1 GB, 1), **Mediano** (2 GB, 2) o
-**Grande** (4 GB, 4). **Sin límite** es el valor predeterminado. O escribe tu propio **Límite de memoria**
+**Grande** (4 GB, 4). Por defecto es **Sin límite**. También puedes escribir tu propio **Límite de memoria**
 y **Límite de CPU**.
 
 <Image
   src={`${basePath}/screenshots/resource-limits/01-size-tiles.png`}
-  alt="Los tamaños con el uso en tiempo real y el límite sugerido"
+  alt="Los tamaños, con el uso en vivo y el límite sugerido"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
 />
 
-Cada campo muestra lo que usa la App ahora y su pico reciente. **Aplicar** rellena un tamaño sugerido.
+Cada campo muestra cuánto usa la App ahora y su pico reciente. **Aplicar** pone el tamaño sugerido.
 
 </Step>
 <Step>
 
 ### Guarda y vuelve a hacer deploy [#save-then-redeploy]
 
-**Guardar** en la barra de abajo. Los límites se aplican en el siguiente deploy.
+Haz clic en **Guardar**, en la barra de abajo. Los límites se aplican en el siguiente deploy.
 
 </Step>
 </Steps>
 
 <Callout type="warn" title="Si supera su límite de memoria, la App se detiene y se reinicia">
-Parece un fallo, sin ningún error en los logs. Pon el límite por encima del pico real de la App, y
-mira el [Monitoreo](/guides/observability/monitoring) antes de ajustarlo más.
+Parece que la App falló, pero no hay ningún error en los logs. Pon el límite por encima de su pico real y
+revisa el [Monitoreo](/guides/observability/monitoring) antes de bajarlo.
 </Callout>
 
 ## Límites avanzados [#advanced-limits]
@@ -64,45 +64,45 @@ mira el [Monitoreo](/guides/observability/monitoring) antes de ajustarlo más.
 
 | Campo | Qué limita |
 | --- | --- |
-| **Reserva de memoria** | RAM que se le guarda libre cuando el servidor está ocupado |
+| **Reserva de memoria** | La RAM que se le reserva cuando el servidor está muy ocupado |
 | **Límite de swap** | Memoria más swap |
-| **Peso de CPU** | Su parte de CPU cuando el servidor está ocupado. Predeterminado `1024` |
+| **Peso de CPU** | Su parte de CPU cuando el servidor está muy ocupado. Por defecto, `1024` |
 | **Núcleos fijos** | En qué núcleos se ejecuta, como `0-3` |
 | **Límite de procesos** | Procesos e hilos |
 | **Archivos abiertos** | Archivos abiertos. Súbelo si aparece "too many open files" |
 | **Procesos por usuario** | Procesos por usuario |
 | **Memoria compartida** | `/dev/shm`, 64 MB por defecto. Algunas bases de datos y Chromium necesitan más |
-| **Cuota de disco** | Sus propios archivos, no sus volúmenes. Solo funciona en algunos servidores: déjalo vacío salvo que el tuyo lo admita |
-| **Prioridad OOM** | A quién se detiene primero cuando el servidor se queda sin memoria |
+| **Cuota de disco** | Sus propios archivos, no sus volúmenes. Solo funciona en algunos servidores: déjalo vacío, salvo que el tuyo lo permita |
+| **Prioridad OOM** | Qué se detiene primero cuando el servidor se queda sin memoria |
 
-## Ejecutar varias réplicas [#run-several-replicas]
+## Ejecuta varias réplicas [#run-several-replicas]
 
 <Steps>
 <Step>
 
 ### Define las réplicas [#set-replicas]
 
-Abre la App, luego **Configuración -> Avanzado -> Réplicas**, y elige de 1 a 10.
+Abre la App, ve a **Configuración -> Avanzado -> Réplicas** y elige de 1 a 10.
 
 </Step>
 <Step>
 
 ### Vuelve a hacer deploy [#redeploy]
 
-Las copias arrancan en el siguiente deploy, todas en el servidor de la App. Un deploy usa durante un
-momento el doble de memoria mientras arrancan.
+Las copias se inician en el siguiente deploy, todas en el servidor de la App. Mientras se inician, el deploy
+usa el doble de memoria durante un momento.
 
 </Step>
 </Steps>
 
-**Una App que guarda datos en su propio disco ejecuta una sola copia.** Más se rechaza cuando la App
-tiene un Volume, un Bind o un [puerto publicado](/guides/networking/published-ports). Guarda los datos
-en una [base de datos](/guides/data/databases) para ejecutar más.
+**Una App que guarda datos en su propio disco ejecuta una sola copia.** Si tiene un Volume, un Bind o un
+[puerto publicado](/guides/networking/published-ports), no puedes poner más. Para ejecutar varias, guarda los
+datos en una [base de datos](/guides/data/databases).
 
-Una App que recuerda a un visitante en su propia memoria necesita **Mantener a cada visitante en la
-misma réplica**, en el mismo sitio. Aparece con más de una réplica.
+Si la App recuerda a cada visitante en su propia memoria, activa **Mantener a cada visitante en la
+misma réplica**, en el mismo lugar. Aparece cuando hay más de una réplica.
 
-Una App de Compose define el número en su propio archivo:
+En una App Compose, el número se define en su propio archivo:
 
 ```yaml
 services:
@@ -114,8 +114,8 @@ services:
 
 ## A tener en cuenta [#good-to-know]
 
-- **En una App de Compose, los límites se aplican a cada servicio.** Un límite que define el archivo compose gana.
+- **En una App Compose, los límites se aplican a cada servicio.** Si el archivo compose define un límite, tiene prioridad.
 - **MySQL y MariaDB necesitan unos 512 MB.** Con menos pueden reiniciarse en bucle.
-- **No se añaden réplicas bajo carga.** El número es el que defines tú.
+- **Deplo no añade réplicas cuando sube la carga.** El número es siempre el que defines tú.
 
 ¿Algo no va bien? Consulta [Deploys y builds](/troubleshooting/deploys-and-builds).

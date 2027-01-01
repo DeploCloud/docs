@@ -1,41 +1,43 @@
 ---
 title: Paramètres de build
-description: Corrigez un build qui choisit la mauvaise option ou échoue, avec la méthode de build, ses commandes et le port.
+description: Corrigez un build qui fait le mauvais choix ou qui échoue, avec la méthode de build, ses commandes et le port.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Deplo lit votre code et le compile tout seul. Quand il se trompe, corrigez-le dans la carte
-**Build**, dans **Paramètres -> Deploys** de l'App. Une image Docker ou une App Compose collée n'en a
-pas.
+Deplo lit votre code et le compile automatiquement. S'il se trompe, corrigez-le sur la carte
+**Build**, dans **Paramètres -> Deploys** de l'App. Une image Docker ou une App Compose collée n'a
+pas cette carte.
 
 ## Modifier un paramètre de build [#change-a-build-setting]
 
 <Steps>
 <Step>
 
-### Trouvez le paramètre [#find-the-setting]
+### Trouver le paramètre [#find-the-setting]
 
 | Le problème | Le paramètre |
 | --- | --- |
-| L'App se trouve dans un sous-dossier, comme `apps/web` | **Dossier racine**, dans la carte **Source** |
-| Deplo compile un `Dockerfile` ou un fichier Compose dont vous ne voulez pas | **Toujours compiler avec Railpack**, dans **Avancé** |
-| Le mauvais framework | **Framework** |
-| L'étape d'installation, de build ou de démarrage est erronée | **Commande d'installation**, **Commande de build** ou **Commande de démarrage**, dans **Avancé** |
-| Un site statique, servi depuis un dossier comme `dist` | **Dossier de sortie**, plus **Application monopage** pour le routage côté client, dans **Avancé** |
-| La mauvaise version de Node.js | **Version de Node.js**, dans **Avancé** |
-| La mauvaise version d'un autre langage | Une variable comme `RAILPACK_PYTHON_VERSION=3.13` |
+| L'App se trouve dans un sous-dossier, comme `apps/web` | **Dossier racine**, sur la carte **Source** |
+| Deplo compile un `Dockerfile` ou un fichier compose dont vous ne voulez pas | **Toujours compiler avec Railpack**, dans **Avancé** |
+| Le framework détecté est incorrect | **Framework** |
+| L'étape d'installation, de build ou de démarrage est incorrecte | **Commande d'installation**, **Commande de build** ou **Commande de démarrage**, dans **Avancé** |
+| Le site est statique et servi depuis un dossier comme `dist` | **Dossier de sortie**, et **Application monopage** si le routage se fait côté client, dans **Avancé** |
+| La version de Node.js est incorrecte | **Version de Node.js**, dans **Avancé** |
+| La version d'un autre langage est incorrecte | Une variable comme `RAILPACK_PYTHON_VERSION=3.13` |
 | L'App ne reçoit aucun trafic | **Port** |
 
-Une valeur saisie l'emporte sur la détection. Vide, la détection reprend la main.
+Une valeur que vous saisissez l'emporte sur la détection. Laissez le champ vide pour revenir à la
+détection.
 
 </Step>
 <Step>
 
-### Enregistrez, puis refaites le deploy [#save-then-redeploy]
+### Enregistrer, puis relancer le deploy [#save-then-redeploy]
 
-**Enregistrer** dans la barre du bas. Enregistrer ne fait pas de deploy : **Relancer le deploy** l'applique.
+Cliquez sur **Enregistrer** dans la barre du bas. L'enregistrement ne lance pas de deploy : cliquez
+sur **Relancer le deploy** pour appliquer la modification.
 
 </Step>
 </Steps>
@@ -46,15 +48,15 @@ Trois onglets en haut de la carte **Build** :
 
 | Onglet | Ce qu'il fait |
 | --- | --- |
-| **Automatique** (par défaut) | Compile votre `Dockerfile` s'il y en a un, sinon votre fichier Compose, sinon Railpack compile l'App |
-| **Dockerfile** | Compile votre `Dockerfile` tel quel. **Chemin du Dockerfile**, **Contexte de build**, et **Étape de build** pour une seule étape d'un fichier multi-stage, comme `runtime` |
-| **Compose** | Compile et démarre le fichier Compose de votre dépôt. Voir [Docker Compose](/guides/deploy/compose) |
+| **Automatique** (par défaut) | Compile votre `Dockerfile` s'il y en a un, sinon votre fichier compose. Sans l'un ni l'autre, Railpack compile l'App |
+| **Dockerfile** | Compile votre `Dockerfile` tel quel. Options : **Chemin du Dockerfile**, **Contexte de build**, et **Étape de build** pour une seule étape d'un fichier qui en a plusieurs, comme `runtime` |
+| **Compose** | Compile et démarre le fichier compose de votre dépôt. Consultez [Docker Compose](/guides/deploy/compose) |
 
-La page d'un deploy indique ce qui l'a compilé, sous **Méthode de build**.
+La page d'un deploy indique comment l'App a été compilée, sous **Méthode de build**.
 
 ## Le port [#the-port]
 
-Deplo envoie le trafic vers un port par App. Le framework le fixe :
+Deplo envoie le trafic vers un seul port par App. Il dépend du framework :
 
 | Framework | Port | | Framework | Port |
 | --- | --- | --- | --- | --- |
@@ -63,36 +65,38 @@ Deplo envoie le trafic vers un port par App. Le framework le fixe :
 | Gatsby | `9000` | | Strapi | `1337` |
 | Eleventy, Vue | `8080` | | Tout le reste | `3000` |
 
-Si l'App écoute sur un autre port, comme `8080`, le deploy le trouve, y envoie le trafic et
-l'enregistre comme **Port**. Une App qui écoute seulement sur `127.0.0.1` échoue : faites-la écouter sur `0.0.0.0`.
+Si l'App écoute sur un autre port, comme `8080`, le deploy le détecte, y envoie le trafic et
+l'enregistre comme **Port**. Le deploy d'une App qui n'écoute que sur `127.0.0.1` échoue : faites-la
+écouter sur `0.0.0.0`.
 
 ## Cache de build [#build-cache]
 
 <Image
   src={`${basePath}/screenshots/build-settings/03-build-cache.png`}
-  alt="Le cache de build et l'endroit où tourne le build, dans Paramètres -> Avancé"
+  alt="Le cache de build et le serveur de build, dans Paramètres -> Avancé"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
 />
 
-**Paramètres -> Avancé**, la carte **Build et déclencheurs**. **Cache de build** est activé par défaut, donc seul
-le premier build est lent.
+Il se trouve dans **Paramètres -> Avancé**, sur la carte **Build et déclencheurs**. Le **Cache de
+build** est activé par défaut : seul le premier build est lent.
 
-- **Vider le cache** fait repartir le prochain deploy de zéro.
-- **Serveur de build** compile sur un autre serveur. Voir [Serveurs de build](/operations/servers/build-servers).
+- **Vider le cache** oblige le prochain deploy à tout compiler depuis zéro.
+- **Serveur de build** permet de compiler sur un autre serveur. Consultez [Serveurs de
+  build](/operations/servers/build-servers).
 
-## Captures des deploys [#deployment-screenshots]
+## Captures d'écran des deploys [#deployment-screenshots]
 
-Après chaque deploy, Deplo prend une image du site pour la carte **Deploy de production**. Si une
-bannière de cookies la masque, survolez l'image et cliquez sur **Refaire la capture**.
+Après chaque deploy, Deplo prend une capture d'écran du site pour la carte **Deploy de production**.
+Si une bannière de cookies le masque, survolez l'image et cliquez sur **Refaire la capture**.
 
-Pour le désactiver, utilisez **Paramètres -> Avancé -> Captures d'écran des deploys**. Cela supprime aussi celles
-déjà enregistrées.
+Pour désactiver les captures, utilisez **Paramètres -> Avancé -> Captures d'écran des deploys**.
+Celles déjà enregistrées sont alors supprimées.
 
 ## Bon à savoir [#good-to-know]
 
-- **Railpack lit les variables `RAILPACK_*`** et un `railpack.json` dans le dépôt.
-- **La détection tourne à chaque deploy.** Un **Framework** que vous choisissez reste.
+- **Railpack lit les variables `RAILPACK_*`** et le fichier `railpack.json` du dépôt.
+- **La détection a lieu à chaque deploy.** Un **Framework** choisi à la main est conservé.
 
 Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

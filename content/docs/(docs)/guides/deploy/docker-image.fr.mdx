@@ -1,27 +1,27 @@
 ---
-title: Faire le deploy d'une image Docker
-description: Faites tourner une image déjà compilée, depuis Docker Hub, GitHub Container Registry ou n'importe quel registre.
+title: Lancer le deploy d'une image Docker
+description: Exécutez une image déjà construite, depuis Docker Hub, GitHub Container Registry ou n'importe quel registre.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Faites tourner une image déjà compilée, comme `nginx:1.27-alpine` ou `ghcr.io/acme/api:v2.3.1`. Rien
-n'est compilé, donc il n'y a pas de rollback : le tag est votre version.
+Exécutez une image déjà construite, comme `nginx:1.27-alpine` ou `ghcr.io/acme/api:v2.3.1`. Comme il
+n'y a pas de build, il n'y a pas de rollback : le tag est votre version.
 
-## Faire le deploy d'une image [#deploy-an-image]
+## Lancer le deploy d'une image [#deploy-an-image]
 
 <Steps>
 <Step>
 
-### Saisissez l'image [#type-the-image]
+### Saisir l'image [#type-the-image]
 
-**Ajouter -> App -> Image Docker**, puis saisissez la référence. Les noms Docker Hub se complètent tout seuls,
-et un `:` liste les tags.
+**Ajouter -> App -> Image Docker**, puis saisissez la référence de l'image. Les noms de Docker Hub
+se complètent automatiquement, et un `:` affiche la liste des tags.
 
 <Image
   src={`${basePath}/screenshots/docker-image/01-wizard-image.png`}
-  alt="L'étape de source Image Docker de l'assistant"
+  alt="L'étape de la source Image Docker dans l'assistant"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -30,48 +30,51 @@ et un `:` liste les tags.
 </Step>
 <Step>
 
-### Vérifiez le port [#check-the-port]
+### Vérifier le port [#check-the-port]
 
-Deplo le lit dans l'image : `nginx` donne `80`. Une image qui n'en déclare aucun ou plusieurs, ou une
-image privée, reçoit `3000`. Corrigez-le dans **Avancé -> Port interne**.
+Deplo le lit dans l'image : `80` pour `nginx`. Si l'image n'en déclare aucun, en déclare plusieurs
+ou est privée, le port est `3000`. Corrigez-le dans **Avancé -> Port interne**.
 
 </Step>
 <Step>
 
-### Faites le deploy [#deploy]
+### Lancer le deploy [#deploy]
 
-Cliquez sur **Deploy**.
+Cliquez sur **Lancer le deploy**.
 
 </Step>
 </Steps>
 
-**Mauvais port après le premier deploy ?** Dans l'onglet **Domaines** de l'App, modifiez le
-**Port de l'App** du nom d'hôte. Il s'applique sans refaire le deploy.
+**Le port est incorrect après le premier deploy ?** Dans l'onglet **Domaines** de l'App, modifiez le
+**Port de l'App** de ce nom d'hôte. Le changement s'applique sans relancer le deploy.
 
-## La configurer [#configure-it]
+## Configurer l'App [#configure-it]
 
-La plupart des images lisent leurs réglages dans des variables d'environnement, dans l'onglet **Variables** de l'App. Pour
-les données, ajoutez un Volume dans **Paramètres -> Stockage** avec le chemin complet, comme `/var/lib/app`. Voir
-[Stockage persistant](/guides/configure/storage).
+La plupart des images lisent leurs paramètres dans des variables d'environnement, à définir dans
+l'onglet **Variables** de l'App. Pour les données, ajoutez un Volume dans **Paramètres ->
+Stockage**, avec le chemin complet, comme `/var/lib/app`. Consultez [Stockage
+persistant](/guides/configure/storage).
 
 ## Images privées [#private-images]
 
-Ajoutez le registre une fois dans **Paramètres -> Registres -> Ajouter un registre**. Cela demande **Gérer les registres
-d'images**. Chaque App de l'équipe s'en sert pour télécharger les images, services Compose et images de base des `Dockerfile`
-compris.
+Ajoutez le registre une seule fois dans **Paramètres -> Registres -> Ajouter un registre**. Il faut
+l'autorisation **Gérer les registres d'images**. Toutes les Apps de l'équipe l'utilisent ensuite
+pour télécharger leurs images, y compris les services Compose et les images de base des
+`Dockerfile`.
 
-Créez d'abord un jeton en lecture seule chez le fournisseur, puis remplissez **Hôte du registre**, **Nom d'utilisateur** et
-**Jeton** :
+Créez d'abord un jeton en lecture seule chez le fournisseur, puis renseignez **Hôte du registre**,
+**Nom d'utilisateur** et **Jeton** :
 
-<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Other']}>
+<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Autre']}>
 <Tab value="GHCR">
 
 - **Hôte du registre** : `ghcr.io`
 - **Nom d'utilisateur** : votre nom d'utilisateur GitHub
 - **Jeton** : un personal access token (classic) avec `read:packages`
 
-<Callout type="warn" title="Jeton classic, pas fine-grained">
-Un jeton fine-grained n'a pas d'autorisation sur les packages : le téléchargement échoue avec `unauthorized`.
+<Callout type="warn" title="Un jeton classic, pas fine-grained">
+Un jeton fine-grained ne donne pas accès aux packages : le téléchargement échoue avec
+`unauthorized`.
 </Callout>
 
 </Tab>
@@ -88,17 +91,17 @@ Un jeton fine-grained n'a pas d'autorisation sur les packages : le télécharge
 - **Nom d'utilisateur** et **Jeton** : un deploy token avec `read_registry`
 
 </Tab>
-<Tab value="Other">
+<Tab value="Autre">
 
-Harbor, un registre cloud ou le vôtre : son hôte, et le compte en lecture seule qu'il délivre, comme un compte
-robot.
+Harbor, un registre cloud ou le vôtre : saisissez son hôte et le compte en lecture seule qu'il
+fournit, comme un compte robot.
 
 </Tab>
 </Tabs>
 
 <Image
   src={`${basePath}/screenshots/docker-image/02-registries.png`}
-  alt="Paramètres -> Registres, où se trouvent les identifiants d'une image privée"
+  alt="Paramètres -> Registres, où se trouvent les identifiants des images privées"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -106,13 +109,14 @@ robot.
 
 ## Mettre à jour l'image [#update-the-image]
 
-**Paramètres -> Deploys**, carte **Source** : changez le tag, **Enregistrer**, puis **Relancer le deploy**.
+Dans **Paramètres -> Deploys**, sur la carte **Source**, modifiez le tag, cliquez sur
+**Enregistrer**, puis sur **Relancer le deploy**.
 
 ## Bon à savoir [#good-to-know]
 
-- **Fixez un tag**, pas `latest` : `latest` n'est téléchargé de nouveau que lorsque vous refaites le deploy.
-  [Mises à jour de sécurité](/guides/observability/security-updates) propose **Mettre à jour** quand un build plus récent
-  corrige une faille.
+- **Indiquez un tag précis**, pas `latest` : `latest` n'est téléchargé de nouveau que si vous
+  relancez le deploy. Les [mises à jour de sécurité](/guides/observability/security-updates)
+  proposent **Mettre à jour** quand un build plus récent corrige une faille.
 - **Pour une base de données**, utilisez [Bases de données](/guides/data/databases).
 - **Plusieurs conteneurs ?** Utilisez [Compose](/guides/deploy/compose) ou
   l'[App Store](/guides/deploy/app-store).

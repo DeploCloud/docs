@@ -6,19 +6,19 @@ description: Ejecuta un comando de forma programada dentro del contenedor de una
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Una limpieza nocturna, un informe a las 6, `php artisan schedule:run`. Un cron job ejecuta un comando
-en el contenedor en ejecución de la App, con sus variables, como el usuario del contenedor.
+Una limpieza nocturna, un informe a las 6 de la mañana, `php artisan schedule:run`. Un cron job ejecuta un
+comando dentro del contenedor de la App, con sus variables y el usuario del contenedor.
 
-## Activar los cron jobs [#turn-on-cron-jobs]
+## Activa los cron jobs [#turn-on-cron-jobs]
 
-Los cron jobs están desactivados por defecto, por App y por base de datos.
+Los cron jobs están desactivados por defecto. Se activan en cada App y en cada base de datos.
 
 <Steps>
 <Step>
 
 ### Actívalos [#turn-it-on]
 
-Abre la App o la base de datos, luego **Configuración -> Avanzado**, y activa **Cron jobs**.
+Abre la App o la base de datos, ve a **Configuración -> Avanzado** y activa **Cron jobs**.
 
 <Image
   src={`${basePath}/screenshots/cron-jobs/01-turn-it-on.png`}
@@ -33,14 +33,14 @@ Abre la App o la base de datos, luego **Configuración -> Avanzado**, y activa *
 
 ### Abre la pestaña [#open-the-tab]
 
-En la App o en la base de datos aparece una pestaña **Cron jobs**.
+En la App o en la base de datos aparece la pestaña **Cron jobs**.
 
 </Step>
 </Steps>
 
-Apagar el interruptor conserva todos los jobs y no ejecuta ninguno.
+Si desactivas el interruptor, los jobs se conservan, pero no se ejecuta ninguno.
 
-## Crear un job [#create-a-job]
+## Crea un job [#create-a-job]
 
 <Steps>
 <Step>
@@ -60,33 +60,33 @@ En la pestaña **Cron jobs**, haz clic en **Nuevo cron job**.
 </Step>
 <Step>
 
-### Rellénalo [#fill-it-in]
+### Completa los campos [#fill-it-in]
 
 <TypeTable
   type={{
-    Nombre: { type: "text", description: "El que quieras. Es el que se ve en la lista." },
-    Servicio: { type: "select", description: "El servicio de Compose en el que se ejecuta, para un stack con varios.", default: "el de la App" },
+    Nombre: { type: "text", description: "El que quieras. Es el que aparece en la lista." },
+    Servicio: { type: "select", description: "El servicio de Compose en el que se ejecuta, si la App tiene varios.", default: "el de la App" },
     Programación: { type: "cron expression", description: "Cinco campos, como 0 9 * * MON-FRI, o @hourly, @daily, @weekly.", default: "0 3 * * *" },
     "Zona horaria": { type: "zone", description: "Como Europe/Rome.", default: "la tuya" },
-    Comando: { type: "text", description: "Lo ejecuta la shell, así que funcionan las tuberías y &&. Nada interactivo." },
+    Comando: { type: "text", description: "Lo ejecuta la shell, así que puedes usar pipes y &&. No puede ser interactivo." },
   }}
 />
 
-**Avanzado** tiene la shell (`sh` o `bash`), el **Tiempo límite (minutos)** (60 por defecto),
-**Intentos**, **Ejecuciones guardadas** y **Variables** extra solo para este job.
+En **Avanzado** están la shell (`sh` o `bash`), el **Tiempo límite (minutos)** (60 por defecto), los
+**Intentos**, las **Ejecuciones guardadas** y **Variables** adicionales solo para este job.
 
 </Step>
 <Step>
 
 ### Créalo y pruébalo [#create-it-then-try-it]
 
-Haz clic en **Crear** y luego en **Ejecutar ahora** en el job para comprobar que funciona antes de su
+Haz clic en **Crear**. Después usa **Ejecutar ahora** en el job para comprobar que funciona antes de su
 primera ejecución programada.
 
 </Step>
 </Steps>
 
-## Comprobar si funcionó [#see-if-it-worked]
+## Comprueba si funcionó [#see-if-it-worked]
 
 <Image
   src={`${basePath}/screenshots/cron-jobs/02-job-list.png`}
@@ -100,22 +100,22 @@ Abre un job para ver sus ejecuciones, cada una con su salida.
 
 | Estado | Qué significa |
 | --- | --- |
-| **En ejecución** | Se está ejecutando ahora. **Reintentando** entre intentos |
-| **Completada** | Salió con código 0 |
-| **Fallido** | Salió con otro código |
-| **Tiempo agotado** | Llegó al tiempo límite. Súbelo en **Avanzado** si el comando necesita más |
-| **Omitido** | Nunca empezó: el contenedor estaba detenido, o la última ejecución seguía en curso |
-| **Desconocido** | Deplo le perdió la pista. Puede que el comando haya terminado o no |
-| **Perdida: su servidor se detuvo** | El servidor se detuvo durante la ejecución, así que puede haber quedado a medias. Deplo nunca lo vuelve a ejecutar: usa **Ejecutar ahora** si es seguro |
+| **En ejecución** | Se está ejecutando ahora. Entre un intento y otro dice **Reintentando** |
+| **Completada** | Terminó con el código 0 |
+| **Fallida** | Terminó con otro código |
+| **Tiempo agotado** | Superó el tiempo límite. Auméntalo en **Avanzado** si el comando necesita más |
+| **Omitida** | No llegó a empezar: el contenedor estaba detenido o la ejecución anterior seguía en curso |
+| **Desconocido** | Deplo perdió el rastro de la ejecución. No se sabe si el comando terminó |
+| **Perdida: su servidor se detuvo** | El servidor se detuvo durante la ejecución, así que puede haber quedado a medias. Deplo no la repite: usa **Ejecutar ahora** si hacerlo es seguro |
 
 **Detener esta ejecución** detiene un comando en curso. Las alertas **Cron job fallido** y
 **Cron job terminado** están en [Notificaciones](/guides/observability/notifications-and-alerts).
 
 ## A tener en cuenta [#good-to-know]
 
-- **Un job se ejecuta sin una shell de login.** Un comando que funciona en la
+- **Los jobs no usan una shell de login.** Un comando que funciona en la
   [Consola](/guides/observability/console) puede necesitar aquí una ruta absoluta.
-- **El job sigue al contenedor**, así que volver a hacer deploy no lo rompe.
-- **Crear o ejecutar un job requiere Gestionar cron jobs.**
+- **El job se ejecuta siempre en el contenedor actual**, así que sigue funcionando después de un deploy.
+- **Para crear o ejecutar un job necesitas Gestionar cron jobs.**
 
 ¿Algo no va bien? Consulta [Servidores y agentes](/troubleshooting/servers-and-agents).

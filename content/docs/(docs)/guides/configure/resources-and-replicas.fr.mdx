@@ -1,108 +1,110 @@
 ---
 title: Ressources et répliques
-description: Plafonnez la mémoire et le CPU qu'une App ou une base de données peut prendre, et faites tourner plusieurs copies d'une App.
+description: Limitez la mémoire et le CPU d'une App ou d'une base de données, et exécutez plusieurs copies d'une App.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Les limites empêchent une App de faire tomber son serveur. Les répliques font tourner plusieurs copies d'une App, avec
-les visiteurs répartis entre elles.
+Les limites empêchent une App de faire tomber son serveur. Les répliques sont plusieurs copies d'une
+même App, entre lesquelles les visiteurs sont répartis.
 
 ## Définir une limite de mémoire et de CPU [#set-a-memory-and-cpu-limit]
 
 <Steps>
 <Step>
 
-### Ouvrez Ressources [#open-resources]
+### Ouvrir Ressources [#open-resources]
 
 Ouvrez l'App ou la base de données, puis **Paramètres -> Ressources**.
 
 </Step>
 <Step>
 
-### Choisissez une taille [#pick-a-size]
+### Choisir une taille [#pick-a-size]
 
-**Nano** (256 MB, 0.25 CPU), **Micro** (512 MB, 0.5), **Petite** (1 GB, 1), **Moyenne** (2 GB, 2) ou
-**Grande** (4 GB, 4). **Sans limite** est la valeur par défaut. Ou saisissez votre propre **Limite de mémoire** et
-**Limite de CPU**.
+**Nano** (256 Mo et 0,25 CPU), **Micro** (512 Mo et 0,5), **Petite** (1 Go et 1), **Moyenne** (2 Go et 2) ou
+**Grande** (4 Go et 4). Par défaut, c'est **Sans limite**. Vous pouvez aussi saisir vos propres
+valeurs dans **Limite de mémoire** et **Limite de CPU**.
 
 <Image
   src={`${basePath}/screenshots/resource-limits/01-size-tiles.png`}
-  alt="Les tuiles de taille avec l'utilisation en direct et le plafond suggéré"
+  alt="Les tuiles de taille, avec l'utilisation en direct et la limite suggérée"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
 />
 
-Chaque champ montre ce que l'App utilise maintenant et son pic récent. **Appliquer** remplit une taille suggérée.
+Chaque champ affiche l'utilisation actuelle de l'App et son pic récent. **Appliquer** remplit le
+champ avec la taille suggérée.
 
 </Step>
 <Step>
 
-### Enregistrez, puis refaites le deploy [#save-then-redeploy]
+### Enregistrer, puis relancer le deploy [#save-then-redeploy]
 
-**Enregistrer** dans la barre du bas. Les limites s'appliquent au prochain deploy.
+Cliquez sur **Enregistrer** dans la barre du bas. Les limites s'appliquent au prochain deploy.
 
 </Step>
 </Steps>
 
-<Callout type="warn" title="Au-delà de sa limite de mémoire, l'App est tuée et redémarrée">
-On dirait un plantage, sans erreur dans les logs. Placez la limite au-dessus du vrai pic de l'App, et
-surveillez la [Supervision](/guides/observability/monitoring) avant de la resserrer.
+<Callout type="warn" title="Au-delà de sa limite de mémoire, l'App est arrêtée de force, puis redémarrée">
+Cela ressemble à un plantage, sans erreur dans les logs. Fixez la limite au-dessus du pic réel de
+l'App, et surveillez la [Supervision](/guides/observability/monitoring) avant de l'abaisser.
 </Callout>
 
 ## Limites avancées [#advanced-limits]
 
 <Image
   src={`${basePath}/screenshots/resource-limits/02-advanced-limits.png`}
-  alt="Limites avancées : processus, fichiers et disque en plus de la mémoire et du CPU"
+  alt="Limites avancées : processus, fichiers et disque, en plus de la mémoire et du CPU"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
 />
 
-| Champ | Ce qu'il plafonne |
+| Champ | Ce qu'il limite |
 | --- | --- |
-| **Réservation mémoire** | La RAM gardée libre pour elle quand le serveur est chargé |
-| **Limite de swap** | Mémoire plus swap |
-| **Parts de CPU** | Sa part de CPU quand le serveur est chargé. Par défaut `1024` |
+| **Réservation mémoire** | La RAM réservée à l'App quand le serveur est très sollicité |
+| **Limite de swap** | Le total de la mémoire et du swap |
+| **Parts de CPU** | Sa part de CPU quand le serveur est très sollicité. `1024` par défaut |
 | **Cœurs attribués** | Les cœurs sur lesquels elle tourne, comme `0-3` |
-| **Limite de processus** | Processus et threads |
-| **Fichiers ouverts** | Fichiers ouverts. Augmentez cette valeur en cas de "too many open files" |
-| **Processus par utilisateur** | Processus par utilisateur |
-| **Mémoire partagée** | `/dev/shm`, 64 MB par défaut. Certaines bases de données et Chromium ont besoin de plus |
-| **Quota disque** | Ses propres fichiers, pas ses volumes. Ne marche que sur certains serveurs : laissez-le vide sauf si le vôtre le prend en charge |
-| **Priorité OOM** | Qui est tué en premier quand le serveur manque de mémoire |
+| **Limite de processus** | Les processus et les threads |
+| **Fichiers ouverts** | Les fichiers ouverts. Augmentez cette valeur en cas d'erreur « too many open files » |
+| **Processus par utilisateur** | Les processus de chaque utilisateur |
+| **Mémoire partagée** | `/dev/shm`, 64 Mo par défaut. Chromium et certaines bases de données en demandent plus |
+| **Quota disque** | Ses propres fichiers, pas ses volumes. Ce quota ne fonctionne que sur certains serveurs : laissez-le vide, sauf si le vôtre le prend en charge |
+| **Priorité OOM** | Ce qui est arrêté en premier quand le serveur manque de mémoire |
 
-## Faire tourner plusieurs répliques [#run-several-replicas]
+## Exécuter plusieurs répliques [#run-several-replicas]
 
 <Steps>
 <Step>
 
-### Réglez Répliques [#set-replicas]
+### Régler Répliques [#set-replicas]
 
-Ouvrez l'App, puis **Paramètres -> Avancé -> Répliques**, et choisissez entre 1 et 10.
+Ouvrez l'App, puis **Paramètres -> Avancé -> Répliques**, et choisissez un nombre de 1 à 10.
 
 </Step>
 <Step>
 
-### Refaites le deploy [#redeploy]
+### Relancer le deploy [#redeploy]
 
-Les copies démarrent au prochain deploy, toutes sur le serveur de l'App. Un deploy utilise brièvement le double
-de mémoire pendant qu'elles démarrent.
+Les copies démarrent au prochain deploy, toutes sur le serveur de l'App. Pendant leur démarrage, le
+deploy utilise brièvement deux fois plus de mémoire.
 
 </Step>
 </Steps>
 
-**Une App qui garde des données sur son propre disque tourne en une seule copie.** Davantage est refusé quand l'App a un
-Volume, un Bind ou un [port publié](/guides/networking/published-ports). Gardez les données dans une
-[base de données](/guides/data/databases) pour en faire tourner davantage.
+**Une App qui garde des données sur son propre disque tourne en un seul exemplaire.** Deplo refuse
+d'en ajouter si l'App a un Volume, un Bind ou un [port publié](/guides/networking/published-ports).
+Pour avoir plusieurs répliques, conservez les données dans une [base de
+données](/guides/data/databases).
 
-Une App qui garde un visiteur en mémoire a besoin de **Garder chaque visiteur sur la même réplique**,
-au même endroit. L'option apparaît avec plus d'une réplique.
+Une App qui garde en mémoire les informations d'un visiteur a besoin de **Garder chaque visiteur sur
+la même réplique**, au même endroit. L'option apparaît à partir de deux répliques.
 
-Une App Compose fixe le nombre dans son propre fichier :
+Pour une App Compose, le nombre est défini dans son propre fichier :
 
 ```yaml
 services:
@@ -114,8 +116,11 @@ services:
 
 ## Bon à savoir [#good-to-know]
 
-- **Sur une App Compose, les limites s'appliquent à chaque service.** Une limite fixée par le fichier compose l'emporte.
-- **MySQL et MariaDB ont besoin d'environ 512 MB.** Moins peut les faire redémarrer en boucle.
-- **Aucune réplique n'est ajoutée sous la charge.** Le nombre est celui que vous fixez.
+- **Dans une App Compose, les limites s'appliquent à chaque service.** Une limite définie dans le
+  fichier compose est prioritaire.
+- **MySQL et MariaDB ont besoin d'environ 512 Mo.** Avec moins, elles risquent de redémarrer en
+  boucle.
+- **Deplo n'ajoute pas de répliques quand la charge augmente.** Leur nombre est celui que vous avez
+  fixé.
 
 Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

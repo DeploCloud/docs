@@ -1,13 +1,13 @@
 ---
 title: Domains und HTTPS
-description: Jede Option der Domains einer App - Zertifikate, Routing nach Pfad, www-Weiterleitung, CORS und ein Login davor.
+description: Alle Optionen für die Domains einer App - Zertifikate, Routing nach Pfad, www-Weiterleitung, CORS und ein Login davor.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Jeder Hostname, auf dem eine App antwortet, ist eine Zeile im Tab **Domains** der App. Für deine erste
-folge [Domain hinzufügen](/getting-started/add-a-domain).
+Jeder Hostname, unter dem eine App erreichbar ist, hat eine Zeile im Tab **Domains** der App. Wie du
+den ersten einrichtest, steht unter [Domain hinzufügen](/getting-started/add-a-domain).
 
 <Image
   src={`${basePath}/screenshots/domains-and-https/01-domains-list.png`}
@@ -17,32 +17,33 @@ folge [Domain hinzufügen](/getting-started/add-a-domain).
   className="w-full rounded-lg"
 />
 
-- **Stern:** macht die Domain zur **primären**, der Haupt-URL der App. Es gibt immer genau eine.
-- **Aktualisieren:** prüft das DNS jetzt erneut.
-- **Stift:** öffnet alle Optionen unten.
+- **Stern:** Macht die Domain zur **primären Domain**, also zur Haupt-URL der App. Es gibt immer
+  genau eine.
+- **Aktualisieren:** Prüft das DNS sofort noch einmal.
+- **Stift:** Öffnet alle Optionen, die du unten findest.
 
 ## DNS-Status [#dns-states]
 
-| Status | Was er bedeutet | Geroutet |
+| Status | Bedeutung | Domain aktiv |
 | --- | --- | --- |
 | **Gültig** | Der Hostname zeigt auf den Server dieser App | ja |
-| **Über Cloudflare** | Er zeigt auf den Proxy von Cloudflare | ja |
-| **Ausstehend** | Noch wird nichts aufgelöst. Die Zeile zeigt den A-Eintrag, der zu erstellen ist | nein |
-| **Falsch konfiguriert** | Ein A- oder AAAA-Eintrag zeigt auf eine andere Maschine. Die Zeile nennt sie | nein |
+| **Über Cloudflare** | Der Hostname zeigt auf den Proxy von Cloudflare | ja |
+| **Ausstehend** | Der Hostname wird noch nicht aufgelöst. In der Zeile steht, welchen A-Eintrag du anlegen musst | nein |
+| **Falsch konfiguriert** | Ein A- oder AAAA-Eintrag zeigt auf eine andere Maschine. Welche, steht in der Zeile | nein |
 
-Hinter einem CDN, das Deplo nicht erkennt, schalte **Erweiterte Einstellungen -> Proxy -> Hinter einem
-Proxy** ein. Die Domain wird dann ohne DNS-Prüfung geroutet.
+Nutzt du ein CDN, das Deplo nicht erkennt, schalte **Erweiterte Einstellungen -> Proxy -> Hinter
+einem Proxy** ein. Dann ist die Domain ohne DNS-Prüfung aktiv.
 
 ## Zertifikate [#certificates]
 
-**HTTPS -> Zertifikat** im Dialog der Domain:
+Das Zertifikat wählst du im Dialog der Domain unter **HTTPS -> Zertifikat**:
 
 | Zertifikat | Wofür |
 | --- | --- |
-| **Keins (kein Zertifikat)** | Einfaches HTTP. Damit startet eine neue Domain |
+| **Keins (kein Zertifikat)** | Nur HTTP. Die Voreinstellung bei einer neuen Domain |
 | **Let's Encrypt** | Die übliche Wahl. Wird für dich ausgestellt und erneuert; Port `80` muss offen bleiben |
 | **Cloudflare** | Eine Domain hinter dem Proxy von Cloudflare im Modus **Full** |
-| **Dein eigenes Zertifikat** | Eins, das ein Instanz-Admin hochgeladen hat, wie ein Wildcard-Zertifikat. Siehe [Eigene Zertifikate](/operations/panel-address-and-certificates) |
+| **Dein eigenes Zertifikat** | Ein Zertifikat, das ein Instanz-Admin hochgeladen hat, etwa ein Wildcard-Zertifikat. Siehe [Eigene Zertifikate](/operations/panel-address-and-certificates) |
 
 <Image
   src={`${basePath}/screenshots/domains-and-https/02-add-domain.png`}
@@ -52,69 +53,73 @@ Proxy** ein. Die Domain wird dann ohne DNS-Prüfung geroutet.
   className="w-full rounded-lg"
 />
 
-Hinter dem Proxy von Cloudflare setze den SSL-Modus von Cloudflare auf **Full (strict)** und wähle
-**Let's Encrypt**.
+Nutzt du den Proxy von Cloudflare, stelle dort den SSL-Modus auf **Full (strict)** und wähle in
+Deplo **Let's Encrypt**.
 
 ## Routing nach Pfad [#path-routing]
 
-Schicke `example.com/api` und `example.com/` an zwei verschiedene Apps. Öffne **Erweiterte
+Leite `example.com/api` und `example.com/` an zwei verschiedene Apps weiter. Öffne dazu **Erweiterte
 Einstellungen -> Routing der Anfragen**:
 
 <Image
   src={`${basePath}/screenshots/domains-and-https/03-advanced-settings.png`}
-  alt="Die erweiterten Einstellungen desselben Dialogs, wo Routing nach Pfad und Weiterleitungen liegen"
+  alt="Die erweiterten Einstellungen desselben Dialogs, mit Routing nach Pfad und Weiterleitungen"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
 />
 
-| Feld | Was es macht |
+| Feld | Wirkung |
 | --- | --- |
-| **Interner Pfad (optional)** | Nur Anfragen unter diesem Pfad erreichen diese App, wie `/api` |
+| **Interner Pfad (optional)** | Nur Anfragen unter diesem Pfad, etwa `/api`, gehen an diese App |
 | **Pfad vor dem Weiterleiten abschneiden** | Die App bekommt `/users` statt `/api/users` |
-| **Middlewares (optional)** | Traefik-Middlewares, durch Kommas getrennt, in Reihenfolge angewendet |
+| **Middlewares (optional)** | Traefik-Middlewares, durch Kommas getrennt und in dieser Reihenfolge angewendet |
 
-Der längste Pfad gewinnt. Eine Domain ohne Pfad nimmt alles andere.
+Der längste Pfad hat Vorrang. Eine Domain ohne Pfad bekommt alle übrigen Anfragen.
 
-In einer Compose-App wähle oben im Dialog auch den **Dienst** und seinen **App-Port**.
+Bei einer Compose-App wählst du oben im Dialog auch den **Dienst** und dessen **App-Port**.
 
 ## Weiterleitungen [#redirects]
 
-**Erweiterte Einstellungen -> Weiterleitung -> www-Weiterleitung** schickt `www.example.com` auf
-`example.com` oder umgekehrt, mit einem permanenten 301. Der andere Hostname braucht seinen eigenen
+Mit **Erweiterte Einstellungen -> Weiterleitung -> www-Weiterleitung** leitest du `www.example.com`
+dauerhaft (301) auf `example.com` weiter oder umgekehrt. Der andere Hostname braucht einen eigenen
 DNS-Eintrag.
 
 ## Sicherheits-Header und CORS [#security-headers-and-cors]
 
 Beide unter **Erweiterte Einstellungen -> Sicherheit**:
 
-- **Sicherheits-Header**, standardmäßig an, fügt `X-Content-Type-Options`, `X-Frame-Options` und
-  `Referrer-Policy` hinzu. Schalte es aus, wenn eine andere Website deine in einem Frame zeigt.
-- **Erlaubte Origins (optional)** listet die Websites, deren Seiten diese Domain aus dem Browser
-  aufrufen dürfen (CORS), bis zu 20. `*` erlaubt alle. Für eine API auf `api.example.com`:
+- **Sicherheits-Header**, standardmäßig eingeschaltet, ergänzt `X-Content-Type-Options`,
+  `X-Frame-Options` und `Referrer-Policy`. Schalte die Option aus, wenn eine andere Website deine in
+  einem Frame anzeigt.
+- Unter **Erlaubte Origins (optional)** stehen die Websites, deren Seiten diese Domain aus dem
+  Browser aufrufen dürfen (CORS), höchstens 20. `*` erlaubt alle. Ein Beispiel für eine API unter
+  `api.example.com`:
 
 ```text
 https://app.example.com, http://localhost:5173
 ```
 
-## HTTP Basic Auth [#http-basic-auth]
+## HTTP-Basic-Auth [#http-basic-auth]
 
-Setze einen Benutzernamen und ein Passwort vor jede Domain der App: **Einstellungen -> Zugriff ->
-Zugang hinzufügen**. Das gilt innerhalb von Sekunden, ohne erneutes Deployment, und braucht
+Schütze alle Domains der App mit Benutzername und Passwort: Öffne **Einstellungen -> Zugriff ->
+Zugang hinzufügen**. Das wirkt nach wenigen Sekunden, ohne erneutes Deployment. Du brauchst dafür
 **HTTP-Basic-Auth verwalten**.
 
-## Adressen der Apps auf deiner eigenen Domain [#app-addresses-on-your-own-domain]
+## Adressen der Apps unter deiner eigenen Domain [#app-addresses-on-your-own-domain]
 
-Neue Apps bekommen eine Instant URL wie `blog-amber-cb00710a.deplo.site`. Für deine eigene Domain lass
-einen Wildcard-Record `*.apps.example.com` auf den Server zeigen, dann trägt ein Instanz-Admin
-`apps.example.com` unter **Einstellungen -> Plattform -> Allgemein -> Adressen der Apps** ein. Neue
-Apps bekommen dort ein Let's-Encrypt-Zertifikat; bestehende behalten ihre Adresse.
+Neue Apps bekommen eine Instant URL wie `blog-amber-cb00710a.deplo.site`. Soll es deine eigene
+Domain sein, lass einen Wildcard-Eintrag `*.apps.example.com` auf den Server zeigen. Ein
+Instanz-Admin trägt dann `apps.example.com` unter **Einstellungen -> Plattform -> Allgemein ->
+Adressen der Apps** ein. Neue Apps bekommen dort ein Let's-Encrypt-Zertifikat, bestehende behalten
+ihre Adresse.
 
 ## Gut zu wissen [#good-to-know]
 
-- **Änderungen gelten sofort**, solange die App läuft, sonst bei ihrem nächsten Deployment.
-- **Eine Domain, die ausliefert, bleibt online.** Eine spätere fehlgeschlagene DNS-Prüfung zeigt eine
-  Warnung, stoppt sie aber nie.
-- **Ein Team kann bis zu 50 Domains mit Let's Encrypt haben.** Die Vorschau eines offenen Pull Requests, die es nutzt, zählt mit.
+- **Änderungen gelten sofort**, wenn die App läuft, sonst ab ihrem nächsten Deployment.
+- **Eine aktive Domain bleibt online.** Schlägt später eine DNS-Prüfung fehl, siehst du eine
+  Warnung, aber die Domain bleibt aktiv.
+- **Ein Team kann bis zu 50 Domains mit Let's Encrypt haben.** Vorschauen offener Pull Requests, die
+  Let's Encrypt nutzen, zählen mit.
 
 Etwas klappt nicht? Sieh unter [Domains und TLS](/troubleshooting/domains-and-tls) nach.

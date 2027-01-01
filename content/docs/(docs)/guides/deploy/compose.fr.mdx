@@ -1,29 +1,29 @@
 ---
-title: Faire le deploy d'un fichier Compose
-description: Collez un docker-compose.yml et faites tourner ses services comme une seule App, avec domaines, HTTPS, variables et sauvegardes.
+title: Lancer le deploy d'un fichier compose
+description: Collez un docker-compose.yml et exécutez ses services comme une seule App, avec domaines, HTTPS, variables et sauvegardes.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Collez un `docker-compose.yml` pour faire tourner plusieurs conteneurs comme une seule App. Deplo ajoute les domaines, le HTTPS,
-les variables, le stockage et les sauvegardes.
+Collez un `docker-compose.yml` pour exécuter plusieurs conteneurs comme une seule App. Deplo ajoute
+les domaines, le HTTPS, les variables, le stockage et les sauvegardes.
 
-Le fichier est dans votre dépôt ? [Faites plutôt le deploy du dépôt](/guides/deploy/from-git) : Deplo
+Le fichier se trouve dans votre dépôt ? [Partez plutôt du dépôt](/guides/deploy/from-git) : Deplo
 lit le fichier à chaque deploy.
 
-## Faire le deploy d'un fichier Compose [#deploy-a-compose-file]
+## Lancer le deploy d'un fichier compose [#deploy-a-compose-file]
 
 <Steps>
 <Step>
 
-### Choisissez Compose [#pick-compose]
+### Choisir Compose [#pick-compose]
 
 **Ajouter -> App -> Compose**, puis **Suivant**.
 
 <Image
   src={`${basePath}/screenshots/compose-apps/01-wizard-compose.png`}
-  alt="L'étape de source Compose de l'assistant"
+  alt="L'étape de la source Compose dans l'assistant"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -32,59 +32,65 @@ lit le fichier à chaque deploy.
 </Step>
 <Step>
 
-### Collez votre fichier [#paste-your-file]
+### Coller votre fichier [#paste-your-file]
 
-Cliquez sur **Écrire le compose** et collez-le. L'éditeur signale, au fil de la saisie, ce que Deplo modifie, ce qui demande
-une autorisation et ce qu'il refuse.
-
-</Step>
-<Step>
-
-### Choisissez le service qui reçoit le domaine [#pick-the-service-that-gets-the-domain]
-
-Deplo en coche un et le marque **Principal** : un service avec un port dont aucun autre service ne dépend,
-jamais une base de données. Cochez tout autre service qui a besoin de sa propre adresse.
+Cliquez sur **Écrire le compose** et collez-le. Pendant la saisie, l'éditeur signale ce que Deplo
+modifie, ce qui demande une autorisation et ce qui est refusé.
 
 </Step>
 <Step>
 
-### Faites le deploy [#deploy]
+### Choisir le service qui reçoit le domaine [#pick-the-service-that-gets-the-domain]
 
-**Nom de l'App** vient du premier service, le serveur se trouve sous **Avancé**. Cliquez sur **Deploy**.
+Deplo en coche un et le marque **Principal** : un service qui a un port et dont aucun autre ne
+dépend, jamais une base de données. Cochez aussi les autres services qui ont besoin de leur propre
+adresse.
+
+</Step>
+<Step>
+
+### Lancer le deploy [#deploy]
+
+Le **Nom de l'App** vient du premier service, et le serveur se choisit sous **Avancé**. Cliquez sur
+**Lancer le deploy**.
 
 </Step>
 </Steps>
 
-Modifiez le fichier plus tard dans **Paramètres -> Deploys**.
+Vous pourrez modifier le fichier plus tard dans **Paramètres -> Deploys**.
 
 ## Ce que Deplo modifie ou refuse [#what-deplo-changes-or-refuses]
 
 | Dans votre fichier | Ce qui se passe |
 | --- | --- |
-| `ports:` | Demande **Publier des ports** |
-| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` et les autres clés au niveau du serveur | Demande **Lier des dossiers du serveur** |
-| Un chemin sur le serveur, comme `/srv/data` ou `../data`, ou un volume `external` | Demande **Lier des dossiers du serveur**. Un chemin `./data` est le dossier propre à l'App, et libre |
-| Les labels `traefik.*` | Demande **Configurer Traefik**. Les domaines sont routés sans eux |
-| `include:`, `extends:` depuis un autre fichier, `label_file:` | Refusé. Collez ce qu'ils apportent |
-| Un nom de service qu'une autre App ou base de données de l'Environment utilise, comme `db` | **Noms déjà utilisés** : **Renommer et lancer le deploy** le renomme |
-| `container_name:`, `version:` | Retiré |
+| `ports:` | Il faut l'autorisation **Publier des ports** |
+| `privileged`, `cap_add`, `devices`, `network_mode`, `pid: host` et les autres clés qui agissent sur le serveur | Il faut l'autorisation **Lier des dossiers du serveur** |
+| Un chemin sur le serveur, comme `/srv/data` ou `../data`, ou un volume `external` | Il faut l'autorisation **Lier des dossiers du serveur**. Un chemin `./data` est le dossier de l'App et ne demande rien |
+| Des labels `traefik.*` | Il faut l'autorisation **Configurer Traefik**. Les domaines fonctionnent sans ces labels |
+| `include:`, `extends:` depuis un autre fichier, `label_file:` | Refusé. Collez directement leur contenu |
+| Un nom de service déjà utilisé par une autre App ou une base de données de l'Environment, comme `db` | **Noms déjà utilisés** : **Renommer et lancer le deploy** change ce nom |
+| `container_name:`, `version:` | Supprimé |
 
-Un administrateur de l'instance accorde ces trois droits dans **Paramètres -> Utilisateurs**. Voir
-[Autorisations](/reference/capabilities).
+Un administrateur de l'instance accorde ces trois autorisations dans **Paramètres -> Utilisateurs**.
+Consultez [Autorisations](/reference/capabilities).
 
-**Un fichier Compose dans votre dépôt** est plus strict : les `ports:` ne sont pas ouverts, les clés qui demandent un droit
-sont refusées, et seuls les labels `traefik.*` de middleware sont gardés.
+**Les règles sont plus strictes pour un fichier compose placé dans votre dépôt** : les `ports:` ne
+sont pas ouverts, les clés qui demandent une autorisation sont refusées, et seuls les labels
+`traefik.*` de middleware sont conservés.
 
-## En quoi une App Compose diffère [#how-a-compose-app-differs]
+## Les particularités d'une App Compose [#how-a-compose-app-differs]
 
-- **Chaque domaine nomme un service.** Modifiez-le dans **Domaines**.
-- **Pas de rollback.** Pour revenir en arrière, modifiez le fichier, puis **Relancer le deploy**.
-- **Refaire le deploy retélécharge chaque image**, donc une stack sur `:latest` se met à jour.
-- **Le stockage et les tâches cron nomment un service.**
+- **Chaque domaine est associé à un service.** Changez-le dans **Domaines**.
+- **Pas de rollback.** Pour revenir en arrière, modifiez le fichier, puis cliquez sur **Relancer le
+  deploy**.
+- **Relancer le deploy télécharge de nouveau toutes les images** : une stack en `:latest` est mise à
+  jour.
+- **Le stockage et les tâches cron sont associés à un service.**
 
 <Image
   src={`${basePath}/screenshots/compose-apps/02-compose-source.png`}
-  alt="Paramètres -> Deploys d'une App Compose en cours d'exécution, avec 'Voir le compose complet'"
+  alt="Paramètres -> Deploys d'une App Compose en cours d'exécution, avec « Voir le compose
+  complet »"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -92,9 +98,10 @@ sont refusées, et seuls les labels `traefik.*` de middleware sont gardés.
 
 ## Bon à savoir [#good-to-know]
 
-- **Deux services sur un même nom d'hôte**, comme une interface sur `/` et son API sur `/api` : dans **Domaines**, ajoutez une
-  deuxième ligne avec le même nom d'hôte et un **Chemin** `/api`.
-- **Options compose supplémentaires**, dans **Paramètres -> Avancé**, ajoute des options comme `--wait` à
-  `docker compose up`. `-p`, `-f`, `--env-file` et `--project-directory` sont refusées.
+- **Deux services sur un même nom d'hôte**, comme une interface sur `/` et son API sur `/api` : dans
+  **Domaines**, ajoutez une deuxième ligne avec le même nom d'hôte et `/api` comme **Chemin**.
+- Le champ **Options compose supplémentaires**, dans **Paramètres -> Avancé**, ajoute des options
+  comme `--wait` à `docker compose up`. `-p`, `-f`, `--env-file` et `--project-directory` sont
+  refusées.
 
 Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

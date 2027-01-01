@@ -1,23 +1,23 @@
 ---
 title: Ein Docker-Image deployen
-description: Ein fertig gebautes Image ausführen, von Docker Hub, GitHub Container Registry oder einer beliebigen Registry.
+description: Ein fertig gebautes Image von Docker Hub, GitHub Container Registry oder einer anderen Registry ausführen.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Führe ein fertig gebautes Image aus, wie `nginx:1.27-alpine` oder `ghcr.io/acme/api:v2.3.1`. Es wird
-nichts gebaut, also gibt es keinen Rollback: Der Tag ist deine Version.
+Führe ein fertig gebautes Image aus, etwa `nginx:1.27-alpine` oder `ghcr.io/acme/api:v2.3.1`. Deplo
+baut dabei nichts, deshalb gibt es keinen Rollback: Deine Version ist das Tag.
 
 ## Ein Image deployen [#deploy-an-image]
 
 <Steps>
 <Step>
 
-### Das Image eintippen [#type-the-image]
+### Das Image eingeben [#type-the-image]
 
-**Neu hinzufügen -> App -> Docker-Image**, dann tippe die Referenz ein. Namen von Docker Hub werden
-vervollständigt, und ein `:` listet die Tags.
+Öffne **Neu hinzufügen -> App -> Docker-Image** und gib die Image-Referenz ein. Namen von Docker Hub
+werden beim Tippen vervollständigt, und nach einem `:` siehst du die Tags.
 
 <Image
   src={`${basePath}/screenshots/docker-image/01-wizard-image.png`}
@@ -32,8 +32,8 @@ vervollständigt, und ein `:` listet die Tags.
 
 ### Den Port prüfen [#check-the-port]
 
-Deplo liest ihn aus dem Image: `nginx` ergibt `80`. Ein Image, das keinen oder mehrere deklariert,
-oder ein privates, bekommt `3000`. Korrigiere ihn unter **Erweitert -> Interner Port**.
+Deplo liest ihn aus dem Image: Bei `nginx` ist es `80`. Gibt das Image keinen oder mehrere Ports an
+oder ist es privat, nimmt Deplo `3000`. Korrigiere ihn unter **Erweitert -> Interner Port**.
 
 </Step>
 <Step>
@@ -45,33 +45,35 @@ Klicke auf **Deployen**.
 </Step>
 </Steps>
 
-**Falscher Port nach dem ersten Deployment?** Ändere im Tab **Domains** der App den **App-Port** des
-Hostnamens. Das gilt ohne erneutes Deployment.
+**Falscher Port nach dem ersten Deployment?** Ändere im Tab **Domains** der App beim Hostnamen den
+**App-Port**. Das wirkt ohne erneutes Deployment.
 
 ## Konfigurieren [#configure-it]
 
-Die meisten Images lesen ihre Einstellungen aus Umgebungsvariablen, im Tab **Variablen** der App. Für
-Daten füge unter **Einstellungen -> Speicher** ein Volume mit dem vollen Pfad hinzu, wie
-`/var/lib/app`. Siehe [Persistenter Speicher](/guides/configure/storage).
+Die meisten Images lesen ihre Einstellungen aus Umgebungsvariablen: Du setzt sie im Tab
+**Variablen** der App. Für Daten fügst du unter **Einstellungen -> Speicher** ein Volume mit dem
+vollständigen Pfad hinzu, zum Beispiel `/var/lib/app`. Siehe [Persistenter
+Speicher](/guides/configure/storage).
 
 ## Private Images [#private-images]
 
-Füge die Registry einmal unter **Einstellungen -> Registries -> Registry hinzufügen** hinzu. Das
-braucht **Image-Registries verwalten**. Jede App des Teams zieht damit, Compose-Services und
-Basis-Images in `Dockerfile` inklusive.
+Füge die Registry einmal hinzu, unter **Einstellungen -> Registries -> Registry hinzufügen**. Dafür
+brauchst du die Berechtigung **Image-Registries verwalten**. Danach lädt jede App des Teams ihre
+Images darüber, auch die Dienste einer Compose-Datei und die Basis-Images in einem `Dockerfile`.
 
-Erstelle zuerst beim Anbieter einen Token mit Lesezugriff, dann fülle **Registry-Host**,
+Erstelle zuerst beim Anbieter ein Token mit reinem Lesezugriff. Fülle dann **Registry-Host**,
 **Benutzername** und **Token** aus:
 
-<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Other']}>
+<Tabs items={['GHCR', 'Docker Hub', 'GitLab', 'Andere']}>
 <Tab value="GHCR">
 
 - **Registry-Host**: `ghcr.io`
 - **Benutzername**: dein GitHub-Benutzername
 - **Token**: ein Personal Access Token (classic) mit `read:packages`
 
-<Callout type="warn" title="Classic-Token, nicht fine-grained">
-Ein Fine-grained-Token hat keine Berechtigung für Packages: Der Pull schlägt mit `unauthorized` fehl.
+<Callout type="warn" title="Ein klassisches Token, kein Fine-grained-Token">
+Ein Fine-grained-Token hat keine Berechtigung für Packages: Das Laden des Images schlägt mit
+`unauthorized` fehl.
 </Callout>
 
 </Tab>
@@ -85,20 +87,20 @@ Ein Fine-grained-Token hat keine Berechtigung für Packages: Der Pull schlägt m
 <Tab value="GitLab">
 
 - **Registry-Host**: `registry.gitlab.com` oder der deiner eigenen Instanz
-- **Benutzername** und **Token**: ein Deploy Token mit `read_registry`
+- **Benutzername** und **Token**: ein Deploy Token von GitLab mit `read_registry`
 
 </Tab>
-<Tab value="Other">
+<Tab value="Andere">
 
-Harbor, eine Cloud-Registry oder deine eigene: ihr Host und das Konto mit Lesezugriff, das sie
-ausstellt, wie ein Robot-Account.
+Harbor, eine Registry in der Cloud oder deine eigene: Gib ihren Host an und das Konto mit
+Lesezugriff, das du dort bekommst, zum Beispiel ein Robot-Konto.
 
 </Tab>
 </Tabs>
 
 <Image
   src={`${basePath}/screenshots/docker-image/02-registries.png`}
-  alt="Einstellungen -> Registries, wo die Zugangsdaten für ein privates Image liegen"
+  alt="Einstellungen -> Registries mit den Zugangsdaten für private Images"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -106,13 +108,14 @@ ausstellt, wie ein Robot-Account.
 
 ## Das Image aktualisieren [#update-the-image]
 
-**Einstellungen -> Deployments**, Karte **Quelle**: Ändere den Tag, **Speichern**, dann **Erneut deployen**.
+Ändere auf der Karte **Quelle** unter **Einstellungen -> Deployments** das Tag, klicke auf
+**Speichern** und dann auf **Erneut deployen**.
 
 ## Gut zu wissen [#good-to-know]
 
-- **Leg einen Tag fest**, nicht `latest`: `latest` wird nur bei einem erneuten Deployment neu gezogen.
-  [Sicherheitsupdates](/guides/observability/security-updates) bietet **Aktualisieren** an, wenn ein
-  neuerer Build eine Lücke schließt.
+- **Nutze ein festes Tag**, nicht `latest`: `latest` wird nur bei einem erneuten Deployment neu
+  geladen. Unter [Sicherheitsupdates](/guides/observability/security-updates) erscheint
+  **Aktualisieren**, wenn ein neuerer Build eine Lücke schließt.
 - **Für eine Datenbank** nutze [Datenbanken](/guides/data/databases).
 - **Mehrere Container?** Nutze [Compose](/guides/deploy/compose) oder den
   [App Store](/guides/deploy/app-store).

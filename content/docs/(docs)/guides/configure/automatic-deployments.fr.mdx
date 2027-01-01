@@ -1,23 +1,23 @@
 ---
 title: Deploys automatiques
-description: Faites un deploy à chaque push, à chaque nouveau tag ou depuis la CI avec un deploy hook.
+description: Lancez un deploy à chaque push, à chaque nouveau tag, ou depuis la CI avec un deploy hook.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Un deploy peut démarrer sans que personne ne clique. Ce qui le lance dépend de la source :
+Un deploy peut démarrer sans que personne ne clique. Ce qui le déclenche dépend de la source :
 
-| Source | Ce qui lance un deploy |
+| Source | Ce qui déclenche un deploy |
 | --- | --- |
 | GitHub, GitLab, Bitbucket ou Gitea, connecté à Deplo | Un push, ou un nouveau tag |
-| Une URL Git simple, un téléversement, une image Docker, une App Compose collée | Un appel au [deploy hook](#deploy-from-ci-with-a-deploy-hook), depuis la CI ou un script |
+| Une simple URL Git, un téléversement, une image Docker, une App Compose collée | Un appel au [deploy hook](#deploy-from-ci-with-a-deploy-hook), depuis la CI ou un script |
 
 ## Deploy à chaque push [#deploy-on-push]
 
 <Image
   src={`${basePath}/screenshots/automatic-deployments/01-branch-and-source.png`}
-  alt="Le dépôt et la branche de production d'où un push fait un deploy"
+  alt="Le dépôt et la branche de production, qui déterminent ce qu'un push met en ligne"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -26,29 +26,30 @@ Un deploy peut démarrer sans que personne ne clique. Ce qui le lance dépend de
 <Steps>
 <Step>
 
-### Activez-le [#turn-it-on]
+### Activer l'option [#turn-it-on]
 
-**Paramètres -> Deploys**, la carte **Versions** : activez **Deploy à chaque push**. L'interrupteur
-s'enregistre tout seul.
+Dans **Paramètres -> Deploys**, sur la carte **Versions**, activez **Deploy à chaque push**. Le
+changement s'enregistre automatiquement.
 
 </Step>
 <Step>
 
-### Choisissez le déclencheur [#pick-the-trigger]
+### Choisir le déclencheur [#pick-the-trigger]
 
-Ouvrez le panneau **Déclencheur**. **Déclencheur du deploy** vaut :
+Ouvrez le panneau **Déclencheur**. **Déclencheur du deploy** propose :
 
-- **À chaque push sur la branche** (par défaut) : la branche de la carte **Source**.
-- **À chaque nouveau tag** : chaque nouveau tag, quelle que soit la branche.
+- **À chaque push sur la branche** (par défaut) : la branche indiquée sur la carte **Source**.
+- **À chaque nouveau tag** : tous les nouveaux tags, quelle que soit la branche.
 
-**Inclure les sous-modules** clone aussi les sous-modules du dépôt. **Enregistrer** dans la barre du bas.
+**Inclure les sous-modules** clone aussi les sous-modules du dépôt. Cliquez sur **Enregistrer** dans
+la barre du bas.
 
 </Step>
 </Steps>
 
 ## Chemins surveillés [#watch-paths]
 
-Pour un monorepo : chaque App fait un deploy seulement quand son propre code change. Dans le panneau
+Pour un monorepo : le deploy d'une App ne se lance que si son propre code change. Dans le panneau
 **Déclencheur**, remplissez **Chemins surveillés (facultatif)** avec un glob par ligne :
 
 ```
@@ -56,21 +57,23 @@ apps/web/**
 packages/ui/**
 ```
 
-Un push fait un deploy seulement s'il a modifié un fichier correspondant. Vide, n'importe quel changement fait un deploy.
+Un push ne lance un deploy que s'il a modifié un fichier correspondant. Si le champ est vide, toute
+modification lance un deploy.
 
-## Deploy depuis la CI avec un deploy hook [#deploy-from-ci-with-a-deploy-hook]
+## Lancer un deploy depuis la CI avec un deploy hook [#deploy-from-ci-with-a-deploy-hook]
 
 <Steps>
 <Step>
 
-### Copiez l'URL [#copy-the-url]
+### Copier l'URL [#copy-the-url]
 
-**Paramètres -> Avancé**, la carte **Build et déclencheurs**, puis **Copier l'URL du deploy hook**. Il est
-activé par défaut pour chaque App qui ne fait pas son deploy depuis un dépôt connecté.
+Dans **Paramètres -> Avancé**, sur la carte **Build et déclencheurs**, cliquez sur **Copier l'URL du
+deploy hook**. Le hook est activé par défaut pour toutes les Apps dont le deploy ne part pas d'un
+dépôt connecté.
 
 <Image
   src={`${basePath}/screenshots/automatic-deployments/02-deploy-hook.png`}
-  alt="L'URL du deploy hook avec son bouton de régénération"
+  alt="L'URL du deploy hook, avec son bouton de régénération"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -79,7 +82,7 @@ activé par défaut pour chaque App qui ne fait pas son deploy depuis un dépôt
 </Step>
 <Step>
 
-### Créez un jeton [#create-a-token]
+### Créer un jeton [#create-a-token]
 
 Créez un [jeton d'API](/guides/integrations/api-tokens) à partir du modèle **Deploy hook et CI**.
 L'URL seule ne lance aucun deploy.
@@ -87,9 +90,9 @@ L'URL seule ne lance aucun deploy.
 </Step>
 <Step>
 
-### Appelez-le [#call-it]
+### Appeler le hook [#call-it]
 
-Depuis votre CI, une fois les tests passés :
+Depuis votre CI, une fois les tests réussis :
 
 ```bash
 curl -X POST \
@@ -100,16 +103,18 @@ curl -X POST \
 </Step>
 </Steps>
 
-| Le hook répond | Cela signifie |
+| Réponse du hook | Signification |
 | --- | --- |
-| `401` ou `403` | Le jeton est erroné, expiré ou ne peut pas faire de deploy, ou le hook est désactivé |
+| `401` ou `403` | Le jeton est incorrect, a expiré ou ne permet pas de lancer un deploy, ou le hook est désactivé |
 | `404` | L'URL a été régénérée, ou le jeton appartient à une autre équipe |
 
-**Régénérer l'URL du deploy hook** invalide immédiatement l'ancienne URL. L'interrupteur à côté désactive le hook.
+**Régénérer l'URL du deploy hook** invalide immédiatement l'ancienne URL. L'interrupteur à côté
+désactive le hook.
 
 ## Bon à savoir [#good-to-know]
 
-- **Refaire le deploy à la main ignore le déclencheur et les chemins surveillés.**
-- **Deux Apps peuvent surveiller un même dépôt**, sur des branches ou des chemins différents : une configuration de staging classique.
+- **Relancer le deploy à la main ne tient compte ni du déclencheur, ni des chemins surveillés.**
+- **Deux Apps peuvent surveiller un même dépôt**, sur des branches ou des chemins différents : c'est
+  une configuration de staging classique.
 
 Un problème ? Consultez [Deploys et builds](/troubleshooting/deploys-and-builds).

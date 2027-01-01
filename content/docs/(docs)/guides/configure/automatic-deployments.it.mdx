@@ -6,12 +6,12 @@ description: Fai il deploy a ogni push, a ogni nuovo tag o dalla CI con un deplo
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Un deploy può partire senza che nessuno clicchi. Cosa lo avvia dipende dalla sorgente:
+Un deploy può partire anche senza un clic. Che cosa lo fa partire dipende dalla sorgente:
 
-| Sorgente | Cosa avvia un deploy |
+| Sorgente | Cosa fa partire un deploy |
 | --- | --- |
-| GitHub, GitLab, Bitbucket o Gitea, collegato a Deplo | Un push, o un nuovo tag |
-| Un URL Git semplice, un caricamento, un'immagine Docker, un'App Compose incollata | Una chiamata al [deploy hook](#deploy-from-ci-with-a-deploy-hook), dalla CI o da uno script |
+| GitHub, GitLab, Bitbucket o Gitea, collegati a Deplo | Un push, o un nuovo tag |
+| Un semplice URL Git, un caricamento, un'immagine Docker, un'App Compose incollata | Una chiamata al [deploy hook](#deploy-from-ci-with-a-deploy-hook), dalla CI o da uno script |
 
 ## Deploy a ogni push [#deploy-on-push]
 
@@ -28,35 +28,36 @@ Un deploy può partire senza che nessuno clicchi. Cosa lo avvia dipende dalla so
 
 ### Attivalo [#turn-it-on]
 
-**Impostazioni -> Deploy**, la scheda **Rilasci**: attiva **Deploy a ogni push**. L'interruttore si
-salva da solo.
+In **Impostazioni -> Deploy**, nel riquadro **Rilasci**, attiva **Deploy a ogni push**. L'interruttore
+si salva da solo.
 
 </Step>
 <Step>
 
-### Scegli cosa avvia il deploy [#pick-the-trigger]
+### Scegli cosa fa partire il deploy [#pick-the-trigger]
 
 Apri il pannello **Trigger**. **Cosa avvia il deploy** può essere:
 
-- **Push sul branch** (predefinito): il branch indicato nella scheda **Sorgente**.
+- **Push sul branch** (predefinito): il branch indicato nel riquadro **Sorgente**.
 - **Nuovo tag**: ogni nuovo tag, su qualsiasi branch.
 
-**Includi i submodule** clona anche i submodule del repository. **Salva** nella barra in basso.
+**Includi i submodule** clona anche i submodule del repository. Fai clic su **Salva** nella barra in basso.
 
 </Step>
 </Steps>
 
 ## Percorsi osservati [#watch-paths]
 
-Per un monorepo: ogni App fa il deploy solo quando cambia il suo codice. Nel pannello **Trigger**,
-compila **Percorsi osservati (facoltativo)** con un glob per riga:
+Sono utili in un monorepo: ogni App fa il deploy solo quando cambia il suo codice. Nel pannello
+**Trigger**, compila **Percorsi osservati (facoltativo)** con un glob per riga:
 
 ```
 apps/web/**
 packages/ui/**
 ```
 
-Un push fa il deploy solo se ha cambiato un file corrispondente. Vuoto, fa il deploy a ogni modifica.
+Un push fa partire il deploy solo se modifica un file che corrisponde. Se il campo è vuoto, il deploy
+parte a ogni modifica.
 
 ## Deploy dalla CI con un deploy hook [#deploy-from-ci-with-a-deploy-hook]
 
@@ -65,8 +66,8 @@ Un push fa il deploy solo se ha cambiato un file corrispondente. Vuoto, fa il de
 
 ### Copia l'URL [#copy-the-url]
 
-**Impostazioni -> Avanzate**, la scheda **Build e trigger**, poi **Copia URL del deploy hook**. È
-attivo di default per ogni App che non fa il deploy da un repository collegato.
+In **Impostazioni -> Avanzate**, nel riquadro **Build e trigger**, fai clic su **Copia URL del deploy
+hook**. L'hook è attivo di default per ogni App che non fa il deploy da un repository collegato.
 
 <Image
   src={`${basePath}/screenshots/automatic-deployments/02-deploy-hook.png`}
@@ -82,7 +83,7 @@ attivo di default per ogni App che non fa il deploy da un repository collegato.
 ### Crea un token [#create-a-token]
 
 Crea un [token API](/guides/integrations/api-tokens) dal template **Deploy hook e CI**. L'URL da
-solo non fa il deploy di nulla.
+solo non basta per fare il deploy.
 
 </Step>
 <Step>
@@ -100,16 +101,17 @@ curl -X POST \
 </Step>
 </Steps>
 
-| L'hook risponde | Significa |
+| Risposta dell'hook | Significato |
 | --- | --- |
-| `401` o `403` | Il token è sbagliato, scaduto o non può fare il deploy, oppure l'hook è disattivato |
+| `401` o `403` | Il token è sbagliato, è scaduto o non ha il permesso di fare il deploy, oppure l'hook è disattivato |
 | `404` | L'URL è stato rigenerato, o il token appartiene a un altro team |
 
 **Rigenera URL del deploy hook** invalida subito il vecchio URL. L'interruttore accanto disattiva l'hook.
 
 ## Da sapere [#good-to-know]
 
-- **Un nuovo deploy manuale ignora il trigger e i percorsi osservati.**
-- **Due App possono osservare lo stesso repository**, su branch o percorsi diversi: una normale configurazione di staging.
+- **Quando rifai il deploy a mano, il trigger e i percorsi osservati non contano.**
+- **Due App possono seguire lo stesso repository**, su branch o percorsi diversi: è una normale
+  configurazione di staging.
 
 Qualcosa non va? Vedi [Deploy e build](/troubleshooting/deploys-and-builds).

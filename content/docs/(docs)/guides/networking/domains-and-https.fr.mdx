@@ -1,52 +1,53 @@
 ---
 title: Domaines et HTTPS
-description: Toutes les options des domaines d'une App - certificats, routage par chemin, redirection www, CORS et identifiant devant l'App.
+description: Toutes les options des domaines d'une App (certificats, routage par chemin, redirection www, CORS et protection par mot de passe).
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
-Chaque nom d'hôte sur lequel une App répond est une ligne de l'onglet **Domaines** de l'App. Pour le premier, suivez
+Chaque nom d'hôte d'une App a sa ligne dans l'onglet **Domaines** de l'App. Pour le premier, suivez
 [Ajouter un domaine](/getting-started/add-a-domain).
 
 <Image
   src={`${basePath}/screenshots/domains-and-https/01-domains-list.png`}
-  alt="L'onglet Domaines d'une App avec son nom d'hôte, l'état DNS et le certificat"
+  alt="L'onglet Domaines d'une App, avec son nom d'hôte, l'état du DNS et le certificat"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
 />
 
-- **Étoile :** rend le domaine **principal**, l'URL principale de l'App. Il y en a toujours exactement un.
-- **Actualiser :** vérifie de nouveau le DNS tout de suite.
-- **Crayon :** ouvre toutes les options ci-dessous.
+- **Étoile :** fait de ce domaine le domaine **principal**, l'URL principale de l'App. Il y en a
+  toujours un, et un seul.
+- **Actualiser :** relance immédiatement la vérification du DNS.
+- **Crayon :** ouvre toutes les options décrites ci-dessous.
 
-## États DNS [#dns-states]
+## États du DNS [#dns-states]
 
-| État | Ce que cela signifie | Routé |
+| État | Signification | Routé |
 | --- | --- | --- |
 | **Valide** | Le nom d'hôte pointe vers le serveur de cette App | oui |
 | **Proxifié** | Il pointe vers le proxy de Cloudflare | oui |
-| **En attente** | Rien ne se résout encore. La ligne affiche l'enregistrement A à créer | non |
-| **Mal configuré** | Un enregistrement A ou AAAA pointe vers une autre machine. La ligne la nomme | non |
+| **En attente** | Le nom d'hôte ne pointe encore vers rien. La ligne affiche l'enregistrement A à créer | non |
+| **Mal configuré** | Un enregistrement A ou AAAA pointe vers une autre machine. La ligne indique laquelle | non |
 
-Derrière un CDN que Deplo ne reconnaît pas, activez **Paramètres avancés -> Proxy -> Derrière un proxy**.
-Le domaine est alors routé sans vérification DNS.
+Si vous utilisez un CDN que Deplo ne reconnaît pas, activez **Paramètres avancés -> Proxy ->
+Derrière un proxy**. Le domaine est alors routé sans vérification DNS.
 
 ## Certificats [#certificates]
 
-**HTTPS -> Certificat** dans la boîte de dialogue du domaine :
+Dans la fenêtre du domaine, ouvrez **HTTPS -> Certificat** :
 
-| Certificat | À utiliser pour |
+| Certificat | Utilisation |
 | --- | --- |
-| **Aucun (pas de certificat)** | HTTP simple. Ce par quoi commence un nouveau domaine |
-| **Let's Encrypt** | Le choix habituel. Émis et renouvelé pour vous ; le port `80` doit rester ouvert |
+| **Aucun (pas de certificat)** | Simple HTTP. C'est le réglage initial d'un nouveau domaine |
+| **Let's Encrypt** | Le choix habituel. Le certificat est émis et renouvelé pour vous ; le port `80` doit rester ouvert |
 | **Cloudflare** | Un domaine derrière le proxy de Cloudflare en mode **Full** |
-| **Votre propre certificat** | Un certificat qu'un administrateur de l'instance a téléversé, comme un wildcard. Voir [Certificats personnalisés](/operations/panel-address-and-certificates) |
+| **Votre propre certificat** | Un certificat téléversé par un administrateur de l'instance, comme un wildcard. Consultez [Certificats personnalisés](/operations/panel-address-and-certificates) |
 
 <Image
   src={`${basePath}/screenshots/domains-and-https/02-add-domain.png`}
-  alt="La boîte de dialogue Ajouter un domaine : service, port, émetteur du certificat et point d'entrée"
+  alt="La fenêtre Ajouter un domaine : service, port, émetteur du certificat et point d'entrée"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -56,12 +57,12 @@ Derrière le proxy de Cloudflare, réglez le mode SSL de Cloudflare sur **Full (
 
 ## Routage par chemin [#path-routing]
 
-Envoyez `example.com/api` et `example.com/` vers deux Apps différentes. Ouvrez **Paramètres avancés -> Routage des
-requêtes** :
+Envoyez `example.com/api` et `example.com/` vers deux Apps différentes. Ouvrez **Paramètres avancés
+-> Routage des requêtes** :
 
 <Image
   src={`${basePath}/screenshots/domains-and-https/03-advanced-settings.png`}
-  alt="Les paramètres avancés de la même boîte de dialogue, où se trouvent le routage par chemin et les redirections"
+  alt="Les paramètres avancés de la même fenêtre, avec le routage par chemin et les redirections"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -69,27 +70,30 @@ requêtes** :
 
 | Champ | Ce qu'il fait |
 | --- | --- |
-| **Chemin interne (facultatif)** | Seules les requêtes sous ce chemin atteignent cette App, comme `/api` |
+| **Chemin interne (facultatif)** | Seules les requêtes sous ce chemin arrivent à cette App, comme `/api` |
 | **Retirer le chemin avant la transmission** | L'App reçoit `/users` au lieu de `/api/users` |
-| **Middlewares (facultatif)** | Middlewares Traefik, séparés par des virgules, appliqués dans l'ordre |
+| **Middlewares (facultatif)** | Des middlewares Traefik, séparés par des virgules et appliqués dans l'ordre |
 
-Le chemin le plus long l'emporte. Un domaine sans chemin prend tout le reste.
+Le chemin le plus long l'emporte. Un domaine sans chemin reçoit tout le reste.
 
-Dans une App Compose, choisissez aussi le **Service** et son **Port de l'App** en haut de la boîte de dialogue.
+Pour une App Compose, choisissez aussi le **Service** et son **Port de l'App** en haut de la
+fenêtre.
 
 ## Redirections [#redirects]
 
-**Paramètres avancés -> Redirection -> Redirection www** envoie `www.example.com` vers `example.com`, ou
-l'inverse, avec une 301 permanente. L'autre nom d'hôte a besoin de son propre enregistrement DNS.
+**Paramètres avancés -> Redirection -> Redirection www** redirige `www.example.com` vers
+`example.com`, ou l'inverse, avec une redirection 301 permanente. L'autre nom d'hôte a besoin de son
+propre enregistrement DNS.
 
 ## En-têtes de sécurité et CORS [#security-headers-and-cors]
 
-Les deux sous **Paramètres avancés -> Sécurité** :
+Les deux se trouvent sous **Paramètres avancés -> Sécurité** :
 
 - **En-têtes de sécurité**, activé par défaut, ajoute `X-Content-Type-Options`, `X-Frame-Options` et
-  `Referrer-Policy`. Désactivez-le quand un autre site affiche le vôtre dans un cadre.
-- **Origines autorisées (facultatif)** liste les sites dont les pages peuvent appeler ce domaine depuis le navigateur
-  (CORS), jusqu'à 20. `*` les autorise tous. Pour une API sur `api.example.com` :
+  `Referrer-Policy`. Désactivez cette option si un autre site affiche le vôtre dans une iframe.
+- **Origines autorisées (facultatif)** contient les sites dont les pages peuvent appeler ce domaine
+  depuis le navigateur (CORS), jusqu'à 20. `*` les autorise tous. Par exemple, pour une API sur
+  `api.example.com` :
 
 ```text
 https://app.example.com, http://localhost:5173
@@ -97,22 +101,24 @@ https://app.example.com, http://localhost:5173
 
 ## Authentification HTTP basique [#http-basic-auth]
 
-Placez un nom d'utilisateur et un mot de passe devant chaque domaine de l'App : **Paramètres -> Accès -> Ajouter un
-identifiant**. Cela s'applique en quelques secondes, sans refaire le deploy, et demande **Gérer l'authentification HTTP basique**.
+Protégez tous les domaines de l'App avec un nom d'utilisateur et un mot de passe : **Paramètres ->
+Accès -> Ajouter un identifiant**. Le changement s'applique en quelques secondes, sans relancer le
+deploy, et demande l'autorisation **Gérer l'authentification HTTP basique**.
 
-## Adresses des App sur votre propre domaine [#app-addresses-on-your-own-domain]
+## Adresses des Apps sur votre propre domaine [#app-addresses-on-your-own-domain]
 
-Les nouvelles Apps reçoivent une Instant URL comme `blog-amber-cb00710a.deplo.site`. Pour votre propre
-domaine, pointez un enregistrement wildcard `*.apps.example.com` vers le serveur, puis un
-administrateur de l'instance saisit `apps.example.com` dans **Paramètres -> Plateforme -> Général ->
-Adresses des Apps**. Les nouvelles Apps y reçoivent un certificat Let's Encrypt ; celles qui
-existent gardent leur adresse.
+Les nouvelles Apps reçoivent une Instant URL comme `blog-amber-cb00710a.deplo.site`. Pour utiliser
+votre propre domaine, faites pointer un enregistrement wildcard `*.apps.example.com` vers le
+serveur. Un administrateur de l'instance saisit ensuite `apps.example.com` dans **Paramètres ->
+Plateforme -> Général -> Adresses des Apps**. Les nouvelles Apps y reçoivent un certificat Let's
+Encrypt ; les Apps existantes gardent leur adresse.
 
 ## Bon à savoir [#good-to-know]
 
 - **Les modifications s'appliquent immédiatement** si l'App tourne, sinon à son prochain deploy.
-- **Un domaine qui répond reste en ligne.** Une vérification DNS échouée plus tard affiche un avertissement mais ne
-  l'arrête jamais.
-- **Une équipe peut avoir jusqu'à 50 domaines avec Let's Encrypt.** L'aperçu d'une pull request ouverte qui l'utilise compte aussi.
+- **Un domaine déjà en service reste en ligne.** Si une vérification DNS échoue plus tard, un
+  avertissement s'affiche, mais le domaine n'est jamais coupé.
+- **Une équipe peut avoir 50 domaines avec Let's Encrypt.** L'aperçu d'une pull request ouverte qui
+  utilise Let's Encrypt compte aussi.
 
 Un problème ? Consultez [Domaines et TLS](/troubleshooting/domains-and-tls).

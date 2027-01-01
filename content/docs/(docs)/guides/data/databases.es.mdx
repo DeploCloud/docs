@@ -1,18 +1,18 @@
 ---
 title: Bases de datos
-description: Crea un Postgres, MySQL, MariaDB, MongoDB o Redis gestionado en uno de tus servidores y conecta una App a él.
+description: Crea una base de datos Postgres, MySQL, MariaDB, MongoDB o Redis en uno de tus servidores y conecta una App a ella.
 ---
 
 import Image from "next/image";
 import { basePath } from "@/lib/base-path";
 
 Una base de datos gestionada en uno de tus servidores: PostgreSQL, MySQL, MariaDB, MongoDB o Redis. Deplo
-la crea y le da logs, métricas, copias de seguridad y una consola. Están en **Almacenamiento ->
-Bases de datos**. Para ClickHouse, haz deploy desde el [App Store](/guides/deploy/app-store).
+la crea, con logs, métricas, copias de seguridad y una consola. Todas están en **Almacenamiento ->
+Bases de datos**. Si necesitas ClickHouse, haz su deploy desde la [App Store](/guides/deploy/app-store).
 
 <Image
   src={`${basePath}/screenshots/databases/01-storage-list.png`}
-  alt="Almacenamiento -> Bases de datos: cada base de datos gestionada con su motor y su cadena de conexión"
+  alt="Almacenamiento -> Bases de datos: todas las bases de datos gestionadas, con su motor y su cadena de conexión"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -25,7 +25,7 @@ Bases de datos**. Para ClickHouse, haz deploy desde el [App Store](/guides/deplo
 
 ### Elige el motor [#pick-the-engine]
 
-**Almacenamiento -> Bases de datos -> Nueva base de datos**. Escribe un **Nombre**, luego elige el **Motor** y la
+Ve a **Almacenamiento -> Bases de datos -> Nueva base de datos**. Escribe un **Nombre** y elige el **Motor** y la
 **Versión**.
 
 <Image
@@ -41,35 +41,34 @@ Bases de datos**. Para ClickHouse, haz deploy desde el [App Store](/guides/deplo
 
 ### Define la contraseña [#set-the-password]
 
-Deja las credenciales en blanco para que se generen, o haz clic en **Generar**. El nombre de usuario y el
-nombre de la base de datos ya no cambian después.
+Deja las credenciales en blanco para que Deplo las genere, o haz clic en **Generar**. El nombre de usuario y el
+de la base de datos no se pueden cambiar después.
 
 </Step>
 <Step>
 
 ### Elige el servidor y el Environment [#pick-the-server-and-the-environment]
 
-**Environment** es donde viven las Apps que la usan. Elige **Sin Environment** si no están en un
-Project.
+En **Environment**, elige el de las Apps que la usan. Si no están en un Project, elige **Sin Environment**.
 
 </Step>
 <Step>
 
 ### Opcional: puerto del servidor [#optional-host-port]
 
-Activa **Exponer públicamente** solo si algo fuera del servidor la necesita. Requiere **Publicar
-puertos**, y puede esperar.
+Activa **Exponer públicamente** solo si la necesita algo que está fuera del servidor. Requiere **Publicar
+puertos**, y puedes hacerlo más adelante.
 
 </Step>
 </Steps>
 
 Haz clic en **Crear base de datos**.
 
-## Conecta una App a ella [#connect-an-app-to-it]
+## Conecta una App [#connect-an-app-to-it]
 
-En el **Resumen** de la base de datos, haz clic en **Apps conectadas -> Conectar App**, o en la App, **Variables
--> Añadir -> Base de datos**. La App recibe una variable con la cadena de conexión, actualizada en cada
-deploy:
+En el **Resumen** de la base de datos, haz clic en **Apps conectadas -> Conectar App**. También puedes hacerlo desde la
+App, en **Variables -> Añadir -> Base de datos**. La App recibe una variable con la cadena de conexión, que se actualiza
+en cada deploy:
 
 ```
 DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
@@ -77,7 +76,7 @@ DATABASE_URL = postgres://app:••••••@db-orders:5432/orders
 
 Es `DATABASE_URL` para PostgreSQL, MySQL y MariaDB, `MONGODB_URI` para MongoDB y `REDIS_URL`
 para Redis. **Variables -> Añadir -> Base de datos -> Nueva base de datos** crea una junto a la App y
-la conecta de una vez.
+la conecta en un solo paso.
 
 ## El resumen [#the-overview]
 
@@ -89,32 +88,32 @@ la conecta de una vez.
   className="w-full rounded-lg"
 />
 
-La tarjeta **Conexión** contiene la cadena de conexión (haz clic para mostrarla) y dos direcciones:
+En la tarjeta **Conexión** están la cadena de conexión (haz clic para mostrarla) y dos direcciones:
 
 - **Interna:** para las Apps del mismo Environment, en el mismo servidor.
-- **Pública:** `203.0.113.10:25432`, cuando **Exponer públicamente** está activado. La contraseña es su única protección.
+- **Pública:** `203.0.113.10:25432`, si **Exponer públicamente** está activado. Su única protección es la contraseña.
 
 **Logs**, **Monitoreo** y **Copias de seguridad** funcionan como en una App. **Consola** abre la shell propia
 del motor, como `psql` o `redis-cli`.
 
-## Acciones, y cuáles borran datos [#actions-and-which-ones-delete-data]
+## Qué acciones borran datos [#actions-and-which-ones-delete-data]
 
 | Acción | Qué hace | Datos |
 | --- | --- | --- |
-| **Iniciar** / **Detener** / **Reiniciar** | Ciclo de vida del contenedor | se conservan |
-| **Volver a hacer deploy** | Recrea el contenedor con los mismos datos | se conservan |
-| **Reconstruir** | **Configuración -> Avanzado -> Zona de peligro**. Empieza de cero con una base de datos vacía, mismas credenciales | **se borran** |
-| **Eliminar** | Quita la base de datos, sus datos y **todas las copias de seguridad que tiene guardadas** | **se borran** |
+| **Iniciar** / **Detener** / **Reiniciar** | Inicia, detiene o reinicia el contenedor | se conservan |
+| **Volver a hacer deploy** | Vuelve a crear el contenedor con los mismos datos | se conservan |
+| **Reconstruir** | En **Configuración -> Avanzado -> Zona de peligro**. Empieza desde cero con una base de datos vacía y las mismas credenciales | **se borran** |
+| **Eliminar** | Elimina la base de datos, sus datos y **todas sus copias de seguridad guardadas** | **se borran** |
 
-<Callout type="warn" title="Reconstruir es un restablecimiento de fábrica">
-La cadena de conexión sigue funcionando, así que todo parece estar bien y los datos ya no están.
+<Callout type="warn" title="Reconstruir la deja como recién creada">
+La cadena de conexión sigue funcionando, así que todo parece estar bien, pero los datos ya no están.
 </Callout>
 
 ## Configuración [#settings]
 
 <Image
   src={`${basePath}/screenshots/databases/04-database-settings.png`}
-  alt="La configuración de la base de datos, donde la etiqueta del panel cambia sin tocar la cadena de conexión"
+  alt="La configuración de la base de datos, donde puedes cambiar su nombre visible sin tocar la cadena de conexión"
   width={1728}
   height={1080}
   className="w-full rounded-lg"
@@ -125,17 +124,17 @@ La cadena de conexión sigue funcionando, así que todo parece estar bien y los 
 | **General** | Logo, nombre visible y la tarjeta **Servidor** |
 | **Conexión** | **Exponer públicamente** con el **Puerto del servidor**, y **Renovar contraseña** |
 | **Recursos** | Límites de CPU y memoria |
-| **Avanzado** | Versión, imagen personalizada, archivos de configuración como `postgresql.conf`, cron jobs, Zona de peligro |
+| **Avanzado** | Versión, imagen personalizada, archivos de configuración como `postgresql.conf`, cron jobs y zona de peligro |
 
 Para mover una base de datos a otro servidor o equipo, consulta [Mover](/guides/configure/move).
 
 ## A tener en cuenta [#good-to-know]
 
-- **Una App llega a una base de datos por su nombre solo en el mismo Environment, en el mismo servidor.**
+- **Una App solo se conecta por nombre a una base de datos de su mismo Environment y servidor.**
   En cualquier otro caso, activa **Exponer públicamente**.
-- **Las vistas previas de las pull requests no reciben la variable.** Dales un [valor propio para la vista previa](/guides/configure/environment-variables#which-value-wins).
-- **Una nueva versión mayor puede no abrir los datos antiguos.** Entonces Deplo la rechaza. Crea una base
-  de datos con la nueva versión y pon en ella una copia con **Restaurar desde archivo**, o da el paso que
-  indica el mensaje.
+- **Las vistas previas de pull requests no reciben la variable.** Dales una [sustitución de vista previa](/guides/configure/environment-variables#which-value-wins).
+- **Una nueva versión principal puede no abrir los datos de la anterior.** En ese caso, Deplo la rechaza. Crea una
+  base de datos con la nueva versión y restaura en ella una copia con **Restaurar desde archivo**, o sigue el paso
+  que indica el mensaje.
 
 ¿Algo no va bien? Consulta [Datos, almacenamiento y copias de seguridad](/troubleshooting/databases-and-backups).

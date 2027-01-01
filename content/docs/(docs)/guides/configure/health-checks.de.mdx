@@ -1,99 +1,104 @@
 ---
-title: Health Checks und automatische Neustarts
-description: Prüfen, ob eine App wirklich antwortet, und Deplo sie neu starten lassen, wenn sie stehen bleibt.
+title: Health-Checks und automatische Neustarts
+description: Prüfen, ob eine App wirklich antwortet, und sie von Deplo neu starten lassen, wenn nicht.
 ---
 
-Deplo fragt jede App mit einer Domain, ob sie noch antwortet, und startet sie neu, wenn nicht.
-Das ist standardmäßig an.
+Deplo prüft bei jeder App mit einer Domain, ob sie noch antwortet, und startet sie neu, wenn nicht.
+Das ist standardmäßig eingeschaltet.
 
-## Eigenen Health Check setzen [#set-your-own-health-check]
+## Einen eigenen Health-Check einrichten [#set-your-own-health-check]
 
-Dein eigener Check legt fest, was "antworten" heißt. Für eine App aus einem einzelnen Image.
+Mit einem eigenen Check legst du fest, was „antworten“ heißt. Das geht bei Apps aus einem einzelnen
+Image.
 
 <Steps>
 <Step>
 
 ### Einschalten [#turn-it-on]
 
-Öffne die App, dann **Einstellungen -> Erweitert**, und schalte **Health-Check** ein.
+Öffne die App und dann **Einstellungen -> Erweitert** und schalte **Health-Check** ein.
 
 </Step>
 <Step>
 
 ### Den Check wählen [#pick-the-check]
 
-- **HTTP-Anfrage**: ein **Pfad**, wie `/healthz`. Jeder Status unter 400 ist fehlerfrei. Fülle
-  **Port** nur aus, wenn der Check auf einem anderen Port antwortet als die App.
-- **Befehl**: eine Shell-Zeile, die mit 0 endet, wenn alles in Ordnung ist, wie `pg_isready -U app`.
+- **HTTP-Anfrage**: ein **Pfad**, zum Beispiel `/healthz`. Bei jedem Status unter 400 gilt die App
+  als fehlerfrei. Fülle **Port** nur aus, wenn der Check auf einem anderen Port läuft als die App.
+- **Befehl**: eine Shell-Zeile, die mit 0 endet, wenn alles in Ordnung ist, zum Beispiel
+  `pg_isready -U app`.
 
 </Step>
 <Step>
 
-### Zeiten setzen, dann speichern [#set-the-timings-then-save]
+### Zeiten einstellen, dann speichern [#set-the-timings-then-save]
 
 | Feld | Was es bedeutet | Standard |
 | --- | --- | --- |
 | **Intervall** | Sekunden zwischen zwei Checks | 30 |
-| **Timeout** | Sekunden, die ein Check dauern darf, kürzer als das Intervall | 5 |
-| **Wiederholungen** | Fehlschläge in Folge, bevor die App fehlerhaft ist | 3 |
+| **Timeout** | Sekunden, die ein Check dauern darf, weniger als das Intervall | 5 |
+| **Wiederholungen** | Fehlschläge in Folge, ab denen die App als fehlerhaft gilt | 3 |
 | **Startphase** | Sekunden Schonfrist, während die App hochfährt | 10 |
 
-**Speichern**. Der Check startet mit dem nächsten Deployment.
+Klicke auf **Speichern**. Der Check läuft ab dem nächsten Deployment.
 
 </Step>
 </Steps>
 
 ## Was geprüft wird [#what-gets-checked]
 
-| Die App hat | Was Deplo fragt | Neu gestartet nach |
+| Die App hat | Was Deplo prüft | Neustart nach |
 | --- | --- | --- |
 | Eine Domain, keinen eigenen Check | `GET /` alle 30 Sekunden. Jede Antwort zählt, auch ein `404` | 3 Fehlschlägen in Folge |
-| Einen eigenen Health Check | Deinen Check | **Wiederholungen** Fehlschlägen in Folge |
-| Keine Domain, keinen Check | Nichts | Nur ein Absturz startet sie neu |
+| Einen eigenen Health-Check | Deinen Check | So vielen Fehlschlägen in Folge, wie unter **Wiederholungen** steht |
+| Keine Domain, keinen Check | Nichts | Nur nach einem Absturz |
 
-Gib einem Worker ohne Domain einen **Befehl**-Check, damit er neu startet, wenn er hängt.
+Läuft eine App ohne Domain nur im Hintergrund, gib ihr einen Check mit **Befehl**. Dann wird sie neu
+gestartet, wenn sie hängt.
 
 ## Das Ergebnis lesen [#reading-the-result]
 
-Der Status steht auf dem Badge der App, in der Übersicht und unter
+Den Status siehst du bei der App, in der Übersicht und im
 [Monitoring](/guides/observability/monitoring).
 
-- **Fehlerfrei**: Der letzte Check wurde beantwortet.
-- **Fehlerhaft**: läuft, hat aber genug Checks in Folge nicht bestanden.
-- **Startet**: in der Startphase.
+- **Fehlerfrei**: Die App hat den letzten Check bestanden.
+- **Fehlerhaft**: Die App läuft, hat aber zu viele Checks in Folge nicht bestanden.
+- **Startet**: Die App ist noch in der Startphase.
 
-<Callout type="warn" title="Fehler ist nicht gleich Fehlerhaft">
-**Fehler** heißt, das letzte Deployment ist fehlgeschlagen. Eine App kann gleichzeitig auf Fehler stehen und
-fehlerfrei sein, weil die vorherige Version weiter ausliefert.
+<Callout type="warn" title="„Fehler“ ist nicht dasselbe wie „Fehlerhaft“">
+**Fehler** heißt, dass das letzte Deployment fehlgeschlagen ist. Eine App kann „Fehler“ anzeigen und
+trotzdem fehlerfrei laufen, weil die vorherige Version weiter online ist.
 </Callout>
 
 ## Automatische Neustarts [#automatic-restarts]
 
-Deplo startet eine App neu, die abstürzt oder nicht mehr antwortet, bis klar ist, dass Neustarten nicht hilft:
+Deplo startet eine App neu, wenn sie abstürzt oder nicht mehr antwortet, bis klar ist, dass ein
+Neustart nicht hilft:
 
-| Die App | Deplo hört auf nach | Dann |
+| Die App | Deplo gibt auf nach | Was dann passiert |
 | --- | --- | --- |
-| Läuft, antwortet aber nicht | 5 Neustarts in 30 Minuten | Die App läuft weiter und zeigt **Antwortet nicht · Neustarts pausiert** |
-| Stürzt ab | 10 Neustarts in 30 Minuten | Die App wird gestoppt. **Logs** zeigt **Gestoppt**, mit einem Button **Starten** |
+| Läuft, antwortet aber nicht | 5 Neustarts in 30 Minuten | Die App läuft weiter, bei ihr steht **Antwortet nicht · Neustarts pausiert** |
+| Stürzt ab | 10 Neustarts in 30 Minuten | Die App wird gestoppt. Unter **Logs** steht **Gestoppt**, mit dem Button **Starten** |
 
-Pausierte Neustarts laufen wieder nach deinem nächsten Deployment, einem manuellen Neustart oder 30
-Minuten ohne fehlgeschlagenen Check. Ein Deployment setzt auch den Absturzzähler zurück.
+Pausierte Neustarts gehen weiter nach deinem nächsten Deployment, nach einem Neustart von Hand oder
+nach 30 Minuten ohne fehlgeschlagenen Check. Ein Deployment setzt auch den Absturzzähler zurück.
 
 Du bekommst die Warnungen **App antwortet nicht mehr** beim ersten Neustart, **App antwortet immer
 noch nicht**, wenn die Neustarts pausieren, und **App startet ständig neu**, wenn eine abstürzende
-App gestoppt wird. [Aktivität](/guides/team/activity) zeichnet jeden Neustart wegen fehlender Antwort
-und jeden Stopp auf.
+App gestoppt wird. In der [Aktivität](/guides/team/activity) steht jeder Neustart wegen fehlender
+Antwort und jeder Stopp.
 
-Beide Schalter sind unter **Einstellungen -> Erweitert** der App:
+Beide Schalter findest du bei der App unter **Einstellungen -> Erweitert**:
 
-- **Neu starten, wenn die App nicht mehr antwortet**: Schalte es aus für eine App, die absichtlich
-  langsam antwortet. Gilt ab dem nächsten Deployment.
-- **Schutz vor Neustartschleifen**, auch auf einer Datenbank: Schalte ihn aus, um einen Container
-  weiter abstürzen zu lassen. Gilt sofort.
+- **Neu starten, wenn die App nicht mehr antwortet**: Schalte die Option bei einer App aus, die
+  langsam antworten darf. Das gilt ab dem nächsten Deployment.
+- **Schutz vor Neustartschleifen**, auch bei Datenbanken: Schalte ihn aus, wenn ein Container trotz
+  Abstürzen weiter neu starten soll. Das gilt sofort.
 
 ## Gut zu wissen [#good-to-know]
 
-- **Eine fehlerhafte App behält ihren Traffic.** Ein Check ändert nie das Routing.
-- **Jede Replica wird einzeln geprüft.** Eine hängende Replica startet neu, während die anderen ausliefern.
+- **Auch eine fehlerhafte App bekommt weiter Traffic.** Ein Check ändert nie das Routing.
+- **Jedes Replikat wird einzeln geprüft.** Hängt eins, wird es neu gestartet, während die anderen
+  online bleiben.
 
 Etwas klappt nicht? Sieh unter [Deployments und Builds](/troubleshooting/deploys-and-builds) nach.
