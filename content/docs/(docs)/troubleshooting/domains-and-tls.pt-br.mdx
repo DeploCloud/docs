@@ -11,9 +11,9 @@ A linha do domínio indica o registro a corrigir, e o Deplo verifica de novo soz
 
 | Status | A linha diz | Solução |
 | --- | --- | --- |
-| **Pendente** | `This domain doesn't resolve yet.` | Crie o registro A que ela mostra. Ainda pendente? Ele não se propagou, ou aponta para outro lugar |
-| **Configuração incorreta** | `Its A record points at 198.51.100.7, not this server.` | Aponte-o para o servidor em que a App roda, não para o do painel |
-| **Configuração incorreta**, ao lado de um registro A correto | `Its AAAA record points at 2001:db8::99, not this server.` | Remova o AAAA, ou aponte-o para o IPv6 do servidor |
+| **Pendente** | `O DNS deste domínio ainda não responde.` | Crie o registro A que ela mostra. Ainda pendente? Ele não se propagou, ou aponta para outro lugar |
+| **Configuração incorreta** | `O registro A dele aponta para 198.51.100.7, não para este servidor.` | Aponte-o para o servidor em que a App roda, não para o do painel |
+| **Configuração incorreta**, ao lado de um registro A correto | `O registro AAAA dele aponta para 2001:db8::99, não para este servidor.` | Remova o AAAA, ou aponte-o para o IPv6 do servidor |
 
 ```bash
 dig +short app.example.com        # A record
@@ -21,8 +21,8 @@ dig +short AAAA app.example.com   # AAAA record
 ```
 
 - **Atrás de uma CDN ou de outro proxy?** Ative **Atrás de um proxy** nas **Configurações avançadas** do domínio.
-- **`It keeps answering meanwhile.`** Um domínio que já estava no ar continua online enquanto você corrige o
-  registro. O alerta **O domínio aponta para outro lugar** significa o mesmo.
+- **`Enquanto isso, ele continua respondendo.`** Um domínio que já estava no ar continua online enquanto você corrige o
+  registro. O alerta **Domínio aponta para outro lugar** significa o mesmo.
 
 Veja [Estados do DNS](/guides/networking/domains-and-https#dns-states).
 
@@ -49,7 +49,7 @@ A requisição chegou ao servidor, mas nenhuma rota correspondeu.
 
 - **A App está parada**, ou roda em um servidor diferente daquele para o qual o DNS aponta.
 - **O status não é Válido nem Com proxy.** Corrija o DNS, ou ative **Atrás de um proxy**.
-- **Uma App Compose:** o **Contêiner** do domínio não é o serviço que o atende.
+- **Uma App Compose:** o **Serviço** do domínio não é o que o atende.
 - **Duas Apps em um só hostname**, como `example.com/` e `example.com/api`: o caminho mais longo vence.
   Confira **Caminho interno** e **Remover o caminho antes de encaminhar** nas duas linhas.
 
@@ -65,7 +65,7 @@ o certificado sozinho:
 | **Full** | **Let's Encrypt**, se não tinha nenhum |
 | **Full (strict)** | **Let's Encrypt** |
 
-**Atividade** registra cada mudança, como `Switched app.example.com to no certificate`.
+**Atividade** registra cada mudança, como `app.example.com agora usa nenhum certificado`.
 
 ## A Cloudflare mostra o erro 522 [#cloudflare-shows-error-522]
 
@@ -76,11 +76,11 @@ IPv6: adicione um registro A com proxy. As portas 80 e 443 fechadas no servidor 
 
 | Mensagem | Solução |
 | --- | --- |
-| `app.example.com is part of example.com in Cloudflare. Connect example.com instead.` | Conecte o domínio exatamente como a Cloudflare o lista |
-| `This token reaches example.com in another Cloudflare account.` | **Desconectar** o domínio, depois conecte-o com este token |
-| `This token cannot manage Cloudflare Tunnels` | **Editar** a conexão com um token que tenha **Cloudflare Tunnel: Edit** |
-| `app.example.com already has a A record in Cloudflare (203.0.113.99)` | Exclua-o na Cloudflare, ou escolha outro nome |
-| `app.example.com is not in a domain this Cloudflare token can reach.` | Adicione o domínio à Cloudflare, ou dê ao token acesso a ele |
+| `app.example.com faz parte de example.com na Cloudflare. Em vez dele, conecte example.com.` | Conecte o domínio exatamente como a Cloudflare o lista |
+| `Este token tem acesso a example.com em outra conta da Cloudflare.` | **Desconectar** o domínio, depois conecte-o com este token |
+| `Este token não pode gerenciar Cloudflare Tunnels` | **Editar** a conexão com um token que tenha **Cloudflare Tunnel: Edit** |
+| `app.example.com já tem um registro A na Cloudflare (203.0.113.99)` | Exclua-o na Cloudflare, ou escolha outro nome |
+| `app.example.com não está em um domínio ao qual este token da Cloudflare tenha acesso.` | Adicione o domínio à Cloudflare, ou dê ao token acesso a ele |
 
 - **Um colega não recebe DNS automático:** o dono da conexão ativa **Qualquer pessoa nestas equipes pode
   usar** para aquela equipe.
@@ -94,16 +94,16 @@ Veja [DNS automático](/guides/networking/automatic-dns).
 
 | Mensagem | Solução |
 | --- | --- |
-| `app.example.com is already routed by another team on this Deplo` | Um hostname pertence a uma só equipe. Remova-o de lá antes. O mesmo vale ao mover uma App para outra equipe |
-| `app.example.com is under another team's preview domain on this Deplo` | O mesmo, para o domínio de prévias de uma equipe |
-| `deplo.example.com is this Deplo's own address` | O endereço do painel não pode servir uma App |
-| `This team has reached its limit of 50 Let's Encrypt domains` | Remova um domínio que tenha um, ou adicione este sem certificado |
-| `belongs to other teams` | O seu próprio certificado o cobre. Um administrador da instância adiciona a sua equipe em **Equipes**, na linha dele |
+| `app.example.com já é usado por outra equipe neste Deplo` | Um hostname pertence a uma só equipe. Remova-o de lá antes. O mesmo vale ao mover uma App para outra equipe |
+| `app.example.com está sob o domínio de prévias de outra equipe neste Deplo` | O mesmo, para o domínio de prévias de uma equipe |
+| `deplo.example.com é o próprio endereço deste Deplo` | O endereço do painel não pode servir uma App |
+| `Esta equipe atingiu o limite de 50 domínios do Let's Encrypt` | Remova um domínio que tenha um, ou adicione este sem certificado |
+| `pertence a outras equipes` | O seu próprio certificado o cobre. Um administrador da instância adiciona a sua equipe em **Equipes**, na linha dele |
 
 ## O seu próprio certificado não é servido [#your-own-certificate-is-not-served]
 
 - **O navegador recebe o do Let's Encrypt:** defina o **Certificado** do domínio como **Seu próprio certificado**.
-- `No certificate covers this domain yet`: nenhum dos compartilhados com a sua equipe cita esse domínio. Um wildcard cobre
+- `Nenhum certificado cobre este domínio ainda`: nenhum dos compartilhados com a sua equipe cita esse domínio. Um wildcard cobre
   um nível: `*.example.com` cobre `shop.example.com`, não `eu.shop.example.com`.
 - **Ele expirou:** nada o renova. Envie o renovado com **Adicionar certificado**.
 - **Não foi possível instalá-lo:** Atividade indica o servidor. Atualize o Docker Compose nele.
@@ -116,7 +116,7 @@ Veja [Endereço do painel e certificados](/operations/panel-address-and-certific
 ## Um endereço gratuito deplo.site não aparece ou mudou [#a-free-deplosite-address-is-missing-or-changed]
 
 - **A App não tem nenhum:** o Deplo não encontrou nenhuma porta para rotear. **Adicionar domínio**, depois **Gerar**. Em uma App
-  Compose, escolha também o contêiner.
+  Compose, escolha também o **Serviço**.
 - **O nome dele mudou:** o IP do servidor mudou. O endereço gratuito acompanha depois do próximo deploy;
   os seus próprios domínios precisam do registro DNS atualizado.
 - **Ele só responde a partir do servidor:** o servidor está atrás de NAT. Encaminhe as portas 80 e 443 para ele.

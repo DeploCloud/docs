@@ -1,6 +1,7 @@
 "use client";
 
 import "@xyflow/react/dist/style.css";
+import { useTranslations } from "@fuma-translate/react";
 import { useEffect, useRef, useState } from "react";
 import {
   Background,
@@ -211,6 +212,7 @@ export function Diagram({
   nodes: Node<DiagramNodeData>[];
   edges: DiagramEdge[];
 }) {
+  const t = useTranslations();
   const [full, setFull] = useState(false);
 
   useEffect(() => {
@@ -235,7 +237,7 @@ export function Diagram({
       <button
         type="button"
         onClick={() => setFull(true)}
-        aria-label="Open the diagram full screen"
+        aria-label={t("Open the diagram full screen")}
         className={`${buttonVariants({ color: "secondary", size: "icon-sm" })} absolute right-3 bottom-3 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100`}
       >
         <Maximize2 />
@@ -245,14 +247,14 @@ export function Diagram({
           <div
             role="dialog"
             aria-modal
-            aria-label="Diagram"
+            aria-label={t("Diagram")}
             className="not-prose diagram fixed inset-0 z-[100] bg-fd-card"
           >
             <Flow nodes={nodes} edges={edges} interactive />
             <button
               type="button"
               onClick={() => setFull(false)}
-              aria-label="Close"
+              aria-label={t("Close")}
               autoFocus
               className={`${buttonVariants({ color: "secondary", size: "icon-sm" })} absolute top-4 right-4 z-10`}
             >

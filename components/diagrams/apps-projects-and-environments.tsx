@@ -1,8 +1,10 @@
 "use client";
 
+import { useTranslations } from "@fuma-translate/react";
 import { Diagram } from "@/components/diagram";
 
 export function HierarchyDiagram() {
+  const t = useTranslations();
   return (
     <Diagram
       nodes={[
@@ -11,20 +13,20 @@ export function HierarchyDiagram() {
           type: "frame",
           position: { x: 0, y: 0 },
           style: { width: 300, height: 150 },
-          data: { label: "Team top level" },
+          data: { label: t("Team top level") },
         },
         {
           id: "blog",
           parentId: "top",
           position: { x: 30, y: 45 },
-          data: { label: "blog", sub: "an App", icon: "Box" },
+          data: { label: "blog", sub: t("an App"), icon: "Box" },
         },
         {
           id: "folder",
           type: "frame",
           position: { x: 340, y: 0 },
           style: { width: 300, height: 150 },
-          data: { label: "Folder: Marketing" },
+          data: { label: t("Folder: Marketing") },
         },
         {
           id: "landing",
@@ -32,7 +34,7 @@ export function HierarchyDiagram() {
           position: { x: 30, y: 45 },
           data: {
             label: "landing, docs",
-            sub: "Apps in a folder",
+            sub: t("Apps in a folder"),
             icon: "FolderOpen",
           },
         },
@@ -41,7 +43,7 @@ export function HierarchyDiagram() {
           type: "frame",
           position: { x: 680, y: 0 },
           style: { width: 300, height: 265 },
-          data: { label: "Project: Shop" },
+          data: { label: t("Project: Shop") },
         },
         {
           id: "prod",
@@ -72,7 +74,7 @@ export function HierarchyDiagram() {
           target: "dev",
           sourceHandle: "b",
           targetHandle: "t",
-          label: "isolated networks",
+          label: t("isolated networks"),
           variant: "never",
         },
       ]}

@@ -40,9 +40,9 @@ voir [Paramètres de build](/guides/configure/build-settings).
 | Avis | Solution |
 | --- | --- |
 | `Cette App plante sans arrêt` | L'erreur est dans la sortie ci-dessous |
-| `Cette App tourne mais échoue à son contrôle d'état` | Vérifiez le chemin, le port, et que `curl` ou `wget` est dans l'image |
-| `Cette App n'est pas en cours d'exécution` | Lisez ses dernières lignes, puis **Démarrer** |
-| `web manque sur le serveur`, ou **Pas encore de logs** | **Refaire le deploy** |
+| `Cette App tourne mais échoue à son health check` | Vérifiez le chemin, le port, et que `curl` ou `wget` est dans l'image |
+| `Cette App est à l'arrêt` | Lisez ses dernières lignes, puis **Démarrer** |
+| `web est absent du serveur`, ou **Pas encore de logs** | **Relancer le deploy** |
 | `Deplo a arrêté cette App après 10 redémarrages` | Corrigez l'erreur, puis **Démarrer**. Voir [Redémarrages automatiques](/guides/configure/health-checks#automatic-restarts) |
 | **Ne répond pas · redémarrages en pause** | Lisez ses logs. Les redémarrages reprennent après votre prochain deploy |
 
@@ -51,7 +51,7 @@ voir [Paramètres de build](/guides/configure/build-settings).
 
 ## La page de l'App indique une vérification impossible [#the-app-page-says-it-could-not-check]
 
-**Vérification impossible pour l'instant, nouvel essai** signifie que Deplo n'a pas pu joindre le serveur de l'App pendant un instant. La page revient d'elle-même.
+**Vérification impossible pour l'instant, nouvel essai en cours** signifie que Deplo n'a pas pu joindre le serveur de l'App pendant un instant. La page revient d'elle-même.
 
 - **Cela dure plus de quelques minutes :** voir [Un serveur est hors ligne](/troubleshooting/servers-and-agents#a-server-is-offline).
 
@@ -59,7 +59,7 @@ voir [Paramètres de build](/guides/configure/build-settings).
 
 1. **L'adresse gratuite `deplo.site` fonctionne ?** Alors voir [Domaines et TLS](/troubleshooting/domains-and-tls).
 2. **Une image Docker répond 502 ?** Corrigez le **Port de l'App** du domaine dans **Domaines**.
-3. **Une App Compose ne répond rien ?** Vérifiez le **Conteneur** du domaine, et que le service a
+3. **Une App Compose ne répond rien ?** Vérifiez le **Service** du domaine, et qu'il a
    `expose: ["3000"]`. Un service avec `network_mode:` ne peut pas avoir de domaine.
 
 ## Impossible de résoudre l'hôte [#cannot-resolve-host]
@@ -79,7 +79,7 @@ l'autre, ou utilisez un [port publié](/guides/networking/published-ports). Voir
 
 - **Deploy à chaque push** est activé, sur la carte **Versions** de **Paramètres -> Deploys**.
 - Le push est sur la branche de la carte **Source**, et **Chemins surveillés** correspond à un fichier modifié.
-- `Deplo could not add the push webhook` sur la carte **Source** : elle liste les accès manquants du jeton,
+- `Deplo n'a pas pu ajouter le webhook de push` sur la carte **Source** : elle liste les accès manquants du jeton,
   et l'URL du webhook à ajouter à la main.
 - **Une simple URL Git** n'a pas de webhook : utilisez le deploy hook. Il répond `405` à un navigateur : envoyez un
   `POST`. Voir [Deploys automatiques](/guides/configure/automatic-deployments#deploy-from-ci-with-a-deploy-hook).
@@ -88,12 +88,12 @@ l'autre, ou utilisez un [port publié](/guides/networking/published-ports). Voir
 
 | Ce que vous voyez | Solution |
 | --- | --- |
-| `No repositories accessible to this App.` | **Configurer l'accès aux dépôts sur GitHub**, et ajoutez-le |
-| `This repository will not clone` | Il est sorti de la sélection de la GitHub App : **Gérer**, dans son menu sur **Paramètres -> Git**, et ajoutez-le de nouveau |
-| `Deplo is missing access on GitHub` | **Mettre à jour sur GitHub**, puis acceptez le changement sur chaque installation |
+| `Aucun dépôt accessible à cette App.` | **Configurer l'accès aux dépôts sur GitHub**, et ajoutez-le |
+| `Ce dépôt ne peut pas être cloné` | Il est sorti de la sélection de la GitHub App : **Gérer**, dans son menu sur **Paramètres -> Git**, et ajoutez-le de nouveau |
+| `Il manque des accès à Deplo sur GitHub` | **Mettre à jour sur GitHub**, puis acceptez le changement sur chaque installation |
 | `Authentication failed` pendant le clone | Le jeton a expiré. **Modifier** la connexion sur **Paramètres -> Git** avec un nouveau |
 | `Permission denied (publickey)` pendant le clone | Utilisez l'URL `https://` du dépôt. Un dépôt privé a besoin d'une [connexion](/guides/deploy/from-git) |
-| `This token is missing access` | Remplacez-le par un jeton qui a les [scopes nécessaires](/guides/deploy/from-git#what-the-token-needs) |
+| `Il manque des accès à ce jeton` | Remplacez-le par un jeton qui a les [scopes nécessaires](/guides/deploy/from-git#what-the-token-needs) |
 | `commit 4abcdef is no longer in the repository` | Un force push l'a supprimé. Faites le deploy d'un autre commit |
 
 ## Un deploy attend dans la file [#a-deploy-waits-in-the-queue]
@@ -109,7 +109,7 @@ l'autre, ou utilisez un [port publié](/guides/networking/published-ports). Voir
 
 ## Enregistré, mais rien n'a changé [#saved-but-nothing-changed]
 
-Les variables, les paramètres de build, les ressources et le stockage s'appliquent au prochain deploy : cliquez sur **Refaire le deploy**.
+Les variables, les paramètres de build, les ressources et le stockage s'appliquent au prochain deploy : cliquez sur **Relancer le deploy**.
 Toujours rien ? **Reconstruire de zéro**, dans **Paramètres -> Avancé**.
 
 ## Une variable manque ou a la mauvaise valeur [#a-variable-is-missing-or-has-the-wrong-value]
@@ -123,17 +123,17 @@ Toujours rien ? **Reconstruire de zéro**, dans **Paramètres -> Avancé**.
 
 ## Rollback est grisé ou absent [#rollback-is-greyed-out-or-missing]
 
-- **Grisé :** il vous manque **Revenir en arrière sur des Apps**, ou il ne reste aucun build antérieur.
+- **Grisé :** il vous manque **Faire un rollback des Apps**, ou il ne reste aucun build antérieur.
 - **Absent :** le deploy a échoué, est un aperçu ou est en ligne. Une image Docker ou une App Compose n'en a
   pas.
-- `This deployment's image is no longer kept on the server` : augmentez
+- `L'image de ce deploy n'est plus conservée sur le serveur` : augmentez
   [Rollbacks conservés](/guides/configure/rollbacks#rollbacks-kept).
 
 **Le bug a survécu au rollback ?** Il est dans une variable ou dans les données : seul le code revient en arrière.
 
 ## Répliques et limites de ressources [#replicas-and-resource-limits]
 
-- `An App that keeps data on its own disk runs one copy` : elle a un Volume, un Bind ou un port
+- `Une App qui garde des données sur son propre disque ne tourne qu'en un seul exemplaire` : elle a un Volume, un Bind ou un port
   publié. Déplacez les données vers une [base de données](/guides/data/databases).
 - `This server's Docker is older than version 25` : mettez à jour Docker sur ce serveur.
 - **Le deploy échoue sur l'option de stockage :** videz **Quota disque** dans **Paramètres -> Ressources**.
@@ -142,21 +142,21 @@ Toujours rien ? **Reconstruire de zéro**, dans **Paramètres -> Avancé**.
 
 | Ce que vous voyez | Solution |
 | --- | --- |
-| **Noms déjà utilisés** | **Renommer et faire le deploy** |
-| `web is already answered by Shop on that network` | Renommez le service ou son `hostname:` |
-| `traefik is a name Deplo's own infrastructure uses` | Renommez le service ou son `hostname:` |
-| Un deploy refusé avec `no longer has permission` | Quelqu'un qui a **Configurer Traefik** ou **Lier des dossiers du serveur** enregistre de nouveau le fichier |
+| **Noms déjà utilisés** | **Renommer et lancer le deploy** |
+| `Sur ce réseau, Shop répond déjà à web` | Renommez le service ou son `hostname:` |
+| `traefik est un nom utilisé par l'infrastructure de Deplo` | Renommez le service ou son `hostname:` |
+| Un deploy refusé avec `n'a plus l'autorisation` | Quelqu'un qui a **Configurer Traefik** ou **Lier des dossiers du serveur** enregistre de nouveau le fichier |
 | `pull access denied` pour une image qui n'a jamais été dans un registre | Ajoutez `--pull missing` à **Options compose supplémentaires**, dans **Paramètres -> Avancé** |
 | Un conteneur d'une App de l'App Store redémarre sans cesse | Une variable obligatoire est vide. Lisez les logs de ce conteneur |
-| **La mise à jour vers la version 1.4.2 n'a pas marché**, pour une App de l'App Store | La mise à jour a échoué : l'App a sa version et ses données d'avant. **Mettre à jour maintenant** réessaie |
+| **La mise à jour vers la version 1.4.2 n'a pas marché**, pour une App de l'App Store | La mise à jour a échoué : l'App a sa version et ses données d'avant. **Mettre à jour** réessaie |
 | **La version 1.4.1 n'est pas encore revenue** | Ses données ne sont pas revenues, l'App est donc bloquée. La copie est en sécurité : cliquez sur **Revenir en arrière** dans **Paramètres -> Mises à jour** |
 
 ## Aperçus de pull requests [#pull-request-previews]
 
 - **Pas d'onglet Pull requests :** activez **Deploy des pull requests**. L'App doit faire son deploy depuis GitHub.
-- **L'aperçu d'un fork ne fait jamais de deploy :** cliquez sur **Vérifier et faire le deploy** dans **Approbation requise**, ou vérifiez
+- **L'aperçu d'un fork ne fait jamais de deploy :** cliquez sur **Vérifier et lancer le deploy** dans **Approbation requise**, ou vérifiez
   **Pull requests de forks**.
-- **Gris et Arrêtée :** au-delà de **Aperçus actifs**. Seul **Refaire le deploy de l'aperçu** le relance.
+- **Gris et Arrêtée :** au-delà de **Aperçus actifs**. Seul **Relancer le deploy de l'aperçu** le relance.
 - **Disparu :** sa branche cible ou son label a changé, ou il est resté inactif au-delà de **Supprimer après**.
 - **Il écrit dans la base de données de production :** donnez à `DATABASE_URL` une surcharge d'aperçu.
 

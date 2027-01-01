@@ -1,22 +1,24 @@
 "use client";
 
+import { useTranslations } from "@fuma-translate/react";
 import { Diagram } from "@/components/diagram";
 
 export function PartsDiagram() {
+  const t = useTranslations();
   return (
     <Diagram
       nodes={[
         {
           id: "you",
           position: { x: 0, y: 0 },
-          data: { label: "You", sub: "in the browser", icon: "User" },
+          data: { label: t("You"), sub: t("in the browser"), icon: "User" },
         },
         {
           id: "deplo",
           position: { x: 340, y: 0 },
           data: {
             label: "Deplo",
-            sub: "the panel",
+            sub: t("the panel"),
             icon: "LayoutDashboard",
             art: "dashboard",
             accent: true,
@@ -27,15 +29,15 @@ export function PartsDiagram() {
           type: "frame",
           position: { x: 310, y: 130 },
           style: { width: 620, height: 150 },
-          data: { label: "Each of your servers" },
+          data: { label: t("Each of your servers") },
         },
         {
           id: "agent",
           parentId: "srv",
           position: { x: 30, y: 45 },
           data: {
-            label: "Server agent",
-            sub: "connects to Deplo",
+            label: t("Server agent"),
+            sub: t("connects to Deplo"),
             icon: "Cpu",
             art: "terminal",
             accent: true,
@@ -46,8 +48,8 @@ export function PartsDiagram() {
           parentId: "srv",
           position: { x: 350, y: 45 },
           data: {
-            label: "Your apps",
-            sub: "and their data",
+            label: t("Your apps"),
+            sub: t("and their data"),
             icon: "Container",
             art: "docker",
           },
@@ -60,7 +62,7 @@ export function PartsDiagram() {
           target: "deplo",
           sourceHandle: "r",
           targetHandle: "l",
-          label: "deploy",
+          label: t("deploy"),
         },
         {
           id: "e2",
@@ -68,7 +70,7 @@ export function PartsDiagram() {
           target: "deplo",
           sourceHandle: "t",
           targetHandle: "b",
-          label: "connects out",
+          label: t("connects out"),
           variant: "flow",
         },
         {
@@ -77,7 +79,7 @@ export function PartsDiagram() {
           target: "apps",
           sourceHandle: "r",
           targetHandle: "l",
-          label: "runs",
+          label: t("runs"),
           variant: "flow",
         },
       ]}
