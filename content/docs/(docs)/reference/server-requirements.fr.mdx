@@ -5,19 +5,19 @@ description: Les systèmes d'exploitation sur lesquels Deplo tourne, la taille d
 
 Chaque serveur, y compris celui sur lequel tourne Deplo, a besoin de :
 
-- Linux sur `x86-64` ou `arm64` (beta), avec `systemd`.
+- Linux sur `x86-64` ou `arm64` (bêta), avec `systemd`.
 - Un accès root, le temps de l'installation.
-- Docker avec Compose v2. L'installeur le met en place sur la plupart des distributions.
+- Docker avec Compose v2. L'installateur s'en charge sur la plupart des distributions.
 
 ## Taille de la machine [#machine-size]
 
 | | La machine de Deplo | Un autre serveur |
 | --- | --- | --- |
-| **CPU et RAM** | 2 cœurs et 4 Go au minimum. 4 cœurs et 8 Go sont confortables | Ce dont vos Apps ont besoin |
-| **Disque libre sur `/`** | 30 Go. En dessous de 8 Go, l'installeur s'arrête | 30 Go. En dessous de 5 Go, l'installeur s'arrête |
+| **CPU et RAM** | 2 cœurs et 4 Go au minimum. Avec 4 cœurs et 8 Go, vous êtes à l'aise | Ce dont vos Apps ont besoin |
+| **Disque libre sur `/`** | 30 Go. En dessous de 8 Go, l'installateur s'arrête | 30 Go. En dessous de 5 Go, l'installateur s'arrête |
 
-Pour vérifier une machine avant l'installation, lancez l'installeur avec `--check` : voir
-[Installeurs](/reference/installers).
+Pour vérifier une machine avant l'installation, lancez l'installateur avec `--check` : voir
+[Installateurs](/reference/installers).
 
 ## Systèmes d'exploitation pris en charge [#supported-operating-systems]
 
@@ -37,12 +37,13 @@ Pour vérifier une machine avant l'installation, lancez l'installeur avec `--che
 | <Os name="linux">Toute autre distribution avec systemd</Os> | Installez d'abord Docker |
 | <Os name="alpine">Alpine Linux</Os>, <Os name="suse">SUSE Linux Enterprise</Os>, Linux 32 bits, Windows, macOS | Non prise en charge |
 
-**Fonctionne** veut dire que l'installeur met tout en place, mais que ce n'est pas testé. La prise en charge d'`arm64` est en **bêta**.
+**Fonctionne** signifie que l'installateur met tout en place, mais que la distribution n'est pas testée. La
+prise en charge d'`arm64` est en **bêta**.
 
 ### Installez d'abord Docker [#install-docker-first]
 
-Sur celles-ci, installez Docker et Compose v2, puis lancez la commande de Deplo comme d'habitude : elle trouve Docker et
-saute cette étape.
+Sur ces distributions, installez Docker et Compose v2, puis lancez la commande de Deplo comme d'habitude :
+elle détecte Docker et saute cette étape.
 
 <Tabs items={['AlmaLinux', 'openSUSE Leap', 'Arch Linux']}>
 <Tab value="AlmaLinux">
@@ -73,27 +74,28 @@ systemctl enable --now docker
 </Tab>
 </Tabs>
 
-`docker compose version` doit répondre 2 ou plus. L'ancien binaire autonome `docker-compose` ne
+`docker compose version` doit afficher 2 ou plus. L'ancien binaire autonome `docker-compose` ne
 suffit pas.
 
 ## Ports à ouvrir [#ports-to-open]
 
-Ouvrez **`80` et `443`** vers internet, sur la machine de Deplo et sur chaque serveur qui fait tourner des Apps.
-Rien d'autre : vos serveurs se connectent à Deplo d'eux-mêmes.
+Ouvrez **`80` et `443`** depuis internet, sur la machine de Deplo et sur chaque serveur qui fait tourner des
+Apps. C'est tout : vos serveurs se connectent à Deplo automatiquement.
 
-- **Le port `3000` reste fermé.** Deplo n'y écoute que pour la machine elle-même.
-- **Derrière un routeur qui ne peut pas ouvrir `443` ?** Utilisez un [Cloudflare Tunnel](/operations/cloudflare-tunnel).
+- **Le port `3000` reste fermé.** Deplo n'y répond que depuis la machine elle-même.
+- **Derrière un routeur qui ne peut pas ouvrir `443` ?** Utilisez un [Cloudflare
+  Tunnel](/operations/cloudflare-tunnel).
 
-## Atteindre Deplo par SSH [#reach-deplo-over-ssh]
+## Accéder à Deplo par SSH [#reach-deplo-over-ssh]
 
-Quand votre domaine ou le proxy est en panne, ouvrez un tunnel depuis votre ordinateur :
+Si votre domaine ou le proxy ne fonctionne plus, ouvrez un tunnel depuis votre ordinateur :
 
 ```bash
 ssh -L 3000:localhost:3000 root@203.0.113.10
 ```
 
-Puis ouvrez `http://localhost:3000`. L'adresse gratuite, comme `deplo-cb00710a.deplo.site`, continue aussi de
-fonctionner, quoi qu'il arrive à votre domaine.
+Ouvrez ensuite `http://localhost:3000`. L'adresse gratuite, comme `deplo-cb00710a.deplo.site`, continue elle
+aussi de fonctionner, quoi qu'il arrive à votre domaine.
 
 ## Fichiers à sauvegarder [#files-worth-backing-up]
 
@@ -101,9 +103,9 @@ Sur la machine de Deplo :
 
 | Fichier | Ce qu'il contient |
 | --- | --- |
-| `/opt/deplo/.env` | Les secrets de Deplo. Sans lui, une base de données restaurée n'ouvre rien |
-| `/opt/deplo/acme/acme.json` | Les certificats HTTPS. Let's Encrypt limite la fréquence à laquelle ils sont réémis |
-| `/opt/deplo/backups/` | Un dump de la base de données de Deplo, pris avant chaque mise à jour |
+| `/opt/deplo/.env` | Les secrets de Deplo. Sans ce fichier, une base de données restaurée est inutilisable |
+| `/opt/deplo/acme/acme.json` | Les certificats HTTPS. Let's Encrypt limite la fréquence à laquelle il les délivre à nouveau |
+| `/opt/deplo/backups/` | Un dump de la base de données de Deplo, créé avant chaque mise à jour |
 
 Sur chaque serveur :
 
@@ -112,4 +114,4 @@ Sur chaque serveur :
 | `/data/backups/` | Les sauvegardes envoyées à une destination **Serveur** sur cette machine |
 | `/var/lib/deplo-agent/traefik/acme/acme.json` | Les certificats HTTPS de ce serveur |
 
-Comment les utiliser : [Récupération](/operations/recovery).
+Pour savoir comment les utiliser, consultez [Récupération](/operations/recovery).

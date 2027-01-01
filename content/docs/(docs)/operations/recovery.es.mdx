@@ -1,21 +1,21 @@
 ---
 title: Recuperación
-description: Reconstruye Deplo en una máquina nueva, deshaz una actualización o vuelve a entrar cuando te quedas fuera.
+description: Reconstruye Deplo en una máquina nueva, deshaz una actualización o recupera el acceso si no puedes entrar.
 ---
 
-Cada caso se arregla desde una shell en la máquina en la que se ejecuta Deplo. Mientras tanto tus
-Apps siguen sirviendo: se ejecutan en tus servidores, no en el panel.
+Todos estos casos se resuelven desde una shell en la máquina donde se ejecuta Deplo. Mientras
+tanto, tus Apps siguen funcionando: se ejecutan en tus servidores, no en el panel.
 
-## Tu máquina de Deplo ya no existe [#your-deplo-machine-is-gone]
+## Perdiste la máquina de Deplo [#your-deplo-machine-is-gone]
 
-¿La máquina antigua sigue funcionando? Usa [Entre Deplos](/migrations/move-from-another-deplo) en
-su lugar: no hace falta shell.
+¿La máquina anterior sigue funcionando? Entonces usa [Entre
+Deplos](/migrations/move-from-another-deplo): no necesitas la shell.
 
-Para reconstruir necesitas tres cosas. **Guárdalas hoy**, fuera de esa máquina, por ejemplo en un
-gestor de contraseñas:
+Para reconstruir Deplo necesitas tres cosas. **Guárdalas hoy**, fuera de esa máquina, por ejemplo
+en un gestor de contraseñas:
 
-1. **`/opt/deplo/.env`**, que contiene `DEPLO_SECRET`. Sin él, todos los secretos guardados son
-   ilegibles: variables, contraseñas de bases de datos, claves S3, credenciales de git. No se puede
+1. **`/opt/deplo/.env`**, que contiene `DEPLO_SECRET`. Sin él, no se puede leer ningún secreto
+   guardado: variables, contraseñas de bases de datos, claves S3, credenciales de git. No se puede
    cambiar.
 2. **Un dump de la base de datos de Deplo**, hecho con regularidad:
 
@@ -24,8 +24,8 @@ gestor de contraseñas:
      exec -T postgres pg_dump -U deplo deplo | gzip > deplo-$(date +%F).sql.gz
    ```
 
-3. **La clave de recuperación de cada destino de las copias**: consulta
-   [Guarda la clave de recuperación](/guides/data/backups-and-restore#save-the-recovery-key).
+3. **La clave de recuperación de cada destino de copias**: consulta [Guarda la clave de
+   recuperación](/guides/data/backups-and-restore#save-the-recovery-key).
 
 Después:
 
@@ -43,52 +43,54 @@ curl -fsSL https://deplo.build/install.sh | bash
 
 ### Restaura el secreto [#stop-it-and-restore-the-secret]
 
-En `/opt/deplo/.env`, pon el `DEPLO_SECRET` **antiguo** en lugar del nuevo.
+En `/opt/deplo/.env`, pon el `DEPLO_SECRET` **anterior** en lugar del nuevo.
 
 </Step>
 <Step>
 
 ### Restaura la base de datos [#restore-the-database-then-start-it]
 
-Copia el dump en la máquina nueva y ejecuta:
+Copia el dump a la máquina nueva y ejecuta:
 
 ```bash
 deplo recover database /root/deplo-2026-12-31.sql.gz
 ```
 
 Escribe `restore` cuando te lo pida. El comando detiene Deplo, restaura el dump y vuelve a iniciar
-Deplo con el secreto antiguo. Sigue este orden: el inverso da un panel lleno de secretos ilegibles.
+Deplo con el secreto anterior. Respeta este orden: si lo inviertes, el panel no podrá leer ningún
+secreto.
 
 </Step>
 <Step>
 
-### Apunta el dominio del panel a la nueva máquina [#point-the-panels-domain-at-the-new-machine]
+### Apunta el dominio del panel a la máquina nueva [#point-the-panels-domain-at-the-new-machine]
 
-Cambia su registro DNS a la nueva IP. Tus servidores se reconectan solos.
+Cambia su registro DNS a la IP nueva. Tus servidores se vuelven a conectar solos.
 
-Un panel sin dominio propio recibe una dirección nueva: abre cada servidor, luego **Reinstalar
-agente del servidor** en su menú (tres puntos, arriba a la derecha), y ejecuta el comando en él.
+Un panel sin dominio propio recibe una dirección nueva: abre cada servidor, elige **Reinstalar
+agente del servidor** en su menú (tres puntos, arriba a la derecha) y ejecuta el comando en ese
+servidor.
 
 </Step>
 <Step>
 
-### Reconecta el servidor de esta máquina [#reconnect-this-machines-own-server]
+### Vuelve a conectar el servidor de esta máquina [#reconnect-this-machines-own-server]
 
-Muestra **En preparación** en **Configuración -> Servidores**. Ábrelo, haz clic en **Mostrar
+En **Configuración -> Servidores** aparece como **En preparación**. Ábrelo, haz clic en **Mostrar
 comando de instalación** en su menú (tres puntos, arriba a la derecha), y ejecuta el comando en
 esta máquina.
 
 </Step>
 <Step>
 
-### Vuelve a apuntar los webhooks de git [#re-point-git-webhooks]
+### Actualiza los webhooks de git [#re-point-git-webhooks]
 
-Cualquier webhook que use la dirección antigua.
+Cambia la dirección en todos los webhooks que usen la anterior.
 
 </Step>
 </Steps>
 
-## Una actualización rompió Deplo [#an-update-broke-deplo]
+## Deplo no funciona tras una actualización [#an-update-broke-deplo]
 
 Deplo guarda una copia de su base de datos antes de cada actualización. Para restaurarla:
 
@@ -96,20 +98,20 @@ Deplo guarda una copia de su base de datos antes de cada actualización. Para re
 deplo recover database
 ```
 
-Indica el nombre de la copia y te pide que escribas `restore`. Deplo vuelve a la versión a la que
-pertenece esa copia, y **todo lo que cambió en Deplo desde esa actualización se pierde**. Antes se
-guarda la base de datos tal como estaba, así que una restauración se puede deshacer:
+El comando indica el nombre de la copia y te pide que escribas `restore`. Deplo vuelve a la versión
+de esa copia, y **se pierde todo lo que cambió en Deplo desde esa actualización**. Antes se guarda
+la base de datos tal como estaba, así que puedes deshacer la restauración:
 
 ```bash
 deplo recover database /opt/deplo/backups/before-restore-<date>.sql.gz
 ```
 
-Las copias de las tres últimas actualizaciones se quedan en `/opt/deplo/backups`.
+Las copias de las tres últimas actualizaciones se guardan en `/opt/deplo/backups`.
 
-## Te has quedado fuera [#you-are-locked-out]
+## No puedes entrar [#you-are-locked-out]
 
-Ejecuta esto como root en la máquina en la que se ejecuta Deplo. Se saltan todas las
-comprobaciones de permisos.
+Ejecuta estos comandos como root en la máquina donde se ejecuta Deplo. No comprueban ningún
+permiso.
 
 ### Restablece una contraseña [#reset-a-password]
 
@@ -121,7 +123,7 @@ deplo recover password ada -   # generates one and prints it
 
 Se cierran todas las sesiones de esa cuenta.
 
-### Restaura la propiedad o el acceso [#restore-ownership-or-access]
+### Recupera la propiedad o el acceso [#restore-ownership-or-access]
 
 ```bash
 deplo recover owner ada        # instance owner and admin, not suspended
@@ -132,7 +134,7 @@ deplo recover unsuspend ada    # lift a suspension
 El propietario anterior sigue siendo administrador hasta que lo cambies en **Configuración ->
 Usuarios**.
 
-### Arregla la dirección del panel [#fix-the-panel-address]
+### Corrige la dirección del panel [#fix-the-panel-address]
 
 Cuando el dominio, el DNS o el certificado del panel fallan:
 
@@ -143,23 +145,25 @@ deplo recover panel-address 192.168.1.50        # or this server's IPv4 address
 deplo restart
 ```
 
-Después abre la nueva dirección. Un panel en un [Cloudflare Tunnel](/operations/cloudflare-tunnel)
-sale de él: Deplo desactiva el túnel y lo elimina en Cloudflare.
+Después abre la nueva dirección. Si el panel usaba un [Cloudflare
+Tunnel](/operations/cloudflare-tunnel), deja de usarlo: Deplo desactiva el túnel y lo elimina en
+Cloudflare.
 
-### Arregla la dirección de un servidor [#fix-a-servers-address]
+### Corrige la dirección de un servidor [#fix-a-servers-address]
 
-Cuando la dirección escrita en **Los dominios gratuitos apuntan a** es incorrecta y el panel no
-puede arreglarla:
+Cuando la dirección escrita en **Los dominios gratuitos apuntan a** es incorrecta y no puedes
+corregirla desde el panel:
 
 ```bash
 deplo recover server-address edge-2 203.0.113.24
 ```
 
-Guarda la dirección tal como se indica, sin comprobarla.
+El comando guarda la dirección tal como la escribes, sin comprobarla.
 
 ## A tener en cuenta [#good-to-know]
 
-- **`deplo logs`** sigue los logs del panel, **`deplo restart`** lo reinicia.
-- **Los comandos de cuenta no dejan rastro** en **Actividad**. Solo necesitan root en esa máquina.
+- **`deplo logs`** muestra los logs del panel en vivo, y **`deplo restart`** lo reinicia.
+- **Los comandos de cuenta no dejan rastro** en **Actividad**. Para usarlos basta con ser root en
+  esa máquina.
 
 ¿Algo no va bien? Consulta [Inicio de sesión y acceso](/troubleshooting/sign-in-and-access).

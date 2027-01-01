@@ -1,11 +1,11 @@
 ---
 title: Ofrece Deplo a tus clientes
-description: Distribuye Deplo como plantilla de VPS que se instala sola en el primer arranque, con la cuenta del cliente ya dentro.
+description: Distribuye Deplo como plantilla de VPS que se instala sola en el primer arranque, con la cuenta del cliente ya creada.
 ---
 
-La configuración que recomendamos a todos los proveedores de hosting: una imagen limpia, un solo comando en el primer arranque y una
-dirección que puedes predecir. El cliente inicia sesión con el email y la contraseña de tu email de
-bienvenida.
+La configuración que recomendamos a todos los proveedores de hosting: una imagen limpia, un solo
+comando en el primer arranque y una dirección que conoces de antemano. El cliente inicia sesión con
+el correo y la contraseña que le envías en el mensaje de bienvenida.
 
 ## Prepara la plantilla [#build-the-template]
 
@@ -21,7 +21,7 @@ Una imagen mínima que cumpla los [requisitos del servidor](/reference/server-re
 
 ### Ejecuta el instalador en el primer arranque [#run-the-installer-on-first-boot]
 
-Encadénalo a tu aprovisionamiento, justo después de instalar el sistema operativo:
+Añádelo a tu sistema de aprovisionamiento, justo después de la instalación del sistema operativo:
 
 <Tabs groupId="provisioning" persist items={['Using cloud-init', 'Provisioning script']}>
 <Tab value="Using cloud-init">
@@ -43,20 +43,21 @@ curl -fsSL https://deplo.build/install.sh | bash -s -- \
 </Tab>
 </Tabs>
 
-- **`--owner-email`**: el del cliente, de su pedido.
-- **`--owner-password`**: una temporal, de al menos 8 caracteres, nueva para cada pedido. Tu
-  sistema de facturación (WHMCS, por ejemplo) ya genera una. En el primer inicio de sesión Deplo obliga al
-  cliente a cambiarla.
+- **`--owner-email`**: el correo del cliente, tomado de su pedido.
+- **`--owner-password`**: una contraseña temporal, de al menos 8 caracteres y distinta en cada
+  pedido. Tu sistema de facturación (WHMCS, por ejemplo) ya genera una. En el primer inicio de
+  sesión, Deplo obliga al cliente a cambiarla.
 - **`--domain panel.customer-domain.com`** (opcional): el panel arranca en el dominio propio del
   cliente, con HTTPS. Su DNS tiene que apuntar a la VM.
 
 La versión con cloud-init funciona en cualquier panel que acepte user data de cloud-init: Proxmox VE, SolusVM 2,
 Convoy, OpenStack, CloudStack. En VirtFusion, añádela como provisioner del servidor.
 
-<Callout type="warn" title="Da por vista la contraseña temporal">
+<Callout type="warn" title="Da por conocida la contraseña temporal">
   cloud-init la guarda en el user data, y `--owner-password` la muestra en la lista de procesos
-  mientras se ejecuta la instalación. Para mantenerla fuera de ahí, pon
-  `DEPLO_OWNER_PASSWORD='<temporary password>'` antes de `bash`. Dile al cliente que inicie sesión enseguida: el primer inicio de sesión la sustituye.
+  mientras se ejecuta la instalación. Para que no aparezca ahí, pon
+  `DEPLO_OWNER_PASSWORD='<temporary password>'` antes de `bash`. Pide al cliente que inicie sesión
+  enseguida: en ese momento tiene que cambiarla.
 </Callout>
 
 <Callout type="warn" title="En Virtualizor: la contraseña de root como alternativa">
@@ -68,7 +69,7 @@ Convoy, OpenStack, CloudStack. En VirtFusion, añádela como provisioner del ser
 </Step>
 <Step>
 
-### Construye la dirección del cliente [#build-the-customers-address]
+### Calcula la dirección del cliente [#build-the-customers-address]
 
 Con `--domain`, la dirección es ese dominio. Sin él, el panel responde en `deplo.site`: cada
 parte de la IPv4 se convierte en dos dígitos hexadecimales, así que `203.0.113.10` da
@@ -107,16 +108,17 @@ Una VM solo con IPv6: `2001:db8::10` da `https://deplo-v6-2001-db8--10.deplo.sit
 
 ### Envíala [#send-it]
 
-Pon la dirección en el email de bienvenida o en la página del VPS, junto al email y la contraseña temporal.
-La instalación tarda unos minutos tras el arranque: hasta entonces la dirección no responde.
+Pon la dirección en el mensaje de bienvenida o en la página del VPS, junto al correo y la
+contraseña temporal. La instalación tarda unos minutos tras el arranque: hasta entonces, la
+dirección no responde.
 
 </Step>
 </Steps>
 
-## Usa tu propio dominio wildcard [#use-your-own-wildcard-domain]
+## Usa tu propio dominio comodín (wildcard) [#use-your-own-wildcard-domain]
 
-Para poner el panel bajo tu marca, configura un DNS wildcard en un dominio tuyo y pasa con `--domain` el nombre de la VM
-en ese dominio, construido del mismo modo:
+Para poner el panel bajo tu marca, crea un registro DNS comodín en un dominio tuyo y pasa con
+`--domain` el nombre de la VM en ese dominio, formado de la misma manera:
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash -s -- \
@@ -124,14 +126,14 @@ curl -fsSL https://deplo.build/install.sh | bash -s -- \
   --domain deplo-cb00710a.example-vps.net
 ```
 
-- **Usa un dominio dedicado**, separado del principal: en él responden los servidores de los clientes, así las denuncias
-  de abuso y las blocklists se quedan lejos de tu sitio web.
+- **Usa un dominio dedicado**, separado del principal: en él responden los servidores de los
+  clientes, así que las denuncias de abuso y las listas de bloqueo no afectan a tu sitio web.
 - **[nip.io](https://github.com/exentriquesolutions/nip.io)**, en una máquina tuya, resuelve la forma hexadecimal
   sin configuración. Necesita el puerto `53` abierto en UDP y TCP.
-- **La dirección `deplo.site` sigue activa como respaldo.** El cliente puede desactivarla en
-  **Configuración -> Plataforma -> General -> Dirección de respaldo**.
+- **La dirección `deplo.site` sigue activa como respaldo.** El cliente puede desactivarla en **Configuración ->
+  Plataforma -> General -> Dirección de respaldo**.
 
 ¿Tienes en mente otra configuración? Escribe a [hello@deplo.build](mailto:hello@deplo.build).
 
-¿Algo no va bien para un cliente? Consulta
-[Comprar Deplo a proveedores de hosting](/troubleshooting/buying-from-hosting-providers).
+¿Un cliente tiene un problema? Consulta [Comprar Deplo a proveedores de
+hosting](/troubleshooting/buying-from-hosting-providers).

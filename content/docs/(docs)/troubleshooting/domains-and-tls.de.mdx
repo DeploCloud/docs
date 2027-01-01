@@ -1,63 +1,63 @@
 ---
 title: Domains und TLS
-description: Behebe DNS, Zertifikatswarnungen, Cloudflare-Fehler, 404, Weiterleitungsschleifen und ein Panel, das nicht antwortet.
+description: Probleme mit DNS, Zertifikatswarnungen, Cloudflare-Fehlern, 404, Weiterleitungsschleifen und einem Panel, das nicht antwortet, beheben.
 ---
 
-Such, was die Zeile der Domain, der Browser oder Cloudflare sagt, und wende den Fix daneben an.
+Suche das, was in der Zeile der Domain, im Browser oder bei Cloudflare steht, und folge der Lösung daneben.
 
-## DNS ist Ausstehend oder Falsch konfiguriert [#dns-is-pending-or-misconfigured]
+## DNS steht auf „Ausstehend“ oder „Falsch konfiguriert“ [#dns-is-pending-or-misconfigured]
 
 Die Zeile der Domain nennt den Eintrag, den du korrigieren musst, und Deplo prüft von selbst erneut.
 
-| Status | Die Zeile sagt | Fix |
+| Status | In der Zeile steht | Lösung |
 | --- | --- | --- |
-| **Ausstehend** | `Diese Domain wird noch nicht aufgelöst.` | Leg den angezeigten A-Eintrag an. Immer noch ausstehend? Er hat sich noch nicht verbreitet oder zeigt woandershin |
-| **Falsch konfiguriert** | `Ihr A-Eintrag zeigt auf 198.51.100.7, nicht auf diesen Server.` | Richte ihn auf den Server, auf dem die App läuft, nicht auf den des Panels |
-| **Falsch konfiguriert**, neben einem korrekten A-Eintrag | `Ihr AAAA-Eintrag zeigt auf 2001:db8::99, nicht auf diesen Server.` | Entferne den AAAA-Eintrag oder richte ihn auf die IPv6 des Servers |
+| **Ausstehend** | `Diese Domain wird noch nicht aufgelöst.` | Lege den angezeigten A-Eintrag an. Immer noch ausstehend? Dann ist er noch nicht überall bekannt oder zeigt woandershin |
+| **Falsch konfiguriert** | `Ihr A-Eintrag zeigt auf 198.51.100.7, nicht auf diesen Server.` | Lass ihn auf den Server zeigen, auf dem die App läuft, nicht auf den des Panels |
+| **Falsch konfiguriert**, neben einem korrekten A-Eintrag | `Ihr AAAA-Eintrag zeigt auf 2001:db8::99, nicht auf diesen Server.` | Entferne den AAAA-Eintrag oder lass ihn auf die IPv6-Adresse des Servers zeigen |
 
 ```bash
 dig +short app.example.com        # A record
 dig +short AAAA app.example.com   # AAAA record
 ```
 
-- **Hinter einem CDN oder einem anderen Proxy?** Schalte **Hinter einem Proxy** unter **Erweiterte Einstellungen** der Domain ein.
-- **`Sie antwortet in der Zwischenzeit weiter.`** Eine Domain, die schon ausgeliefert hat, bleibt online, während du den
-  Eintrag korrigierst. Die Warnung **Domain zeigt auf ein anderes Ziel** bedeutet dasselbe.
+- **Hinter einem CDN oder einem anderen Proxy?** Schalte bei der Domain unter **Erweiterte Einstellungen** **Hinter einem Proxy** ein.
+- **`Sie antwortet in der Zwischenzeit weiter.`** Eine Domain, die schon funktioniert hat, bleibt online,
+  während du den Eintrag korrigierst. Die Warnung **Domain zeigt auf ein anderes Ziel** bedeutet dasselbe.
 
 Siehe [DNS-Status](/guides/networking/domains-and-https#dns-states).
 
 ## Der Browser zeigt eine Zertifikatswarnung [#the-browser-shows-a-certificate-warning]
 
-1. **Zertifikat** ist **Let's Encrypt**, nicht **Keins (kein Zertifikat)**, in der Gruppe **HTTPS** der
-   Domain.
-2. **Port 80 ist offen.** Let's Encrypt prüft darüber.
+1. **Zertifikat** steht in der Gruppe **HTTPS** der Domain auf **Let's Encrypt**, nicht auf **Keins (kein
+   Zertifikat)**.
+2. **Port 80 ist offen.** Let's Encrypt nutzt ihn für die Prüfung.
 3. **DNS zeigt auf den Server der App**, auch der AAAA-Eintrag.
-4. **Eine freie `deplo.site`-Adresse** bekommt nur auf einer öffentlichen IP ein Zertifikat.
-5. **Immer noch da?** Der Browser hat womöglich noch das alte Zertifikat: Probier ein privates Fenster.
+4. **Eine kostenlose `deplo.site`-Adresse** bekommt nur mit einer öffentlichen IP ein Zertifikat.
+5. **Immer noch da?** Vielleicht nutzt der Browser noch das alte Zertifikat: Versuche es in einem privaten Fenster.
 
-Die eigene Adresse des Panels folgt denselben Regeln. Ihre Ersatzadresse liefert hinter NAT oder einer Firewall
-ein selbstsigniertes Zertifikat aus, bis Port 80 offen ist.
+Für die Adresse des Panels gelten dieselben Regeln. Seine Ersatzadresse hat hinter NAT oder einer
+Firewall ein selbstsigniertes Zertifikat, bis Port 80 offen ist.
 
-## Die Seite sagt Diese Seite läuft gerade nicht [#the-page-says-this-site-is-not-running]
+## Auf der Seite steht „Diese Website läuft gerade nicht“ [#the-page-says-this-site-is-not-running]
 
-Die App ist gestoppt, oder ihr letztes Deployment ist fehlgeschlagen. Starte sie oder siehe
-[Deployments und Builds](/troubleshooting/deploys-and-builds).
+Die App ist gestoppt, oder ihr letztes Deployment ist fehlgeschlagen. Starte sie oder sieh unter
+[Deployments und Builds](/troubleshooting/deploys-and-builds) nach.
 
 ## Die Domain liefert 404 [#the-domain-returns-404]
 
-Die Anfrage hat den Server erreicht, aber keine Route passte.
+Die Anfrage hat den Server erreicht, aber keine Route passt dazu.
 
 - **Die App ist gestoppt** oder läuft auf einem anderen Server als dem, auf den das DNS zeigt.
-- **Der Status ist nicht Gültig oder Über Cloudflare.** Korrigiere das DNS oder schalte **Hinter einem Proxy** ein.
-- **Eine Compose-App:** Der **Dienst** der Domain ist nicht der, der sie ausliefert.
+- **Der Status ist weder „Gültig“ noch „Über Cloudflare“.** Korrigiere das DNS oder schalte **Hinter einem Proxy** ein.
+- **Bei einer Compose-App:** Bei der Domain ist der falsche **Dienst** ausgewählt.
 - **Zwei Apps auf einem Hostnamen**, etwa `example.com/` und `example.com/api`: Der längste Pfad gewinnt.
   Prüfe **Interner Pfad** und **Pfad vor dem Weiterleiten abschneiden** in beiden Zeilen.
 
 ## Die Domain leitet im Kreis weiter [#the-domain-redirects-in-a-loop]
 
-Meist der Modus **Flexible** von Cloudflare mit einer HTTPS-Weiterleitung. Stell die Zone auf **Full (strict)** um
-und klick dann auf das Aktualisieren-Symbol in der Zeile der Domain. Deplo folgt dem Modus von Cloudflare und ändert dabei
-auch das Zertifikat von selbst:
+Meist liegt es am Modus **Flexible** von Cloudflare zusammen mit einer HTTPS-Weiterleitung. Stelle die
+Zone auf **Full (strict)** um und klicke dann in der Zeile der Domain auf das Symbol zum Aktualisieren.
+Deplo richtet sich nach dem Modus von Cloudflare und ändert dabei auch das Zertifikat von selbst:
 
 | Modus bei Cloudflare | Zertifikat bei Deplo |
 | --- | --- |
@@ -65,88 +65,88 @@ auch das Zertifikat von selbst:
 | **Full** | **Let's Encrypt**, falls es keins hatte |
 | **Full (strict)** | **Let's Encrypt** |
 
-**Aktivität** protokolliert jeden Wechsel, etwa `app.example.com umgestellt auf kein Zertifikat`.
+In der **Aktivität** steht jeder Wechsel, etwa `app.example.com umgestellt auf kein Zertifikat`.
 
 ## Cloudflare zeigt Fehler 522 [#cloudflare-shows-error-522]
 
 Cloudflare erreicht den Server nicht. Meist hat der Name nur einen AAAA-Eintrag, und der Server hat kein
-IPv6: Füge einen A-Eintrag mit Proxy hinzu. Geschlossene Ports 80 und 443 auf dem Server führen zum selben Fehler.
+IPv6: Füge einen A-Eintrag mit Proxy hinzu. Sind die Ports 80 und 443 auf dem Server geschlossen, führt das zum selben Fehler.
 
 ## Automatisches DNS lehnt eine Domain ab [#automatic-dns-refuses-a-domain]
 
-| Meldung | Fix |
+| Meldung | Lösung |
 | --- | --- |
 | `app.example.com gehört in Cloudflare zu example.com. Verbinde stattdessen example.com.` | Verbinde die Domain genau so, wie Cloudflare sie listet |
-| `Mit diesem Token ist example.com in einem anderen Cloudflare-Konto erreichbar.` | **Trennen** und dann mit diesem Token verbinden |
-| `Dieses Token kann keine Cloudflare Tunnels verwalten` | **Bearbeiten** bei der Verbindung, mit einem Token, das **Cloudflare Tunnel: Edit** hat |
-| `app.example.com hat in Cloudflare schon einen A-Eintrag (203.0.113.99)` | Lösch ihn in Cloudflare oder wähl einen anderen Namen |
+| `Mit diesem Token ist example.com in einem anderen Cloudflare-Konto erreichbar.` | Klicke auf **Trennen** und verbinde die Domain dann mit diesem Token |
+| `Dieses Token kann keine Cloudflare Tunnels verwalten` | Klicke bei der Verbindung auf **Bearbeiten** und trage ein Token mit **Cloudflare Tunnel: Edit** ein |
+| `app.example.com hat in Cloudflare schon einen A-Eintrag (203.0.113.99)` | Lösche ihn in Cloudflare oder wähle einen anderen Namen |
 | `app.example.com gehört zu keiner Domain, die dieses Cloudflare-Token erreicht.` | Füge die Domain zu Cloudflare hinzu oder gib dem Token Zugriff darauf |
 
 - **Ein Teammitglied bekommt kein automatisches DNS:** Der Inhaber der Verbindung schaltet **Alle in diesen Teams dürfen
   sie nutzen** für dieses Team ein.
 - **Ein Eintrag bleibt nach dem Entfernen der Domain:** Eine andere Zeile mit demselben Namen, etwa
   `app.example.com/api`, nutzt ihn noch.
-- **Cloudflare Tunnel nutzen hat den Eintrag nicht geändert:** Deplo stellt nur Einträge um, die es selbst angelegt hat.
+- **„Cloudflare Tunnel nutzen“ hat den Eintrag nicht geändert:** Deplo stellt nur Einträge um, die es selbst angelegt hat.
 
 Siehe [Automatisches DNS](/guides/networking/automatic-dns).
 
 ## Ein Hostname lässt sich nicht hinzufügen [#a-hostname-cannot-be-added]
 
-| Meldung | Fix |
+| Meldung | Lösung |
 | --- | --- |
 | `app.example.com wird in diesem Deplo schon von einem anderen Team genutzt` | Ein Hostname gehört zu einem Team. Entferne ihn dort zuerst. Dasselbe gilt, wenn du eine App in ein anderes Team verschiebst |
 | `app.example.com liegt in diesem Deplo unter der Vorschau-Domain eines anderen Teams` | Dasselbe, für die Vorschau-Domain eines Teams |
-| `deplo.example.com ist die eigene Adresse dieses Deplo` | Die Adresse des Panels kann keine App ausliefern |
+| `deplo.example.com ist die Adresse von Deplo selbst` | Unter der Adresse des Panels kann keine App laufen |
 | `Dieses Team hat sein Limit von 50 Let's-Encrypt-Domains erreicht` | Entferne eine Domain, die eines hat, oder füge diese ohne Zertifikat hinzu |
-| `gehört anderen Teams` | Dein eigenes Zertifikat deckt sie ab. Ein Instanz-Admin fügt dein Team unter **Teams** hinzu, in dessen Zeile |
+| `gehört anderen Teams` | Ein eigenes Zertifikat deckt die Domain ab, ist aber nicht für dein Team freigegeben. Ein Instanz-Admin fügt dein Team in der Zeile des Zertifikats unter **Teams** hinzu |
 
-## Dein eigenes Zertifikat wird nicht ausgeliefert [#your-own-certificate-is-not-served]
+## Dein eigenes Zertifikat wird nicht verwendet [#your-own-certificate-is-not-served]
 
-- **Der Browser bekommt Let's Encrypt:** Setze das **Zertifikat** der Domain auf **Dein eigenes Zertifikat**.
-- `Noch deckt kein Zertifikat diese Domain ab`: Keines, das mit deinem Team geteilt ist, nennt sie. Ein Wildcard-Zertifikat deckt
-  eine Ebene ab: `*.example.com` deckt `shop.example.com` ab, nicht `eu.shop.example.com`.
-- **Es ist abgelaufen:** Nichts erneuert es. Lade das erneuerte mit **Zertifikat hinzufügen** hoch.
-- **Es ließ sich nicht installieren:** Aktivität nennt den Server. Aktualisiere dort Docker Compose.
-- **Zertifikat hinzufügen lehnt es ab:** Es ist abgelaufen oder noch nicht gültig, der Schlüssel passt nicht oder hat eine
-  Passphrase, oder die Kette ist in falscher Reihenfolge: deines zuerst, dann die Zwischenzertifikate.
-- **Löschen wird abgelehnt:** Stell die Domains, die es nennt, vorher auf ein anderes Zertifikat um.
+- **Der Browser zeigt ein Zertifikat von Let's Encrypt:** Stelle bei der Domain **Zertifikat** auf **Dein eigenes Zertifikat**.
+- `Noch deckt kein Zertifikat diese Domain ab`: Keines der Zertifikate, die für dein Team freigegeben
+  sind, enthält diese Domain. Ein Wildcard-Zertifikat deckt nur eine Ebene ab: `*.example.com` deckt `shop.example.com` ab, nicht `eu.shop.example.com`.
+- **Es ist abgelaufen:** Es wird nicht automatisch erneuert. Lade das erneuerte mit **Zertifikat hinzufügen** hoch.
+- **Es ließ sich nicht installieren:** In der Aktivität steht, auf welchem Server. Aktualisiere dort Docker Compose.
+- **„Zertifikat hinzufügen“ lehnt es ab:** Es ist abgelaufen oder noch nicht gültig, der Schlüssel passt nicht oder hat eine
+  Passphrase, oder die Kette hat die falsche Reihenfolge: zuerst dein Zertifikat, dann die Zwischenzertifikate.
+- **Das Löschen wird abgelehnt:** Stelle die genannten Domains zuerst auf ein anderes Zertifikat um.
 
 Siehe [Panel-Adresse und Zertifikate](/operations/panel-address-and-certificates#add-a-certificate).
 
-## Eine freie deplo.site-Adresse fehlt oder hat sich geändert [#a-free-deplosite-address-is-missing-or-changed]
+## Eine kostenlose deplo.site-Adresse fehlt oder hat sich geändert [#a-free-deplosite-address-is-missing-or-changed]
 
-- **Die App hat keine:** Deplo hat keinen Port zum Routen gefunden. **Domain hinzufügen**, dann **Generieren**. Bei einer
-  Compose-App wähl außerdem den **Dienst**.
-- **Ihr Name hat sich geändert:** Die IP des Servers hat sich geändert. Die freie Adresse zieht nach dem nächsten Deployment nach;
-  bei deinen eigenen Domains muss der DNS-Eintrag aktualisiert werden.
-- **Sie antwortet nur vom Server aus:** Der Server steht hinter NAT. Leite die Ports 80 und 443 an ihn weiter.
+- **Die App hat keine:** Deplo hat keinen Port gefunden, an den es weiterleiten kann. Klicke auf **Domain
+  hinzufügen** und dann auf **Generieren**. Wähle bei einer Compose-App außerdem den **Dienst**.
+- **Ihr Name hat sich geändert:** Der Server hat eine neue IP. Die kostenlose Adresse wird beim nächsten
+  Deployment angepasst. Bei deinen eigenen Domains musst du den DNS-Eintrag selbst ändern.
+- **Sie ist nur vom Server aus erreichbar:** Der Server steht hinter NAT. Leite die Ports 80 und 443 an ihn weiter.
 
 ## CORS, Frames und die www-Weiterleitung [#cors-frames-and-the-www-redirect]
 
-- **Ein Cross-Site-Aufruf mit Cookies schlägt fehl:** **Erlaubte Origins** sendet keine Cookies über Sites hinweg.
-  Lass es leer und setze die CORS-Header in der App.
-- **Eine andere Site kann deine nicht in einem Frame zeigen:** Schalte **Sicherheits-Header** aus.
-- **Keine www-Weiterleitung im Dialog:** Der Hostname hat kein www- oder Apex-Gegenstück, etwa `app.example.com`.
+- **Ein Cross-Site-Aufruf mit Cookies schlägt fehl:** Mit **Erlaubte Origins** werden keine Cookies an
+  andere Websites gesendet. Lass das Feld leer und setze die CORS-Header in der App.
+- **Eine andere Website kann deine nicht in einem Frame anzeigen:** Schalte **Sicherheits-Header** aus.
+- **Im Dialog fehlt die www-Weiterleitung:** Zum Hostnamen gibt es keine Variante mit oder ohne www, etwa bei `app.example.com`.
 
-## Keine App auf einem Server löst mehr Namen auf [#every-app-on-a-server-stops-resolving-names]
+## Auf einem Server kann keine App mehr Namen auflösen [#every-app-on-a-server-stops-resolving-names]
 
-Eine Compose-App veröffentlicht `53:53/udp`. Veröffentliche ihn stattdessen auf einer Adresse: `203.0.113.10:53:53/udp`.
+Eine Compose-App veröffentlicht `53:53/udp`. Veröffentliche den Port stattdessen nur auf einer Adresse: `203.0.113.10:53:53/udp`.
 
 ## Cloudflare Tunnel lässt sich nicht ein- oder ausschalten [#cloudflare-tunnel-cannot-be-turned-on-or-off]
 
-- **Einschalten wird abgelehnt, mit Hinweis auf einen DNS-Eintrag:** Diese Adresse zeigt in Cloudflare schon woandershin.
-  Lösch den Eintrag oder wähl eine andere Adresse.
-- **Ausschalten schlägt fehl:** Die neue Adresse kann aus dem Internet nicht antworten. Behalte den Tunnel oder
-  wähl eine Domain, die den Server erreicht.
-- **Der Tunnel bleibt nach dem Ausschalten in Cloudflare:** Aktivität sagt, was übrig ist. Lösch ihn
-  unter **Zero Trust -> Networks -> Tunnels**.
+- **Das Einschalten wird abgelehnt, und ein DNS-Eintrag wird genannt:** Diese Adresse zeigt in Cloudflare schon woandershin.
+  Lösche den Eintrag oder wähle eine andere Adresse.
+- **Das Ausschalten schlägt fehl:** Die neue Adresse ist aus dem Internet nicht erreichbar. Behalte den
+  Tunnel oder wähle eine Domain, über die der Server erreichbar ist.
+- **Der Tunnel ist nach dem Ausschalten noch in Cloudflare:** In der Aktivität steht, was übrig ist.
+  Lösche ihn unter **Zero Trust -> Networks -> Tunnels**.
 
 ## Das Panel antwortet nicht [#the-panel-does-not-answer]
 
-Probier seine Ersatzadresse, etwa `https://deplo-cb00710a.deplo.site`. Wenn sie antwortet, korrigiere die Adresse
+Versuche es mit der Ersatzadresse, etwa `https://deplo-cb00710a.deplo.site`. Wenn sie antwortet, korrigiere die Adresse
 unter **Einstellungen -> Plattform** oder direkt auf der Maschine: siehe
-[Wiederherstellung](/operations/recovery#fix-the-panel-address). Wenn beide stumm sind, siehe
-[Server und Agents](/troubleshooting/servers-and-agents).
+[Wiederherstellung](/operations/recovery#fix-the-panel-address). Wenn beide nicht antworten, sieh unter
+[Server und Agents](/troubleshooting/servers-and-agents) nach.
 
-**Der Installer warnt, dass die Domain hier noch nicht auflöst:** Richte ihren A-Eintrag auf den Server,
-warte auf das DNS und führe den Installer dann erneut aus.
+**Der Installer warnt, dass die Domain noch nicht auf diesen Server auflöst:** Lass ihren A-Eintrag auf
+den Server zeigen, warte, bis das DNS aktualisiert ist, und führe den Installer dann erneut aus.

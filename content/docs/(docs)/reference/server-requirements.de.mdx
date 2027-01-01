@@ -1,20 +1,20 @@
 ---
 title: Server-Anforderungen
-description: Die Betriebssysteme, auf denen Deplo läuft, die Größe der Maschine, die zu öffnenden Ports und die Dateien, die ein Backup wert sind.
+description: Die Betriebssysteme, auf denen Deplo läuft, wie groß die Maschine sein sollte, welche Ports du öffnest und welche Dateien du sichern solltest.
 ---
 
 Jeder Server, auch der, auf dem Deplo läuft, braucht:
 
 - Linux auf `x86-64` oder `arm64` (beta), mit `systemd`.
-- Root, für die Dauer der Installation.
+- Root-Zugriff für die Dauer der Installation.
 - Docker mit Compose v2. Der Installer richtet es auf den meisten Distributionen ein.
 
 ## Größe der Maschine [#machine-size]
 
-| | Maschine von Deplo | Weiterer Server |
+| | Maschine, auf der Deplo läuft | Weiterer Server |
 | --- | --- | --- |
-| **CPU und RAM** | Mindestens 2 Kerne und 4 GB. Mit 4 Kernen und 8 GB läuft es entspannt | Was deine Apps brauchen |
-| **Freie Festplatte auf `/`** | 30 GB. Unter 8 GB bricht der Installer ab | 30 GB. Unter 5 GB bricht der Installer ab |
+| **CPU und RAM** | Mindestens 2 Kerne und 4 GB. Mit 4 Kernen und 8 GB hast du genug Reserve | Was deine Apps brauchen |
+| **Freier Speicherplatz auf `/`** | 30 GB. Unter 8 GB bricht der Installer ab | 30 GB. Unter 5 GB bricht der Installer ab |
 
 Um eine Maschine vor der Installation zu prüfen, starte den Installer mit `--check`: siehe
 [Installer](/reference/installers).
@@ -37,12 +37,12 @@ Um eine Maschine vor der Installation zu prüfen, starte den Installer mit `--ch
 | <Os name="linux">Jede andere Distribution mit systemd</Os> | Erst Docker installieren |
 | <Os name="alpine">Alpine Linux</Os>, <Os name="suse">SUSE Linux Enterprise</Os>, 32-Bit-Linux, Windows, macOS | Nicht unterstützt |
 
-**Funktioniert** heißt, dass der Installer alles einrichtet, es aber nicht getestet ist. Die Unterstützung für `arm64` ist in der **Beta**.
+**Funktioniert** heißt: Der Installer richtet alles ein, aber das System ist nicht getestet. Die Unterstützung für `arm64` ist in der **Beta**.
 
 ### Erst Docker installieren [#install-docker-first]
 
-Installiere hier Docker und Compose v2 und führe dann wie gewohnt den Deplo-Befehl aus: Er findet Docker und
-überspringt diesen Schritt.
+Installiere auf diesen Systemen zuerst Docker und Compose v2. Führe dann wie gewohnt den Deplo-Befehl
+aus: Er erkennt Docker und überspringt diesen Schritt.
 
 <Tabs items={['AlmaLinux', 'openSUSE Leap', 'Arch Linux']}>
 <Tab value="AlmaLinux">
@@ -73,35 +73,35 @@ systemctl enable --now docker
 </Tab>
 </Tabs>
 
-`docker compose version` muss 2 oder neuer melden. Das alte eigenständige Binary `docker-compose` reicht
-nicht.
+`docker compose version` muss Version 2 oder neuer melden. Das alte, eigenständige Programm
+`docker-compose` reicht nicht.
 
 ## Zu öffnende Ports [#ports-to-open]
 
-Öffne **`80` und `443`** zum Internet, auf der Maschine von Deplo und auf jedem Server, auf dem Apps laufen.
-Sonst nichts: Deine Server verbinden sich von selbst mit Deplo.
+Öffne **`80` und `443`** für das Internet, auf der Maschine, auf der Deplo läuft, und auf jedem Server
+mit Apps. Mehr ist nicht nötig: Deine Server verbinden sich von selbst mit Deplo.
 
-- **Port `3000` bleibt zu.** Deplo lauscht dort nur für die Maschine selbst.
+- **Port `3000` bleibt zu.** Deplo ist dort nur von der Maschine selbst aus erreichbar.
 - **Hinter einem Router, der `443` nicht öffnen kann?** Nutze einen [Cloudflare Tunnel](/operations/cloudflare-tunnel).
 
 ## Deplo über SSH erreichen [#reach-deplo-over-ssh]
 
-Wenn deine Domain oder der Proxy kaputt ist, öffne einen Tunnel von deinem Computer aus:
+Wenn deine Domain oder der Proxy nicht mehr funktioniert, öffne von deinem Computer aus einen Tunnel:
 
 ```bash
 ssh -L 3000:localhost:3000 root@203.0.113.10
 ```
 
-Öffne dann `http://localhost:3000`. Die freie Adresse, etwa `deplo-cb00710a.deplo.site`, funktioniert außerdem
-weiter, egal was mit deiner Domain ist.
+Öffne dann `http://localhost:3000`. Auch die kostenlose Adresse, etwa `deplo-cb00710a.deplo.site`,
+funktioniert weiter, egal was mit deiner Domain ist.
 
-## Dateien, die ein Backup wert sind [#files-worth-backing-up]
+## Dateien, die du sichern solltest [#files-worth-backing-up]
 
-Auf der Maschine von Deplo:
+Auf der Maschine, auf der Deplo läuft:
 
 | Datei | Was sie enthält |
 | --- | --- |
-| `/opt/deplo/.env` | Die Secrets von Deplo. Ohne sie öffnet eine wiederhergestellte Datenbank nichts |
+| `/opt/deplo/.env` | Die Secrets von Deplo. Ohne diese Datei lässt sich in einer wiederhergestellten Datenbank nichts entschlüsseln |
 | `/opt/deplo/acme/acme.json` | Die HTTPS-Zertifikate. Let's Encrypt begrenzt, wie oft sie neu ausgestellt werden |
 | `/opt/deplo/backups/` | Ein Dump der Datenbank von Deplo, erstellt vor jedem Update |
 

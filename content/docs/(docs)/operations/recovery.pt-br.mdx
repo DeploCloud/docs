@@ -3,19 +3,19 @@ title: Recuperação
 description: Reconstrua o Deplo em uma nova máquina, desfaça uma atualização ou volte a entrar quando ficar sem acesso.
 ---
 
-Cada caso é resolvido a partir de um shell na máquina em que o Deplo roda. Enquanto isso, as suas
-Apps continuam no ar: elas rodam nos seus servidores, não no painel.
+Todos os casos são resolvidos em um shell na máquina em que o Deplo roda. Enquanto isso, os seus
+Apps continuam no ar: eles rodam nos seus servidores, não no painel.
 
 ## A máquina do Deplo não existe mais [#your-deplo-machine-is-gone]
 
-A máquina antiga ainda está rodando? Use [Entre Deplos](/migrations/move-from-another-deplo) em
-vez disso: não precisa de shell.
+A máquina antiga ainda está rodando? Use [Entre Deplos](/migrations/move-from-another-deplo):
+não precisa de shell.
 
 Para reconstruir, você precisa de três coisas. **Guarde-as hoje**, fora dessa máquina, por exemplo
 em um gerenciador de senhas:
 
-1. **`/opt/deplo/.env`**, que contém `DEPLO_SECRET`. Sem ele, todo segredo guardado fica
-   ilegível: variáveis, senhas de bancos de dados, chaves S3, credenciais git. Ele não pode ser
+1. **`/opt/deplo/.env`**, que contém o `DEPLO_SECRET`. Sem ele, todos os segredos guardados ficam
+   ilegíveis: variáveis, senhas de bancos de dados, chaves S3, credenciais git. Ele não pode ser
    alterado.
 2. **Um dump do banco de dados do Deplo**, feito regularmente:
 
@@ -24,7 +24,7 @@ em um gerenciador de senhas:
      exec -T postgres pg_dump -U deplo deplo | gzip > deplo-$(date +%F).sql.gz
    ```
 
-3. **A chave de recuperação de cada destino dos backups**: veja
+3. **A chave de recuperação de cada destino de backup**: veja
    [Guardar a chave de recuperação](/guides/data/backups-and-restore#save-the-recovery-key).
 
 Depois:
@@ -57,7 +57,7 @@ deplo recover database /root/deplo-2026-12-31.sql.gz
 ```
 
 Digite `restore` quando for pedido. O comando para o Deplo, restaura o dump e inicia o Deplo de novo
-com o segredo antigo. Siga esta ordem: na inversa, você fica com um painel cheio de segredos
+com o segredo antigo. Siga esta ordem: na ordem inversa, você fica com um painel cheio de segredos
 ilegíveis.
 
 </Step>
@@ -67,14 +67,14 @@ ilegíveis.
 
 Mude o registro DNS dele para o novo IP. Os seus servidores se reconectam sozinhos.
 
-Um painel sem domínio próprio ganha um novo endereço: abra cada servidor, depois **Reinstalar o
-agente do servidor** no menu dele (três pontos, no canto superior direito), e execute o comando
-nele.
+Um painel sem domínio próprio ganha um novo endereço. Nesse caso, abra cada servidor, clique em
+**Reinstalar o agente do servidor** no menu dele (três pontos, no canto superior direito) e execute o
+comando nessa máquina.
 
 </Step>
 <Step>
 
-### Reconecte o servidor desta própria máquina [#reconnect-this-machines-own-server]
+### Reconecte o servidor desta máquina [#reconnect-this-machines-own-server]
 
 Ele aparece como **Preparando** em **Configurações -> Servidores**. Abra-o, clique em **Mostrar o
 comando de instalação** no menu dele (três pontos, no canto superior direito) e execute o comando
@@ -83,24 +83,24 @@ nesta máquina.
 </Step>
 <Step>
 
-### Reaponte os webhooks git [#re-point-git-webhooks]
+### Atualize os webhooks git [#re-point-git-webhooks]
 
-Qualquer webhook que cite o endereço antigo.
+Todos os que usam o endereço antigo.
 
 </Step>
 </Steps>
 
 ## Uma atualização quebrou o Deplo [#an-update-broke-deplo]
 
-O Deplo guarda uma cópia do banco de dados dele antes de cada atualização. Para voltar a ela:
+Antes de cada atualização, o Deplo guarda uma cópia do próprio banco de dados. Para restaurá-la:
 
 ```bash
 deplo recover database
 ```
 
-Ele indica a cópia e pede que você digite `restore`. O Deplo volta para a versão a que essa cópia
-pertence, e **tudo o que mudou no Deplo desde essa atualização é perdido**. Antes, o banco de dados
-como estava é guardado, então uma restauração pode ser desfeita:
+O comando indica a cópia e pede que você digite `restore`. O Deplo volta para a versão dessa cópia,
+e **tudo o que mudou no Deplo desde essa atualização é perdido**. O banco de dados atual é guardado
+antes, então dá para desfazer a restauração:
 
 ```bash
 deplo recover database /opt/deplo/backups/before-restore-<date>.sql.gz
@@ -131,11 +131,11 @@ deplo recover admin ada        # instance admin
 deplo recover unsuspend ada    # lift a suspension
 ```
 
-O dono anterior continua administrador até você mudar isso em **Configurações -> Usuários**.
+O proprietário anterior continua administrador até você mudar isso em **Configurações -> Usuários**.
 
 ### Corrigir o endereço do painel [#fix-the-panel-address]
 
-Quando o domínio, o DNS ou o certificado do painel quebrou:
+Quando o domínio, o DNS ou o certificado do painel parou de funcionar:
 
 ```bash
 deplo recover panel-address -                   # the generated address, like deplo-cb00710a.deplo.site
@@ -156,12 +156,12 @@ corrigi-lo:
 deplo recover server-address edge-2 203.0.113.24
 ```
 
-Ele salva o endereço como foi informado, sem verificá-lo.
+O comando salva o endereço como foi informado, sem verificá-lo.
 
 ## Bom saber [#good-to-know]
 
 - **`deplo logs`** acompanha os logs do painel, **`deplo restart`** o reinicia.
-- **Os comandos de conta não deixam rastro** em **Atividade**. Root nessa máquina é tudo de que eles
-  precisam.
+- **Os comandos de conta não deixam rastro** na **Atividade**. Basta ser root nessa máquina para
+  usá-los.
 
 Algo deu errado? Veja [Login e acesso](/troubleshooting/sign-in-and-access).

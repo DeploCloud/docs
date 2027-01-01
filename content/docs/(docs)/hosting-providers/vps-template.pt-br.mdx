@@ -1,11 +1,11 @@
 ---
 title: Oferecer o Deplo aos seus clientes
-description: Distribua o Deplo como um modelo de VPS que se instala sozinho no primeiro boot, já com a conta do cliente.
+description: Ofereça o Deplo como um modelo de VPS que se instala sozinho no primeiro boot, já com a conta do cliente criada.
 ---
 
 A configuração que recomendamos a todo provedor de hospedagem: uma imagem limpa, um comando no
-primeiro boot e um endereço que você pode prever. O cliente entra com o e-mail e a senha do seu
-e-mail de boas-vindas.
+primeiro boot e um endereço que você consegue prever. O cliente entra com o e-mail e a senha que
+recebe no seu e-mail de boas-vindas.
 
 ## Montar o modelo [#build-the-template]
 
@@ -21,7 +21,7 @@ Uma imagem mínima que atenda aos [requisitos do servidor](/reference/server-req
 
 ### Execute o instalador no primeiro boot [#run-the-installer-on-first-boot]
 
-Encadeie-o no seu provisionamento, logo depois da instalação do sistema operacional:
+Inclua o instalador no seu provisionamento, logo depois da instalação do sistema operacional:
 
 <Tabs groupId="provisioning" persist items={['Using cloud-init', 'Provisioning script']}>
 <Tab value="Using cloud-init">
@@ -45,23 +45,24 @@ curl -fsSL https://deplo.build/install.sh | bash -s -- \
 
 - **`--owner-email`**: o do cliente, tirado do pedido.
 - **`--owner-password`**: uma senha temporária, com pelo menos 8 caracteres, nova a cada pedido.
-  O seu sistema de cobrança (o WHMCS, por exemplo) já gera uma. No primeiro acesso, o Deplo faz o
-  cliente trocá-la.
-- **`--domain panel.customer-domain.com`** (opcional): o painel começa no domínio do próprio
-  cliente, com HTTPS. O DNS dele precisa apontar para a VM.
+  O seu sistema de faturamento (o WHMCS, por exemplo) já gera uma. No primeiro login, o Deplo exige
+  que o cliente a troque.
+- **`--domain panel.customer-domain.com`** (opcional): o painel já começa no domínio do próprio
+  cliente, com HTTPS. O DNS do domínio precisa apontar para a VM.
 
-A versão cloud-init funciona em qualquer painel que aceite user data do cloud-init: Proxmox VE,
+A versão para cloud-init funciona em qualquer painel que aceite user data do cloud-init: Proxmox VE,
 SolusVM 2, Convoy, OpenStack, CloudStack. No VirtFusion, adicione-a como provisionador do servidor.
 
 <Callout type="warn" title="Considere a senha temporária como já vista">
-  O cloud-init a guarda no user data, e `--owner-password` a mostra na lista de processos
-  enquanto a instalação roda. Para mantê-la fora dali, coloque
-  `DEPLO_OWNER_PASSWORD='<temporary password>'` antes de `bash`. Peça ao cliente que entre logo: o primeiro acesso a substitui.
+  O cloud-init a guarda no user data, e `--owner-password` a deixa visível na lista de processos
+  enquanto a instalação roda. Para que ela não apareça ali, coloque
+  `DEPLO_OWNER_PASSWORD='<temporary password>'` antes de `bash`. Peça ao cliente que entre logo: no primeiro login, a
+  senha é trocada.
 </Callout>
 
 <Callout type="warn" title="No Virtualizor: a senha de root como alternativa">
   Uma receita só consegue passar a senha de root: use
-  `--owner-email '{{username}}' --owner-password '{{root_pass}}'`. Até o primeiro acesso, a senha
+  `--owner-email '{{username}}' --owner-password '{{root_pass}}'`. Até o primeiro login, a senha
   de root também abre o painel.
 </Callout>
 
@@ -71,7 +72,7 @@ SolusVM 2, Convoy, OpenStack, CloudStack. No VirtFusion, adicione-a como provisi
 ### Monte o endereço do cliente [#build-the-customers-address]
 
 Com `--domain`, o endereço é esse domínio. Sem ele, o painel responde em `deplo.site`: cada parte
-do IPv4 vira dois dígitos hexadecimais, então `203.0.113.10` dá
+do IPv4 vira dois dígitos hexadecimais, então `203.0.113.10` resulta em
 `https://deplo-cb00710a.deplo.site`.
 
 <Tabs items={['Bash', 'JavaScript', 'PHP']}>
@@ -100,7 +101,7 @@ $url = "https://deplo-" . bin2hex(inet_pton($ip)) . ".deplo.site";
 </Tab>
 </Tabs>
 
-Uma VM só com IPv6: `2001:db8::10` dá `https://deplo-v6-2001-db8--10.deplo.site`.
+Em uma VM só com IPv6, `2001:db8::10` resulta em `https://deplo-v6-2001-db8--10.deplo.site`.
 
 </Step>
 <Step>
@@ -113,10 +114,10 @@ temporária. A instalação leva alguns minutos depois do boot: até lá o ender
 </Step>
 </Steps>
 
-## Usar o seu próprio domínio wildcard [#use-your-own-wildcard-domain]
+## Usar um domínio wildcard seu [#use-your-own-wildcard-domain]
 
-Para colocar o painel sob a sua marca, mantenha um DNS wildcard em um domínio seu e passe com
-`--domain` o nome da VM nele, montado do mesmo jeito:
+Para colocar o painel sob a sua marca, configure um DNS wildcard em um domínio seu. Depois passe em
+`--domain` o nome da VM nesse domínio, montado do mesmo jeito:
 
 ```bash
 curl -fsSL https://deplo.build/install.sh | bash -s -- \
@@ -125,9 +126,9 @@ curl -fsSL https://deplo.build/install.sh | bash -s -- \
 ```
 
 - **Use um domínio dedicado**, separado do principal: os servidores dos clientes respondem nele,
-  então denúncias de abuso e blocklists ficam longe do seu site.
-- **[nip.io](https://github.com/exentriquesolutions/nip.io)**, em uma máquina sua, resolve a forma
-  hexadecimal sem configuração. Ele precisa da porta `53` aberta em UDP e TCP.
+  então denúncias de abuso e listas de bloqueio não afetam o seu site.
+- **O [nip.io](https://github.com/exentriquesolutions/nip.io)**, rodando em uma máquina sua, resolve a
+  forma hexadecimal sem nenhuma configuração. Ele precisa da porta `53` aberta em UDP e TCP.
 - **O endereço `deplo.site` continua ativo como reserva.** O cliente pode desativá-lo em
   **Configurações -> Plataforma -> Geral -> Endereço reserva**.
 

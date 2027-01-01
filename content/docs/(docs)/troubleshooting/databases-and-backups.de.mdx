@@ -1,118 +1,118 @@
 ---
 title: Daten, Speicher und Backups
-description: Behebe verlorene oder nicht beschreibbare App-Daten, Verbindung und Start von Datenbanken sowie fehlgeschlagene Backups und Wiederherstellungen.
+description: Probleme mit verlorenen oder nicht beschreibbaren App-Daten, mit Datenbanken sowie mit Backups und Wiederherstellungen beheben.
 ---
 
-Such, was du an der App, der Datenbank oder dem Backup siehst, und wende den Fix daneben an.
+Suche das, was du bei der App, der Datenbank oder dem Backup siehst, und folge der Lösung daneben.
 
 ## Die Daten verschwinden beim Deployment [#the-data-disappears-on-deploy]
 
-Ein Container startet bei jedem Deployment leer. Binde den Ordner, in den die App schreibt, als **Volume** unter
-**Einstellungen -> Speicher** ein und deploye dann erneut. Siehe [Persistenter Speicher](/guides/configure/storage).
+Ein Container startet bei jedem Deployment leer. Binde den Ordner, in den die App schreibt, unter
+**Einstellungen -> Speicher** als **Volume** ein und deploye dann erneut. Siehe [Persistenter Speicher](/guides/configure/storage).
 
-## Permission denied im Container [#permission-denied-inside-the-container]
+## „Permission denied“ im Container [#permission-denied-inside-the-container]
 
-Der Benutzer des Containers ist nicht Eigentümer des Ordners.
+Der Ordner gehört nicht dem Benutzer, unter dem der Container läuft.
 
-- **Ein Volume:** Lass das Image den Ordner als eigenen Benutzer anlegen.
-- **Ein Bind:** Korrigiere den Eigentümer des Ordners auf dem Server.
+- **Bei einem Volume:** Lass das Image den Ordner unter seinem eigenen Benutzer anlegen.
+- **Bei einem Bind:** Korrigiere den Eigentümer des Ordners auf dem Server.
 
-Ein **Bind** braucht **Serverordner einbinden**, das ein Instanz-Admin unter **Einstellungen -> Benutzer** vergibt.
+Für einen **Bind** brauchst du die Berechtigung **Serverordner einbinden**. Ein Instanz-Admin vergibt sie unter **Einstellungen -> Benutzer**.
 
 ## Eine App erreicht ihre Datenbank nicht [#an-app-cannot-reach-its-database]
 
-| Prüfen | Fix |
+| Prüfen | Lösung |
 | --- | --- |
-| Gleiches Environment, gleicher Server? | Nur dann erreicht die App sie über den Namen. Sonst verschiebe eine davon oder schalte **Öffentlich erreichbar machen** ein |
-| `DATABASE_URL comes from orders. orders runs on another server than blog and is not publicly reachable.` | Das Deployment stoppt. Verschiebe eine neben die andere oder schalte **Öffentlich erreichbar machen** ein |
-| Ist die Variable verbunden? | Nutze **App verbinden** auf der Karte **Verbundene Apps** der Datenbank. Ein getippter oder bearbeiteter Wert folgt keinem neuen Passwort und keiner neuen Adresse |
-| Seitdem erneut deployt? | Eine Variable greift beim nächsten Deployment |
-| Läuft die Datenbank? | Ihr Badge zeigt es. Starte sie |
+| Gleiches Environment, gleicher Server? | Nur dann erreicht die App die Datenbank über ihren Namen. Sonst verschiebe eine von beiden oder schalte **Öffentlich erreichbar machen** ein |
+| `DATABASE_URL comes from orders. orders runs on another server than blog and is not publicly reachable.` | Das Deployment stoppt. Bringe beide auf denselben Server oder schalte **Öffentlich erreichbar machen** ein |
+| Ist die Variable verbunden? | Nutze **App verbinden** auf der Karte **Verbundene Apps** der Datenbank. Ein von Hand eingegebener oder bearbeiteter Wert ändert sich nicht, wenn es ein neues Passwort oder eine neue Adresse gibt |
+| Hast du seitdem erneut deployt? | Eine Variable gilt erst ab dem nächsten Deployment |
+| Läuft die Datenbank? | Das siehst du an ihrem Status. Starte sie, falls sie gestoppt ist |
 
 Siehe [Datenbanken](/guides/data/databases) und [Host kann nicht aufgelöst werden](/troubleshooting/deploys-and-builds#cannot-resolve-host).
 
-## Authentifizierung schlägt nach Passwort rotieren fehl [#authentication-fails-after-rotate-password]
+## Authentifizierung schlägt nach „Passwort erneuern“ fehl [#authentication-fails-after-rotate-password]
 
-Die App behält das alte Passwort, bis sie erneut deployt wird. Eine verbundene Variable übernimmt das neue bei diesem
-Deployment; eine getippte muss vorher aktualisiert werden.
+Die App nutzt das alte Passwort, bis sie erneut deployt wird. Eine verbundene Variable übernimmt das neue
+bei diesem Deployment. Eine von Hand eingegebene musst du vorher ändern.
 
 ## Der Build erreicht die Datenbank nicht [#the-build-cannot-reach-the-database]
 
-Ein Build ist nicht im privaten Netzwerk der App. Schalte **Öffentlich erreichbar machen** ein: Der Build bekommt dann die
+Ein Build läuft nicht im privaten Netzwerk der App. Schalte **Öffentlich erreichbar machen** ein: Der Build bekommt dann die
 öffentliche Adresse.
 
 ## Eine Datenbank startet nicht [#a-database-does-not-start]
 
-- `Die Datenbank wird noch erstellt - warte, bis sie fertig ist, bevor du sie erneut deployst.`: Warte. Hängt es? Der
-  Server konnte das Image nicht ziehen oder ist offline.
+- `Die Datenbank wird noch erstellt - warte, bis sie fertig ist, bevor du sie erneut deployst.`: Warte.
+  Dauert es zu lange, konnte der Server das Image nicht laden oder ist offline.
 - **Direkt nach dem Erstellen:** Die Warnung `Datenbank db-main konnte nicht eingerichtet werden` nennt den Grund.
-- **`Version 16 kann sie nicht öffnen` beim Ändern der Version:** Erstelle eine Datenbank mit dieser Version und
-  spiele ein Backup mit **Aus Datei wiederherstellen** ein.
-- **Nach einem eigenen Befehl bei Redis:** Behalte `--requirepass`, sonst hat es kein Passwort und seine Backups
-  schlagen fehl.
+- **`Version 16 kann sie nicht öffnen` beim Ändern der Version:** Erstelle eine Datenbank mit dieser
+  Version und spiele dort ein Backup mit **Aus Datei wiederherstellen** ein.
+- **Nach einem eigenen Befehl bei Redis:** Lass `--requirepass` stehen, sonst hat die Datenbank kein
+  Passwort und ihre Backups schlagen fehl.
 - **Nach einem Umzug:** `Die Daten liegen auf edge-2, aber die Datenbank ist dort nicht gestartet`. Deploye
   die Datenbank erneut.
 
-## Neu aufbauen hat die Daten entfernt [#a-rebuild-removed-the-data]
+## Die Daten sind nach „Neu aufbauen“ weg [#a-rebuild-removed-the-data]
 
-**Neu aufbauen** beginnt mit einer leeren Datenbank, und der Connection-String funktioniert weiter. Stell ein
-Backup wieder her. Für eine Änderung, die die Daten behält, nutze **Erneut deployen**.
+**Neu aufbauen** beginnt mit einer leeren Datenbank. Der Verbindungs-String funktioniert weiter. Stelle
+ein Backup wieder her. Wenn die Daten bei einer Änderung erhalten bleiben sollen, nutze **Erneut deployen**.
 
-## Eine Datenbank-Einstellung wird abgelehnt [#a-database-setting-is-refused]
+## Eine Einstellung der Datenbank wird abgelehnt [#a-database-setting-is-refused]
 
-- **Löschen:** `db-main wurde NICHT gelöscht` heißt, dass der Server nicht bestätigt hat, dass die Daten weg sind, oder ein
-  Backup-Ziel nicht erreichbar ist. Server endgültig weg? Hake **Trotzdem aus Deplo löschen** an.
-- **Environment:** gesperrt, solange Apps verbunden sind. **Alle Apps trennen**, ändern, dann wieder
-  verbinden.
-- **Eine Konfigurationsdatei:** Ihr Pfad liegt im Datenverzeichnis der Engine. Wähl einen anderen Pfad.
+- **Löschen:** `db-main wurde NICHT gelöscht` heißt: Der Server hat das Löschen der Daten nicht
+  bestätigt, oder ein Backup-Ziel ist nicht erreichbar. Gibt es den Server nicht mehr? Hake **Trotzdem aus Deplo löschen** an.
+- **Environment:** Es ist gesperrt, solange Apps verbunden sind. Klicke auf **Alle Apps trennen**, ändere
+  es und verbinde die Apps wieder.
+- **Eine Konfigurationsdatei:** Ihr Pfad liegt im Datenverzeichnis der Engine. Wähle einen anderen Pfad.
 - **An ein anderes Team übertragen:** `hat bereits eine Datenbank namens „orders“`. Benenne vorher eine der beiden um.
 
 ## Der Test eines Backup-Ziels schlägt fehl [#a-backup-destination-test-fails]
 
-**Verbindungsprotokoll**, im Menü des Ziels, zeigt den Schritt, der fehlgeschlagen ist.
+Das **Verbindungsprotokoll** im Menü des Ziels zeigt, welcher Schritt fehlgeschlagen ist.
 
-| Fehler | Fix |
+| Fehler | Lösung |
 | --- | --- |
 | `write probe to bucket "backups"` | Der Schlüssel kann nur lesen. Nutze einen, der schreiben und löschen darf |
 | `reach bucket "backups"` | Prüfe **Endpoint** und **Region** |
 | `bucket "backups" does not exist` | Falscher Bucket-Name oder ein Schlüssel, der auf einen anderen Bucket beschränkt ist |
-| `backup store path ... does not exist on this server` | Leg den Ordner auf diesem Server an oder lass **Ordner** leer |
-| `backup store path ... is not empty and holds no Deplo backups` | Richte **Ordner** auf einen leeren Ordner |
+| `backup store path ... does not exist on this server` | Lege den Ordner auf diesem Server an oder lass **Ordner** leer |
+| `backup store path ... is not empty and holds no Deplo backups` | Gib unter **Ordner** einen leeren Ordner an |
 | `backup store path ... is not initialized for Deplo` | **Verbindung testen** richtet den Ordner ein |
 | Eine private Adresse wird abgelehnt | Ein Instanz-Admin hakt **Dieser Bucket liegt in meinem eigenen Netzwerk** an |
 
 ## Ein Backup schlägt fehl [#a-backup-fails]
 
-- `eu-2 has 2.0 GB free, too little for this backup`: Schaff Platz auf diesem Server oder wähl ein anderes
-  Ziel.
-- `edge-2, this backup's destination, is offline`: Bring den Server wieder online, dann **Jetzt
-  sichern**.
+- `eu-2 has 2.0 GB free, too little for this backup`: Gib Speicherplatz auf diesem Server frei oder wähle
+  ein anderes Ziel.
+- `edge-2, this backup's destination, is offline`: Bring den Server wieder online und klicke dann auf
+  **Jetzt sichern**.
 
-## Ein geplantes Backup hat keinen Lauf hinterlassen [#a-scheduled-backup-left-no-run]
+## Zu einem geplanten Backup gibt es keinen Lauf [#a-scheduled-backup-left-no-run]
 
-- `Noch nichts zu sichern für web`: Ihre Daten enthalten noch keine Datei. Der nächste Lauf, nachdem sie welche schreibt,
-  erfasst sie.
-- `Backup von web übersprungen: Läuft gerade nicht auf eu-1`: Starte sie.
-- **Ein Lauf schlug fehl mit `its archive holds no file of web's data`:** Darin gibt es nichts wiederherzustellen. Die
-  anderen bleiben erhalten.
+- `Noch nichts zu sichern für web`: Die App hat noch keine Dateien gespeichert. Sobald es welche gibt,
+  sichert sie der nächste Lauf.
+- `Backup von web übersprungen: Läuft gerade nicht auf eu-1`: Starte die App.
+- **Ein Lauf schlug fehl mit `its archive holds no file of web's data`:** Daraus lässt sich nichts
+  wiederherstellen. Die anderen Backups bleiben erhalten.
 
 ## Die Daten waren nicht im Backup [#the-data-was-not-in-the-backup]
 
-Ein App-Backup enthält ihre Volumes, Files und Compose-Ordner, keinen Bind und nicht ihre Datenbanken.
-Plane jede Datenbank ebenfalls ein. Siehe [Backups und Wiederherstellung](/guides/data/backups-and-restore).
+Das Backup einer App enthält ihre Volumes, Files und Compose-Ordner, aber keinen Bind und keine
+Datenbanken. Richte für jede Datenbank einen eigenen Zeitplan ein. Siehe [Backups und Wiederherstellung](/guides/data/backups-and-restore).
 
 ## Eine Wiederherstellung schlägt fehl [#a-restore-fails]
 
-- `this backup is not the one Deplo wrote`: Die Datei hat sich seit dem Backup geändert. Wähl einen anderen
+- `this backup is not the one Deplo wrote`: Die Datei hat sich seit dem Backup geändert. Wähle einen anderen
   Wiederherstellungspunkt.
-- **Eine `.age`-Datei:** Füge den Wiederherstellungsschlüssel des Ziels ein, das sie geschrieben hat. Siehe
-  [Den Wiederherstellungsschlüssel sichern](/guides/data/backups-and-restore#save-the-recovery-key).
-- **Wiederherstellen bleibt ausgegraut:** Tippe den Namen der App oder der Datenbank exakt ein.
-- **Eine PostgreSQL-Wiederherstellung ist fehlgeschlagen:** Nichts hat sich geändert, die Datenbank ist wie vorher. Führ sie erneut aus.
-- **Nach einer PostgreSQL-Wiederherstellung kommt ein eigener Benutzer nicht mehr rein:** Ein Backup enthält keine
-  Passwörter. Setz es neu: `ALTER ROLE reader LOGIN PASSWORD 'new-password';`.
+- **Eine `.age`-Datei:** Füge den Wiederherstellungsschlüssel des Ziels ein, aus dem die Datei stammt.
+  Siehe [Wiederherstellungsschlüssel sichern](/guides/data/backups-and-restore#save-the-recovery-key).
+- **Wiederherstellen bleibt ausgegraut:** Gib den Namen der App oder der Datenbank exakt ein.
+- **Eine PostgreSQL-Wiederherstellung ist fehlgeschlagen:** Die Datenbank ist unverändert. Starte die Wiederherstellung noch einmal.
+- **Nach einer PostgreSQL-Wiederherstellung kann sich ein selbst angelegter Benutzer nicht mehr
+  anmelden:** Ein Backup enthält keine Passwörter. Lege seines neu fest: `ALTER ROLE reader LOGIN PASSWORD 'new-password';`.
 
 ## Alte Backups verschwinden [#old-backups-are-disappearing]
 
-**Aufbewahren** ist eine Anzahl, keine Tage. `Keep 7` behält die sieben neuesten Backups und entfernt ältere
-nach jedem erfolgreichen Lauf.
+**Aufbewahren** ist eine Anzahl, keine Dauer in Tagen. Mit dem Wert `7` bleiben die sieben neuesten
+Backups erhalten, ältere werden nach jedem erfolgreichen Lauf entfernt.

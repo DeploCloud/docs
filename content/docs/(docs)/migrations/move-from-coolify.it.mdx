@@ -18,8 +18,8 @@ I passaggi sono in [Migrazioni](/migrations). Questa pagina copre ciò che è sp
 
 ### Attiva l'API [#turn-the-api-on]
 
-Nelle **Settings** di Coolify. Se accetta solo gli IP in elenco, aggiungi la macchina su cui gira
-Deplo.
+Si attiva nelle **Settings** di Coolify. Se Coolify accetta solo gli IP in elenco, aggiungi quello
+della macchina su cui gira Deplo.
 
 </Step>
 <Step>
@@ -32,56 +32,59 @@ Deplo.
 </Step>
 <Step>
 
-### Uno per team [#one-per-team]
+### Un token per ogni team [#one-per-team]
 
-Un token vede solo il team in cui è stato creato. Cambia team in Coolify per il successivo.
+Un token vede solo il team in cui è stato creato. Per creare il token successivo, cambia team in
+Coolify.
 
 </Step>
 </Steps>
 
 <Callout type="warn" title="Senza root, spunta prima deploy">
-  Il token allora richiede `deploy`, `read` e `read:sensitive`. Spunta prima `deploy`: Coolify
-  svuota l'elenco quando lo spunti.
+  In questo caso il token richiede `deploy`, `read` e `read:sensitive`. Spunta `deploy` per primo:
+  quando lo spunti, Coolify deseleziona tutti gli altri.
 </Callout>
 
 Se **Collegamento** rifiuta un token, il messaggio indica cosa manca. Un token `root` di un admin
 funziona sempre.
 
-## Subentra su una macchina Coolify [#take-over-a-coolify-machine]
+## Prendi il controllo di una macchina Coolify [#take-over-a-coolify-machine]
 
-Esegui l'installer di Deplo sulla macchina, come in
-[Subentra su questo server](/migrations#take-over-this-server). Al passo **Subentro**, spunta
-**Non ho altri team su questo Coolify** e scrivi `coolify`.
+Esegui l'installer di Deplo sulla macchina, come in [Prendi il controllo di questo
+server](/migrations#take-over-this-server). Al passaggio **Presa di controllo**, spunta **Non ho
+altri team su questo Coolify** e scrivi `coolify`.
 
-Deplo rimuove Coolify, `/data/coolify` e la chiave SSH di Coolify. I volumi delle tue app e i backup
-dei database di Coolify in `/data/coolify/backups` restano sul disco.
+Deplo rimuove Coolify, `/data/coolify` e la chiave SSH di Coolify. I volumi delle tue App e i backup
+dei database che Coolify tiene in `/data/coolify/backups` restano sul disco.
 
-## Cosa diventa cosa [#what-lands-as-what]
+## Come arriva ogni cosa [#what-lands-as-what]
 
 | Su Coolify | In Deplo |
 | --- | --- |
-| Application, `dockerfile` | App costruita dal suo repository, con quel Dockerfile |
-| Application, `nixpacks` o `static` | App costruita con **Railpack** |
+| Application, `dockerfile` | App con la build dal suo repository, con quel Dockerfile |
+| Application, `nixpacks` o `static` | App con la build fatta da **Railpack** |
 | Application, `dockerimage` | App che esegue quell'immagine |
 | Application, `dockercompose` | App Compose |
 | Service (con un clic) | App Compose |
 | PostgreSQL, MySQL, MariaDB, MongoDB, Redis, ClickHouse | Lo stesso database, con i suoi dati |
 | Persistent storage | Volume, con i suoi dati |
 | File storage | File in **Archiviazione** |
-| Variabili condivise | Variabili condivise allo stesso livello |
+| Variabili condivise | Variabili condivise, allo stesso livello |
 | Domini, basic auth, limiti | Domini, **Accesso**, **Risorse** |
 | Scheduled tasks | Cron job |
 | Storage S3 e backup | Destinazioni dei backup e pianificazioni |
 
 ## Cosa va controllato [#what-needs-a-look]
 
-- **Una variabile che Coolify mostra una sola volta** arriva come segreto. Se Coolify non dà il
-  valore, arriva vuota e il report la indica: compilala nelle **Variabili** dell'app.
-- **Un `$` che Coolify avrebbe espanso** arriva così come è scritto. Il report lo indica.
-- **Restano indietro**, e sono indicati nel report: i database KeyDB e Dragonfly, le variabili
-  `COOLIFY_*`, un backup di database conservato solo sul disco di Coolify, le label personalizzate,
-  le opzioni di docker run e i comandi pre e post deploy.
+- **Una variabile che Coolify mostra una sola volta** arriva come segreto. Se Coolify non ne
+  fornisce il valore, la variabile arriva vuota e il report la indica: compilala nelle **Variabili**
+  dell'App.
+- **Un `$` che Coolify avrebbe sostituito con un valore** arriva così com'è scritto. Il report lo
+  indica.
+- **Non vengono trasferiti**, e il report li indica: i database KeyDB e Dragonfly, le variabili
+  `COOLIFY_*`, i backup dei database conservati solo sul disco di Coolify, le etichette
+  personalizzate, le opzioni di docker run e i comandi da eseguire prima e dopo il deploy.
 
-Ciò che vale per tutte le sorgenti è in [Cosa va controllato](/migrations#what-needs-a-look).
+Ciò che vale per tutte le migrazioni è in [Cosa va controllato](/migrations#what-needs-a-look).
 
 Qualcosa non va? Vedi [Migrazioni](/troubleshooting/migrations).

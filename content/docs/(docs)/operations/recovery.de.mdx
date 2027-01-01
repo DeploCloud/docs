@@ -1,21 +1,22 @@
 ---
 title: Wiederherstellung
-description: Baue Deplo auf einer neuen Maschine neu auf, mach ein Update rückgängig oder komm wieder rein, wenn du ausgesperrt bist.
+description: Baue Deplo auf einer neuen Maschine wieder auf, mach ein Update rückgängig oder verschaffe dir wieder Zugang, wenn du ausgesperrt bist.
 ---
 
-Jeder Fall wird über eine Shell auf der Maschine behoben, auf der Deplo läuft. Deine Apps laufen
-währenddessen weiter: Sie laufen auf deinen Servern, nicht im Panel.
+In jedem dieser Fälle arbeitest du in einer Shell auf der Maschine, auf der Deplo läuft. Deine Apps
+bleiben dabei online: Sie laufen auf deinen Servern, nicht im Panel.
 
 ## Deine Deplo-Maschine ist weg [#your-deplo-machine-is-gone]
 
 Läuft die alte Maschine noch? Nutze stattdessen [Zwischen Deplo-Instanzen](/migrations/move-from-another-deplo):
 Dafür brauchst du keine Shell.
 
-Für den Neuaufbau brauchst du drei Dinge. **Sichere sie noch heute**, außerhalb dieser Maschine, zum
+Um Deplo wieder aufzubauen, brauchst du drei Dinge. **Sichere sie noch heute** außerhalb dieser Maschine, zum
 Beispiel in einem Passwort-Manager:
 
-1. **`/opt/deplo/.env`**, die `DEPLO_SECRET` enthält. Ohne sie ist jedes gespeicherte Secret unlesbar:
-   Variablen, Datenbank-Passwörter, S3-Schlüssel, Git-Zugangsdaten. Es lässt sich nicht ändern.
+1. **`/opt/deplo/.env`**, die Datei mit `DEPLO_SECRET`. Ohne diesen Schlüssel ist jedes gespeicherte
+   Secret unlesbar: Variablen, Datenbank-Passwörter, S3-Schlüssel, Git-Zugangsdaten. Er lässt sich nicht
+   ändern.
 2. **Ein Dump der Datenbank von Deplo**, regelmäßig erstellt:
 
    ```bash
@@ -24,9 +25,9 @@ Beispiel in einem Passwort-Manager:
    ```
 
 3. **Der Wiederherstellungsschlüssel jedes Backup-Ziels**: siehe
-   [Den Wiederherstellungsschlüssel sichern](/guides/data/backups-and-restore#save-the-recovery-key).
+   [Wiederherstellungsschlüssel sichern](/guides/data/backups-and-restore#save-the-recovery-key).
 
-Dann:
+So gehst du dann vor:
 
 <Steps>
 <Step>
@@ -40,14 +41,14 @@ curl -fsSL https://deplo.build/install.sh | bash
 </Step>
 <Step>
 
-### Das Secret wiederherstellen [#stop-it-and-restore-the-secret]
+### Secret wiederherstellen [#stop-it-and-restore-the-secret]
 
 Ersetze in `/opt/deplo/.env` das neue `DEPLO_SECRET` durch das **alte**.
 
 </Step>
 <Step>
 
-### Die Datenbank wiederherstellen [#restore-the-database-then-start-it]
+### Datenbank wiederherstellen [#restore-the-database-then-start-it]
 
 Kopiere den Dump auf die neue Maschine und führe dann aus:
 
@@ -55,9 +56,9 @@ Kopiere den Dump auf die neue Maschine und führe dann aus:
 deplo recover database /root/deplo-2026-12-31.sql.gz
 ```
 
-Tippe `restore`, wenn danach gefragt wird. Der Befehl stoppt Deplo, spielt den Dump ein und startet
-Deplo mit dem alten Secret wieder. Halte diese Reihenfolge ein: Andersherum bekommst du ein Panel
-voller unlesbarer Secrets.
+Gib `restore` ein, wenn du danach gefragt wirst. Der Befehl stoppt Deplo, spielt den Dump ein und startet
+Deplo wieder, mit dem alten Secret. Halte diese Reihenfolge ein: Andersherum sind im Panel alle Secrets
+unlesbar.
 
 </Step>
 <Step>
@@ -66,28 +67,28 @@ voller unlesbarer Secrets.
 
 Ändere ihren DNS-Record auf die neue IP. Deine Server verbinden sich von selbst wieder.
 
-Ein Panel ohne eigene Domain bekommt eine neue Adresse: Öffne jeden Server, dann **Server-Agent neu
-installieren** in seinem Menü (drei Punkte, oben rechts), und führe den Befehl darauf aus.
+Ein Panel ohne eigene Domain bekommt eine neue Adresse: Öffne jeden Server, klicke in seinem Menü (drei
+Punkte, oben rechts) auf **Server-Agent neu installieren** und führe den Befehl auf dem Server aus.
 
 </Step>
 <Step>
 
-### Den eigenen Server dieser Maschine wieder verbinden [#reconnect-this-machines-own-server]
+### Server dieser Maschine wieder verbinden [#reconnect-this-machines-own-server]
 
-Er zeigt **Wird eingerichtet** unter **Einstellungen -> Server**. Öffne ihn, klicke in seinem Menü (drei
+Unter **Einstellungen -> Server** steht er auf **Wird eingerichtet**. Öffne ihn, klicke in seinem Menü (drei
 Punkte, oben rechts) auf **Installationsbefehl anzeigen** und führe den Befehl auf dieser Maschine aus.
 
 </Step>
 <Step>
 
-### Git-Webhooks neu ausrichten [#re-point-git-webhooks]
+### Git-Webhooks umstellen [#re-point-git-webhooks]
 
-Jeden Webhook, der die alte Adresse nennt.
+Das gilt für jeden Webhook, der noch die alte Adresse nutzt.
 
 </Step>
 </Steps>
 
-## Ein Update hat Deplo kaputt gemacht [#an-update-broke-deplo]
+## Deplo läuft nach einem Update nicht mehr [#an-update-broke-deplo]
 
 Deplo speichert vor jedem Update eine Kopie seiner Datenbank. Um sie zurückzuspielen:
 
@@ -95,9 +96,10 @@ Deplo speichert vor jedem Update eine Kopie seiner Datenbank. Um sie zurückzusp
 deplo recover database
 ```
 
-Er nennt die Kopie und bittet dich, `restore` einzutippen. Deplo geht auf die Version zurück, zu der
-diese Kopie gehört, und **alles, was sich in Deplo seit diesem Update geändert hat, geht verloren**. Die
-Datenbank wird vorher so gesichert, wie sie war, also lässt sich eine Wiederherstellung rückgängig machen:
+Der Befehl nennt die Kopie und bittet dich, `restore` einzugeben. Deplo geht auf die Version zurück, zu der
+diese Kopie gehört, und **alles, was sich in Deplo seit diesem Update geändert hat, geht verloren**. Der
+aktuelle Stand der Datenbank wird vorher gesichert. So lässt sich eine Wiederherstellung auch rückgängig
+machen:
 
 ```bash
 deplo recover database /opt/deplo/backups/before-restore-<date>.sql.gz
@@ -107,8 +109,8 @@ Die Kopien der letzten drei Updates bleiben in `/opt/deplo/backups`.
 
 ## Du bist ausgesperrt [#you-are-locked-out]
 
-Führe diese Befehle als root auf der Maschine aus, auf der Deplo läuft. Sie überspringen jede
-Berechtigungsprüfung.
+Führe diese Befehle als root auf der Maschine aus, auf der Deplo läuft. Berechtigungen werden dabei nicht
+geprüft.
 
 ### Passwort zurücksetzen [#reset-a-password]
 
@@ -118,7 +120,7 @@ deplo recover password ada     # prompts for the new password
 deplo recover password ada -   # generates one and prints it
 ```
 
-Jede Sitzung dieses Kontos wird abgemeldet.
+Alle Sitzungen dieses Kontos werden beendet.
 
 ### Inhaberschaft oder Zugriff wiederherstellen [#restore-ownership-or-access]
 
@@ -132,7 +134,7 @@ Der bisherige Inhaber bleibt Admin, bis du das unter **Einstellungen -> Benutzer
 
 ### Panel-Adresse reparieren [#fix-the-panel-address]
 
-Wenn Domain, DNS oder Zertifikat des Panels kaputt sind:
+Wenn Domain, DNS oder Zertifikat des Panels nicht mehr funktionieren:
 
 ```bash
 deplo recover panel-address -                   # the generated address, like deplo-cb00710a.deplo.site
@@ -141,24 +143,24 @@ deplo recover panel-address 192.168.1.50        # or this server's IPv4 address
 deplo restart
 ```
 
-Öffne dann die neue Adresse. Ein Panel an einem [Cloudflare Tunnel](/operations/cloudflare-tunnel)
-verlässt ihn: Deplo schaltet den Tunnel aus und löscht ihn bei Cloudflare.
+Öffne dann die neue Adresse. Lief das Panel über einen [Cloudflare
+Tunnel](/operations/cloudflare-tunnel), schaltet Deplo den Tunnel aus und löscht ihn bei Cloudflare.
 
 ### Adresse eines Servers reparieren [#fix-a-servers-address]
 
-Wenn eine eingetippte Adresse unter **Kostenlose Domains zeigen auf** falsch ist und das Panel sie nicht
-korrigieren kann:
+Wenn du unter **Kostenlose Domains zeigen auf** eine falsche Adresse eingegeben hast und sie im Panel
+nicht mehr ändern kannst:
 
 ```bash
 deplo recover server-address edge-2 203.0.113.24
 ```
 
-Er speichert die Adresse so, wie sie angegeben ist, ohne sie zu prüfen.
+Der Befehl speichert die Adresse ungeprüft, so wie du sie angibst.
 
 ## Gut zu wissen [#good-to-know]
 
-- **`deplo logs`** folgt den Logs des Panels, **`deplo restart`** startet es neu.
-- **Konto-Befehle hinterlassen keine Spur** in der **Aktivität**. Root auf dieser Maschine ist alles,
-  was sie brauchen.
+- **`deplo logs`** zeigt die Logs des Panels live, **`deplo restart`** startet es neu.
+- **Konto-Befehle hinterlassen keine Spur** in der **Aktivität**. Wer auf dieser Maschine root ist, kann
+  sie ausführen.
 
 Etwas klappt nicht? Sieh unter [Anmeldung und Zugriff](/troubleshooting/sign-in-and-access) nach.
