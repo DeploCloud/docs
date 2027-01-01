@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { usePathname } from "fumadocs-core/framework";
 import { ChevronDown, ExternalLinkIcon, TextIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "fumadocs-ui/components/ui/popover";
-import { buttonVariants } from "fumadocs-ui/components/ui/button";
+import { smallButton } from "@/lib/button-styles";
 import { useTranslations } from "@fuma-translate/react";
 
 /**
@@ -79,14 +79,10 @@ export function ViewOptions({
     <Popover>
       <PopoverTrigger
         {...props}
-        className={buttonVariants({
-          color: "secondary",
-          size: "sm",
-          className: "gap-2 data-popup-open:bg-fd-accent data-popup-open:text-fd-accent-foreground",
-        })}
+        className={`${smallButton} data-popup-open:bg-fd-accent`}
       >
         {t("Open")}
-        <ChevronDown className="size-3.5 text-fd-muted-foreground" />
+        <ChevronDown className="size-3.5 text-white" />
       </PopoverTrigger>
       <PopoverContent className="flex flex-col">
         {items.map((item) => (

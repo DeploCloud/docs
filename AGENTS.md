@@ -183,34 +183,31 @@ committed until the user asks for it explicitly.
 
 ## Styling
 
-- **Fonts match deplo.build exactly.** Funnel Sans 400/500/600, Funnel Display
-  500/600/700 for headings, `antialiased`, and `font-synthesis-weight: none` so a
-  missing cut never renders as a fake bold halo. Every button is 500, the site's
-  two (`lib/button-styles.ts`) and Fumadocs' own alike. Do not set a weight at a
-  call site.
-- Headings, chips and table headers are free to stay bold. The rule is about
-  buttons only.
-- **The docs look like deplo.build.** Pills (`rounded-full`) for the site's two
-  buttons (`lib/button-styles.ts`, plus the 404 one), the GitHub badge, the
-  socials and every chip. Every box is rounded (`rounded-xl`, Fumadocs' own
-  radii): a new one gets the `tile` class. No L marks on corners, no eyebrow
-  above a title: a label goes next to it, as in `CtaCard`.
-- **The blueprint is the site's:** solid `#1a1a1a` rails along the sidebar and
-  the TOC, an inward tick (`rail-ticks`) where a line meets one, and the
-  isometric grid behind every page title (`IsoHero`, also used by the home hero
-  in `index.mdx`). Never a dashed rail.
+- **The docs look like deplo.build, dark only.** Pure black, white, one grey (`#a2a2a2`), lines
+  `#2b2b2b`, raised `#121212`, Geist and Geist Mono (`app/fonts/`). Tokens are at the top of
+  `app/global.css`. Do not set a button's weight at a call site.
+- **Colour is rare, and two neighbours never share one.** The night band (`PageBand`) opens the
+  home and nothing else. `CtaCard` is the one painted card of the page it is on. A `FeatureCard`
+  has its own drawing and colour from the site. The 404 is the site's (`error-page-content.tsx`
+  there). Every other page, its title and the footer stay black.
+- **Shapes:** pills for buttons (`lib/button-styles.ts`), search, tabs, chips and socials;
+  `rounded-2xl` boxes with a 1px line, the `tile` class for a new one. `painted` gives the double
+  edge of a painted card. Steps are numbered 01, 02, 03; a callout has a coloured bar on its left.
+  No eyebrow above a title: a label goes next to it, as in `CtaCard`.
+- **The sidebar has no boxes and no icons:** search is a row, Docs and API Reference are two
+  tabs (`SidebarTabs`). A page or `meta.json` takes no `icon`; the beta flask is the only one.
 - **Sized for a 1920px screen.** `--fd-layout-width` is 120rem, the sidebar and
   TOC grow to 300px past 1536px, the article is 1000px. All set at the top of
-  `app/global.css`; the footer and the ticks read the same variables.
-- **The footer mirrors the site's** (`SiteFooter`, links in `lib/site.ts`). The
+  `app/global.css`; the footer reads the same variables.
+- **The footer has the site's content, on black** (`SiteFooter`, links in `lib/site.ts`). The
   header stays Fumadocs' own navbar, not the site's. The site's copy lives in its
   CMS: when its footer changes, update `lib/site.ts` by hand (the GitHub star threshold in
-  `components/github-badge.tsx`, the language flags in `public/flags/`). Buttons come from `lib/button-styles.ts`,
-  the primary one with `CtaChevron`, the same GSAP hover as the site.
+  `components/github-badge.tsx`, the language flags in `public/flags/`). The primary button
+  takes `CtaChevron`, the same GSAP hover as the site.
 - **No white line thinner than 2px**, the site's rule (2026-12-18): a border,
   ring, divider or SVG stroke in pure or near-white is never 1px as rendered.
   `fd-primary` is white, so `border-fd-primary` and `stroke-fd-primary` need
-  2px or another colour (the site blue is `blue-500`). Fills and lucide icons
+  2px or another colour (the site blue is `fd-info`). Fills and lucide icons
   are not lines.
 
 ## Comments and commits

@@ -11,7 +11,7 @@ export function NavTitle({ className }: ComponentProps<"a">) {
   const lang = (useI18n().locale ?? i18n.defaultLanguage) as Lang;
   return (
     <a href={siteUrl(lang, "")} className={`${className ?? ""} nav-logo`}>
-      <Image src={`${basePath}/logo.svg`} alt="Deplo" width={74} height={22} priority />
+      <Image src={`${basePath}/logo.svg`} alt="Deplo" width={74} height={22} draggable={false} priority />
     </a>
   );
 }

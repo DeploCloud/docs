@@ -1,6 +1,6 @@
 import "../global.css";
 import type { Metadata } from "next";
-import { Funnel_Display, Funnel_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { ClipboardFallback } from "@/components/clipboard-fallback";
 import { DocsRootProvider } from "@/components/docs-root-provider";
@@ -10,17 +10,8 @@ import { messages, translator } from "@/lib/messages";
 import { browserLanguage } from "@/lib/browser-language";
 import { origin } from "@/lib/base-path";
 
-const funnelDisplay = Funnel_Display({
-  variable: "--font-funnel-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
-
-const funnelSans = Funnel_Sans({
-  variable: "--font-funnel-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
+const geist = localFont({ src: "../fonts/geist-sans.woff2", variable: "--font-geist", weight: "100 900" });
+const geistMono = localFont({ src: "../fonts/geist-mono.woff2", variable: "--font-geist-mono", weight: "100 900", preload: false });
 
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
@@ -41,7 +32,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html
       lang={htmlLang(lang)}
-      className={`${funnelDisplay.variable} ${funnelSans.variable} antialiased selection:bg-white selection:text-black`}
+      className={`${geist.variable} ${geistMono.variable} antialiased selection:bg-white selection:text-black`}
       suppressHydrationWarning
     >
       <Script

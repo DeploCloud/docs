@@ -77,6 +77,8 @@ function remarkSearch() {
 
 export default defineConfig({
   mdxOptions: {
+    // deplo.build's code theme; `light` is never shown.
+    rehypeCodeOptions: { themes: { light: "vitesse-black", dark: "vitesse-black" } },
     remarkPlugins: [remarkSearch],
     remarkStructureOptions: { types: BLOCK_TYPES },
   },

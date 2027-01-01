@@ -22,6 +22,7 @@ export function LanguageSwitcher({ base }: { base: string }) {
     <img
       src={`${base}/flags/${FLAGS[lang as Lang]}.svg`}
       alt=""
+      draggable={false}
       className="size-4 shrink-0 rounded-full object-cover ring-1 ring-[#2b2b2b]"
     />
   );
@@ -35,7 +36,7 @@ export function LanguageSwitcher({ base }: { base: string }) {
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="flex w-56 min-w-0 flex-col gap-1 rounded-xl border-white/10 bg-black p-2 shadow-2xl backdrop-blur-none"
+        className="flex w-56 min-w-0 flex-col gap-1 rounded-2xl bg-black p-2 shadow-2xl backdrop-blur-none"
       >
         {locales.map((item) => {
           const active = item.locale === locale;
@@ -48,7 +49,7 @@ export function LanguageSwitcher({ base }: { base: string }) {
               onClick={() => rememberLanguage(item.locale)}
               aria-current={active ? "true" : undefined}
               className={`interact flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm ${
-                active ? "bg-white/10 text-white" : "text-fd-muted-foreground hover:text-white"
+                active ? "bg-raised text-white" : "text-fd-muted-foreground hover:text-white"
               }`}
             >
               <span className="flex items-center gap-2.5">

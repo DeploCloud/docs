@@ -14,8 +14,8 @@ export function SiteFooter({ lang }: { lang: Lang }) {
   const href = (to: string) =>
     to.startsWith(SITE) ? siteUrl(lang, to.slice(SITE.length)) : to.startsWith("/") ? localize(lang, to) : to;
   return (
-    <footer className="site-footer overflow-x-clip">
-      <div className="rail-ticks relative mx-auto w-full max-w-(--fd-layout-width) px-6 pt-20 md:px-10">
+    <footer className="mt-16 overflow-x-clip border-t text-white">
+      <div className="mx-auto w-full max-w-(--fd-layout-width) px-6 pt-20 md:px-10">
         <div className="flex flex-col justify-between gap-12 md:flex-row">
           <div className="flex flex-col items-center gap-4 text-center md:items-start md:text-left">
             <a href={siteUrl(lang, "")} className="interact">
@@ -31,7 +31,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
                     key={platform}
                     href={href}
                     aria-label={label}
-                    className="interact flex size-10 items-center justify-center rounded-full border border-white/15 bg-black"
+                    className="interact flex size-10 items-center justify-center rounded-full border border-fd-border"
                   >
                     <Icon className="size-4" />
                   </SiteLink>
@@ -42,7 +42,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
           <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:flex md:flex-wrap md:gap-12 lg:gap-16">
             {footerColumns.map((column) => (
               <div key={column.title} className="flex flex-col items-center gap-4 text-center md:items-start md:text-left">
-                <h3 className="font-sans text-base font-medium tracking-normal text-white">{t(column.title)}</h3>
+                <h3 className="text-base font-medium text-white">{t(column.title)}</h3>
                 <ul className="flex flex-col gap-3">
                   {column.links.map((link) => (
                     <li key={link.label}>
@@ -59,7 +59,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
             ))}
           </div>
         </div>
-        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-sm text-fd-muted-foreground md:flex-row">
+        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t pt-6 text-sm text-fd-muted-foreground md:flex-row">
           <span className="text-center text-balance md:text-left">{t(footerLegal)}</span>
           <div className="flex flex-wrap items-center justify-center gap-6">
             {footerBottomLinks.map((link) => (
@@ -73,7 +73,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
           </div>
         </div>
       </div>
-      <div className="mt-10 overflow-hidden">
+      <div className="relative mt-10 overflow-hidden">
         <Image
           src={`${basePath}/footer_logo.svg`}
           alt=""
@@ -81,6 +81,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
           width={1727}
           height={350}
           draggable={false}
+          data-footer-mark=""
           className="h-auto w-full select-none"
         />
       </div>

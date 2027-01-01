@@ -16,7 +16,7 @@ import { PageFeedback } from "@/components/page-feedback";
 import { ViewOptions } from "@/components/view-options";
 import { BetaChip } from "@/components/beta-chip";
 import { BETA_PAGES } from "@/lib/beta-pages";
-import { IsoHero } from "@/components/iso-hero";
+import { smallButton } from "@/lib/button-styles";
 import { Callout } from "fumadocs-ui/components/callout";
 
 export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
@@ -36,29 +36,29 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
     : undefined;
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full} breadcrumb={{ enabled: false }}>
+    <DocsPage toc={page.data.toc} full={page.data.full} breadcrumb={{ enabled: false }} tableOfContent={{ single: true }}>
       {!isHome && (
-        <IsoHero className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <header className="flex flex-col mb-4 gap-8 border-b pb-8 md:flex-row md:items-end md:justify-between">
           <div className="flex min-w-0 flex-col gap-4">
             <PageBreadcrumb className="min-w-0" />
             <div className="flex flex-wrap items-center gap-3">
-              <DocsTitle className="text-4xl leading-[1.15] tracking-tight text-balance md:text-5xl">
+              <DocsTitle className="text-4xl leading-[1.05] font-semibold tracking-[-0.05em] text-balance md:text-5xl">
                 {page.data.title}
               </DocsTitle>
               {isBeta && <BetaChip />}
             </div>
-            <DocsDescription className="mb-0 max-w-xl text-base leading-relaxed text-balance">
+            <DocsDescription className="mb-0 max-w-xl text-lg leading-[1.6] text-balance">
               {page.data.description}
             </DocsDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <MarkdownCopyButton markdownUrl={markdownUrl} />
+            <MarkdownCopyButton markdownUrl={markdownUrl} className={smallButton} />
             <ViewOptions
               markdownUrl={markdownUrl}
               githubUrl={`https://github.com/DeploCloud/docs/blob/main/content/docs/${page.path}`}
             />
           </div>
-        </IsoHero>
+        </header>
       )}
       {notice && <Callout className="mt-0">{notice}</Callout>}
       <DocsBody className={isHome ? "max-w-none" : undefined}>

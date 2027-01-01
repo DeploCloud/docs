@@ -39,13 +39,13 @@ function Box({ data }: NodeProps<Node<DiagramNodeData>>) {
   const Icon = data.icon ? icons[data.icon] : null;
   return (
     <div
-      className={`flex min-h-[70px] w-[240px] items-center gap-3 rounded-xl border bg-fd-secondary px-3 py-2.5 shadow-lg ${data.accent ? "diagram-accent border-blue-400/50" : "border-fd-foreground/15"}`}
+      className={`flex min-h-[70px] w-[240px] items-center gap-3 rounded-xl border bg-black px-3 py-2.5 ${data.accent ? "diagram-accent border-fd-info" : "border-line"}`}
     >
       {data.art
         ? ART[data.art]
         : Icon && (
             <Icon
-              className={`size-4 shrink-0 ${data.accent ? "text-blue-400" : "text-fd-muted-foreground"}`}
+              className={`size-4 shrink-0 ${data.accent ? "text-fd-info" : "text-fd-muted-foreground"}`}
             />
           )}
       <div className="leading-tight">
@@ -80,8 +80,8 @@ function Box({ data }: NodeProps<Node<DiagramNodeData>>) {
 
 function Frame({ data }: NodeProps<Node<DiagramNodeData>>) {
   return (
-    <div className="size-full rounded-2xl border border-dashed border-fd-foreground/15 bg-fd-card">
-      <div className="px-3.5 pt-2.5 text-xs uppercase tracking-wide text-fd-muted-foreground">
+    <div className="size-full rounded-2xl border border-dashed border-object bg-black">
+      <div className="px-3.5 pt-2.5 text-xs text-fd-muted-foreground">
         {data.label}
       </div>
     </div>
@@ -97,7 +97,7 @@ function styleEdge({ variant = "plain", ...edge }: DiagramEdge): Edge {
   const color = never
     ? "var(--color-fd-error)"
     : variant === "flow"
-      ? "var(--color-blue-400)"
+      ? "var(--color-fd-info)"
       : "var(--color-fd-muted-foreground)";
   return {
     type: "smoothstep",
@@ -185,9 +185,9 @@ function Flow({
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={18}
-          size={1.6}
-          color="color-mix(in srgb, var(--color-fd-foreground) 26%, transparent)"
+          gap={12}
+          size={1.4}
+          color="#222"
         />
         {interactive && (
           <Controls
@@ -202,7 +202,7 @@ function Flow({
   );
 }
 
-const FIT = { padding: 0.08, maxZoom: 1.25 };
+const FIT = { padding: "4%", maxZoom: 1.25 } as const;
 
 export function Diagram({
   nodes,

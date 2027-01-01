@@ -27,7 +27,6 @@ export const footerColumns: { title: string; links: SiteLink[] }[] = [
     links: [
       { label: "Docs", href: "/" },
       { label: "Changelog", href: `${SITE}/changelog` },
-      { label: "Blog", href: `${SITE}/blog` },
       { label: "Security", href: `${SITE}/security` },
       { label: "Brand kit", href: `${SITE}/brand` },
       { label: "GitHub", href: "https://github.com/DeploCloud/deplo" },

@@ -10,6 +10,8 @@ const basePath = process.env.NEXT_BASE_PATH || "";
 const config = {
   reactStrictMode: true,
   ...(basePath ? { basePath } : {}),
+  // Client components read it too (lib/base-path.ts): without this it is empty in the browser.
+  env: { NEXT_BASE_PATH: basePath },
   // No CSP yet: the analytics script and the fonts need a check on the deployed site first.
   async headers() {
     return [

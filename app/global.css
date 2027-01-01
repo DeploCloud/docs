@@ -2,8 +2,13 @@
 @import "fumadocs-ui/css/style.css";
 
 @theme inline {
-  --font-display: var(--font-funnel-display);
-  --font-sans: var(--font-funnel-sans);
+  --font-display: var(--font-geist);
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-geist-mono);
+  /* deplo.build's greys: furniture, the object in a drawing, a raised row. */
+  --color-line: #2b2b2b;
+  --color-object: #4d4d4d;
+  --color-raised: #121212;
 }
 
 /* Sized for a 1920px screen: the layout fills it, the rails get roomier past 1536px. */
@@ -36,8 +41,7 @@
   max-width: 62.5rem;
 }
 
-/* Deplo e' un brand monocromatico: nero puro, bianco, grigio muto. Niente
-   colore accento, quindi primary/ring ricadono sul bianco come su deplo-web. */
+/* deplo.build in the dark: pure black, white, one grey, and colour only where it is painted. */
 :root,
 .dark {
   --color-fd-background: #000000;
@@ -46,29 +50,27 @@
   --color-fd-muted-foreground: #a2a2a2;
   --color-fd-popover: #000000;
   --color-fd-popover-foreground: #ffffff;
-  /* bg-white/5 over black: the site's card */
-  --color-fd-card: #0d0d0d;
+  --color-fd-card: #000000;
   --color-fd-card-foreground: #ffffff;
-  --color-fd-border: rgba(255, 255, 255, 0.1);
+  --color-fd-border: #2b2b2b;
   --color-fd-primary: #ffffff;
   --color-fd-primary-foreground: #000000;
-  --color-fd-secondary: #0d0d0d;
+  --color-fd-secondary: #000000;
   --color-fd-secondary-foreground: #ffffff;
   /* the site's raised row: a hovered menu item, an open FAQ */
   --color-fd-accent: #121212;
   --color-fd-accent-foreground: #ffffff;
   --color-fd-ring: rgba(255, 255, 255, 0.4);
 
-  /* semantic colors for Callout types, kept vivid against the monochrome UI */
-  --color-fd-info: #3b82f6;
-  --color-fd-warning: #f59e0b;
-  --color-fd-error: #ef4444;
+  /* Callout types, in the site's accents (lib/accents.ts there) */
+  --color-fd-info: #2b7fff;
+  --color-fd-warning: #fe9a00;
+  --color-fd-error: #fb2c36;
   --color-fd-success: #22c55e;
-  --color-fd-idea: #facc15;
+  --color-fd-idea: #fdc700;
 
-  /* the one deliberate break from monochrome: inline links stay recognizable
-     as links (blue) instead of blending into bold white text */
-  --color-fd-link: #0ea5e9;
+  /* Inline links stay blue, or they would blend into the bold white panel labels. */
+  --color-fd-link: #5b9dff;
 }
 
 /* fumadocs-ui's own .prose rule redeclares --tw-prose-links locally, which
@@ -77,23 +79,105 @@
    --tw-prose-links, so the underline needs its own override too. */
 .prose {
   --tw-prose-links: var(--color-fd-link);
-  /* fumadocs' own base line-height (1.75) reads too tight for long-form
-     docs prose. Set here so it inherits into every paragraph and list
-     item; headings/table/figcaption keep their own explicit values. */
-  line-height: 1.85;
+  --tw-prose-body: #b4b4b4;
+  line-height: 1.75;
 }
 
 .prose a:not([data-card]) {
   text-decoration-color: var(--color-fd-link);
 }
 
-/* Callout: fumadocs always paints it bg-fd-card regardless of type, only
-   tinting the accent bar and icon. This selector matches the container's
-   exact utility-class signature (no dedicated class of its own to hook
-   into) and washes the background in the callout's own color instead. */
+.prose a:not([data-card]) {
+  text-decoration-thickness: 1px;
+}
+
+.prose :is(h2, h3, h4):not(.not-prose *) {
+  letter-spacing: -0.03em;
+}
+
+.prose h2:not(.not-prose *) {
+  margin-top: 3.5rem;
+  font-size: 1.875rem;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.prose :not(pre) > code {
+  border-radius: var(--radius-md);
+  padding: 0.125rem 0.375rem;
+  overflow-wrap: break-word;
+}
+
+/* The site's tables: hairlines on black, no filled header. */
+.prose table {
+  border-radius: var(--radius-2xl);
+}
+
+.prose th {
+  background: none;
+}
+
+.prose :is(th, td) {
+  padding: 0.625rem 0.875rem;
+}
+
+.prose tbody td:first-child {
+  color: var(--color-fd-foreground);
+}
+
+/* The site's note: a bar of colour and its tint. Fumadocs gives the box no class of its own, hence its utilities. */
 .rounded-xl.border.bg-fd-card.p-3.ps-1 {
-  background-color: color-mix(in srgb, var(--callout-color) 12%, var(--color-fd-background));
-  border-color: color-mix(in srgb, var(--callout-color) 30%, var(--color-fd-border));
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 0;
+  border-inline-start: 2px solid var(--callout-color);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background-color: color-mix(in srgb, var(--callout-color) 12%, #000);
+}
+
+.rounded-xl.border.bg-fd-card.p-3.ps-1 > [role="none"] {
+  display: none;
+}
+
+/* Numbered 01, 02, 03 in a square, as on the site. */
+.fd-step::before {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background-color: #000;
+  content: counter(step, decimal-leading-zero);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Code: black in a hairline. */
+figure.shiki {
+  border-radius: var(--radius-2xl);
+  background-color: #000;
+}
+
+figure.shiki [tabindex="0"] {
+  padding-block: 1rem;
+  line-height: 1.625;
+}
+
+figure.shiki.shiki {
+  --padding-left: 1.25rem;
+}
+
+#nd-page [data-card].border,
+#nd-page a.rounded-lg.border.p-4 {
+  border-radius: var(--radius-2xl);
+  padding: 1.25rem;
+}
+
+/* A panel screenshot takes the double edge of the site's painted cards: an outline draws over the picture. */
+.screen,
+.prose img.rounded-lg {
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px #2b3144;
+  outline: 2px solid rgb(255 255 255 / 0.14);
+  outline-offset: -2px;
 }
 
 html {
@@ -121,10 +205,43 @@ img {
   -webkit-user-drag: none;
 }
 
-/* Flush with the #000 page, its edge one of the site's rails. */
+/* The sidebar: black, closed by the site's dotted rail. */
 #nd-sidebar {
-  border-inline-end-color: var(--rule);
-  background-color: var(--color-fd-background);
+  border: 0;
+  background:
+    repeating-linear-gradient(to bottom, var(--color-line) 0 3px, transparent 3px 7px) right / 1px 100% no-repeat,
+    #000;
+}
+
+#nd-sidebar a[data-active="true"]::before {
+  width: 2px;
+}
+
+/* Search is a row like the ones under it, not a field. */
+#nd-sidebar [data-search-full] {
+  border: 0;
+  padding: 0.5rem;
+  background-color: transparent;
+}
+
+#nd-sidebar [data-search-full]:hover {
+  background-color: var(--color-raised);
+}
+
+#nd-sidebar kbd {
+  border: 0;
+  padding: 0 0.125rem;
+  background-color: transparent;
+}
+
+/* The logo starts where the rows' text does. */
+#nd-sidebar .nav-logo {
+  padding-inline-start: 0.5rem;
+}
+
+kbd {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
 }
 
 /* containing block for the active-page indicator below */
@@ -148,7 +265,7 @@ img {
   height: 0;
   z-index: -1;
   border-radius: var(--radius-lg);
-  background-color: color-mix(in srgb, var(--color-fd-primary) 10%, transparent);
+  background-color: #1a1a1a;
   opacity: 0;
   pointer-events: none;
   transition:
@@ -163,25 +280,64 @@ img {
   }
 }
 
-.has-tabs-indicator {
+/* Tabs are the site's segmented control: a white pill slides under the chosen one and, in difference, turns its text black. */
+#nd-page [role="tablist"] {
   position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: calc(100% - 1.25rem);
+  flex-shrink: 0;
+  gap: 0;
+  margin: 0.625rem;
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  padding: 0.25rem;
+  background-color: #000;
+  scrollbar-width: none;
 }
 
-.has-tabs-indicator [role="tab"][data-active] {
-  border-color: transparent;
+#nd-page [role="tab"] {
+  border: 0;
+  border-radius: 9999px;
+  padding: 0.25rem 0.875rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+#nd-page [role="tab"][data-active],
+#nd-page [role="tab"]:hover {
+  color: #fff;
+}
+
+#nd-page [role="tab"] > .h-px {
+  display: none;
+}
+
+#nd-page [role="tabpanel"] {
+  border-radius: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+#nd-page :has(> [role="tablist"]) {
+  border-radius: var(--radius-2xl);
+}
+
+#nd-page [role="tabpanel"] > figure.shiki:only-child {
+  border-radius: 0;
 }
 
 .tabs-active-indicator {
   position: absolute;
-  bottom: 0;
+  top: 0.25rem;
+  bottom: 0.25rem;
   left: 0;
-  height: 1px;
-  background-color: var(--color-fd-primary);
+  border-radius: 9999px;
+  background-color: #fff;
+  mix-blend-mode: difference;
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 200ms ease,
-    width 200ms ease;
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -190,9 +346,33 @@ img {
   }
 }
 
-/* drop the icon fumadocs renders next to "On this page" in the TOC header */
-#toc-title svg {
+/* The site's index: one straight rail, and a 2px mark on the title being read. Fumadocs clips its svg to that title. */
+#toc-title {
+  color: #fff;
+  letter-spacing: normal;
+}
+
+#toc-title svg,
+#nd-toc a > svg,
+#nd-toc a ~ svg,
+#nd-toc .origin-center > svg > path,
+#nd-toc .origin-center > div {
   display: none;
+}
+
+#nd-toc .relative:has(> .origin-center) {
+  margin-top: 0.75rem;
+  border-inline-start: 1px solid var(--color-line);
+}
+
+#nd-toc .origin-center {
+  left: -1px;
+}
+
+#nd-toc .origin-center > svg {
+  width: 2px;
+  background-color: #fff;
+  transition-duration: 300ms;
 }
 
 button:not(:disabled),
@@ -206,31 +386,14 @@ summary,
   cursor: pointer;
 }
 
-/* Same fonts as deplo.build: Funnel Sans ships 400/500 only, so never let the
-   browser fake a bolder cut (the blurry halo), and headings use Funnel Display. */
-html {
-  font-synthesis-weight: none;
-}
-
-/* In the base layer so a utility (the footer's column titles) can still win. */
 @layer base {
   h1,
   h2,
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
-}
-
-/* ------------------------------------------------------------------ */
-/* deplo.build's blueprint: solid rails, a tick where a line meets one, the
-   isometric grid behind a hero, rounded boxes. */
-/* ------------------------------------------------------------------ */
-
-:root {
-  --rule: #1a1a1a;
-  --tick: #4d4d4d;
 }
 
 ::-webkit-scrollbar {
@@ -253,7 +416,7 @@ html {
   .interact {
     cursor: pointer;
     transition: 300ms;
-    transition-property: color, background-color, border-color, opacity, transform;
+    transition-property: color, background-color, border-color, opacity;
   }
   .interact:focus {
     outline: none;
@@ -269,66 +432,59 @@ html {
   }
 }
 
+/* The 404 paints to the right edge: no strip kept for a scrollbar. */
+html:has(> body > [data-not-found]) {
+  scrollbar-gutter: auto;
+}
+
+/* The 404's pieces wait hidden for their entrance (not-found-content.tsx), or they would flash first. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-enter] {
+    opacity: 0;
+  }
+}
+
 @layer components {
   .tile {
     position: relative;
-    border: 1px solid rgb(255 255 255 / 0.1);
-    border-radius: var(--radius-xl);
-    background-color: rgb(255 255 255 / 0.05);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-2xl);
+    background-color: #000;
+  }
+
+  /* A painted card's double edge: a thin outer line, a 2px light one inside, over the content. */
+  .painted {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid #2b3144;
+    border-radius: var(--radius-2xl);
+  }
+  .painted::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.14);
+    pointer-events: none;
+  }
+
+  /* Dark glass over a painted ground. */
+  .glass {
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background-color: rgb(10 12 32 / 0.45);
+    backdrop-filter: blur(14px);
   }
 }
 
-/* The rails: under the mobile bar, along the sidebar and the TOC, above the footer. */
 #nd-subnav {
-  border-bottom-color: var(--rule);
+  border-bottom-color: transparent;
 }
 
-#nd-toc {
-  border-inline-start: 1px solid var(--rule);
-  padding-inline-start: 1.5rem;
-}
-
-.site-footer {
-  border-top: 1px solid var(--rule);
-}
-
-/* A tick where a line meets a rail, pointing inward: the sidebar's from md, the TOC's on xl. */
-.rail-ticks::before,
-.rail-ticks::after {
-  content: "";
-  position: absolute;
-  top: var(--tick-top, -6px);
-  bottom: var(--tick-bottom, auto);
-  display: none;
-  border: 5px solid transparent;
-  pointer-events: none;
-}
-
-.rail-ticks::before {
-  left: var(--tick-left, var(--sidebar-w));
-  border-left-color: var(--tick);
-}
-
-.rail-ticks::after {
-  right: var(--tick-right, var(--toc-w));
-  border-right-color: var(--tick);
-}
-
-@media (width >= 48rem) {
-  .rail-ticks::before {
-    display: block;
-  }
-}
-
-/* Only where a TOC draws its rail: a page without one has no rail there. */
-@media (width >= 80rem) {
-  body:has(#nd-toc) .rail-ticks::after {
-    display: block;
-  }
-}
-
-/* The hero is the page's first section and carries its own top padding, so the grid starts under the header. */
-#nd-page {
+/* The home's band carries its own top padding, so the night starts at the top edge. */
+#nd-page:has(.page-band) {
   padding-top: 0;
 }
 
@@ -337,33 +493,34 @@ main[data-layout-main] {
 }
 
 /* As wide as the whole column (100cqw), with the content kept where the article puts it. */
-.iso-hero {
+.page-band {
   position: relative;
+  isolation: isolate;
   margin-inline: calc((100% - 100cqw) / 2);
-  padding: 2.5rem calc((100cqw - 100%) / 2);
-  border-bottom: 1px solid var(--rule);
-  --tick-top: auto;
-  --tick-bottom: -6px;
-  --tick-left: 0;
-  --tick-right: 0;
+  margin-bottom: 1.5rem;
+  padding: 3rem calc((100cqw - 100%) / 2) 3.5rem;
+  color: #fff;
 }
 
 @media (width >= 80rem) {
-  .iso-hero {
-    padding-block: 3.5rem;
+  .page-band {
+    padding-block: 4.5rem 4rem;
   }
 }
 
-.iso-hero-grid {
+/* Past the column and under the TOC, to the right edge of the screen: the layout clips it there. */
+.page-band-sky {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  right: -100vw;
+  background: linear-gradient(#000 0%, #06061f 30%, #1d0c45 55%, #4a1350 80%, #8a2a3a 100%);
 }
 
-.iso-hero > :not(.iso-hero-grid) {
-  position: relative;
+/* The footer's giant mark, a shade above the black page. */
+[data-footer-mark] {
+  filter: brightness(0) invert(0.09);
 }
 
 /* "Did this page help you" card illustration: a page with a checkmark badge
@@ -427,82 +584,6 @@ main[data-layout-main] {
   }
 }
 
-/* 404 page background (app/not-found.tsx): same drifting-blob aurora as
-   deplo-web's 404, kept on permanently. */
-.deplo-aurora {
-  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 95%);
-  mask-image: linear-gradient(to top, #000 10%, transparent 95%);
-}
-
-.deplo-blob {
-  position: absolute;
-  border-radius: 9999px;
-  background: #fff;
-  opacity: 0.08;
-  filter: blur(90px);
-  will-change: transform;
-}
-
-.deplo-blob:nth-child(1) {
-  bottom: -58%;
-  left: -8%;
-  width: 46vw;
-  height: 46vw;
-  animation: deplo-blob-drift-a 16s ease-in-out infinite;
-}
-
-.deplo-blob:nth-child(2) {
-  bottom: -66%;
-  left: 26%;
-  width: 52vw;
-  height: 52vw;
-  animation: deplo-blob-drift-b 21s ease-in-out infinite;
-}
-
-.deplo-blob:nth-child(3) {
-  right: -10%;
-  bottom: -56%;
-  width: 44vw;
-  height: 44vw;
-  animation: deplo-blob-drift-c 18s ease-in-out infinite;
-}
-
-@keyframes deplo-blob-drift-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(12%, -8%, 0) scale(1.18);
-  }
-}
-
-@keyframes deplo-blob-drift-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1.05);
-  }
-  50% {
-    transform: translate3d(-14%, -5%, 0) scale(0.9);
-  }
-}
-
-@keyframes deplo-blob-drift-c {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.95);
-  }
-  50% {
-    transform: translate3d(-10%, -11%, 0) scale(1.2);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .deplo-blob {
-    animation: none;
-  }
-}
-
 .diagram .react-flow {
   --xy-background-color: transparent;
   font-family: var(--font-sans);
@@ -518,7 +599,7 @@ main[data-layout-main] {
 }
 
 .diagram .diagram-accent {
-  box-shadow: 0 0 24px -6px color-mix(in srgb, var(--color-blue-400) 45%, transparent);
+  box-shadow: 0 0 24px -6px color-mix(in srgb, var(--color-fd-info) 55%, transparent);
 }
 
 .diagram .react-flow__controls {
@@ -540,12 +621,14 @@ main[data-layout-main] {
 }
 
 .prose hr {
-  border-color: var(--rule);
+  border-color: var(--color-line);
 }
 
-/* The site's panels are solid black, not frosted. */
-.border.bg-fd-popover\/60 {
-  background-color: var(--color-fd-popover);
+/* The site's panels: solid black, not frosted. */
+.border.bg-fd-popover\/60,
+[role="dialog"].border.bg-fd-popover {
+  border-radius: var(--radius-2xl);
+  background-color: #000;
   backdrop-filter: none;
 }
 

@@ -8,7 +8,7 @@ import { Os } from "@/components/os-icon";
 import { CtaCard } from "@/components/cta-card";
 import { CtaChevron } from "@/components/cta-chevron";
 import { DeployButton } from "@/components/deploy-button";
-import { IsoHero } from "@/components/iso-hero";
+import { PageBand } from "@/components/page-band";
 import { type Lang, i18n, localize } from "@/lib/i18n";
 
 const { a: Anchor, Card } = defaultMdxComponents;
@@ -31,7 +31,7 @@ export function getMDXComponents(components?: MDXComponents, lang: Lang = i18n.d
     CtaCard,
     CtaChevron,
     DeployButton,
-    IsoHero,
+    PageBand,
     ...components,
   };
 }

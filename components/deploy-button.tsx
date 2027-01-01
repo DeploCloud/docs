@@ -10,7 +10,7 @@ export function DeployButton({ repo, compose }: { repo?: string; compose?: strin
   return (
     <div className="tile not-prose my-6 flex justify-center px-6 py-10">
       <a href={`https://deplo.build/deploy?${params}`} target="_blank" rel="noopener noreferrer">
-        <img src={BADGE} alt="Deploy on Deplo" width={179} height={40} />
+        <img src={BADGE} alt="Deploy on Deplo" width={179} height={40} draggable={false} />
       </a>
     </div>
   );

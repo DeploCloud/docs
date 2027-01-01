@@ -8,7 +8,7 @@ import {
   type SimpleIcon,
 } from "simple-icons";
 
-const A = "var(--color-blue-400)";
+const A = "var(--color-fd-info)";
 
 function Art({ children }: { children: ReactNode }) {
   return (
@@ -28,7 +28,7 @@ function Art({ children }: { children: ReactNode }) {
         width="54.5"
         height="54.5"
         rx="10"
-        className="fill-fd-foreground/[0.03]"
+        className="fill-raised"
         stroke="none"
       />
       {children}
