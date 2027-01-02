@@ -17,7 +17,7 @@ The installer runs as root and needs the ports 80 and 443 free and open.
 
 - `DEPLO_OWNER_PASSWORD` can replace `--owner-password`: `curl ... | DEPLO_OWNER_PASSWORD='...' bash -s -- --yes --owner-email ...`. It keeps the password out of the process list. The installer hides it in its own log in both cases.
 - In cloud-init the password stays in the user data either way: whoever can read the user data can read it. It must be new for each order, and it stops working once the customer chooses their own.
-- Until the first sign-in is finished, the account has no admin power. The customer is asked for a name, a handle, a new password and a team name.
+- Until the first sign-in is finished, the account has no admin power. The customer is asked for a name (the handle comes from it and can be changed), a new password and a team name.
 - If the Deplo already has an account, both flags do nothing and the installer prints `An account already exists`. A template must never be a snapshot of an installed Deplo: every copy would share the same secrets and the same account.
 
 ### The generated address
@@ -30,7 +30,7 @@ The installer runs as root and needs the ports 80 and 443 free and open.
 
 - A domain that does not resolve yet does not stop the install: a warning, and the generated address answers.
 - A domain that resolves to another IP: the certificate fails until the record is right.
-- For one domain for every customer, the DNS must answer each name with the IP written in it. A single wildcard record works only when all names go to one IP. Providers run a DNS server that reads the IP from the name, or create one record for each order through their DNS API.
+- One domain for every customer needs one DNS record for each server: a single wildcard record sends every name to the same IP. Create the record with each order through the API of the DNS provider, or run a DNS server that reads the IP from the name.
 - Use a domain apart from the provider's main one: customers' servers answer on it, and blocklists follow the domain.
 
 ### What the installer does not do

@@ -19,7 +19,7 @@ It runs from a container like a customer's, and tries what answers on the server
 | Reason on the server's card | Fix |
 | --- | --- |
 | It cannot keep customers' container users apart | A virtual machine, or accept it |
-| The server agent is too old to say | Update the agent first |
+| The server agent is too old to say | Deplo updates it by itself: wait, then look again. If it stays, update the server in **Settings -> Servers** |
 
 - Accepting: the checkbox under **Advanced** in the add dialog (`acceptSharedUserIds`), or **Origin -> Servers -> Accept this server** (permission **Accept servers for customers**). Ask first: a break-in there can spread to other customers.
 - **Stop accepting this server**: apps there keep running, but nobody can deploy, back up or change them until it is accepted again.

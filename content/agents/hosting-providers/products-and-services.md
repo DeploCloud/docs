@@ -4,7 +4,7 @@
 - Product id: lowercase letters, numbers and dashes, 64 at most, fixed after the first save. A new product is not on sale, and an order for it gets `product_not_found`.
 - Ready sizes: 1 vCPU with 2 GB and 10 GB of disk, 2 with 4 and 40, 4 with 8 and 80. They only fill in the fields.
 - A product cannot be deleted, only taken off sale with **Stop selling**.
-- Limits: vCPU, memory, disk, backup space, processes, network speed. A Resource package also has apps and databases. Empty means no limit and no room reserved on a server. Putting a product with no limits on sale asks for a confirmation.
+- Limits: vCPU, memory, disk, backup space, processes, bandwidth. A Resource package also has apps and databases. Empty means no limit and no room reserved on a server. Putting a product with no limits on sale asks for a confirmation.
 - Extras: any of those limits, plus dedicated IP addresses. An extra raises the limit, or becomes the limit where there is none.
 - An app that asks for a secret cannot be sold. An app that opens ports can only be sold with a dedicated address.
 - A change counts for new orders and plan changes. **Stop selling** refuses new orders and leaves the services running.
@@ -18,7 +18,7 @@
 | Disk and backup space | A warning at 80%, to the team (alert `team_usage_high`) and to billing (`service.usage_warning`, once a month for each). Nothing stops at 100% |
 | The rest, and the totals of a Resource package | Shown to the customer, not enforced |
 
-When Deplo picks a server it counts vCPU (cores times **vCPUs per core**), memory and disk. Nothing else. With no room the order is refused with `no_capacity` and nothing is created.
+When Deplo picks a server it counts vCPU (cores times **vCPUs per core**), memory and disk. Nothing else. With no room, or no free address of the kind the product needs, the order is refused with `no_capacity` and nothing is created: there is nothing to try again in Deplo, the order must be sent again.
 
 ### What the customer can do
 

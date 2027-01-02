@@ -6,7 +6,7 @@
 
 ### The account
 
-- The provider's installer created the owner account with a temporary password. At the first sign-in Deplo asks for a name, a handle, a new password and a team name. The password needs 8 characters, a lowercase and an uppercase letter, a number and a special character: until then **Continue** cannot be pressed. Until that is done the account cannot do anything else.
+- The provider's installer created the owner account with a temporary password. At the first sign-in Deplo asks for a name (the handle comes from it and can be changed), a new password and a team name. The password needs 8 characters, a lowercase and an uppercase letter, a number and a special character: until then **Continue** cannot be pressed. Until that is done the account cannot do anything else.
 - Afterwards the temporary password does not work any more.
 - Some providers pass the server's root password as the temporary one. If the email gives no other, try that.
 - `Invalid email or password`: check for a space at the start or the end of a pasted password, and that the login is the one of Deplo.

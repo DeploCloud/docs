@@ -8,13 +8,15 @@
 ### Origin
 
 - Slug `hosting`, pages under `/extensions/hosting/`. **Origin** is the first item of the main menu, not in **Settings**. Its menu also holds **Teams**, which on a hosting Deplo is no longer in **Settings**.
-- It comes inside Deplo. Each start of the panel installs it or brings it to the version that Deplo carries: Deplo 1.0.1 carries 0.2.3. It has no update button, and it cannot be uninstalled, replaced or uploaded.
-- If that fails, **Activity** says "The hosting extension that comes with Deplo could not be set up" with the reason. The next try is at the next start of the panel.
+- Deplo downloads it from the releases of `DeploCloud/extension-hosting` on GitHub and checks its signature, at each start of the panel and then every five minutes until it works. The server must reach `api.github.com` and `github.com`. (1.0.1: version 0.2.3 is inside Deplo, and each start of the panel installs it.)
+- A newer version comes at night, when Deplo updates itself. With automatic updates off, an instance admin presses **Check for updates** in **Settings -> Extensions -> Origin** (GraphQL: `updateHostingExtension`). (1.0.1: a newer one comes only with a newer Deplo.)
+- It cannot be uninstalled, replaced or uploaded.
+- If it cannot be installed, **Activity** says "The hosting extension could not be set up" with the reason.
 - The **Extensions** switch is on and locked on a hosting Deplo.
 
 ### Who counts as staff
 
-Instance admins, and anybody with at least one Origin permission. On a hosting Deplo staff without two-factor authentication or a passkey have no staff power until they add one.
+Instance admins, and anybody with at least one Origin permission. On a hosting Deplo staff without two-factor authentication or a passkey have no staff power until they add one: an instance admin sees only the page that asks for it, the others see the panel without **Origin**.
 
 | Permission | Label |
 | --- | --- |
@@ -46,7 +48,7 @@ They reach the whole instance, no role has them, and an instance admin gives the
 | First product | One product is on sale |
 | Billing system | An integration called at least once |
 
-- **Continue the setup** opens the first step that is left.
+- Until the first order, **Origin** opens on these steps. After it, **Continue the setup** on the overview opens the first one that is left.
 - **Skip** needs **Manage settings**. **Bring back** undoes it. The steps that open **Settings -> Platform** or **Servers** need an instance admin.
 - **Prepare a product** creates `n8n-small`: n8n with 1 vCPU, 2048 MB of memory, 10 GB of disk, 10 GB of backups and a shared address, not on sale.
 

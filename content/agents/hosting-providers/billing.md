@@ -29,7 +29,7 @@
 
 ### Notices to the billing system
 
-- Types: `service.ready`, `service.failed`, `service.usage_warning`, `service.deleted`, `service.address_changed`, `service.state_changed` (only for what staff did, and not at once), `connection.test`.
+- Types: `service.ready`, `service.failed`, `service.usage_warning`, `service.deleted`, `service.address_changed`, `service.state_changed` (only for what staff did, usually within a few minutes), `connection.test`.
 - Signed in `X-Deplo-Signature` as `t=<seconds>,v1=<HMAC SHA-256 of "t.body">`.
 - An answer is awaited for 8 seconds. A notice that fails is sent again after 1, 2, 5, 15, 30 and then every 60 minutes, for 24 hours.
 
