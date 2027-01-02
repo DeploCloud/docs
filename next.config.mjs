@@ -7,6 +7,7 @@ const withMDX = createMDX();
 const basePath = process.env.NEXT_BASE_PATH || "";
 
 const moved = [
+  ["/guides/deploy/from-template", "/guides/deploy/app-store"],
   ["/getting-started/search", "/getting-started/first-app"],
   ["/getting-started/add-a-domain", "/guides/networking/domains-and-https"],
   ["/concepts/how-deplo-works", "/operations/servers/add-a-server"],
@@ -176,8 +177,6 @@ const config = {
         { source: from, destination: to, permanent: true },
         { source: `/:lang(it|es|de|fr|pt-br)${from}`, destination: `/:lang${to === "/" ? "" : to}`, permanent: true },
       ]),
-      // 2026-12: Templates became the App Store, the panel's own word.
-      { source: "/guides/deploy/from-template", destination: "/guides/deploy/app-store", permanent: true },
     ];
   },
 };
